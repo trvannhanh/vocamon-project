@@ -38,6 +38,25 @@
 - [Thiết kế đo usage, chi phí và ngân sách M12](THIET-KE-DO-USAGE-CHI-PHI-VA-NGAN-SACH.md)
 - [Xây dựng kiểm thử hợp đồng và canary — lát A M12](XAY-DUNG-KIEM-THU-HOP-DONG-VA-CANARY-LAT-A.md)
 
+## Hợp đồng Giai đoạn C
+
+- [Đặc tả hợp đồng AI học liệu](DAC-TA-HOP-DONG-AI-HOC-LIEU.md)
+- [Thiết kế kiểm tra chất lượng AI](THIET-KE-KIEM-TRA-CHAT-LUONG-AI.md)
+- [Chốt kiểm duyệt và truy xuất nguồn AI](CHOT-KIEM-DUYET-VA-TRUY-XUAT-NGUON-AI.md)
+- [Thiết kế cache AI theo ngữ nghĩa](THIET-KE-CACHE-AI-THEO-NGU-NGHIA.md)
+- [Đặc tả tìm ảnh và attribution](DAC-TA-TIM-ANH-VA-ATTRIBUTION.md)
+- [Thiết kế suy giảm AI và ảnh](THIET-KE-SUY-GIAM-AI-VA-ANH.md)
+- [Đặc tả hợp đồng tổng hợp giọng đọc](DAC-TA-HOP-DONG-TONG-HOP-GIONG-DOC.md)
+- [Đặc tả hợp đồng chấm phát âm](DAC-TA-HOP-DONG-CHAM-PHAT-AM.md)
+- [Thiết kế kiểm tra và lưu tạm audio](THIET-KE-KIEM-TRA-VA-LUU-TAM-AUDIO.md)
+- [Thiết kế suy giảm và quota speech](THIET-KE-SUY-GIAM-VA-QUOTA-SPEECH.md)
+- [Đặc tả hợp đồng email](DAC-TA-HOP-DONG-EMAIL.md)
+- [Đặc tả hợp đồng push đa thiết bị](DAC-TA-HOP-DONG-PUSH-DA-THIET-BI.md)
+- [Đặc tả kết nối thời gian thực](DAC-TA-KET-NOI-THOI-GIAN-THUC.md)
+- [Thiết kế phản hồi và retry kênh](THIET-KE-PHAN-HOI-VA-RETRY-KENH.md)
+- [Thiết kế suy giảm kênh gửi realtime](THIET-KE-SUY-GIAM-KENH-GUI-REALTIME.md)
+- [Xây dựng bộ kiểm thử lỗi và suy giảm](XAY-DUNG-BO-KIEM-THU-LOI-VA-SUY-GIAM.md)
+
 ## Mô tả module
 
 | Trường | Nội dung |
