@@ -87,6 +87,7 @@ namespace WordSoul.IntegrationTests
             DailyQuest = new DailyQuestRepository(_context);
             UserDailyQuest = new UserDailyQuestRepository(_context);
             PronunciationAttempt = new PronunciationAttemptRepository(_context);
+            VoiceConsent = new VoiceConsentRepository(_context);
         }
 
         public IUserRepository User { get; }
@@ -114,6 +115,7 @@ namespace WordSoul.IntegrationTests
         public ISystemConfigurationRepository SystemConfiguration { get; }
         public IUserGroupRepository UserGroup { get; }
         public IPronunciationAttemptRepository PronunciationAttempt { get; }
+        public IVoiceConsentRepository VoiceConsent { get; }
 
         public bool HasActiveTransaction => _context.Database.CurrentTransaction != null;
 

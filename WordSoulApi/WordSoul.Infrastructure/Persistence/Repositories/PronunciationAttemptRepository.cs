@@ -19,6 +19,10 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
             await _context.PronunciationAttempts.AddAsync(attempt, ct);
         }
 
+        public Task<PronunciationAttempt?> GetByAudioAttemptIdAsync(int userId, Guid audioAttemptId, CancellationToken ct = default) =>
+            _context.PronunciationAttempts.SingleOrDefaultAsync(
+                pa => pa.UserId == userId && pa.AudioAttemptId == audioAttemptId, ct);
+
         public async Task<List<PronunciationAttempt>> GetByUserAndVocabAsync(
             int userId,
             int vocabularyId,
@@ -28,7 +32,7 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
             return await _context.PronunciationAttempts
                 .AsNoTracking()
                 .Include(pa => pa.Vocabulary)
-                .Where(pa => pa.UserId == userId && pa.VocabularyId == vocabularyId)
+                .Where(pa => pa.UserId == userId && pa.VocabularyId == vocabularyId && pa.Status == PronunciationAttemptStatus.Completed)
                 .OrderByDescending(pa => pa.AttemptTime)
                 .Take(limit)
                 .ToListAsync(ct);
@@ -38,14 +42,14 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
         {
             return await _context.PronunciationAttempts
                 .AsNoTracking()
-                .CountAsync(pa => pa.UserId == userId && pa.Result == PronunciationResult.Perfect, ct);
+                .CountAsync(pa => pa.UserId == userId && pa.Status == PronunciationAttemptStatus.Completed && pa.Result == PronunciationResult.Perfect, ct);
         }
 
         public async Task<int> GetDistinctWordsPracticedAsync(int userId, CancellationToken ct = default)
         {
             return await _context.PronunciationAttempts
                 .AsNoTracking()
-                .Where(pa => pa.UserId == userId)
+                .Where(pa => pa.UserId == userId && pa.Status == PronunciationAttemptStatus.Completed)
                 .Select(pa => pa.VocabularyId)
                 .Distinct()
                 .CountAsync(ct);
@@ -55,7 +59,7 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
         {
             var stats = await _context.PronunciationAttempts
                 .AsNoTracking()
-                .Where(pa => pa.UserId == userId)
+                .Where(pa => pa.UserId == userId && pa.Status == PronunciationAttemptStatus.Completed)
                 .GroupBy(pa => pa.UserId)
                 .Select(g => new
                 {

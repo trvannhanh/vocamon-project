@@ -7,6 +7,7 @@ namespace WordSoul.Application.Interfaces.Repositories
     {
         /// <summary>Thêm một lần thử phát âm mới vào DB.</summary>
         Task AddAsync(PronunciationAttempt attempt, CancellationToken ct = default);
+        Task<PronunciationAttempt?> GetByAudioAttemptIdAsync(int userId, Guid audioAttemptId, CancellationToken ct = default);
 
         /// <summary>Lấy lịch sử phát âm của user cho một từ cụ thể, giới hạn số lượng kết quả.</summary>
         Task<List<PronunciationAttempt>> GetByUserAndVocabAsync(

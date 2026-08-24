@@ -1,225 +1,175 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using Microsoft.Extensions.Logging;
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
+using Microsoft.Extensions.Options;
+using WordSoul.Application.Configuration;
 using WordSoul.Application.DTOs.Pronunciation;
+using WordSoul.Application.Exceptions;
 using WordSoul.Application.Interfaces;
+using WordSoul.Application.Interfaces.Repositories;
 using WordSoul.Application.Interfaces.Services;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
 
-using WordSoul.Application.Interfaces.Repositories;
+namespace WordSoul.Application.Services;
 
-namespace WordSoul.Application.Services
+public sealed class PronunciationPracticeService(
+    IPronunciationAssessmentProvider provider,
+    IUnitOfWork uow,
+    IOptions<PronunciationOptions> options,
+    ILogger<PronunciationPracticeService> logger) : IPronunciationPracticeService
 {
-    public class PronunciationPracticeService : IPronunciationPracticeService
+    private const int MaxAudioBytes = 2 * 1024 * 1024;
+    private static readonly SemaphoreSlim[] AttemptLocks =
+        Enumerable.Range(0, 256).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
+    private readonly PronunciationOptions _options = options.Value;
+
+    public async Task<List<PronunciationWordDto>> GetWordsForPracticeAsync(int userId, int limit = 20, CancellationToken ct = default)
     {
-        private readonly IAzurePronunciationService _azurePronunciationService;
-        private readonly ISRSService _srsService;
-        private readonly IDailyQuestService _dailyQuestService;
-        private readonly IUserAchievementService _userAchievementService;
-        private readonly IPetBuffService _petBuffService;
-        private readonly IUnitOfWork _uow;
-        private readonly ILogger<PronunciationPracticeService> _logger;
+        var progresses = await uow.UserVocabularyProgress.GetAllUserVocabularyProgressByUserAsync(userId, ct);
+        return progresses.Where(p => p.MemoryState != "New" && p.Vocabulary?.Word is not null)
+            .OrderByDescending(p => p.PronunciationWrongCount).ThenBy(p => p.RetentionScore)
+            .ThenBy(p => p.LastPronunciationAt ?? DateTime.MinValue).Take(limit)
+            .Select(p => new PronunciationWordDto { VocabularyId = p.VocabularyId, Word = p.Vocabulary!.Word!,
+                Meaning = p.Vocabulary.Meaning ?? "", IpaTranscription = p.Vocabulary.Pronunciation,
+                PronunciationUrl = p.Vocabulary.PronunciationUrl, ExampleSentence = p.Vocabulary.ExampleSentence,
+                MemoryState = p.MemoryState, PronunciationWrongCount = p.PronunciationWrongCount,
+                LastPronunciationAt = p.LastPronunciationAt }).ToList();
+    }
 
-        public PronunciationPracticeService(
-            IAzurePronunciationService azurePronunciationService,
-            ISRSService srsService,
-            IDailyQuestService dailyQuestService,
-            IUserAchievementService userAchievementService,
-            IPetBuffService petBuffService,
-            IUnitOfWork uow,
-            ILogger<PronunciationPracticeService> logger)
+    public async Task<VoiceConsentStatusDto> GetConsentAsync(int userId, CancellationToken ct = default)
+    {
+        var latest = await uow.VoiceConsent.GetLatestAsync(userId, _options.VoicePolicyVersion, ct);
+        return new VoiceConsentStatusDto { Granted = latest?.Decision == VoiceConsentDecision.Granted,
+            PolicyVersion = _options.VoicePolicyVersion, DecidedAt = latest?.DecidedAt };
+    }
+
+    public async Task<VoiceConsentStatusDto> RecordConsentAsync(int userId, bool granted, CancellationToken ct = default)
+    {
+        var record = new VoiceConsentRecord { UserId = userId, PolicyVersion = _options.VoicePolicyVersion,
+            Decision = granted ? VoiceConsentDecision.Granted : VoiceConsentDecision.Withdrawn };
+        await uow.VoiceConsent.AddAsync(record, ct);
+        await uow.SaveChangesAsync(ct);
+        return new VoiceConsentStatusDto { Granted = granted, PolicyVersion = record.PolicyVersion, DecidedAt = record.DecidedAt };
+    }
+
+    public async Task<PronunciationAssessResponse> AssessPronunciationAsync(int userId, Guid audioAttemptId,
+        int vocabularyId, string targetAccent, int durationMs, Stream audioStream, string contentType,
+        int? petId, CancellationToken ct = default)
+    {
+        var lockIndex = (int)((uint)HashCode.Combine(userId, audioAttemptId) % AttemptLocks.Length);
+        var attemptLock = AttemptLocks[lockIndex];
+        await attemptLock.WaitAsync(ct);
+        try { return await AssessCoreAsync(userId, audioAttemptId, vocabularyId, targetAccent, durationMs, audioStream, contentType, petId, ct); }
+        finally { attemptLock.Release(); }
+    }
+
+    private async Task<PronunciationAssessResponse> AssessCoreAsync(int userId, Guid audioAttemptId,
+        int vocabularyId, string targetAccent, int durationMs, Stream audioStream, string contentType,
+        int? petId, CancellationToken ct)
+    {
+        if (!_options.Enabled) throw new PronunciationUnavailableException("Pronunciation assessment is disabled.");
+        if (audioAttemptId == Guid.Empty) throw new BadRequestException("AudioAttemptId must be a non-empty GUID.");
+        var consent = await GetConsentAsync(userId, ct);
+        if (!consent.Granted) throw new VoiceConsentRequiredException();
+
+        var progress = await uow.UserVocabularyProgress.GetUserVocabularyProgressAsync(userId, vocabularyId, ct);
+        var vocabulary = await uow.Vocabulary.GetVocabularyByIdAsync(vocabularyId, ct);
+        if (progress is null || vocabulary?.Word is null)
+            throw new ForbiddenException("Vocabulary is not available in the user's learning scope.");
+        var referenceText = vocabulary.Word.Trim();
+
+        byte[] audio;
+        using (var ms = new MemoryStream()) { await audioStream.CopyToAsync(ms, ct); audio = ms.ToArray(); }
+        ValidateAudio(audio, contentType, durationMs, referenceText.Contains(' '));
+        targetAccent = string.IsNullOrWhiteSpace(targetAccent) ? "en-US" : targetAccent.Trim();
+        if (targetAccent.Length > 20) throw new BadRequestException("TargetAccent is invalid.");
+        var fingerprint = Fingerprint(audio, vocabularyId, targetAccent, durationMs);
+
+        var existing = await uow.PronunciationAttempt.GetByAudioAttemptIdAsync(userId, audioAttemptId, ct);
+        if (existing is not null)
         {
-            _azurePronunciationService = azurePronunciationService;
-            _srsService = srsService;
-            _dailyQuestService = dailyQuestService;
-            _userAchievementService = userAchievementService;
-            _petBuffService = petBuffService;
-            _uow = uow;
-            _logger = logger;
+            if (!CryptographicOperations.FixedTimeEquals(Convert.FromHexString(existing.Fingerprint), Convert.FromHexString(fingerprint)))
+                throw new IdempotencyConflictException();
+            return Map(existing);
         }
 
-        public async Task<List<PronunciationWordDto>> GetWordsForPracticeAsync(
-            int userId,
-            int limit = 20,
-            CancellationToken ct = default)
+        var attempt = new PronunciationAttempt { AudioAttemptId = audioAttemptId, UserId = userId,
+            VocabularyId = vocabularyId, Fingerprint = fingerprint, Status = PronunciationAttemptStatus.Processing,
+            TargetAccent = targetAccent, ReferenceTextSnapshot = referenceText, PolicyVersion = _options.AssessmentPolicyVersion,
+            Provider = provider.Name, ProviderVersion = provider.Version };
+        await uow.PronunciationAttempt.AddAsync(attempt, ct);
+        await uow.SaveChangesAsync(ct);
+
+        try
         {
-            var progresses = await _uow.UserVocabularyProgress
-                .GetAllUserVocabularyProgressByUserAsync(userId, ct);
-
-            return progresses
-                .Where(p => p.MemoryState != "New" && p.Vocabulary != null)
-                .OrderByDescending(p => p.PronunciationWrongCount)       // Từ hay sai trước
-                .ThenBy(p => p.RetentionScore)                            // Rồi từ yếu nhất
-                .ThenBy(p => p.LastPronunciationAt ?? DateTime.MinValue) // Rồi từ lâu không luyện
-                .Take(limit)
-                .Select(p => new PronunciationWordDto
-                {
-                    VocabularyId = p.VocabularyId,
-                    Word = p.Vocabulary!.Word,
-                    Meaning = p.Vocabulary.Meaning,
-                    IpaTranscription = p.Vocabulary.Pronunciation,
-                    PronunciationUrl = p.Vocabulary.PronunciationUrl,
-                    ExampleSentence = p.Vocabulary.ExampleSentence,
-                    MemoryState = p.MemoryState,
-                    PronunciationWrongCount = p.PronunciationWrongCount,
-                    LastPronunciationAt = p.LastPronunciationAt
-                })
-                .ToList();
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(_options.ProviderTimeoutSeconds, 1, 60)));
+            var result = await provider.AssessAsync(audio, NormalizeContentType(contentType), referenceText, targetAccent, timeout.Token);
+            ValidateProviderResult(result);
+            attempt.AccuracyScore = result.AccuracyScore; attempt.FluencyScore = result.FluencyScore;
+            attempt.CompletenessScore = result.CompletenessScore; attempt.PronunciationScore = result.PronunciationScore;
+            attempt.Result = Classify(result.PronunciationScore); attempt.Status = PronunciationAttemptStatus.Completed;
+            attempt.CompletedAt = DateTime.UtcNow; attempt.QualityFlagsJson = JsonSerializer.Serialize(result.QualityFlags);
+            attempt.PhonemeFeedbackJson = JsonSerializer.Serialize(result.Phonemes);
         }
-
-        public async Task<PronunciationAssessResponse> AssessPronunciationAsync(
-            int userId,
-            int vocabularyId,
-            string referenceWord,
-            Stream audioStream,
-            string contentType,
-            int? petId,
-            CancellationToken ct = default)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
-            if (audioStream == null || audioStream.Length == 0)
-                throw new ArgumentException("Audio data is required.", nameof(audioStream));
-
-            if (string.IsNullOrWhiteSpace(referenceWord))
-                throw new ArgumentException("Reference word is required.", nameof(referenceWord));
-
-            if (vocabularyId <= 0)
-                throw new ArgumentException("VocabularyId is required.", nameof(vocabularyId));
-
-            // 1. Đọc audio bytes, convert WebM → WAV nếu cần
-            byte[] audioBytes;
-            using (var ms = new MemoryStream())
-            {
-                await audioStream.CopyToAsync(ms, ct);
-                audioBytes = ms.ToArray();
-            }
-
-            // Convert WebM/Opus → WAV PCM 16kHz mono nếu client gửi WebM hoặc Ogg
-            byte[] wavBytes;
-            if (contentType.Contains("webm") || contentType.Contains("ogg"))
-            {
-                wavBytes = _azurePronunciationService.ConvertWebmToWav(audioBytes);
-            }
-            else
-            {
-                wavBytes = audioBytes; // Giả định đã là WAV
-            }
-
-            // 2. Gọi Azure Pronunciation Assessment
-            using (var wavStream = new MemoryStream(wavBytes))
-            {
-                var assessment = await _azurePronunciationService.AssessAsync(
-                    wavStream, referenceWord.Trim(), ct);
-
-                var result = assessment.ToResult();
-
-                // 3. Tính PetXpMultiplier từ active pet buff
-                double petXpMultiplier = 1.0;
-                if (petId.HasValue && petId.Value > 0)
-                {
-                    var petBuff = await _petBuffService.GetActivePetBuffAsync(userId, ct);
-                    if (petBuff != null)
-                    {
-                        petXpMultiplier = petBuff.XpMultiplier;
-                    }
-                }
-
-                // 4. Tính XP
-                int baseXp = result switch
-                {
-                    PronunciationResult.Perfect => 10,
-                    PronunciationResult.NearMiss => 3,
-                    _ => 0
-                };
-                int finalXp = (int)Math.Floor(baseXp * petXpMultiplier);
-
-                // 5. Lưu PronunciationAttempt
-                var attempt = new PronunciationAttempt
-                {
-                    UserId = userId,
-                    VocabularyId = vocabularyId,
-                    AttemptTime = DateTime.UtcNow,
-                    AccuracyScore = assessment.AccuracyScore,
-                    FluencyScore = assessment.FluencyScore,
-                    CompletenessScore = assessment.CompletenessScore,
-                    PronunciationScore = assessment.PronunciationScore,
-                    Result = result,
-                    AzureRawResponse = assessment.RawJson,
-                    XpAwarded = finalXp
-                };
-                await _uow.PronunciationAttempt.AddAsync(attempt, ct);
-
-                // 6. Áp dụng hiệu ứng lên SM-2 (nhẹ, không thay đổi Repetition, không tự gọi SaveChanges)
-                await _srsService.ApplyPronunciationEffectAsync(userId, vocabularyId, result, ct);
-
-                // 7. Thưởng XP nếu > 0
-                if (finalXp > 0)
-                {
-                    await _uow.User.UpdateUserXPAndAPAsync(userId, finalXp, 0, ct);
-                }
-
-                // 8. Cập nhật Daily Quest + Achievement (chỉ khi Perfect)
-                if (result == PronunciationResult.Perfect)
-                {
-                    await _dailyQuestService.UpdateQuestProgressAsync(
-                        userId, QuestType.Pronunciation, 1, null, ct);
-
-                    await _userAchievementService.UpdateAchievementProgressAsync(
-                        userId, ConditionType.PronunciationMastered, 1, ct);
-                }
-
-                // 9. Save all changes atomically in a single transaction commit
-                await _uow.SaveChangesAsync(ct);
-
-                // 10. Trả về kết quả
-                return new PronunciationAssessResponse
-                {
-                    AccuracyScore = assessment.AccuracyScore,
-                    FluencyScore = assessment.FluencyScore,
-                    CompletenessScore = assessment.CompletenessScore,
-                    PronunciationScore = assessment.PronunciationScore,
-                    Result = result,
-                    ResultLabel = result.ToString(),
-                    XpAwarded = finalXp,
-                    PetXpMultiplier = petXpMultiplier,
-                    Phonemes = assessment.Phonemes
-                        .Select(ph => new PhonemeResultDto
-                        {
-                            Phoneme = ph.Phoneme,
-                            AccuracyScore = ph.AccuracyScore,
-                            ResultLabel = ph.Result.ToString()
-                        })
-                        .ToList()
-                };
-            }
+            logger.LogWarning("Pronunciation provider failed for attempt {AudioAttemptId}: {FailureType}", audioAttemptId, ex.GetType().Name);
+            attempt.Status = PronunciationAttemptStatus.TechnicalFailure;
+            attempt.FailureCode = "PROVIDER_TECHNICAL_FAILURE"; attempt.CompletedAt = DateTime.UtcNow;
         }
+        await uow.SaveChangesAsync(ct);
+        return Map(attempt);
+    }
 
-        public async Task<List<PronunciationHistoryDto>> GetHistoryAsync(
-            int userId,
-            int vocabularyId,
-            CancellationToken ct = default)
-        {
-            var history = await _uow.PronunciationAttempt
-                .GetByUserAndVocabAsync(userId, vocabularyId, 10, ct);
+    public async Task<List<PronunciationHistoryDto>> GetHistoryAsync(int userId, int vocabularyId, CancellationToken ct = default) =>
+        (await uow.PronunciationAttempt.GetByUserAndVocabAsync(userId, vocabularyId, 10, ct))
+        .Select(a => new PronunciationHistoryDto { AttemptTime = a.AttemptTime,
+            PronunciationScore = a.PronunciationScore!.Value, Result = a.Result!.Value.ToString() }).ToList();
 
-            return history.Select(a => new PronunciationHistoryDto
-            {
-                AttemptTime = a.AttemptTime,
-                PronunciationScore = a.PronunciationScore,
-                Result = a.Result.ToString(),
-                XpAwarded = a.XpAwarded
-            }).ToList();
-        }
+    public Task<PronunciationStatsDto> GetStatsAsync(int userId, CancellationToken ct = default) =>
+        uow.PronunciationAttempt.GetUserStatsAsync(userId, ct);
 
-        public async Task<PronunciationStatsDto> GetStatsAsync(
-            int userId,
-            CancellationToken ct = default)
-        {
-            return await _uow.PronunciationAttempt.GetUserStatsAsync(userId, ct);
-        }
+    private static void ValidateAudio(byte[] bytes, string contentType, int durationMs, bool phrase)
+    {
+        if (bytes.Length == 0 || bytes.Length > MaxAudioBytes) throw new BadRequestException("Audio must be between 1 byte and 2 MB.");
+        var mime = NormalizeContentType(contentType);
+        var wav = bytes.Length >= 12 && Encoding.ASCII.GetString(bytes, 0, 4) == "RIFF" && Encoding.ASCII.GetString(bytes, 8, 4) == "WAVE";
+        var ogg = bytes.Length >= 4 && Encoding.ASCII.GetString(bytes, 0, 4) == "OggS";
+        var webm = bytes.Length >= 4 && bytes[0] == 0x1A && bytes[1] == 0x45 && bytes[2] == 0xDF && bytes[3] == 0xA3;
+        var matches = (wav && (mime is "audio/wav" or "audio/x-wav")) || (ogg && mime is "audio/ogg") || (webm && mime is "audio/webm");
+        if (!matches) throw new BadRequestException("Audio MIME does not match its file signature.");
+        var min = phrase ? 1000 : 500; var max = phrase ? 15000 : 6000;
+        if (durationMs < min || durationMs > max) throw new BadRequestException($"Audio duration must be between {min} and {max} ms.");
+    }
+
+    private static string NormalizeContentType(string value) => value.Split(';', 2)[0].Trim().ToLowerInvariant();
+    private static string Fingerprint(byte[] audio, int vocabularyId, string accent, int durationMs)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        hash.AppendData(audio); hash.AppendData(Encoding.UTF8.GetBytes($"|{vocabularyId}|{accent}|{durationMs}"));
+        return Convert.ToHexString(hash.GetHashAndReset());
+    }
+    private static PronunciationResult Classify(double score) => score >= 80 ? PronunciationResult.Perfect : score >= 50 ? PronunciationResult.NearMiss : PronunciationResult.Wrong;
+    private static void ValidateProviderResult(PronunciationAssessmentOutput x)
+    {
+        var scores = new[] { x.AccuracyScore, x.FluencyScore, x.CompletenessScore, x.PronunciationScore };
+        if (x.Confidence < .5 || scores.Any(s => double.IsNaN(s) || s < 0 || s > 100))
+            throw new PronunciationUnavailableException("Provider result is malformed or low-confidence.");
+    }
+    private static PronunciationAssessResponse Map(PronunciationAttempt a)
+    {
+        var phonemes = string.IsNullOrWhiteSpace(a.PhonemeFeedbackJson) ? [] :
+            JsonSerializer.Deserialize<List<PhonemeAssessmentDetail>>(a.PhonemeFeedbackJson) ?? [];
+        return new PronunciationAssessResponse { AudioAttemptId = a.AudioAttemptId, Status = a.Status.ToString(),
+            AccuracyScore = a.AccuracyScore, FluencyScore = a.FluencyScore, CompletenessScore = a.CompletenessScore,
+            PronunciationScore = a.PronunciationScore, Result = a.Result, Classification = a.Result?.ToString(),
+            PolicyVersion = a.PolicyVersion, Provider = a.Provider, ProviderVersion = a.ProviderVersion,
+            FailureCode = a.FailureCode, CanRetry = a.Status != PronunciationAttemptStatus.Completed,
+            QualityFlags = string.IsNullOrWhiteSpace(a.QualityFlagsJson) ? [] : JsonSerializer.Deserialize<List<string>>(a.QualityFlagsJson) ?? [],
+            Phonemes = phonemes.Select(p => new PhonemeResultDto { Phoneme = p.Phoneme,
+                AccuracyScore = p.AccuracyScore, ResultLabel = Classify(p.AccuracyScore).ToString() }).ToList() };
     }
 }

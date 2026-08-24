@@ -1,47 +1,33 @@
 using WordSoul.Domain.Enums;
 
-namespace WordSoul.Domain.Entities
+namespace WordSoul.Domain.Entities;
+
+/// <summary>Metadata and normalized result only. Raw audio/provider payloads are never persisted.</summary>
+public class PronunciationAttempt
 {
-    /// <summary>
-    /// Ghi lại mỗi lần người dùng luyện phát âm một từ vựng.
-    /// Đây là bảng stateless — không liên kết với LearningSession.
-    /// </summary>
-    public class PronunciationAttempt
-    {
-        public int Id { get; set; }
-
-        public int UserId { get; set; }
-        public User? User { get; set; }
-
-        public int VocabularyId { get; set; }
-        public Vocabulary? Vocabulary { get; set; }
-
-        public DateTime AttemptTime { get; set; } = DateTime.UtcNow;
-
-        // ── Scores từ Azure Pronunciation Assessment ──────────────────────────
-        /// <summary>Độ chính xác của từng phoneme (0-100)</summary>
-        public double AccuracyScore { get; set; }
-
-        /// <summary>Độ trôi chảy, tự nhiên khi phát âm (0-100)</summary>
-        public double FluencyScore { get; set; }
-
-        /// <summary>Số lượng âm tiết phát âm so với tổng số (0-100)</summary>
-        public double CompletenessScore { get; set; }
-
-        /// <summary>Score tổng hợp từ Azure (0-100), dùng để quyết định PronunciationResult</summary>
-        public double PronunciationScore { get; set; }
-
-        // ── Kết quả đánh giá ─────────────────────────────────────────────────
-        /// <summary>Perfect (>=80), NearMiss (50-79), Wrong (<50)</summary>
-        public PronunciationResult Result { get; set; }
-
-        /// <summary>Dữ liệu JSON raw từ Azure để phục vụ debug và analytics</summary>
-        public string? AzureRawResponse { get; set; }
-
-        /// <summary>Số lần Perfect liên tiếp tại thời điểm attempt này (snapshot)</summary>
-        public int ConsecutivePerfectCount { get; set; } = 0;
-
-        /// <summary>XP thực tế người dùng nhận được (đã nhân PetXpMultiplier)</summary>
-        public int XpAwarded { get; set; } = 0;
-    }
+    public int Id { get; set; }
+    public Guid AudioAttemptId { get; set; }
+    public int UserId { get; set; }
+    public User? User { get; set; }
+    public int VocabularyId { get; set; }
+    public Vocabulary? Vocabulary { get; set; }
+    public DateTime AttemptTime { get; set; } = DateTime.UtcNow;
+    public DateTime? CompletedAt { get; set; }
+    public required string Fingerprint { get; set; }
+    public PronunciationAttemptStatus Status { get; set; }
+    public required string TargetAccent { get; set; }
+    public required string ReferenceTextSnapshot { get; set; }
+    public required string PolicyVersion { get; set; }
+    public required string Provider { get; set; }
+    public required string ProviderVersion { get; set; }
+    public string? FailureCode { get; set; }
+    public string? QualityFlagsJson { get; set; }
+    public string? PhonemeFeedbackJson { get; set; }
+    public double? AccuracyScore { get; set; }
+    public double? FluencyScore { get; set; }
+    public double? CompletenessScore { get; set; }
+    public double? PronunciationScore { get; set; }
+    public PronunciationResult? Result { get; set; }
+    public int ConsecutivePerfectCount { get; set; }
+    public int XpAwarded { get; set; }
 }

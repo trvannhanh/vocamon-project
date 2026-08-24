@@ -15,4 +15,7 @@ public static class ErrorCodes
     public const string ExternalServiceFailed = "EXTERNAL_SERVICE_FAILED";
     public const string InvalidGameAction = "INVALID_GAME_ACTION";
     public const string RateLimitExceeded = "RATE_LIMIT_EXCEEDED";
+    public const string VoiceConsentRequired = "VOICE_CONSENT_REQUIRED";
+    public const string IdempotencyConflict = "IDEMPOTENCY_CONFLICT";
+    public const string PronunciationUnavailable = "PRONUNCIATION_UNAVAILABLE";
 }

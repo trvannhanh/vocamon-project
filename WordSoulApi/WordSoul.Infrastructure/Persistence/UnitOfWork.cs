@@ -34,6 +34,7 @@ namespace WordSoul.Infrastructure.Persistence
         private ISystemConfigurationRepository? _systemConfiguration;
         private IUserGroupRepository? _userGroup;
         private IPronunciationAttemptRepository? _pronunciationAttempt;
+        private IVoiceConsentRepository? _voiceConsent;
 
         public UnitOfWork(WordSoulDbContext context)
         {
@@ -97,6 +98,8 @@ namespace WordSoul.Infrastructure.Persistence
 
         public IPronunciationAttemptRepository PronunciationAttempt =>
             _pronunciationAttempt ??= new PronunciationAttemptRepository(_context);
+        public IVoiceConsentRepository VoiceConsent =>
+            _voiceConsent ??= new VoiceConsentRepository(_context);
 
         public bool HasActiveTransaction => _context.Database.CurrentTransaction != null;
 

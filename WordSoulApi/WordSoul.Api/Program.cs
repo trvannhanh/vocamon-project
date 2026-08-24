@@ -7,6 +7,7 @@ using Scalar.AspNetCore;
 using Serilog;
 using StackExchange.Redis;
 using System.Text;
+using System.Reflection;
 using FirebaseAdmin;
 using Google.Apis.Auth.OAuth2;
 using WordSoul.Api.Errors;
@@ -15,6 +16,7 @@ using WordSoul.Api.Hubs;
 using WordSoul.Api.Routing;
 using WordSoul.Api.Services;
 using WordSoul.Application.Common;
+using WordSoul.Application.Configuration;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Repositories;
 using WordSoul.Application.Interfaces.Services;
@@ -38,7 +40,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Configuration
     .AddJsonFile("Appsettings/appsettings.json", optional: false, reloadOnChange: true)
     .AddJsonFile($"Appsettings/appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
+    .AddUserSecrets(Assembly.GetExecutingAssembly(), optional: true)
     .AddEnvironmentVariables();
+
+builder.Services.Configure<PronunciationOptions>(
+    builder.Configuration.GetSection(PronunciationOptions.SectionName));
 
 // Add services to the container.
 builder.Services.AddControllers()
@@ -276,8 +282,15 @@ builder.Services.AddScoped<IDailyQuestService, DailyQuestService>();
 builder.Services.AddScoped<IUserInventoryService, UserInventoryService>();
 
 // Pronunciation Practice
-builder.Services.AddSingleton<IAzurePronunciationService, AzurePronunciationService>();
+builder.Services.AddSingleton<IPronunciationAssessmentProvider>(sp =>
+{
+    var config = sp.GetRequiredService<IConfiguration>();
+    return config.GetValue<bool>("Pronunciation:UseLiveProvider")
+        ? ActivatorUtilities.CreateInstance<AzurePronunciationService>(sp)
+        : ActivatorUtilities.CreateInstance<FakePronunciationAssessmentProvider>(sp);
+});
 builder.Services.AddScoped<IPronunciationAttemptRepository, PronunciationAttemptRepository>();
+builder.Services.AddScoped<IVoiceConsentRepository, VoiceConsentRepository>();
 
 // Gym Leader Progression
 builder.Services.AddScoped<IGymLeaderService, GymLeaderService>();

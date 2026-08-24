@@ -47,7 +47,7 @@ namespace WordSoulApi.Controllers
         /// Gửi file ghi âm để chấm điểm phát âm và ghi nhận kết quả
         /// </summary>
         [HttpPost]
-        [RequestSizeLimit(10 * 1024 * 1024)] // 10MB max audio
+        [RequestSizeLimit(3 * 1024 * 1024)]
         public async Task<ActionResult<PronunciationAssessResponse>> CreateAttempt(
             [FromForm] PronunciationAssessRequest request,
             CancellationToken ct)
@@ -59,8 +59,10 @@ namespace WordSoulApi.Controllers
             {
                 var response = await _pronunciationPracticeService.AssessPronunciationAsync(
                     userId,
+                    request.AudioAttemptId,
                     request.VocabularyId,
-                    request.Word,
+                    request.TargetAccent,
+                    request.DurationMs,
                     audioStream,
                     request.Audio.ContentType ?? "",
                     request.PetId,
@@ -68,6 +70,30 @@ namespace WordSoulApi.Controllers
 
                 return Ok(response);
             }
+        }
+
+        [HttpGet("consent")]
+        public async Task<ActionResult<VoiceConsentStatusDto>> GetConsent(CancellationToken ct)
+        {
+            var userId = User.GetUserId();
+            if (userId == 0) return Unauthorized();
+            return Ok(await _pronunciationPracticeService.GetConsentAsync(userId, ct));
+        }
+
+        [HttpPost("consent")]
+        public async Task<ActionResult<VoiceConsentStatusDto>> GrantConsent(CancellationToken ct)
+        {
+            var userId = User.GetUserId();
+            if (userId == 0) return Unauthorized();
+            return Ok(await _pronunciationPracticeService.RecordConsentAsync(userId, true, ct));
+        }
+
+        [HttpDelete("consent")]
+        public async Task<ActionResult<VoiceConsentStatusDto>> WithdrawConsent(CancellationToken ct)
+        {
+            var userId = User.GetUserId();
+            if (userId == 0) return Unauthorized();
+            return Ok(await _pronunciationPracticeService.RecordConsentAsync(userId, false, ct));
         }
 
         /// <summary>
@@ -112,8 +138,16 @@ namespace WordSoulApi.Controllers
         [Range(1, int.MaxValue, ErrorMessage = "VocabularyId must be greater than 0.")]
         public int VocabularyId { get; set; }
 
-        [Required(ErrorMessage = "Reference word is required.")]
-        public required string Word { get; set; }
+        [Required]
+        public Guid AudioAttemptId { get; set; }
+
+        [Required]
+        [Range(1, 15000)]
+        public int DurationMs { get; set; }
+
+        [Required]
+        [MaxLength(20)]
+        public string TargetAccent { get; set; } = "en-US";
 
         public int? PetId { get; set; }
     }

@@ -731,29 +731,73 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<double>("AccuracyScore")
+                    b.Property<double?>("AccuracyScore")
                         .HasColumnType("float");
 
                     b.Property<DateTime>("AttemptTime")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("AzureRawResponse")
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<Guid>("AudioAttemptId")
+                        .HasColumnType("uniqueidentifier");
 
-                    b.Property<double>("CompletenessScore")
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<double?>("CompletenessScore")
                         .HasColumnType("float");
 
                     b.Property<int>("ConsecutivePerfectCount")
                         .HasColumnType("int");
 
-                    b.Property<double>("FluencyScore")
+                    b.Property<string>("FailureCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<double?>("FluencyScore")
                         .HasColumnType("float");
 
-                    b.Property<double>("PronunciationScore")
+                    b.Property<string>("PhonemeFeedbackJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<double?>("PronunciationScore")
                         .HasColumnType("float");
 
-                    b.Property<int>("Result")
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ProviderVersion")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("QualityFlagsJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ReferenceTextSnapshot")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("Result")
                         .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TargetAccent")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<int>("UserId")
                         .HasColumnType("int");
@@ -767,6 +811,9 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("VocabularyId");
+
+                    b.HasIndex("UserId", "AudioAttemptId")
+                        .IsUnique();
 
                     b.HasIndex("UserId", "Result");
 
@@ -1921,6 +1968,35 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.ToTable("VocabularySets");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.VoiceConsentRecord", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("DecidedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Decision")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "PolicyVersion", "Id");
+
+                    b.ToTable("VoiceConsentRecords");
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.Achievement", b =>
                 {
                     b.HasOne("WordSoul.Domain.Entities.Item", "Item")
@@ -2372,6 +2448,17 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("CreatedBy");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.VoiceConsentRecord", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.Achievement", b =>

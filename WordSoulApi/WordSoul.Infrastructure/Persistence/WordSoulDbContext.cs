@@ -45,6 +45,7 @@ namespace WordSoul.Infrastructure.Persistence
 
         // ── Pronunciation Practice ─────────────────────────────────
         public DbSet<PronunciationAttempt> PronunciationAttempts { get; set; }
+        public DbSet<VoiceConsentRecord> VoiceConsentRecords { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -509,6 +510,21 @@ namespace WordSoul.Infrastructure.Persistence
             // Index cho achievement check (count Perfect theo userId)
             modelBuilder.Entity<PronunciationAttempt>()
                 .HasIndex(pa => new { pa.UserId, pa.Result });
+
+            modelBuilder.Entity<PronunciationAttempt>()
+                .HasIndex(pa => new { pa.UserId, pa.AudioAttemptId })
+                .IsUnique();
+            modelBuilder.Entity<PronunciationAttempt>().Property(pa => pa.Fingerprint).HasMaxLength(64);
+            modelBuilder.Entity<PronunciationAttempt>().Property(pa => pa.TargetAccent).HasMaxLength(20);
+            modelBuilder.Entity<PronunciationAttempt>().Property(pa => pa.PolicyVersion).HasMaxLength(50);
+            modelBuilder.Entity<PronunciationAttempt>().Property(pa => pa.Provider).HasMaxLength(50);
+            modelBuilder.Entity<PronunciationAttempt>().Property(pa => pa.ProviderVersion).HasMaxLength(50);
+
+            modelBuilder.Entity<VoiceConsentRecord>()
+                .HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<VoiceConsentRecord>()
+                .HasIndex(x => new { x.UserId, x.PolicyVersion, x.Id });
+            modelBuilder.Entity<VoiceConsentRecord>().Property(x => x.PolicyVersion).HasMaxLength(50);
 
             // ── System Configuration Seeding ─────────────────────────────────
             var seedTime = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);

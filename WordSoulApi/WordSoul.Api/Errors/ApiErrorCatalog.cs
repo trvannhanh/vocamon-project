@@ -86,6 +86,19 @@ public static class ApiErrorCatalog
         "Invalid Game Action",
         "The requested game action is not valid.");
 
+    public static readonly ApiErrorDescriptor VoiceConsentRequired = new(
+        StatusCodes.Status403Forbidden, ErrorCodes.VoiceConsentRequired,
+        $"{ProblemTypeBaseUri}/voice-consent-required", "Voice Consent Required",
+        "Active voice consent is required.");
+    public static readonly ApiErrorDescriptor IdempotencyConflict = new(
+        StatusCodes.Status409Conflict, ErrorCodes.IdempotencyConflict,
+        $"{ProblemTypeBaseUri}/idempotency-conflict", "Idempotency Conflict",
+        "The idempotency key was reused with different input.");
+    public static readonly ApiErrorDescriptor PronunciationUnavailable = new(
+        StatusCodes.Status503ServiceUnavailable, ErrorCodes.PronunciationUnavailable,
+        $"{ProblemTypeBaseUri}/pronunciation-unavailable", "Pronunciation Unavailable",
+        "Pronunciation assessment is temporarily unavailable.");
+
     public static readonly ApiErrorDescriptor InternalServerError = new(
         StatusCodes.Status500InternalServerError,
         ApiErrorCodes.InternalServerError,
@@ -112,6 +125,9 @@ public static class ApiErrorCatalog
             [RateLimitExceeded.Code] = RateLimitExceeded,
             [ExternalServiceFailed.Code] = ExternalServiceFailed,
             [InvalidGameAction.Code] = InvalidGameAction
+            ,[VoiceConsentRequired.Code] = VoiceConsentRequired
+            ,[IdempotencyConflict.Code] = IdempotencyConflict
+            ,[PronunciationUnavailable.Code] = PronunciationUnavailable
         };
 
     public static ApiErrorDescriptor ForApplicationCode(string code) =>

@@ -32,6 +32,7 @@ namespace WordSoul.Application.Interfaces
         ISystemConfigurationRepository SystemConfiguration { get; }
         IUserGroupRepository UserGroup { get; }
         IPronunciationAttemptRepository PronunciationAttempt { get; }
+        IVoiceConsentRepository VoiceConsent { get; }
 
         bool HasActiveTransaction { get; }
 
