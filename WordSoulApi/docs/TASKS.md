@@ -397,7 +397,7 @@ Trạng thái hợp lệ: `Chưa bắt đầu`, `Đang thực hiện`, `Bị ch�
 | ID | Module | Task | Phụ thuộc | Trạng thái | Hoàn thành khi | Kết quả |
 |---|---|---|---|---|---|---|
 | C0-T001 | Điều phối | Tổng kết Giai đoạn B và lập baseline chuyển tiếp C | B-WP01–B-WP08 | Hoàn thành | Registry/artifact/decision được đối chiếu; evidence boundary, phạm vi C và rủi ro publish rõ | PHASE-B-SUMMARY-AND-C-READINESS-1.0/D-370–D-371 xác nhận 202/202 task B, phục hồi 202 decision row, giữ public push và mở planning C có điều kiện. |
-| C0-T002 | Điều phối | Thu thập bằng chứng runtime B-G01–B-G06 | C0-T001 | Bị chặn | Build/test/runtime evidence truy vết được chứng minh hành trình học, học thuật, tài sản, nhiệm vụ, thông báo và vận hành | Mới có contract/self-check tài liệu; thiếu execution ID, test log, deployment/environment và metric/runtime evidence nên chưa mở thực thi C. |
+| C0-T002 | Điều phối | Thu thập bằng chứng runtime B-G01–B-G06 | C0-T001 | Bị chặn | Build/test/runtime evidence truy vết được chứng minh hành trình học, học thuật, tài sản, nhiệm vụ, thông báo và vận hành | Đã chạy test local (.NET 9: 21/21 Integration Tests, 332 Unit Tests đạt; Vitest: 11/11 đạt). B-G01–B-G06 đạt cấp độ contract và test local, nhưng thiếu môi trường live/staging, distributed event log, cohort metric và runtime telemetry; tiếp tục giữ Bị chặn. |
 | C0-T003 | Điều phối | Chốt phạm vi và nhập backlog Giai đoạn C | C0-T001; thực thi phụ thuộc C0-T002 | Hoàn thành | Task C được chọn từ 214 task C–E, giữ ID/dependency/DoD và có gate riêng | PHASE-C-BACKLOG-BASELINE-1.0/D-372 chốt 117 task C theo 52/13/27/9/16, giữ 97 task D–E; source field exact và mọi task C phụ thuộc execution gate C0-T002. |
 
 ## Backlog Giai đoạn C
