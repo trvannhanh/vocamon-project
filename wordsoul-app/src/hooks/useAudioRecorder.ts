@@ -1,120 +1,58 @@
-import { useState, useRef, useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type RecorderState = 'idle' | 'requesting' | 'recording' | 'processing' | 'done' | 'error';
+export type RecorderError = 'permission-denied' | 'permission-blocked' | 'missing-device' | 'recording-failed' | null;
 
-interface UseAudioRecorderReturn {
-  state: RecorderState;
-  audioBlob: Blob | null;
-  durationMs: number;
-  error: string | null;
-  startRecording: () => Promise<void>;
-  stopRecording: () => void;
-  reset: () => void;
-}
-
-/**
- * Custom hook bọc MediaRecorder API.
- * Thu âm WebM/Opus (Chrome) hoặc WAV (Safari), trả về Blob để gửi lên backend.
- */
-export function useAudioRecorder(maxDurationMs = 10000): UseAudioRecorderReturn {
+export function useAudioRecorder(maxDurationMs = 6000) {
   const [state, setState] = useState<RecorderState>('idle');
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [durationMs, setDurationMs] = useState(0);
-  const [error, setError] = useState<string | null>(null);
-
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
+  const [error, setError] = useState<RecorderError>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const startTimeRef = useRef<number>(0);
-  const autoStopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const startedRef = useRef(0);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const stopRecording = useCallback(() => {
-    if (autoStopTimerRef.current) {
-      clearTimeout(autoStopTimerRef.current);
-      autoStopTimerRef.current = null;
-    }
-    if (
-      mediaRecorderRef.current &&
-      mediaRecorderRef.current.state !== 'inactive'
-    ) {
-      mediaRecorderRef.current.stop();
-    }
-    // Stream tracks sẽ được dừng trong onstop
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = null;
+    if (recorderRef.current?.state !== 'inactive') recorderRef.current?.stop();
   }, []);
 
-  const startRecording = useCallback(async () => {
-    setError(null);
-    setAudioBlob(null);
-    setDurationMs(0);
-    chunksRef.current = [];
-    setState('requesting');
+  const stopAll = useCallback(() => {
+    stopRecording();
+    streamRef.current?.getTracks().forEach(track => track.stop());
+    streamRef.current = null;
+  }, [stopRecording]);
 
+  const startRecording = useCallback(async () => {
+    setError(null); setAudioBlob(null); setDurationMs(0); chunksRef.current = []; setState('requesting');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
-
-      // Ưu tiên định dạng theo thứ tự hỗ trợ trình duyệt
-      const mimeType = [
-        'audio/webm;codecs=opus',
-        'audio/webm',
-        'audio/ogg;codecs=opus',
-        'audio/wav',
-      ].find((t) => MediaRecorder.isTypeSupported(t)) ?? '';
-
+      const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/wav']
+        .find(type => MediaRecorder.isTypeSupported(type)) ?? '';
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : {});
-      mediaRecorderRef.current = recorder;
-
-      recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data);
-      };
-
+      recorderRef.current = recorder;
+      recorder.ondataavailable = event => { if (event.data.size) chunksRef.current.push(event.data); };
+      recorder.onerror = () => { setError('recording-failed'); setState('error'); stopAll(); };
       recorder.onstop = () => {
-        const elapsed = Date.now() - startTimeRef.current;
-        setDurationMs(elapsed);
-
-        const blob = new Blob(chunksRef.current, {
-          type: mimeType || 'audio/webm',
-        });
-        setAudioBlob(blob);
-        setState('done');
-
-        // Giải phóng microphone
-        streamRef.current?.getTracks().forEach((t) => t.stop());
-        streamRef.current = null;
+        setDurationMs(Date.now() - startedRef.current);
+        setAudioBlob(new Blob(chunksRef.current, { type: mimeType || 'audio/webm' }));
+        stream.getTracks().forEach(track => track.stop()); streamRef.current = null; setState('done');
       };
-
-      recorder.onerror = () => {
-        setError('Lỗi khi thu âm, vui lòng thử lại.');
-        setState('error');
-        stream.getTracks().forEach((t) => t.stop());
-      };
-
-      recorder.start(100); // Lấy chunk mỗi 100ms
-      startTimeRef.current = Date.now();
-      setState('recording');
-
-      // Tự dừng sau maxDurationMs
-      autoStopTimerRef.current = setTimeout(() => {
-        stopRecording();
-      }, maxDurationMs);
-    } catch (err: unknown) {
-      const msg =
-        err instanceof DOMException && err.name === 'NotAllowedError'
-          ? 'Cần quyền truy cập microphone. Vui lòng cho phép và thử lại.'
-          : 'Không thể mở microphone. Vui lòng kiểm tra thiết bị.';
-      setError(msg);
-      setState('error');
+      recorder.start(100); startedRef.current = Date.now(); setState('recording');
+      timerRef.current = setTimeout(stopRecording, maxDurationMs);
+    } catch (cause) {
+      const name = cause instanceof DOMException ? cause.name : '';
+      setError(name === 'NotFoundError' ? 'missing-device' : name === 'NotReadableError' ? 'permission-blocked'
+        : name === 'NotAllowedError' ? 'permission-denied' : 'recording-failed');
+      setState('error'); stopAll();
     }
-  }, [maxDurationMs, stopRecording]);
+  }, [maxDurationMs, stopAll, stopRecording]);
 
-  const reset = useCallback(() => {
-    stopRecording();
-    setAudioBlob(null);
-    setDurationMs(0);
-    setError(null);
-    setState('idle');
-    chunksRef.current = [];
-  }, [stopRecording]);
-
-  return { state, audioBlob, durationMs, error, startRecording, stopRecording, reset };
+  const reset = useCallback(() => { stopAll(); setAudioBlob(null); setDurationMs(0); setError(null); setState('idle'); chunksRef.current = []; }, [stopAll]);
+  useEffect(() => stopAll, [stopAll]);
+  return { state, audioBlob, durationMs, error, startRecording, stopRecording, stopAll, reset };
 }

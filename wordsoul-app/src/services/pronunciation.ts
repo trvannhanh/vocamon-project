@@ -1,97 +1,71 @@
 import { authApi, endpoints } from './api';
 
-// ── Types ──────────────────────────────────────────────────────────────────
-
-export interface PronunciationWordDto {
-  vocabularyId: number;
-  word: string;
-  meaning: string;
-  ipaTranscription?: string;
-  pronunciationUrl?: string;
-  exampleSentence?: string;
-  memoryState: string;
-  pronunciationWrongCount: number;
-  lastPronunciationAt?: string;
-}
-
+export interface PronunciationWordDto { vocabularyId: number; word: string; meaning: string; ipaTranscription?: string; pronunciationUrl?: string; exampleSentence?: string; memoryState: string; pronunciationWrongCount: number; lastPronunciationAt?: string; }
+export interface PhonemeResultDto { phoneme: string; accuracyScore: number; resultLabel: string; }
 export interface PronunciationAssessResponse {
-  accuracyScore: number;
-  fluencyScore: number;
-  completenessScore: number;
-  pronunciationScore: number;
-  result: 'Perfect' | 'NearMiss' | 'Wrong';
-  resultLabel: string;
-  xpAwarded: number;
-  petXpMultiplier: number;
-  phonemes: PhonemeResultDto[];
+  audioAttemptId: string; status: 'Processing' | 'Completed' | 'TechnicalFailure';
+  accuracyScore: number | null; fluencyScore: number | null; completenessScore: number | null;
+  pronunciationScore: number | null; result: 'Perfect' | 'NearMiss' | 'Wrong' | null;
+  classification: string | null; policyVersion: string; provider: string; providerVersion: string;
+  failureCode: string | null; canRetry: boolean; qualityFlags: string[]; phonemes: PhonemeResultDto[];
 }
+export interface VoiceConsentStatus { granted: boolean; policyVersion: string; decidedAt?: string; }
+export interface PronunciationHistoryDto { attemptTime: string; pronunciationScore: number; result: string; }
+export interface PronunciationStatsDto { totalAttempts: number; perfectCount: number; nearMissCount: number; wrongCount: number; distinctWordsPracticed: number; perfectRate: number; }
 
-export interface PhonemeResultDto {
-  phoneme: string;
-  accuracyScore: number;
-  resultLabel: string;
-}
+export const fetchPronunciationWords = async (limit = 20): Promise<PronunciationWordDto[]> =>
+  (await authApi.get<PronunciationWordDto[]>(endpoints.pronunciationWords, { params: { limit } })).data;
 
-export interface PronunciationHistoryDto {
-  attemptTime: string;
-  pronunciationScore: number;
-  result: string;
-  xpAwarded: number;
-}
+const extensionFor = (mime: string) => mime.includes('ogg') ? 'ogg' : mime.includes('wav') ? 'wav' : 'webm';
 
-export interface PronunciationStatsDto {
-  totalAttempts: number;
-  perfectCount: number;
-  nearMissCount: number;
-  wrongCount: number;
-  distinctWordsPracticed: number;
-  perfectRate: number;
-}
-
-// ── Service functions ───────────────────────────────────────────────────────
-
-export const fetchPronunciationWords = async (
-  limit = 20
-): Promise<PronunciationWordDto[]> => {
-  const response = await authApi.get<PronunciationWordDto[]>(
-    endpoints.pronunciationWords,
-    { params: { limit } }
-  );
-  return response.data;
+export const analyzeAudioSamples = (samples: Float32Array) => {
+  if (!samples.length) throw new Error('AUDIO_SILENT');
+  let energy = 0; let clipped = 0;
+  const magnitudes = Array.from(samples, sample => { const value = Math.abs(sample); energy += value * value; if (value >= 0.99) clipped++; return value; });
+  const rms = Math.sqrt(energy / samples.length);
+  const dbfs = 20 * Math.log10(Math.max(rms, Number.EPSILON));
+  if (dbfs < -45) throw new Error('AUDIO_SILENT');
+  const clippingRatio = clipped / samples.length;
+  if (clippingRatio > 0.015) throw new Error('AUDIO_CLIPPED');
+  magnitudes.sort((a, b) => a - b);
+  const floor = magnitudes.slice(0, Math.max(1, Math.floor(magnitudes.length * .2)));
+  const noiseRms = Math.sqrt(floor.reduce((sum, value) => sum + value * value, 0) / floor.length);
+  const snrDb = 20 * Math.log10(rms / Math.max(noiseRms, Number.EPSILON));
+  if (snrDb < 10) throw new Error('AUDIO_NOISY');
+  return { dbfs, clippingRatio, snrDb };
 };
 
-export const assessPronunciation = async (
-  audio: Blob,
-  vocabularyId: number,
-  word: string,
-  petId?: number
-): Promise<PronunciationAssessResponse> => {
+export const validateAudioQuality = async (blob: Blob) => {
+  const AudioContextClass = window.AudioContext;
+  const context = new AudioContextClass();
+  try {
+    const buffer = await context.decodeAudioData(await blob.arrayBuffer());
+    const merged = new Float32Array(buffer.length * buffer.numberOfChannels);
+    for (let channel = 0; channel < buffer.numberOfChannels; channel++)
+      merged.set(buffer.getChannelData(channel), channel * buffer.length);
+    return analyzeAudioSamples(merged);
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith('AUDIO_')) throw error;
+    throw new Error('AUDIO_DECODE_FAILED');
+  } finally { await context.close(); }
+};
+
+export const assessPronunciation = async (audio: Blob, vocabularyId: number, audioAttemptId: string,
+  durationMs: number, targetAccent = 'en-US', petId?: number): Promise<PronunciationAssessResponse> => {
+  if (audio.size > 2 * 1024 * 1024) throw new Error('AUDIO_TOO_LARGE');
   const formData = new FormData();
-  formData.append('audio', audio, 'recording.wav');
+  formData.append('audio', audio, `recording.${extensionFor(audio.type)}`);
   formData.append('vocabularyId', vocabularyId.toString());
-  formData.append('word', word);
+  formData.append('audioAttemptId', audioAttemptId);
+  formData.append('durationMs', durationMs.toString());
+  formData.append('targetAccent', targetAccent);
   if (petId) formData.append('petId', petId.toString());
-
-  const response = await authApi.post<PronunciationAssessResponse>(
-    endpoints.pronunciationAssess,
-    formData,
-    { headers: { 'Content-Type': 'multipart/form-data' } }
-  );
-  return response.data;
+  return (await authApi.post<PronunciationAssessResponse>(endpoints.pronunciationAssess, formData)).data;
 };
 
-export const fetchPronunciationHistory = async (
-  vocabId: number
-): Promise<PronunciationHistoryDto[]> => {
-  const response = await authApi.get<PronunciationHistoryDto[]>(
-    endpoints.pronunciationHistory(vocabId)
-  );
-  return response.data;
-};
-
-export const fetchPronunciationStats = async (): Promise<PronunciationStatsDto> => {
-  const response = await authApi.get<PronunciationStatsDto>(
-    endpoints.pronunciationStats
-  );
-  return response.data;
-};
+const consentUrl = '/pronunciation-attempts/consent';
+export const fetchVoiceConsent = async (): Promise<VoiceConsentStatus> => (await authApi.get(consentUrl)).data;
+export const grantVoiceConsent = async (): Promise<VoiceConsentStatus> => (await authApi.post(consentUrl)).data;
+export const withdrawVoiceConsent = async (): Promise<VoiceConsentStatus> => (await authApi.delete(consentUrl)).data;
+export const fetchPronunciationHistory = async (id: number): Promise<PronunciationHistoryDto[]> => (await authApi.get(endpoints.pronunciationHistory(id))).data;
+export const fetchPronunciationStats = async (): Promise<PronunciationStatsDto> => (await authApi.get(endpoints.pronunciationStats)).data;
