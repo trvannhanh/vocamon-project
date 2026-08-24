@@ -1,6 +1,6 @@
 # Tasks
 
-Đây là nguồn trạng thái duy nhất của dự án. WSA-7K2 đã hoàn thành 167 task Giai đoạn A và 202 task Giai đoạn B; các task C0 theo dõi chuyển tiếp sang Giai đoạn C. Dữ liệu size/điểm và baseline cũ chỉ còn để tham chiếu trong `03-ke-hoach-giai-doan-a/`.
+Đây là nguồn trạng thái duy nhất của dự án. WSA-7K2 đã hoàn thành 167 task Giai đoạn A và 202 task Giai đoạn B; C0 theo dõi chuyển tiếp và 117 task Giai đoạn C đã được đăng ký với runtime gate. Dữ liệu size/điểm và baseline cũ chỉ còn để tham chiếu trong `03-ke-hoach-giai-doan-a/`.
 
 ## Cách dùng
 
@@ -398,4 +398,128 @@ Trạng thái hợp lệ: `Chưa bắt đầu`, `Đang thực hiện`, `Bị ch�
 |---|---|---|---|---|---|---|
 | C0-T001 | Điều phối | Tổng kết Giai đoạn B và lập baseline chuyển tiếp C | B-WP01–B-WP08 | Hoàn thành | Registry/artifact/decision được đối chiếu; evidence boundary, phạm vi C và rủi ro publish rõ | PHASE-B-SUMMARY-AND-C-READINESS-1.0/D-370–D-371 xác nhận 202/202 task B, phục hồi 202 decision row, giữ public push và mở planning C có điều kiện. |
 | C0-T002 | Điều phối | Thu thập bằng chứng runtime B-G01–B-G06 | C0-T001 | Bị chặn | Build/test/runtime evidence truy vết được chứng minh hành trình học, học thuật, tài sản, nhiệm vụ, thông báo và vận hành | Mới có contract/self-check tài liệu; thiếu execution ID, test log, deployment/environment và metric/runtime evidence nên chưa mở thực thi C. |
-| C0-T003 | Điều phối | Chốt phạm vi và nhập backlog Giai đoạn C | C0-T002 | Chưa bắt đầu | Task C được chọn từ 214 task C–E, giữ ID/dependency/DoD và có gate riêng | — |
+| C0-T003 | Điều phối | Chốt phạm vi và nhập backlog Giai đoạn C | C0-T001; thực thi phụ thuộc C0-T002 | Hoàn thành | Task C được chọn từ 214 task C–E, giữ ID/dependency/DoD và có gate riêng | PHASE-C-BACKLOG-BASELINE-1.0/D-372 chốt 117 task C theo 52/13/27/9/16, giữ 97 task D–E; source field exact và mọi task C phụ thuộc execution gate C0-T002. |
+
+## Backlog Giai đoạn C
+
+117 task dưới đây được chọn theo D-372. Trường nguồn được giữ nguyên; C0-T002 là dependency bổ sung để không mở execution trước runtime gate B-G01–B-G06.
+
+| ID | Module | Task | Phụ thuộc | Trạng thái | Hoàn thành khi | Kết quả |
+|---|---|---|---|---|---|---|
+| M02-T024 | M02 | Chuẩn hóa yêu cầu AI xem trước | C0-T002; M02-T002, M02-T006, M12 | Chưa bắt đầu | Yêu cầu có giới hạn; kết quả từng từ có trạng thái, nguồn và cảnh báo; lỗi một từ không làm mất toàn bộ | — |
+| M02-T025 | M02 | Thiết kế tái sử dụng nội dung trước khi gọi AI | C0-T002; M02-T004, M02-T024 | Chưa bắt đầu | Mục hiện có phù hợp được đề xuất; khác nghĩa không bị hợp nhất; lý do gọi AI được ghi nhận | — |
+| M02-T026 | M02 | Thiết kế bước biên tập kết quả AI | C0-T002; M02-T006, M02-T024, M02-T025 | Chưa bắt đầu | Không tạo công khai trực tiếp; từng trường sửa được; nguồn AI vẫn được giữ; thiếu bắt buộc bị chặn | — |
+| M02-T027 | M02 | Xác định quản trị dữ liệu AI lưu tạm | C0-T002; M02-T024, M11, M12 | Chưa bắt đầu | Có thời hạn/phiên bản; nội dung bị từ chối không tiếp tục đề xuất; làm mới được truy vết | — |
+| M02-T028 | M02 | Xây dựng chỉ số chất lượng và chi phí AI | C0-T002; M02-T026, M02-T027, M11, M12 | Chưa bắt đầu | Mỗi chỉ số có công thức, nguồn, chu kỳ và ngưỡng cảnh báo; không lưu nội dung cá nhân vượt mục đích | — |
+| M02-T045 | M02 | Xây dựng bộ nghiệm thu xuyên chức năng M02 | C0-T002; M02-T010, M02-T014, M02-T023, M02-T028, M02-T034, M02-T041, M02-T044 | Chưa bắt đầu | Mọi chức năng/rủi ro cao có luồng thành công, lỗi, quyền, gửi lặp, đồng thời và truy vết | — |
+| M02-T046 | M02 | Hoàn thiện tài liệu bàn giao M02 | C0-T002; M02-T045 | Chưa bắt đầu | Không mâu thuẫn nội bộ; 25 quyết định đã chốt được truy vết; M03/M04/M05/M06/M08/M11/M12 nhận đủ đầu vào | — |
+| M03-T009 | M03 | Ghi nhận hiệu ứng hợp lệ tại thời điểm tạo | C0-T002; M03-T007, M06 | Chưa bắt đầu | Chỉ hiệu ứng hợp lệ được ghi; có phiên bản/thời hạn; M03 không tự thay đổi quyền sở hữu | — |
+| M03-T031 | M03 | Chuẩn hóa hiệu ứng thú cưng trong phiên | C0-T002; M03-T009, M03-T030, M06 | Chưa bắt đầu | Hiệu ứng không biến sai thành đúng; có thứ tự áp dụng/giới hạn; kết quả ghi hiệu ứng đã dùng | — |
+| M03-T046 | M03 | Xây dựng bộ nghiệm thu xuyên chức năng M03 | C0-T002; M03-T008, M03-T014, M03-T018, M03-T022, M03-T026, M03-T036, M03-T040, M03-T045 | Chưa bắt đầu | Mỗi chức năng/rủi ro cao có luồng thành công, lỗi, quyền, lặp, đồng thời và truy vết | — |
+| M03-T047 | M03 | Hoàn thiện tài liệu bàn giao M03 | C0-T002; M03-T046 | Chưa bắt đầu | Không mâu thuẫn; 24 quyết định đã chốt được truy vết; M04/M06/M07/M11 nhận đủ đầu vào và Task ID phụ thuộc | — |
+| M04-T028 | M04 | Tách hồ sơ kỹ năng phát âm | C0-T002; M05-T034, M05-T035 | Chưa bắt đầu | Phát âm có chỉ số riêng; không tự đổi trạng thái nhớ; dữ liệu gắn biến thể/phiên bản | — |
+| M04-T029 | M04 | Thiết kế chống lặp kết quả phát âm | C0-T002; M04-T028, M05-T035 | Chưa bắt đầu | Gửi lại trả cùng kết quả; lỗi kỹ thuật không ghi; cùng mã khác nội dung bị từ chối | — |
+| M04-T030 | M04 | Quyết định tác động phát âm lên lịch nhớ | C0-T002; M04-T028, M04-T029, M05-D013, M05-D014, M11 | Chưa bắt đầu | Có thể tắt; tác động nhỏ/có trần/lý do; không phạt nhớ nghĩa trực tiếp nếu chưa được duyệt | — |
+| M04-T045 | M04 | Xây dựng bộ nghiệm thu xuyên chức năng M04 | C0-T002; M04-T009, M04-T014, M04-T019, M04-T023, M04-T030, M04-T038, M04-T044 | Chưa bắt đầu | Mỗi chức năng/rủi ro có thành công, lỗi, lặp, đồng thời, múi giờ, phiên bản và truy vết | — |
+| M04-T046 | M04 | Hoàn thiện tài liệu bàn giao M04 | C0-T002; M04-T045 | Chưa bắt đầu | Không mâu thuẫn; 25 quyết định đã chốt được truy vết; M03/M05/M09/M10/M11 nhận đủ đầu vào | — |
+| M05-T001 | M05 | Chuẩn hóa từ điển phát âm | C0-T002; M02-T001 | Chưa bắt đầu | Thuật ngữ có một nghĩa; phân biệt lỗi kỹ thuật, chưa đạt và sai phát âm | — |
+| M05-T002 | M05 | Xác định điều kiện từ đủ khả năng luyện | C0-T002; M02-T006, M02-T009, M02-T011 | Chưa bắt đầu | Chỉ từ có văn bản/biến thể tham chiếu hợp lệ được chọn; thiếu tài sản có hành vi rõ | — |
+| M05-T003 | M05 | Thiết kế chính sách ưu tiên từ luyện | C0-T002; M05-T002, M04 | Chưa bắt đầu | Có trọng số/điều kiện giải thích được; không lặp vô hạn một nhóm từ; dữ liệu thiếu có mặc định | — |
+| M05-T004 | M05 | Thiết kế danh sách cho người dùng mới | C0-T002; M01-T003, M02-T005, M05-T002 | Chưa bắt đầu | Người dùng mới nhận danh sách phù hợp cấp độ; không cần giả dữ liệu tiến độ | — |
+| M05-T005 | M05 | Chuẩn hóa giới hạn và phân trang bài luyện | C0-T002; M05-T003, M05-T004 | Chưa bắt đầu | Số lượng/tiêu chí ổn định; không trùng; từ thu hồi biến mất; trạng thái rỗng rõ | — |
+| M05-T006 | M05 | Chuẩn hóa dữ liệu mẫu phát âm | C0-T002; M02-T009, M02-D003, M05-T002 | Chưa bắt đầu | Mỗi trường có nguồn/phiên bản; đúng nghĩa và giọng mục tiêu; không suy đoán khi thiếu | — |
+| M05-T007 | M05 | Thiết kế nghe mẫu và nghe lại | C0-T002; M05-T006 | Chưa bắt đầu | Nghe không tạo lần thử; lỗi có hướng xử lý; số lần nghe có thể đo mà không phạt người học | — |
+| M05-T008 | M05 | Xử lý nhiều biến thể phát âm | C0-T002; M05-T006, M12 | Chưa bắt đầu | Mỗi lần thử gắn một biến thể; không chấm giọng này bằng chuẩn khác; lịch sử hiển thị biến thể | — |
+| M05-T009 | M05 | Xây dựng thông báo đồng ý xử lý giọng nói | C0-T002; M01-T007, M01-T033, M12 | Chưa bắt đầu | Đồng ý có phiên bản/thời điểm; từ chối không chặn phần không cần thu âm; rút lại có tác động rõ | — |
+| M05-T010 | M05 | Thiết kế xin và xử lý quyền micro | C0-T002; M05-T009 | Chưa bắt đầu | Mọi trạng thái có hướng dẫn; không bắt đầu thu khi thiếu quyền; không ghi âm nền ngoài chủ đích | — |
+| M05-T011 | M05 | Thiết kế trải nghiệm ghi và nghe lại | C0-T002; M05-T006, M05-T010 | Chưa bắt đầu | Có trạng thái thu rõ; hủy trước gửi không tạo lần thử; gián đoạn không tự gửi; người dùng xác nhận gửi | — |
+| M05-T012 | M05 | Xác định giới hạn thu âm | C0-T002; M05-T011, M12 | Chưa bắt đầu | Quá ngắn/dài bị chặn với lý do; giới hạn phù hợp từ/cụm từ; không cắt âm thầm | — |
+| M05-T013 | M05 | Chuẩn hóa định dạng và dung lượng bản ghi | C0-T002; M05-T012, M12 | Chưa bắt đầu | Danh sách hỗ trợ rõ; giả định dạng/tệp quá lớn bị từ chối; chuyển đổi lỗi không tính lần thử | — |
+| M05-T014 | M05 | Thiết kế kiểm tra im lặng và âm lượng | C0-T002; M05-T013, M12 | Chưa bắt đầu | Im lặng/quá nhỏ/vỡ âm có kết quả thử lại; không gửi ngoài; ngưỡng và phiên bản được ghi | — |
+| M05-T015 | M05 | Thiết kế kiểm tra cắt âm và nhiễu | C0-T002; M05-T014, M12 | Chưa bắt đầu | Lỗi kỹ thuật không bị chấm sai; phản hồi có hướng thu lại; trường hợp không chắc chắn được đánh dấu | — |
+| M05-T016 | M05 | Xây dựng kịch bản nghiệm thu đầu vào âm thanh | C0-T002; M05-T015 | Chưa bắt đầu | Có mẫu đạt/lỗi cho mỗi quy tắc; không dùng dữ liệu người thật ngoài đồng ý; kết quả lặp lại được | — |
+| M05-T017 | M05 | Chuẩn hóa yêu cầu đánh giá phát âm | C0-T002; M05-T008, M05-T013, M12 | Chưa bắt đầu | Chỉ gửi dữ liệu cần thiết; mỗi yêu cầu gắn mã/phiên bản; sai biến thể bị chặn | — |
+| M05-T018 | M05 | Chuẩn hóa kết quả đánh giá | C0-T002; M05-T017, M12 | Chưa bắt đầu | Điểm có khoảng/đơn vị; thiếu/bất thường không thành kết quả học; giữ phiên bản nhà cung cấp | — |
+| M05-T019 | M05 | Thiết kế xử lý chậm và lỗi nhà cung cấp | C0-T002; M05-T017, M05-T018, M12 | Chưa bắt đầu | Lỗi kỹ thuật không ghi chưa đạt/trao thưởng; thử lại không nhân bản; người dùng nhận trạng thái rõ | — |
+| M05-T020 | M05 | Thiết kế phát hiện kết quả không đáng tin | C0-T002; M05-T014, M05-T015, M05-T018 | Chưa bắt đầu | Kết quả thấp độ tin cậy không tác động M04/M06/M07; có hướng thu lại và chỉ số theo dõi | — |
+| M05-T021 | M05 | Phê duyệt chính sách ngưỡng kết quả | C0-T002; M05-T018, M05-T020, M11 | Chưa bắt đầu | Ngưỡng có bằng chứng, phiên bản, phạm vi giọng/từ; thay đổi không viết lại lịch sử | — |
+| M05-T022 | M05 | Thiết kế phản hồi tổng thể thân thiện | C0-T002; M05-T021 | Chưa bắt đầu | Tách điểm và diễn giải; không phán xét; có bước tiếp theo; lỗi kỹ thuật dùng phản hồi khác | — |
+| M05-T023 | M05 | Thiết kế phản hồi theo âm ưu tiên | C0-T002; M05-T018, M05-T021 | Chưa bắt đầu | Chỉ phản hồi dữ liệu đủ tin cậy; giới hạn số điểm cải thiện; liên kết được với vị trí trong từ | — |
+| M05-T024 | M05 | Xử lý mâu thuẫn giữa các điểm thành phần | C0-T002; M05-T021, M05-T023 | Chưa bắt đầu | Mọi tổ hợp chính có kết quả; không chỉ dựa điểm tổng; lý do phân loại được lưu | — |
+| M05-T025 | M05 | Xây dựng tiêu chí đánh giá công bằng | C0-T002; M01-D001, M05-T021, M11 | Chưa bắt đầu | Có nhóm kiểm tra, chỉ số chênh lệch, ngưỡng hành động và quy trình điều chỉnh không che lỗi | — |
+| M05-T026 | M05 | Thiết kế vòng đời lần thử | C0-T002; M05-T011, M05-T019 | Chưa bắt đầu | Mỗi trạng thái có chuyển hợp lệ; chỉ thành công tạo kết quả học; hủy/lỗi không phát tác động | — |
+| M05-T027 | M05 | Thiết kế chống gửi lặp | C0-T002; M05-T017, M05-T026 | Chưa bắt đầu | Cùng mã trả cùng trạng thái/kết quả; khác dữ liệu bị từ chối; không tăng lịch sử/chuỗi/thưởng | — |
+| M05-T028 | M05 | Xác định giới hạn thử lại | C0-T002; M05-T027, M11, M12 | Chưa bắt đầu | Có giới hạn theo thời gian/người/từ; lỗi kỹ thuật không tính hạn mức; thông báo rõ | — |
+| M05-T029 | M05 | Chuẩn hóa chuỗi kết quả và mốc thành tích | C0-T002; M05-T021, M05-T027, M06 | Chưa bắt đầu | Chỉ lần hợp lệ tăng chuỗi; đổi phiên bản ngưỡng có xử lý; M06 sở hữu phần thưởng | — |
+| M05-T030 | M05 | Chuẩn hóa lịch sử theo từ | C0-T002; M05-T008, M05-T018, M05-T026 | Chưa bắt đầu | Chỉ chủ tài khoản xem; lỗi kỹ thuật tách riêng; biến thể/ngưỡng hiển thị; phân trang rõ | — |
+| M05-T031 | M05 | Xác định thống kê tổng quan | C0-T002; M05-T030 | Chưa bắt đầu | Mỗi chỉ số có công thức; ít dữ liệu có cảnh báo; không trộn phiên bản/biến thể không tương thích | — |
+| M05-T032 | M05 | Thiết kế xu hướng khi chính sách đổi | C0-T002; M05-T018, M05-T021, M05-T031 | Chưa bắt đầu | Không so sánh trực tiếp dữ liệu không tương thích; biểu đồ/nhãn chỉ rõ thay đổi chính sách | — |
+| M05-T033 | M05 | Xây dựng quyền tra cứu lịch sử phát âm | C0-T002; M01-T028, M01-T033, M05-T030, M11 | Chưa bắt đầu | Quyền tối thiểu; phản hồi thô/âm thanh bị che; lượt xem quản trị được truy vết | — |
+| M05-T034 | M05 | Xác định điều kiện kết quả được phát hành | C0-T002; M05-T020, M05-T026 | Chưa bắt đầu | Lỗi/hủy/độ tin cậy thấp bị chặn; kết quả có mã, ngưỡng và phiên bản | — |
+| M05-T035 | M05 | Thiết kế bàn giao tác động sang M04 | C0-T002; M05-T034, M04 | Chưa bắt đầu | Sự kiện gửi lại an toàn; M05 không sửa tiến độ trực tiếp; M04 ghi lý do và chính sách tác động | — |
+| M05-T036 | M05 | Thiết kế bàn giao mục tiêu sang M07 | C0-T002; M05-T034, M07 | Chưa bắt đầu | Một lần thử có một sự kiện; M07 tự tính tiến độ; lỗi nhận có thể xử lý lại | — |
+| M05-T037 | M05 | Thiết kế bàn giao thưởng sang M06 | C0-T002; M05-T029, M05-T034, M06 | Chưa bắt đầu | M06 sở hữu số dư; cùng sự kiện không cấp hai lần; M05 lưu mã kết quả thưởng để hiển thị/truy vết | — |
+| M05-T038 | M05 | Lập bản đồ vòng đời dữ liệu giọng nói | C0-T002; M01-T033, M05-T009, M12 | Chưa bắt đầu | Mỗi loại có mục đích, nơi xử lý, người xem, thời hạn, hành động xóa và nghĩa vụ nhà cung cấp | — |
+| M05-T039 | M05 | Thiết kế xóa và rút lại dữ liệu phát âm | C0-T002; M01-T035, M01-T036, M05-T038, M12 | Chưa bắt đầu | Yêu cầu có trạng thái/thời hạn; bản ghi/thô được xóa đúng; dữ liệu giữ lại được ẩn danh và có lý do | — |
+| M05-T040 | M05 | Xác định chỉ số chất lượng, độ trễ và chi phí | C0-T002; M05-T019, M05-T020, M05-T028, M11, M12 | Chưa bắt đầu | Chỉ số có công thức/ngưỡng; phân biệt lỗi người dùng/hệ thống; chi phí theo lần hợp lệ | — |
+| M05-T041 | M05 | Thiết kế cảnh báo và suy giảm chức năng | C0-T002; M05-T025, M05-T040, M11, M12 | Chưa bắt đầu | Mỗi cảnh báo có chủ/thời gian; có thể tạm dừng đánh giá nhưng vẫn cho nghe mẫu; không ghi kết quả giả | — |
+| M05-T042 | M05 | Xây dựng bộ nghiệm thu xuyên chức năng M05 | C0-T002; M05-T016, M05-T025, M05-T027, M05-T035–M05-T041 | Chưa bắt đầu | Mỗi chức năng/rủi ro có thành công, lỗi, lặp, quyền, dữ liệu và truy vết; có mẫu giọng/thiết bị phù hợp | — |
+| M05-T043 | M05 | Hoàn thiện tài liệu bàn giao M05 | C0-T002; M05-T042 | Chưa bắt đầu | Không mâu thuẫn; 24 quyết định đã chốt được truy vết; M04/M06/M07/M11/M12 nhận đủ đầu vào | — |
+| M06-T009 | M06 | Kiểm tra quan hệ tiến hóa và trùng danh mục | C0-T002; M06-T006, M06-T008 | Chưa bắt đầu | Không có vòng; dạng đích hợp lệ; xung đột được báo; thay đổi có tác động rõ | — |
+| M06-T010 | M06 | Thiết kế vòng đời hình ảnh tài sản | C0-T002; M06-T006–M06-T008, M12 | Chưa bắt đầu | Ảnh lỗi không thay bản đang dùng; nguồn/quyền rõ; lịch sử/ảnh mặc định không hỏng | — |
+| M06-T018 | M06 | Chuẩn hóa điều kiện nhận thú cưng | C0-T002; M02-T042–M02-T044, M06-T008, M06-T014 | Chưa bắt đầu | Cấu hình hợp lệ/phiên bản; kết quả có thể kiểm toán; tài sản ngừng dùng không được chọn | — |
+| M06-T019 | M06 | Thiết kế quyền sở hữu thú cưng duy nhất | C0-T002; M06-T012, M06-T018 | Chưa bắt đầu | Gửi lặp/đồng thời không tạo bản sao ngoài chính sách; thời điểm/nguồn/cấp ban đầu rõ | — |
+| M06-T020 | M06 | Phê duyệt chính sách thú cưng trùng | C0-T002; M06-T002, M06-T014, M06-T019, M11 | Chưa bắt đầu | Có tỷ lệ theo phiên bản; tạo sổ biến động; người dùng thấy kết quả; chống chuyển đổi lặp | — |
+| M06-T021 | M06 | Chuẩn hóa kinh nghiệm và cấp thú cưng | C0-T002; M06-T003, M06-T006, M11 | Chưa bắt đầu | Công thức có phiên bản; không mất kinh nghiệm dư; mọi tăng có sổ/lịch sử | — |
+| M06-T022 | M06 | Thiết kế điều kiện tiến hóa | C0-T002; M06-T009, M06-T021 | Chưa bắt đầu | Chỉ chủ sở hữu đủ điều kiện; tác động xem trước; dạng đích hợp lệ; lỗi không trừ tài sản | — |
+| M06-T023 | M06 | Thiết kế chốt tiến hóa đúng một lần | C0-T002; M06-T003, M06-T012, M06-T022 | Chưa bắt đầu | Gửi lại trả cùng kết quả; chi phí trừ một lần; lịch sử dạng cũ giữ; không có trạng thái nửa chừng | — |
+| M06-T024 | M06 | Xử lý pet đang dùng khi tiến hóa | C0-T002; M03-T009, M06-T023, M08 | Chưa bắt đầu | Phiên/trận giữ ảnh chụp; ngữ cảnh mới dùng dạng mới; không nhân bản hiệu ứng | — |
+| M06-T025 | M06 | Chuẩn hóa chọn thú cưng hoạt động | C0-T002; M06-T008, M06-T019 | Chưa bắt đầu | Số pet hoạt động đúng giới hạn; chọn lặp an toàn; thay cũ/mới nhất quán; lịch sử rõ | — |
+| M06-T026 | M06 | Thiết kế yêu thích và sắp xếp bộ sưu tập | C0-T002; M06-T019 | Chưa bắt đầu | Chỉ chủ sở hữu sửa; không ảnh hưởng pet hoạt động/đội hình; trạng thái nhiều thiết bị nhất quán | — |
+| M06-T027 | M06 | Chuẩn hóa ảnh chụp pet cho phiên và trận | C0-T002; M06-T024, M06-T025, M06-T030, M08 | Chưa bắt đầu | Ảnh chụp có phiên bản/thời điểm; thay pet sau đó không đổi ngữ cảnh đang chạy | — |
+| M06-T028 | M06 | Xây dựng danh mục hiệu ứng | C0-T002; M06-T006, M11 | Chưa bắt đầu | Mỗi hiệu ứng có module tiêu thụ, đơn vị, trần, thứ tự và hành vi khi thiếu | — |
+| M06-T029 | M06 | Thiết kế quy tắc kết hợp hiệu ứng | C0-T002; M06-T028, M11 | Chưa bắt đầu | Tổ hợp chính có kết quả xác định; trần được áp; không cộng trùng cùng nguồn | — |
+| M06-T030 | M06 | Phiên bản hóa và đặt hiệu lực hiệu ứng | C0-T002; M06-T028, M06-T029, M11 | Chưa bắt đầu | Mỗi ảnh chụp dùng một phiên bản; thay đổi không hồi tố; có thể tắt khẩn cấp theo chính sách | — |
+| M06-T031 | M06 | Giới hạn tác động hiệu ứng lên học thuật | C0-T002; M03-T031, M05, M06-T028 | Chưa bắt đầu | Hiệu ứng chỉ hỗ trợ/gợi ý/phần thưởng trong ranh giới duyệt; đúng/sai gốc luôn được giữ | — |
+| M06-T032 | M06 | Chuẩn hóa hiệu ứng cho thi đấu | C0-T002; M06-T028–M06-T030, M08 | Chưa bắt đầu | Đối thủ nhận thông tin cần thiết; trần/đối kháng rõ; ảnh chụp bất biến; hiệu ứng cấm bị chặn | — |
+| M06-T033 | M06 | Thiết kế mô phỏng cân bằng hiệu ứng | C0-T002; M06-T029–M06-T032, M11 | Chưa bắt đầu | Có kịch bản học/PvP/PvE, ngưỡng không phát hành và kế hoạch quay lại | — |
+| M06-T043 | M06 | Xác định chỉ số bộ sưu tập và thú trùng | C0-T002; M06-T019–M06-T025, M11 | Chưa bắt đầu | Có công thức theo độ hiếm/nguồn; không nhầm số nhận với người sở hữu; theo dõi tập trung bất thường | — |
+| M06-T044 | M06 | Thiết kế cảnh báo lạm phát và lạm dụng | C0-T002; M06-T012, M06-T040, M06-T042, M06-T043, M11 | Chưa bắt đầu | Mỗi cảnh báo có ngưỡng/chủ/thời gian; có thể dừng nguồn thưởng; không tự trừ tài sản | — |
+| M06-T045 | M06 | Thiết kế quy trình thay đổi cân bằng | C0-T002; M06-T033, M06-T042–M06-T044, M11 | Chưa bắt đầu | Không phát hành thiếu mô phỏng/phê duyệt; có phiên bản/hiệu lực; không giảm tài sản hồi tố âm thầm | — |
+| M06-T046 | M06 | Xây dựng bộ nghiệm thu xuyên chức năng M06 | C0-T002; M06-T005, M06-T017, M06-T020, M06-T023, M06-T027, M06-T036, M06-T041, M06-T045 | Chưa bắt đầu | Mỗi rủi ro có thành công, lỗi, lặp, đồng thời, quyền, bù và truy vết | — |
+| M06-T047 | M06 | Hoàn thiện tài liệu bàn giao M06 | C0-T002; M06-T046 | Chưa bắt đầu | Không mâu thuẫn; 25 quyết định đã chốt được truy vết; M02/M03/M05/M07/M08/M11 nhận đủ đầu vào | — |
+| M07-T027 | M07 | Chốt mở khóa thành tựu và nhiều bậc | C0-T002; M07-T026 | Chưa bắt đầu | Đạt nhiều bậc có thứ tự rõ; mỗi bậc chỉ mở một lần; lịch sử không bị ghi đè | — |
+| M07-T028 | M07 | Chốt hồi tố thành tựu | C0-T002; M07-T005, M07-T027 | Chưa bắt đầu | Nêu rõ nguồn đủ tin cậy, cửa sổ, trường hợp không thể tính và cách truyền thông công bằng | — |
+| M07-T029 | M07 | Xử lý đính chính sau hoàn thành | C0-T002; M07-T016, M07-T026 | Chưa bắt đầu | Không xóa dấu vết; quyền lợi và yêu cầu thu hồi được đối soát; có quyền phê duyệt | — |
+| M07-T035 | M07 | Chốt mô hình thành tựu dài hạn | C0-T002; M07-T002, M07-T003 | Chưa bắt đầu | Mỗi thành tựu có giá trị học tập, nguồn, đơn vị, bậc, hiệu lực và phần thưởng rõ | — |
+| M07-T036 | M07 | Chốt khởi tạo cho người dùng cũ/mới | C0-T002; M07-T028, M07-T035 | Chưa bắt đầu | Không bỏ sót người dùng cũ; chạy lại không tạo bản trùng; trường hợp thiếu lịch sử được ghi nhận | — |
+| M07-T037 | M07 | Chốt thành tựu ẩn và mùa vụ | C0-T002; M07-T035 | Chưa bắt đầu | Không rò điều kiện ẩn ngoài chủ ý; hết mùa không xóa thành tích; phần thưởng quá hạn rõ | — |
+| M07-T039 | M07 | Đặc tả danh sách thành tựu | C0-T002; M07-T027, M07-T037 | Chưa bắt đầu | Tiến độ/bậc/trạng thái nhất quán; nội dung ẩn đúng chính sách; ngừng dùng vẫn có lịch sử | — |
+| M07-T045 | M07 | Xây dựng bộ nghiệm thu xuyên chức năng M07 | C0-T002; M07-T006, M07-T010, M07-T016, M07-T021, M07-T025, M07-T029, M07-T034, M07-T044 | Chưa bắt đầu | Mỗi rủi ro có ca thành công, lỗi, lặp, đồng thời, biên thời gian, quyền, phục hồi và truy vết | — |
+| M07-T046 | M07 | Hoàn thiện tài liệu bàn giao M07 | C0-T002; M07-T045 | Chưa bắt đầu | Không mâu thuẫn; 25 quyết định đã chốt được truy vết; M01/M03/M04/M05/M06/M08/M10/M11 nhận đủ đầu vào | — |
+| M08-T001 | M08 | Thống nhất từ điển trận đấu | C0-T002 | Chưa bắt đầu | Không còn trạng thái/khái niệm cốt lõi có hai nghĩa; nguồn dữ liệu gốc được chỉ rõ | — |
+| M08-T002 | M08 | Phân tách chế độ PvE và PvP | C0-T002; M08-T001 | Chưa bắt đầu | Mỗi chế độ có đối thủ, điều kiện, luật, kết quả, điểm, thưởng và phạm vi riêng | — |
+| M08-T003 | M08 | Xây dựng sơ đồ trạng thái trận | C0-T002; M08-T002 | Chưa bắt đầu | Bao phủ chờ đối thủ, sẵn sàng, diễn ra, gián đoạn, kết thúc, hủy, hết hạn, bỏ dở và đối soát | — |
+| M08-T004 | M08 | Đặc tả luật trận chuẩn | C0-T002; M08-T002, M08-T003 | Chưa bắt đầu | Không có cấu hình vô hạn/không thể kết thúc; từng quyết định có ví dụ và giới hạn | — |
+| M08-T005 | M08 | Chốt phiên bản và ảnh chụp luật | C0-T002; M08-T004 | Chưa bắt đầu | Trận đang chạy không đổi ngầm; mỗi kết quả truy về phiên bản; tắt khẩn cấp có quy trình | — |
+| M08-T006 | M08 | Đặc tả điều kiện mở khóa phòng | C0-T002; M08-T002, M04 | Chưa bắt đầu | Mỗi điều kiện có nguồn, thời điểm, phiên bản, mặc định khi thiếu và ví dụ đối soát | — |
+| M08-T007 | M08 | Thiết kế đánh giá và mở khóa đúng một lần | C0-T002; M08-T006 | Chưa bắt đầu | Gửi/chạy lại không mở trùng; người dùng cũ được đánh giá; bằng chứng và thời điểm được lưu | — |
+| M08-T008 | M08 | Chốt thứ tự và phụ thuộc phòng | C0-T002; M08-T006 | Chưa bắt đầu | Không có vòng phụ thuộc; phòng bị ngừng dùng không khóa hành trình; lý do khóa hiển thị được | — |
+| M08-T009 | M08 | Đặc tả thử lại và thời gian chờ | C0-T002; M08-T003, M08-T004 | Chưa bắt đầu | Dùng mốc tuyệt đối; bỏ dở/thua/lỗi kỹ thuật phân biệt; hai yêu cầu bắt đầu không tạo hai trận | — |
+| M08-T010 | M08 | Chốt chinh phục và điểm tốt nhất | C0-T002; M08-T004, M08-T007–M08-T009 | Chưa bắt đầu | Chinh phục chỉ một lần; điểm tốt nhất không giảm âm thầm; mở phòng kế và tín hiệu có định danh | — |
+| M08-T011 | M08 | Đặc tả điều kiện đội hình | C0-T002; M08-T002, M06 | Chưa bắt đầu | Mỗi chế độ có điều kiện rõ; đội hình không hợp lệ có lý do; không dùng tài sản không sở hữu | — |
+| M08-T012 | M08 | Chốt hợp đồng xác minh tài sản | C0-T002; M08-T011, M06 | Chưa bắt đầu | Có quyền sở hữu, trạng thái, phiên bản, hiệu ứng và hạn; M08 không sửa tài sản | — |
+| M08-T013 | M08 | Thiết kế ảnh chụp đội hình | C0-T002; M08-T005, M08-T012 | Chưa bắt đầu | Thay đổi/tiến hóa/thu hồi ngoài trận không sửa ảnh chụp; nguồn và thời điểm truy vết được | — |
+| M08-T014 | M08 | Chốt cân bằng hiệu ứng | C0-T002; M08-T004, M08-T012 | Chưa bắt đầu | Không thay đổi đúng/sai; không tạo lợi thế vô hạn; PvP có bộ giới hạn riêng và giải thích được | — |
+| M08-T022 | M08 | Chốt hợp đồng bộ câu hỏi | C0-T002; M08-T004, M02, M03 | Chưa bắt đầu | Bộ câu đủ số, có đáp án/độ khó/phiên bản; lỗi được phát hiện trước bắt đầu; M08 không sở hữu học liệu | — |
+| M08-T023 | M08 | Thiết kế phạm vi câu hỏi PvE | C0-T002; M08-T006, M08-T022 | Chưa bắt đầu | Không dùng nội dung ngừng dùng/sai chủ đề; chính sách từ đã/chưa học rõ; có phương án khi thiếu câu | — |
+| M12-T011 | M12 | Đặc tả hợp đồng AI học liệu | C0-T002; M12-T004, M02 | Chưa bắt đầu | Có provider/model/prompt/version; kết quả từng mục; thiếu/thừa/sai cấu trúc/không chắc chắn được biểu đạt | — |
+| M12-T012 | M12 | Thiết kế kiểm tra chất lượng AI | C0-T002; M12-T011 | Chưa bắt đầu | Kết quả không đạt bị chặn/gắn cờ; không tự xuất bản; từ đầu vào độc hại không thay đổi chỉ dẫn hệ thống | — |
+| M12-T013 | M12 | Chốt kiểm duyệt và truy xuất nguồn AI | C0-T002; M12-T012, M11 | Chưa bắt đầu | Mọi trường AI có nguồn/version/thời điểm/người duyệt; chỉnh sửa không làm mất provenance | — |
+| M12-T014 | M12 | Thiết kế cache AI theo ngữ nghĩa | C0-T002; M12-T011, M12-T012 | Chưa bắt đầu | Không dùng cache sai nghĩa/version; stale rõ; cache lỗi về provider/thủ công; PII không nằm trong key | — |
+| M12-T015 | M12 | Đặc tả tìm ảnh và attribution | C0-T002; M12-T004, M02 | Chưa bắt đầu | Kết quả có relevance/safety/source/attribution/license; no-result khác provider error; không tự xuất bản | — |
+| M12-T016 | M12 | Thiết kế suy giảm AI và ảnh | C0-T002; M12-T003, M12-T015 | Chưa bắt đầu | Lỗi AI/ảnh không chặn nội dung thủ công/học liệu đã duyệt; người dùng biết trạng thái; không retry vô hạn | — |
+| M12-T017 | M12 | Đặc tả hợp đồng tổng hợp giọng đọc | C0-T002; M12-T004, M02, M05 | Chưa bắt đầu | Input length/content hợp lệ; output có format/checksum/provider/voice/version; cùng request không tạo asset lặp | — |
+| M12-T018 | M12 | Đặc tả hợp đồng chấm phát âm | C0-T002; M12-T004, M05 | Chưa bắt đầu | Lỗi provider không thành điểm thấp; kết quả từng chiều/confidence/quality flags/version; audio tối thiểu | — |
+| M12-T019 | M12 | Thiết kế kiểm tra và lưu tạm audio | C0-T002; M12-T017, M12-T018, M12-T041 | Chưa bắt đầu | Audio rỗng/hỏng/quá dài bị chặn; dữ liệu mã hóa/quyền hạn; xóa theo hạn; retry dùng cùng checksum | — |
+| M12-T020 | M12 | Thiết kế suy giảm và quota speech | C0-T002; M12-T019 | Chưa bắt đầu | TTS dùng asset cũ/chờ; pronunciation cho luyện không chấm/thử sau; circuit/budget; không chặn học cơ bản | — |

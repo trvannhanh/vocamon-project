@@ -10,6 +10,8 @@ Mốc chuyển pha hiện tại: [Tổng kết Giai đoạn A và khởi động
 
 Mốc mới nhất: [Tổng kết Giai đoạn B và đánh giá chuyển tiếp C](./00-dinh-huong/TONG-KET-GIAI-DOAN-B-VA-CHUYEN-TIEP-C.md). Trước khi publish, đọc [đánh giá xuất bản tài liệu lên repository public](./00-dinh-huong/DANH-GIA-XUAT-BAN-TAI-LIEU-REPO-PUBLIC.md).
 
+Backlog C đã chọn: [Kế hoạch triển khai Giai đoạn C](./00-dinh-huong/KE-HOACH-TRIEN-KHAI-GIAI-DOAN-C.md); execution tiếp tục phụ thuộc C0-T002.
+
 ## Quy trình
 
 ```text

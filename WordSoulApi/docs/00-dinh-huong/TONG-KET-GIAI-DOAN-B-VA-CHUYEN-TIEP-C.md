@@ -6,7 +6,7 @@
 | Task | C0-T001 |
 | Baseline bắt đầu B | `9ba1586` |
 | Baseline kết thúc B | `c27d378` |
-| Quyết định | D-370, D-371 |
+| Quyết định | D-370–D-372 |
 | Phán quyết | `C_PLANNING_OPEN`; `C_EXECUTION_HELD` |
 | Phiên bản | 1.0 — 2026-08-22 |
 
@@ -55,7 +55,9 @@ Theo backlog toàn hệ thống, C tập trung vào:
 - Thành tựu dài hạn: chuỗi mục tiêu, thành tựu và cá nhân hóa.
 - Thử thách cá nhân không cần đối thủ trực tiếp.
 
-Chưa nhập task C ngay vì nguồn hiện chỉ gộp 214 task C–E và điều kiện mở C yêu cầu bằng chứng học thuật, ổn định, riêng tư và cân bằng thưởng của B.
+Theo D-372, 117 task C đã được tách khỏi 214 task C–E thành năm work package; 97 task còn lại giữ cho D–E. Việc nhập danh sách không mở execution: từng task C có dependency bổ sung C0-T002 để chờ bằng chứng học thuật, ổn định, riêng tư và cân bằng thưởng của B.
+
+Chi tiết: [`KE-HOACH-TRIEN-KHAI-GIAI-DOAN-C.md`](./KE-HOACH-TRIEN-KHAI-GIAI-DOAN-C.md).
 
 ## 5. Gói bàn giao B
 
@@ -70,7 +72,7 @@ Chưa nhập task C ngay vì nguồn hiện chỉ gộp 214 task C–E và đi�
 | Finding | Quan sát | Xử lý |
 |---|---|---|
 | B-C-I01 | 202 task B từng viện dẫn Decision ID chưa có trong registry trung tâm | Đã phục hồi D-164–D-369 theo contract và kết quả task |
-| B-C-I02 | Public branch đang đi sau local 197 commit | D-370 giữ push; phân loại và scan trước publish |
+| B-C-I02 | Baseline A/B đã được chủ repository chấp nhận công khai | D-370 ghi nhận `feat/feature2` đồng bộ local/origin tại `d36c33b`; tiếp tục kiểm tra secret/PII cho commit mới |
 | B-C-I03 | Có ba file docs untracked: một bản M02 trùng byte và hai artifact M07/M10 gắn sai Task/Contract | Không stage/delete tự động; loại khỏi gói bàn giao và chờ xử lý riêng |
 | B-C-I04 | B-G01–B-G06 mới có contract/self-check tài liệu | C0-T002 giữ cổng thực thi C |
 
@@ -79,7 +81,7 @@ Chưa nhập task C ngay vì nguồn hiện chỉ gộp 214 task C–E và đi�
 - Registry có 369 task A+B hoàn thành; 202 row B/202 ID/202 Contract ID được đối chiếu.
 - 202 Decision ID B có row duy nhất trong `DECISIONS.md` sau phục hồi.
 - Bảng, liên kết tương đối và phạm vi diff của tài liệu chuyển pha được kiểm tra.
-- Không push, đổi remote, xóa file untracked hoặc rewrite history.
+- Batch C0-T001 không push, đổi remote, xóa file untracked hoặc rewrite history; việc push A/B sau đó do chủ repository thực hiện và được ghi nhận tại D-370.
 - Không diễn giải static/self-check thành runtime evidence.
 
 ## 8. Lịch sử
