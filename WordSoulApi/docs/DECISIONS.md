@@ -1,4 +1,4 @@
-# Decisions
+﻿# Decisions
 
 Chỉ cập nhật file này khi thay đổi hành vi sản phẩm, kiến trúc, dữ liệu, bảo mật hoặc quy trình chung. Thay đổi triển khai nhỏ được ghi trực tiếp ở `TASKS.md` và Git.
 
@@ -401,6 +401,34 @@ Chỉ cập nhật file này khi thay đổi hành vi sản phẩm, kiến trúc
 | D-397 | Dùng M08-MATCH-STATE-MACHINE-1.0 cho M08-T003 — Xây dựng sơ đồ trạng thái trận | chốt 7 trạng thái vòng đời trận đấu, terminal state freeze, tự động hết hạn sau 15 phút, 2 gate và 3 case. |
 | D-398 | Dùng M08-STANDARD-MATCH-RULES-1.0 cho M08-T004 — Đặc tả luật trận chuẩn | chốt công thức tính sát thương theo tốc độ trả lời và combo, thời gian 10s/lượt, bảo toàn tính đúng sai học thuật, 2 gate và 3 case. |
 | D-399 | Dùng M08-RULESET-SNAPSHOT-VERSIONING-1.0 cho M08-T005 — Chốt phiên bản và ảnh chụp luật | chốt RulesetSnapshotJson bất biến trong phiên đấu, RulesetDigest, SemVer versioning, 2 gate và 3 case. |
+| D-400 | Dùng M02-AI-PREVIEW-REQUEST-1.0 cho M02-T024 — Chuẩn hóa yêu cầu AI xem trước | chốt cấu trúc preview batch tối đa 20 từ, cách ly hoàn toàn khỏi DB sản xuất, xử lý lỗi từng phần tử, 2 gate và 3 case. |
+| D-401 | Dùng M02-CONTENT-REUSE-PRE-AI-1.0 cho M02-T025 — Thiết kế tái sử dụng nội dung trước khi gọi AI | chốt kiểm tra từ điển sẵn có và Semantic Cache trước khi gọi AI, tách biệt từ đồng âm khác loại từ, 2 gate và 3 case. |
+| D-402 | Dùng M02-AI-CONTENT-EDITOR-FLOW-1.0 cho M02-T026 — Thiết kế bước biên tập kết quả AI | chốt quy trình Human-in-the-loop, lưu giữ provenance khi sửa đổi, bắt buộc đủ trường IPA và nghĩa tiếng Việt, 2 gate và 3 case. |
+| D-403 | Dùng M02-AI-STAGING-GOVERNANCE-1.0 cho M02-T027 — Xác định quản trị dữ liệu AI lưu tạm | chốt TTL 14 ngày cho bản nháp Staging, tự động dọn dẹp và gắn cờ blacklist từ bị từ chối do hallucination, 2 gate và 3 case. |
+| D-404 | Dùng M02-AI-METRICS-COST-GOVERNANCE-1.0 cho M02-T028 — Xây dựng chỉ số chất lượng và chi phí AI | chốt hệ thống chỉ số DAR/HER/RR và trần ngân sách hàng tháng với cảnh báo 80% và khóa 100%, 2 gate và 3 case. |
+| D-405 | Dùng M05-RECORD-PLAYBACK-UX-1.0 cho M05-T011 — Thiết kế trải nghiệm ghi và nghe lại | chốt xác nhận của người dùng trước khi gửi chấm điểm, hủy thu âm không tính lần thử, nghe lại từ client cache, 2 gate và 3 case. |
+| D-406 | Dùng M05-RECORDING-DURATION-LIMITS-1.0 cho M05-T012 — Xác định giới hạn thu âm | chốt giới hạn thời lượng 0.5s-6.0s cho từ đơn và 1.0s-15.0s cho câu ngắn, tự động ngắt khi chạm trần, 2 gate và 3 case. |
+| D-407 | Dùng M05-RECORDING-FORMAT-PAYLOAD-1.0 cho M05-T013 — Chuẩn hóa định dạng và dung lượng bản ghi | chốt hỗ trợ WebM/Opus, AAC, WAV 16kHz mono, dung lượng tối đa 2.0MB, kiểm tra magic byte chống giả mạo, 2 gate và 3 case. |
+| D-408 | Dùng M05-AUDIO-VOLUME-SILENCE-GUARD-1.0 cho M05-T014 — Thiết kế kiểm tra im lặng và âm lượng | chốt kiểm tra RMS client, chặn bản thu im lặng < -45 dBFS, cảnh báo âm lượng nhỏ và vỡ tiếng, 2 gate và 3 case. |
+| D-409 | Dùng M05-AUDIO-CLIPPING-NOISE-GUARD-1.0 cho M05-T015 — Thiết kế kiểm tra cắt âm và nhiễu | chốt tỷ lệ clipping > 1.5% bị từ chối thu lại, cảnh báo SNR < 10 dB, không phạt điểm do lỗi kỹ thuật, 2 gate và 3 case. |
+| D-410 | Dùng M05-AUDIO-INGESTION-ACCEPTANCE-1.0 cho M05-T016 — Xây dựng kịch bản nghiệm thu đầu vào âm thanh | chốt ma trận 8 ca kiểm chuẩn synthetic, tính tái lập 100%, độ trễ kiểm tra client <= 50ms, 2 gate và 3 case. |
+| D-411 | Dùng M05-PRONUNCIATION-EVAL-REQUEST-1.0 cho M05-T017 — Chuẩn hóa yêu cầu đánh giá phát âm | chốt Idempotency Key AudioAttemptId, liên kết phương ngữ en-US/en-GB, loại bỏ PII khỏi payload, 2 gate và 3 case. |
+| D-412 | Dùng M05-PRONUNCIATION-EVAL-RESULT-1.0 cho M05-T018 — Chuẩn hóa kết quả đánh giá | chốt 4 chiều điểm số [0, 100], chi tiết âm vị PhonemeScores, phân loại 4 bậc thành thạo Mastered/Good/NeedsPractice/Substandard, 2 gate và 3 case. |
+| D-413 | Dùng M05-PROVIDER-LATENCY-FAILURE-HANDLER-1.0 cho M05-T019 — Thiết kế xử lý chậm và lỗi nhà cung cấp | chốt timeout gọi STT 3.0s, circuit breaker tỷ lệ lỗi 25%, bảo toàn điểm số và chuỗi học tập khi lỗi hạ tầng, 2 gate và 3 case. |
+| D-414 | Dùng M05-UNRELIABLE-RESULT-DETECTION-1.0 cho M05-T020 — Thiết kế phát hiện kết quả không đáng tin | chốt phát hiện STT Confidence < 0.60 hoặc lệch từ mục tiêu, cách ly khỏi SRS và phần thưởng M06, 2 gate và 3 case. |
+| D-415 | Dùng M05-SCORE-THRESHOLD-POLICY-1.0 cho M05-T021 — Phê duyệt chính sách ngưỡng kết quả | chốt bảng ngưỡng điểm 4 chiều Policy v1.0, không hồi tố lịch sử khi đổi chính sách, 2 gate và 3 case. |
+| D-416 | Dùng M05-PRACTICE-FRIENDLY-FEEDBACK-1.0 cho M05-T022 — Thiết kế phản hồi tổng thể thân thiện | chốt ngôn từ khích lệ không phán xét, hành động gợi ý nghe chậm 0.75x/thử lại, mã màu HEX âm vị, 2 gate và 3 case. |
+| D-417 | Dùng M05-PRIORITY-PHONEME-FEEDBACK-1.0 cho M05-T023 — Thiết kế phản hồi theo âm ưu tiên | chốt trích xuất tối đa 2 âm vị yếu nhất (<70), ánh xạ vị trí ký tự trong từ và mẹo khẩu hình, 2 gate và 3 case. |
+| D-418 | Dùng M05-COMPONENT-SCORE-CONFLICT-RESOLUTION-1.0 cho M05-T024 — Xử lý mâu thuẫn giữa các điểm thành phần | chốt ưu tiên học thuật Accuracy/Completeness trước Fluency, hạ trần Overall <= 55 khi nói nhanh sai âm, 2 gate và 3 case. |
+| D-419 | Dùng M05-FAIRNESS-EVALUATION-CRITERIA-1.0 cho M05-T025 — Xây dựng tiêu chí đánh giá công bằng | chốt đánh giá độc lập cao độ giọng nam/nữ/trẻ em, dung sai micro <= 5%, cảnh báo bias anomaly khi lệch > 8%, 2 gate và 3 case. |
+| D-420 | Dùng M08-ROOM-UNLOCK-CRITERIA-1.0 cho M08-T006 — Đặc tả điều kiện mở khóa phòng | chốt điều kiện mở khóa đa tiêu chí (Player Level, SRS Mastered Words, Prerequisite Room), phản hồi rõ lý do khóa, 2 gate và 3 case. |
+| D-421 | Dùng M08-IDEMPOTENT-ROOM-UNLOCK-1.0 cho M08-T007 — Thiết kế đánh giá và mở khóa đúng một lần | chốt cơ chế mở khóa Exactly-once, Unique Constraint (UserId, RoomId) và distributed lock an toàn đồng thời, 2 gate và 3 case. |
+| D-422 | Dùng M08-ROOM-DEPENDENCY-GRAPH-1.0 cho M08-T008 — Chốt thứ tự và phụ thuộc phòng | chốt đồ thị DAG không chu trình (Topological Sort validator), chính sách bypass khi phòng bị tắt, 2 gate và 3 case. |
+| D-423 | Dùng M08-RETRY-COOLDOWN-POLICY-1.0 cho M08-T009 — Đặc tả thử lại và thời gian chờ | chốt mốc thời gian tuyệt đối AvailableAtUtc, cooldown 30s khi thua trận, hoàn 100% Stamina khi lỗi hệ thống, 2 gate và 3 case. |
+| D-424 | Dùng M08-FIRST-CLEAR-HIGH-SCORE-1.0 cho M08-T010 — Chốt chinh phục và điểm tốt nhất | chốt phần thưởng First Clear Bonus đúng 1 lần duy nhất, điểm kỷ lục HighScore đơn điệu không giảm, hệ thống 1-3 sao, 2 gate và 3 case. |
+| D-425 | Dùng M08-FORMATION-VALIDATION-RULES-1.0 cho M08-T011 — Đặc tả điều kiện đội hình | chốt đội hình 1 Main + tối đa 2 Support Pet, cấm trùng Pet, xác minh quyền sở hữu M06 và sinh FormationDigest, 2 gate và 3 case. |
+| D-426 | Dùng M08-ASSET-VERIFICATION-CONTRACT-1.0 cho M08-T012 — Chốt hợp đồng xác minh tài sản | chốt hợp đồng read-only giữa M08 và M06, trả về chỉ số chiến đấu MaxHp/Attack/Effects hợp lệ, 2 gate và 3 case. |
+| D-427 | Dùng M08-FORMATION-SNAPSHOT-ENGINE-1.0 cho M08-T013 — Thiết kế ảnh chụp đội hình | chốt FormationSnapshotJson bất biến trong phiên đấu, cô lập hoàn toàn khỏi biến động nâng cấp/tiến hóa bên ngoài, 2 gate và 3 case. |
 
 ## Khi nào cần thêm quyết định
 
