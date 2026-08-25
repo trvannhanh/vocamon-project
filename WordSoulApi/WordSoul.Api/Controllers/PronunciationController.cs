@@ -129,6 +129,22 @@ namespace WordSoulApi.Controllers
             var stats = await _pronunciationPracticeService.GetStatsAsync(userId, ct);
             return Ok(stats);
         }
+
+        /// <summary>
+        /// GET /api/pronunciation-attempts/stats/trend?windowDays=30
+        /// Lấy xu hướng theo ngày UTC, tách segment khi cohort đánh giá thay đổi.
+        /// </summary>
+        [HttpGet("stats/trend")]
+        public async Task<ActionResult<PronunciationTrendDto>> GetTrend(
+            [FromQuery] [Range(7, 90)] int windowDays = 30,
+            CancellationToken ct = default)
+        {
+            var userId = User.GetUserId();
+            if (userId == 0) return Unauthorized();
+
+            var trend = await _pronunciationPracticeService.GetTrendAsync(userId, windowDays, ct);
+            return Ok(trend);
+        }
     }
 
     // ── DTOs ────────────────────────────────────────────────────────────────

@@ -44,6 +44,8 @@ namespace WordSoul.Application.Interfaces.Repositories
 
         /// <summary>Lấy thống kê tổng quan phát âm của user.</summary>
         Task<PronunciationStatsDto> GetUserStatsAsync(int userId, CancellationToken ct = default);
+        Task<IReadOnlyList<PronunciationTrendSourceRow>> GetTrendRowsAsync(
+            int userId, DateTime fromInclusiveUtc, DateTime toExclusiveUtc, CancellationToken ct = default);
     }
 
     public sealed record PronunciationQuotaReservationResult(
@@ -62,6 +64,16 @@ namespace WordSoul.Application.Interfaces.Repositories
         int TotalCount,
         int TotalScoredCount,
         int TotalTechnicalFailureCount);
+
+    public sealed record PronunciationTrendSourceRow(
+        int Id,
+        DateTime AttemptTime,
+        string TargetAccent,
+        string PolicyVersion,
+        string Provider,
+        string ProviderVersion,
+        double PronunciationScore,
+        PronunciationResult Result);
 
     public enum PronunciationStatsSampleState
     {

@@ -127,3 +127,49 @@ public sealed class PronunciationHistoryPageDto
     public int TotalTechnicalFailureCount { get; set; }
     public List<PronunciationHistoryDto> Items { get; set; } = [];
 }
+
+public sealed class PronunciationTrendDto
+{
+    public int WindowDays { get; set; }
+    public DateTime FromUtc { get; set; }
+    public DateTime ToExclusiveUtc { get; set; }
+    public string BucketTimeZone { get; set; } = "UTC";
+    public string SampleState { get; set; } = "NoData";
+    public string? WarningCode { get; set; }
+    public List<PronunciationTrendSegmentDto> Segments { get; set; } = [];
+    public List<PronunciationTrendBoundaryDto> Boundaries { get; set; } = [];
+}
+
+public sealed class PronunciationTrendSegmentDto
+{
+    public int Sequence { get; set; }
+    public string TargetAccent { get; set; } = "";
+    public string PolicyVersion { get; set; } = "";
+    public string Provider { get; set; } = "";
+    public string ProviderVersion { get; set; } = "";
+    public DateTime StartedAtUtc { get; set; }
+    public DateTime EndedAtUtc { get; set; }
+    public int AttemptCount { get; set; }
+    public string SampleState { get; set; } = "NoData";
+    public string? WarningCode { get; set; }
+    public string ComparisonMode { get; set; } = "WITHIN_SEGMENT_ONLY";
+    public List<PronunciationTrendPointDto> Points { get; set; } = [];
+}
+
+public sealed class PronunciationTrendPointDto
+{
+    public DateTime DateUtc { get; set; }
+    public int AttemptCount { get; set; }
+    public double AveragePronunciationScore { get; set; }
+    public double PerfectRate { get; set; }
+}
+
+public sealed class PronunciationTrendBoundaryDto
+{
+    public DateTime OccurredAtUtc { get; set; }
+    public int FromSegmentSequence { get; set; }
+    public int ToSegmentSequence { get; set; }
+    public List<string> ChangeReasons { get; set; } = [];
+    public bool ComparisonAllowed { get; set; }
+    public string ComparisonStatus { get; set; } = "UNVERIFIED_EQUIVALENCE";
+}

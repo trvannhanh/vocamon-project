@@ -71,6 +71,32 @@ public sealed class PronunciationControllerTests
         service.VerifyNoOtherCalls();
     }
 
+    [Fact]
+    public async Task Trend_uses_authenticated_owner_and_forwards_window()
+    {
+        var service = new Mock<IPronunciationPracticeService>();
+        var expected = new PronunciationTrendDto { WindowDays = 60 };
+        service.Setup(x => x.GetTrendAsync(7, 60, It.IsAny<CancellationToken>())).ReturnsAsync(expected);
+        var controller = CreateController(service.Object, userId: 7);
+
+        var result = await controller.GetTrend(60, CancellationToken.None);
+
+        Assert.Same(expected, Assert.IsType<OkObjectResult>(result.Result).Value);
+        service.VerifyAll();
+    }
+
+    [Fact]
+    public async Task Trend_without_authenticated_owner_is_unauthorized()
+    {
+        var service = new Mock<IPronunciationPracticeService>();
+        var controller = CreateController(service.Object, userId: null);
+
+        var result = await controller.GetTrend(30, CancellationToken.None);
+
+        Assert.IsType<UnauthorizedResult>(result.Result);
+        service.VerifyNoOtherCalls();
+    }
+
     private static PronunciationController CreateController(IPronunciationPracticeService service, int? userId)
     {
         Claim[] claims = userId.HasValue

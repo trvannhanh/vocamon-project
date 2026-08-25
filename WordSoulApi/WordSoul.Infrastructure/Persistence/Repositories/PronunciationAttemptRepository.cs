@@ -255,5 +255,28 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
                 Cohorts = cohorts
             };
         }
+
+        public async Task<IReadOnlyList<PronunciationTrendSourceRow>> GetTrendRowsAsync(
+            int userId, DateTime fromInclusiveUtc, DateTime toExclusiveUtc, CancellationToken ct = default)
+        {
+            return await _context.PronunciationAttempts
+                .AsNoTracking()
+                .Where(pa => pa.UserId == userId &&
+                    pa.Status == PronunciationAttemptStatus.Completed &&
+                    pa.Result != null && pa.PronunciationScore != null &&
+                    pa.AttemptTime >= fromInclusiveUtc && pa.AttemptTime < toExclusiveUtc)
+                .OrderBy(pa => pa.AttemptTime)
+                .ThenBy(pa => pa.Id)
+                .Select(pa => new PronunciationTrendSourceRow(
+                    pa.Id,
+                    pa.AttemptTime,
+                    pa.TargetAccent,
+                    pa.PolicyVersion,
+                    pa.Provider,
+                    pa.ProviderVersion,
+                    pa.PronunciationScore!.Value,
+                    pa.Result!.Value))
+                .ToListAsync(ct);
+        }
     }
 }

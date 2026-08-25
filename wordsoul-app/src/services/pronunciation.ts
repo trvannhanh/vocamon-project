@@ -49,6 +49,25 @@ export interface PronunciationStatsDto {
   sampleState: PronunciationStatsSampleState; warningCode: string | null;
   selectedCohort: PronunciationStatsCohortDto | null; cohorts: PronunciationStatsCohortDto[];
 }
+export interface PronunciationTrendPointDto {
+  dateUtc: string; attemptCount: number; averagePronunciationScore: number; perfectRate: number;
+}
+export interface PronunciationTrendSegmentDto {
+  sequence: number; targetAccent: string; policyVersion: string; provider: string; providerVersion: string;
+  startedAtUtc: string; endedAtUtc: string; attemptCount: number;
+  sampleState: PronunciationStatsSampleState; warningCode: string | null;
+  comparisonMode: 'WITHIN_SEGMENT_ONLY'; points: PronunciationTrendPointDto[];
+}
+export interface PronunciationTrendBoundaryDto {
+  occurredAtUtc: string; fromSegmentSequence: number; toSegmentSequence: number;
+  changeReasons: Array<'ACCENT_CHANGED' | 'POLICY_CHANGED' | 'PROVIDER_CHANGED' | 'PROVIDER_VERSION_CHANGED'>;
+  comparisonAllowed: false; comparisonStatus: 'UNVERIFIED_EQUIVALENCE';
+}
+export interface PronunciationTrendDto {
+  windowDays: number; fromUtc: string; toExclusiveUtc: string; bucketTimeZone: 'UTC';
+  sampleState: PronunciationStatsSampleState; warningCode: string | null;
+  segments: PronunciationTrendSegmentDto[]; boundaries: PronunciationTrendBoundaryDto[];
+}
 
 export const fetchPronunciationWords = async (limit = 20): Promise<PronunciationWordDto[]> =>
   (await authApi.get<PronunciationWordDto[]>(endpoints.pronunciationWords, { params: { limit } })).data;
@@ -108,3 +127,5 @@ export const fetchPronunciationHistory = async (id: number, page = 1, pageSize =
   kind: PronunciationHistoryKind = 'All'): Promise<PronunciationHistoryPageDto> =>
   (await authApi.get(endpoints.pronunciationHistory(id), { params: { page, pageSize, kind } })).data;
 export const fetchPronunciationStats = async (): Promise<PronunciationStatsDto> => (await authApi.get(endpoints.pronunciationStats)).data;
+export const fetchPronunciationTrend = async (windowDays = 30): Promise<PronunciationTrendDto> =>
+  (await authApi.get(endpoints.pronunciationTrend, { params: { windowDays } })).data;

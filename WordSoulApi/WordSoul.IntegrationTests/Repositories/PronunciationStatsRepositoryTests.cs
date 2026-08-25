@@ -69,6 +69,32 @@ public sealed class PronunciationStatsRepositoryTests : IntegrationTestBase
         stats.Cohorts.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task Trend_source_is_owner_scoped_windowed_ordered_and_scorable_only()
+    {
+        var from = DateTime.UtcNow.Date.AddDays(-7);
+        var to = from.AddDays(7);
+        SeedUsersAndWords();
+        _context.PronunciationAttempts.AddRange(
+            Completed(1, 1, from.AddDays(2), "en-US", "score-v1", "fake", "1",
+                PronunciationResult.NearMiss, 70),
+            Completed(1, 1, from.AddDays(3), "en-US", "score-v1", "fake", "1",
+                PronunciationResult.Perfect, 90),
+            Completed(1, 1, from.AddDays(-1), "en-US", "score-v1", "fake", "1",
+                PronunciationResult.Perfect, 100),
+            Completed(2, 1, from.AddDays(1), "en-US", "score-v1", "fake", "1",
+                PronunciationResult.Perfect, 100),
+            TechnicalFailure(1, 1, from.AddDays(1)),
+            IncompleteCompleted(1, 1, from.AddDays(1)));
+        await _context.SaveChangesAsync();
+
+        var rows = await _unitOfWork.PronunciationAttempt.GetTrendRowsAsync(1, from, to);
+
+        rows.Should().HaveCount(2);
+        rows.Select(x => x.PronunciationScore).Should().ContainInOrder(70, 90);
+        rows.Should().OnlyContain(x => x.TargetAccent == "en-US" && x.PolicyVersion == "score-v1");
+    }
+
     private void SeedUsersAndWords()
     {
         _context.Users.AddRange(

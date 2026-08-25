@@ -196,6 +196,50 @@ public sealed class PronunciationPracticeServiceTests
             It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    [Fact]
+    public async Task Trend_splits_contiguous_segments_and_never_compares_unverified_policy_boundaries()
+    {
+        var fixture = CreateFixture();
+        var day = DateTime.UtcNow.Date.AddDays(-3);
+        fixture.Attempts.Setup(x => x.GetTrendRowsAsync(7, It.IsAny<DateTime>(), It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync([
+                TrendRow(1, day.AddHours(1), "score-v1", 90, PronunciationResult.Perfect),
+                TrendRow(2, day.AddHours(2), "score-v1", 70, PronunciationResult.NearMiss),
+                TrendRow(3, day.AddDays(1).AddHours(1), "score-v1", 80, PronunciationResult.Perfect),
+                TrendRow(4, day.AddDays(1).AddHours(2), "score-v1", 60, PronunciationResult.Wrong),
+                TrendRow(5, day.AddDays(1).AddHours(3), "score-v1", 75, PronunciationResult.NearMiss),
+                TrendRow(6, day.AddDays(2), "score-v2", 85, PronunciationResult.Perfect),
+                TrendRow(7, day.AddDays(2).AddHours(1), "score-v1", 88, PronunciationResult.Perfect)
+            ]);
+
+        var result = await fixture.Service.GetTrendAsync(7, 30);
+
+        result.SampleState.Should().Be("Sufficient");
+        result.Segments.Should().HaveCount(3);
+        result.Segments[0].AttemptCount.Should().Be(5);
+        result.Segments[0].Points.Should().HaveCount(2);
+        result.Segments[0].Points[0].AveragePronunciationScore.Should().Be(80);
+        result.Segments[2].PolicyVersion.Should().Be("score-v1");
+        result.Segments[2].Sequence.Should().Be(3);
+        result.Boundaries.Should().HaveCount(2).And.OnlyContain(x =>
+            !x.ComparisonAllowed && x.ComparisonStatus == "UNVERIFIED_EQUIVALENCE" &&
+            x.ChangeReasons.Contains("POLICY_CHANGED"));
+    }
+
+    [Theory]
+    [InlineData(6)]
+    [InlineData(91)]
+    public async Task Trend_rejects_window_outside_supported_range(int windowDays)
+    {
+        var fixture = CreateFixture();
+
+        await Assert.ThrowsAsync<BadRequestException>(() => fixture.Service.GetTrendAsync(7, windowDays));
+
+        fixture.Attempts.Verify(x => x.GetTrendRowsAsync(It.IsAny<int>(), It.IsAny<DateTime>(),
+            It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     [Theory]
     [InlineData(40, 95, 90, 75, 55, "ACCURACY_GUARD_TRIGGERED", "SUBSTANDARD")]
     [InlineData(90, 85, 50, 88, 60, "COMPLETENESS_GUARD_TRIGGERED", "SUBSTANDARD")]
@@ -320,6 +364,9 @@ public sealed class PronunciationPracticeServiceTests
         Classification = status == PronunciationAttemptStatus.Completed ? "MASTERED" : null,
         FailureCode = status == PronunciationAttemptStatus.TechnicalFailure ? "PROVIDER_TECHNICAL_FAILURE" : null
     };
+    private static PronunciationTrendSourceRow TrendRow(int id, DateTime at, string policyVersion,
+        double score, PronunciationResult result) =>
+        new(id, at, "en-US", policyVersion, "fake", "1", score, result);
     private sealed record Fixture(PronunciationPracticeService Service, Mock<IPronunciationAssessmentProvider> Provider,
         Mock<IVoiceConsentRepository> Consent, Mock<IPronunciationAttemptRepository> Attempts);
 }

@@ -6,9 +6,10 @@ vi.mock('./api', () => ({ authApi: api, endpoints: {
   pronunciationAssess: '/pronunciation-attempts',
   pronunciationHistory: (id: number) => `/pronunciation-attempts/vocabularies/${id}`,
   pronunciationStats: '/pronunciation-attempts/stats',
+  pronunciationTrend: '/pronunciation-attempts/stats/trend',
 } }));
 
-import { analyzeAudioSamples, assessPronunciation, fetchPronunciationHistory, fetchPronunciationStats, grantVoiceConsent, withdrawVoiceConsent } from './pronunciation';
+import { analyzeAudioSamples, assessPronunciation, fetchPronunciationHistory, fetchPronunciationStats, fetchPronunciationTrend, grantVoiceConsent, withdrawVoiceConsent } from './pronunciation';
 
 describe('pronunciation transport boundary', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -52,6 +53,16 @@ describe('pronunciation transport boundary', () => {
     await fetchPronunciationStats();
 
     expect(api.get).toHaveBeenCalledWith('/pronunciation-attempts/stats');
+  });
+
+  it('requests a bounded pronunciation trend window', async () => {
+    api.get.mockResolvedValue({ data: { segments: [], boundaries: [] } });
+
+    await fetchPronunciationTrend(60);
+
+    expect(api.get).toHaveBeenCalledWith('/pronunciation-attempts/stats/trend', {
+      params: { windowDays: 60 },
+    });
   });
 
   it('rejects deterministic silent and clipped fixtures', () => {

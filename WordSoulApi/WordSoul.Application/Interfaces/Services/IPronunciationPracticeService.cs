@@ -14,4 +14,5 @@ public interface IPronunciationPracticeService
     Task<PronunciationHistoryPageDto> GetHistoryAsync(int userId, int vocabularyId,
         PronunciationHistoryKind kind, int pageNumber, int pageSize, CancellationToken ct = default);
     Task<PronunciationStatsDto> GetStatsAsync(int userId, CancellationToken ct = default);
+    Task<PronunciationTrendDto> GetTrendAsync(int userId, int windowDays, CancellationToken ct = default);
 }

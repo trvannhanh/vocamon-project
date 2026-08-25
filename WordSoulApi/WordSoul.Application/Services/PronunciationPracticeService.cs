@@ -200,6 +200,103 @@ public sealed class PronunciationPracticeService(
     public Task<PronunciationStatsDto> GetStatsAsync(int userId, CancellationToken ct = default) =>
         uow.PronunciationAttempt.GetUserStatsAsync(userId, ct);
 
+    public async Task<PronunciationTrendDto> GetTrendAsync(
+        int userId, int windowDays, CancellationToken ct = default)
+    {
+        if (windowDays < 7 || windowDays > 90)
+            throw new BadRequestException("Pronunciation trend window must be between 7 and 90 days.");
+        var toExclusiveUtc = DateTime.UtcNow.Date.AddDays(1);
+        var fromUtc = toExclusiveUtc.AddDays(-windowDays);
+        var rows = await uow.PronunciationAttempt.GetTrendRowsAsync(userId, fromUtc, toExclusiveUtc, ct);
+        var sourceSegments = new List<List<PronunciationTrendSourceRow>>();
+        foreach (var row in rows)
+        {
+            if (sourceSegments.Count == 0 || !SameTrendCohort(sourceSegments[^1][^1], row))
+                sourceSegments.Add([]);
+            sourceSegments[^1].Add(row);
+        }
+        var segments = sourceSegments.Select((source, index) => MapTrendSegment(index + 1, source)).ToList();
+        var boundaries = new List<PronunciationTrendBoundaryDto>();
+        for (var index = 1; index < sourceSegments.Count; index++)
+        {
+            var previous = sourceSegments[index - 1][^1];
+            var current = sourceSegments[index][0];
+            boundaries.Add(new PronunciationTrendBoundaryDto
+            {
+                OccurredAtUtc = current.AttemptTime,
+                FromSegmentSequence = index,
+                ToSegmentSequence = index + 1,
+                ChangeReasons = TrendChangeReasons(previous, current),
+                ComparisonAllowed = false,
+                ComparisonStatus = "UNVERIFIED_EQUIVALENCE"
+            });
+        }
+        var sampleState = rows.Count == 0
+            ? "NoData"
+            : segments.Any(x => x.SampleState == "Sufficient") ? "Sufficient" : "Limited";
+        return new PronunciationTrendDto
+        {
+            WindowDays = windowDays,
+            FromUtc = fromUtc,
+            ToExclusiveUtc = toExclusiveUtc,
+            SampleState = sampleState,
+            WarningCode = sampleState switch
+            {
+                "NoData" => "NO_SCORABLE_DATA",
+                "Limited" => "LIMITED_COMPARABLE_SAMPLE",
+                _ => null
+            },
+            Segments = segments,
+            Boundaries = boundaries
+        };
+    }
+
+    private static PronunciationTrendSegmentDto MapTrendSegment(
+        int sequence, IReadOnlyList<PronunciationTrendSourceRow> source)
+    {
+        var first = source[0];
+        var sampleState = source.Count < PronunciationStatsDto.MinimumReliableSampleSize
+            ? "Limited"
+            : "Sufficient";
+        return new PronunciationTrendSegmentDto
+        {
+            Sequence = sequence,
+            TargetAccent = first.TargetAccent,
+            PolicyVersion = first.PolicyVersion,
+            Provider = first.Provider,
+            ProviderVersion = first.ProviderVersion,
+            StartedAtUtc = first.AttemptTime,
+            EndedAtUtc = source[^1].AttemptTime,
+            AttemptCount = source.Count,
+            SampleState = sampleState,
+            WarningCode = sampleState == "Limited" ? "LIMITED_SAMPLE" : null,
+            Points = source.GroupBy(x => x.AttemptTime.Date).OrderBy(x => x.Key)
+                .Select(group => new PronunciationTrendPointDto
+                {
+                    DateUtc = DateTime.SpecifyKind(group.Key, DateTimeKind.Utc),
+                    AttemptCount = group.Count(),
+                    AveragePronunciationScore = Math.Round(group.Average(x => x.PronunciationScore), 1),
+                    PerfectRate = Math.Round(
+                        (double)group.Count(x => x.Result == PronunciationResult.Perfect) / group.Count() * 100, 1)
+                }).ToList()
+        };
+    }
+
+    private static bool SameTrendCohort(PronunciationTrendSourceRow left, PronunciationTrendSourceRow right) =>
+        left.TargetAccent == right.TargetAccent && left.PolicyVersion == right.PolicyVersion &&
+        left.Provider == right.Provider && left.ProviderVersion == right.ProviderVersion;
+
+    private static List<string> TrendChangeReasons(
+        PronunciationTrendSourceRow previous, PronunciationTrendSourceRow current)
+    {
+        var reasons = new List<string>();
+        if (previous.TargetAccent != current.TargetAccent) reasons.Add("ACCENT_CHANGED");
+        if (previous.PolicyVersion != current.PolicyVersion) reasons.Add("POLICY_CHANGED");
+        if (previous.Provider != current.Provider) reasons.Add("PROVIDER_CHANGED");
+        if (previous.ProviderVersion != current.ProviderVersion) reasons.Add("PROVIDER_VERSION_CHANGED");
+        return reasons;
+    }
+
     private static void ValidateAudio(byte[] bytes, string contentType, int durationMs, bool phrase)
     {
         if (bytes.Length == 0 || bytes.Length > MaxAudioBytes) throw new BadRequestException("Audio must be between 1 byte and 2 MB.");

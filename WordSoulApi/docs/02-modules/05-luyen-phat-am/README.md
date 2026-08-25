@@ -7,6 +7,7 @@
 - [Backlog task](TASK-BACKLOG.md)
 - [Quyết định mở](QUYET-DINH-MO.md)
 - [Thống kê tổng quan phát âm](THONG-KE-TONG-QUAN-PHAT-AM.md)
+- [Xu hướng khi chính sách đổi](XU-HUONG-KHI-CHINH-SACH-DOI.md)
 
 ## Mô tả module
 

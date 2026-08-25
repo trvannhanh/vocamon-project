@@ -37,4 +37,4 @@ Với một cohort có tập lượt hợp lệ `A`:
 
 ## Ranh giới
 
-Contract này không nối xu hướng qua các cohort. Việc đánh dấu thời điểm đổi policy/provider và chứng minh tính tương đương thuộc `M05-T032`. Không chỉ số nào trong contract được dùng để cấp XP, cập nhật SRS, quest hoặc achievement.
+Contract này không nối xu hướng qua các cohort. Quy tắc segment và boundary nằm trong [M05-PRONUNCIATION-TREND-1.0](XU-HUONG-KHI-CHINH-SACH-DOI.md). Không chỉ số nào trong contract được dùng để cấp XP, cập nhật SRS, quest hoặc achievement.

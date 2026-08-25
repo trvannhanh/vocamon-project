@@ -94,6 +94,7 @@ export const endpoints = {
   pronunciationAssess: '/pronunciation-attempts',                                           // POST: đánh giá phát âm
   pronunciationHistory: (vocabId: number) => `/pronunciation-attempts/vocabularies/${vocabId}`, // GET: lịch sử phát âm 1 từ
   pronunciationStats: '/pronunciation-attempts/stats',                                      // GET: thống kê tổng quan
+  pronunciationTrend: '/pronunciation-attempts/stats/trend',                               // GET: xu hướng theo cohort
 };
 
 // ---- Helpers ----
