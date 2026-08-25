@@ -21,6 +21,8 @@ public class PronunciationAttempt
     public required string Provider { get; set; }
     public required string ProviderVersion { get; set; }
     public string? FailureCode { get; set; }
+    public string? Classification { get; set; }
+    public string? ScoreCapReason { get; set; }
     public string? QualityFlagsJson { get; set; }
     public string? PhonemeFeedbackJson { get; set; }
     public double? AccuracyScore { get; set; }

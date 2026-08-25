@@ -81,6 +81,65 @@ public sealed class PronunciationPracticeServiceTests
         result.Result.Should().BeNull();
     }
 
+    [Fact]
+    public async Task Mastered_result_has_friendly_feedback_and_two_actions()
+    {
+        var fixture = CreateFixture(output: Output(95, 92, 96, 94));
+        var result = await fixture.Service.AssessPronunciationAsync(
+            7, Guid.NewGuid(), 9, "en-US", 1000, Wav(), "audio/wav", null);
+
+        result.Classification.Should().Be("MASTERED");
+        result.FriendlyFeedback!.Headline.Should().Be("Xuất sắc!");
+        result.FriendlyFeedback.EncouragementMessage.Should().NotBeNullOrWhiteSpace();
+        result.FriendlyFeedback.SuggestedActions.Should().Contain(x => x.ActionType == "NEXT_WORD" && x.IsPrimary);
+        result.FriendlyFeedback.SuggestedActions.Should().Contain(x => x.ActionType == "LISTEN_MODEL");
+    }
+
+    [Fact]
+    public async Task Substandard_result_offers_slow_playback_without_judgmental_wording()
+    {
+        var fixture = CreateFixture(output: Output(35, 45, 55, 35));
+        var result = await fixture.Service.AssessPronunciationAsync(
+            7, Guid.NewGuid(), 9, "en-US", 1000, Wav(), "audio/wav", null);
+
+        result.Classification.Should().Be("SUBSTANDARD");
+        result.FriendlyFeedback!.SuggestedActions.Should().Contain(x => x.ActionType == "SLOW_PLAYBACK");
+        result.FriendlyFeedback.EncouragementMessage.Should().NotContain("dở tệ").And.NotContain("sai hoàn toàn");
+    }
+
+    [Fact]
+    public async Task Priority_feedback_returns_only_two_weakest_phonemes_with_valid_spans()
+    {
+        var fixture = CreateFixture(output: Output(70, 70, 80, 70,
+            new PhonemeAssessmentDetail { Phoneme = "h", AccuracyScore = 60, CharStartIndex = 0, CharLength = 1 },
+            new PhonemeAssessmentDetail { Phoneme = "e", AccuracyScore = 65, CharStartIndex = 1, CharLength = 1 },
+            new PhonemeAssessmentDetail { Phoneme = "l", AccuracyScore = 40, CharStartIndex = 2, CharLength = 1 },
+            new PhonemeAssessmentDetail { Phoneme = "o", AccuracyScore = 35, CharStartIndex = 4, CharLength = 1 },
+            new PhonemeAssessmentDetail { Phoneme = "invalid", AccuracyScore = 1, CharStartIndex = 20, CharLength = 1 }));
+        var result = await fixture.Service.AssessPronunciationAsync(
+            7, Guid.NewGuid(), 9, "en-US", 1000, Wav(), "audio/wav", null);
+
+        result.PriorityPhonemeFeedback!.PriorityWeakPhonemes.Select(x => x.PhonemeIpa)
+            .Should().Equal("o", "l");
+        result.PriorityPhonemeFeedback.PriorityWeakPhonemes.Should().OnlyContain(x => x.CharStartIndex < 5);
+    }
+
+    [Theory]
+    [InlineData(40, 95, 90, 75, 55, "ACCURACY_GUARD_TRIGGERED", "SUBSTANDARD")]
+    [InlineData(90, 85, 50, 88, 60, "COMPLETENESS_GUARD_TRIGGERED", "SUBSTANDARD")]
+    [InlineData(90, 40, 90, 90, 72, "FLUENCY_PENALTY_SOFTENED", "GOOD")]
+    public async Task Component_conflicts_apply_deterministic_cap_and_reason(double accuracy, double fluency,
+        double completeness, double overall, double expectedScore, string expectedReason, string expectedClassification)
+    {
+        var fixture = CreateFixture(output: Output(accuracy, fluency, completeness, overall));
+        var result = await fixture.Service.AssessPronunciationAsync(
+            7, Guid.NewGuid(), 9, "en-US", 1000, Wav(), "audio/wav", null);
+
+        result.PronunciationScore.Should().Be(expectedScore);
+        result.ScoreCapReason.Should().Be(expectedReason);
+        result.Classification.Should().Be(expectedClassification);
+    }
+
     [Theory]
     [InlineData("audio/ogg")]
     [InlineData("audio/webm")]
@@ -101,7 +160,8 @@ public sealed class PronunciationPracticeServiceTests
             7, Guid.NewGuid(), 9, "en-US", durationMs, Wav(), "audio/wav", null));
     }
 
-    private static Fixture CreateFixture(bool consented = true, bool providerFailure = false)
+    private static Fixture CreateFixture(bool consented = true, bool providerFailure = false,
+        PronunciationAssessmentOutput? output = null)
     {
         var uow = new Mock<IUnitOfWork>();
         var consentRepo = new Mock<IVoiceConsentRepository>();
@@ -129,8 +189,7 @@ public sealed class PronunciationPracticeServiceTests
         provider.SetupGet(x => x.Name).Returns("test"); provider.SetupGet(x => x.Version).Returns("1");
         var call = provider.Setup(x => x.AssessAsync(It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()));
         if (providerFailure) call.ThrowsAsync(new TimeoutException());
-        else call.ReturnsAsync(new PronunciationAssessmentOutput { AccuracyScore = 90, FluencyScore = 88,
-            CompletenessScore = 100, PronunciationScore = 91, Confidence = .9 });
+        else call.ReturnsAsync(output ?? Output(90, 88, 100, 91));
         var service = new PronunciationPracticeService(provider.Object, uow.Object,
             Options.Create(new PronunciationOptions()), NullLogger<PronunciationPracticeService>.Instance);
         return new Fixture(service, provider, consentRepo);
@@ -141,6 +200,16 @@ public sealed class PronunciationPracticeServiceTests
         var bytes = new byte[44]; "RIFF"u8.CopyTo(bytes); "WAVE"u8.CopyTo(bytes.AsSpan(8));
         return new MemoryStream(bytes);
     }
+    private static PronunciationAssessmentOutput Output(double accuracy, double fluency,
+        double completeness, double overall, params PhonemeAssessmentDetail[] phonemes) => new()
+    {
+        AccuracyScore = accuracy,
+        FluencyScore = fluency,
+        CompletenessScore = completeness,
+        PronunciationScore = overall,
+        Confidence = .9,
+        Phonemes = phonemes
+    };
     private sealed record Fixture(PronunciationPracticeService Service, Mock<IPronunciationAssessmentProvider> Provider,
         Mock<IVoiceConsentRepository> Consent);
 }

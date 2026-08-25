@@ -740,6 +740,10 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("AudioAttemptId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("Classification")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("datetime2");
 
@@ -790,6 +794,10 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.Property<int?>("Result")
                         .HasColumnType("int");
+
+                    b.Property<string>("ScoreCapReason")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");

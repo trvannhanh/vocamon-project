@@ -1,13 +1,19 @@
 import { authApi, endpoints } from './api';
 
 export interface PronunciationWordDto { vocabularyId: number; word: string; meaning: string; ipaTranscription?: string; pronunciationUrl?: string; exampleSentence?: string; memoryState: string; pronunciationWrongCount: number; lastPronunciationAt?: string; }
-export interface PhonemeResultDto { phoneme: string; accuracyScore: number; resultLabel: string; }
+export interface PhonemeResultDto { phoneme: string; accuracyScore: number; resultLabel: string; highlightColor: string; charStartIndex: number | null; charLength: number | null; }
+export interface ActionPromptDto { actionType: 'LISTEN_MODEL' | 'RETRY' | 'NEXT_WORD' | 'SLOW_PLAYBACK'; buttonLabel: string; isPrimary: boolean; }
+export interface FriendlyFeedbackDto { headline: string; encouragementMessage: string; accentHighlightColor: string; suggestedActions: ActionPromptDto[]; }
+export interface TargetPhonemeTipDto { phonemeIpa: string; score: number; charStartIndex: number; charLength: number; articulationTipVi: string; }
+export interface PriorityPhonemeFeedbackDto { canonicalWord: string; priorityWeakPhonemes: TargetPhonemeTipDto[]; }
 export interface PronunciationAssessResponse {
   audioAttemptId: string; status: 'Processing' | 'Completed' | 'TechnicalFailure';
   accuracyScore: number | null; fluencyScore: number | null; completenessScore: number | null;
   pronunciationScore: number | null; result: 'Perfect' | 'NearMiss' | 'Wrong' | null;
   classification: string | null; policyVersion: string; provider: string; providerVersion: string;
-  failureCode: string | null; canRetry: boolean; qualityFlags: string[]; phonemes: PhonemeResultDto[];
+  failureCode: string | null; scoreCapReason: string | null; canRetry: boolean; qualityFlags: string[];
+  phonemes: PhonemeResultDto[]; friendlyFeedback: FriendlyFeedbackDto | null;
+  priorityPhonemeFeedback: PriorityPhonemeFeedbackDto | null;
 }
 export interface VoiceConsentStatus { granted: boolean; policyVersion: string; decidedAt?: string; }
 export interface PronunciationHistoryDto { attemptTime: string; pronunciationScore: number; result: string; }

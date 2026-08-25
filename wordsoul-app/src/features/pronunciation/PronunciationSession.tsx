@@ -4,6 +4,7 @@ import { useAudioRecorder } from '../../hooks/useAudioRecorder';
 import {
   assessPronunciation, fetchPronunciationWords, fetchVoiceConsent, grantVoiceConsent,
   validateAudioQuality, withdrawVoiceConsent, type PronunciationAssessResponse, type PronunciationWordDto,
+  type ActionPromptDto,
 } from '../../services/pronunciation';
 
 const ACCENT = '#a78bfa';
@@ -69,6 +70,18 @@ export default function PronunciationSession() {
   const resetAttempt = () => { attemptIdRef.current = null; setAssessment(null); setTechnicalError(null); setRetryNetwork(false); recorder.reset(); };
   const next = () => { setIndex(current => (current + 1) % words.length); resetAttempt(); };
   const withdraw = async () => { recorder.stopAll(); await withdrawVoiceConsent(); setConsent(false); resetAttempt(); };
+  const playModel = (rate: number) => {
+    if (!word.pronunciationUrl) return;
+    const audio = new Audio(word.pronunciationUrl);
+    audio.playbackRate = rate;
+    void audio.play();
+  };
+  const runSuggestedAction = (action: ActionPromptDto) => {
+    if (action.actionType === 'NEXT_WORD') next();
+    else if (action.actionType === 'RETRY') resetAttempt();
+    else if (action.actionType === 'SLOW_PLAYBACK') playModel(.75);
+    else playModel(1);
+  };
 
   if (loading) return <main className="min-h-screen grid place-items-center bg-slate-950 text-white">Đang tải…</main>;
   if (!word) return <main className="min-h-screen grid place-items-center bg-slate-950 text-white">Chưa có từ đã học để luyện.</main>;
@@ -98,14 +111,37 @@ export default function PronunciationSession() {
 
             {assessment?.status === 'Completed' && assessment.pronunciationScore !== null ? (
               <section className="rounded-3xl border border-emerald-400/30 p-6 text-center space-y-4">
-                <div className="text-5xl font-bold text-emerald-400">{Math.round(assessment.pronunciationScore)}</div>
-                <p>{assessment.classification}</p>
+                <div className="text-5xl font-bold" style={{ color: assessment.friendlyFeedback?.accentHighlightColor ?? '#10B981' }}>{Math.round(assessment.pronunciationScore)}</div>
+                <div>
+                  <h2 className="text-xl font-semibold">{assessment.friendlyFeedback?.headline ?? assessment.classification}</h2>
+                  {assessment.friendlyFeedback && <p className="mt-1 text-sm text-gray-300">{assessment.friendlyFeedback.encouragementMessage}</p>}
+                </div>
                 <div className="grid grid-cols-3 text-sm text-gray-300">
                   <span>Chính xác {Math.round(assessment.accuracyScore ?? 0)}</span>
                   <span>Lưu loát {Math.round(assessment.fluencyScore ?? 0)}</span>
                   <span>Đầy đủ {Math.round(assessment.completenessScore ?? 0)}</span>
                 </div>
-                <div className="flex gap-3"><button className="flex-1 border rounded-xl py-2" onClick={resetAttempt}>Ghi lại</button><button className="flex-1 rounded-xl py-2 text-black" style={{ background: ACCENT }} onClick={next}>Từ tiếp theo</button></div>
+                {assessment.scoreCapReason && <p className="text-xs text-amber-300">Kết quả ưu tiên độ chính xác và độ đầy đủ thay vì chỉ dựa vào độ lưu loát.</p>}
+                {!!assessment.priorityPhonemeFeedback?.priorityWeakPhonemes.length && (
+                  <div className="space-y-2 text-left">
+                    <h3 className="text-sm font-semibold">Hai âm nên luyện trước</h3>
+                    {assessment.priorityPhonemeFeedback.priorityWeakPhonemes.map(phoneme => (
+                      <div key={`${phoneme.phonemeIpa}-${phoneme.charStartIndex}`} className="rounded-xl bg-slate-900 p-3 text-sm">
+                        <span className="font-semibold text-amber-300">/{phoneme.phonemeIpa}/ · {Math.round(phoneme.score)}</span>
+                        <p className="mt-1 text-gray-300">{phoneme.articulationTipVi}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="grid grid-cols-2 gap-3">
+                  {(assessment.friendlyFeedback?.suggestedActions ?? []).map(action => (
+                    <button key={action.actionType}
+                      disabled={(action.actionType === 'LISTEN_MODEL' || action.actionType === 'SLOW_PLAYBACK') && !word.pronunciationUrl}
+                      className={`${action.isPrimary ? 'text-black' : 'border'} rounded-xl py-2 disabled:opacity-40`}
+                      style={action.isPrimary ? { background: ACCENT } : undefined}
+                      onClick={() => runSuggestedAction(action)}>{action.buttonLabel}</button>
+                  ))}
+                </div>
               </section>
             ) : (
               <section className="text-center space-y-4">

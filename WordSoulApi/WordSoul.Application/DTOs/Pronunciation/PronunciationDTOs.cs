@@ -16,9 +16,12 @@ public sealed class PronunciationAssessResponse
     public string Provider { get; set; } = "";
     public string ProviderVersion { get; set; } = "";
     public string? FailureCode { get; set; }
+    public string? ScoreCapReason { get; set; }
     public bool CanRetry { get; set; }
     public List<string> QualityFlags { get; set; } = [];
     public List<PhonemeResultDto> Phonemes { get; set; } = [];
+    public FriendlyFeedbackDto? FriendlyFeedback { get; set; }
+    public PriorityPhonemeFeedbackDto? PriorityPhonemeFeedback { get; set; }
 }
 
 public sealed class PhonemeResultDto
@@ -26,6 +29,39 @@ public sealed class PhonemeResultDto
     public string Phoneme { get; set; } = "";
     public double AccuracyScore { get; set; }
     public string ResultLabel { get; set; } = "";
+    public string HighlightColor { get; set; } = "";
+    public int? CharStartIndex { get; set; }
+    public int? CharLength { get; set; }
+}
+
+public sealed class FriendlyFeedbackDto
+{
+    public string Headline { get; set; } = "";
+    public string EncouragementMessage { get; set; } = "";
+    public string AccentHighlightColor { get; set; } = "";
+    public List<ActionPromptDto> SuggestedActions { get; set; } = [];
+}
+
+public sealed class ActionPromptDto
+{
+    public string ActionType { get; set; } = "";
+    public string ButtonLabel { get; set; } = "";
+    public bool IsPrimary { get; set; }
+}
+
+public sealed class PriorityPhonemeFeedbackDto
+{
+    public string CanonicalWord { get; set; } = "";
+    public List<TargetPhonemeTipDto> PriorityWeakPhonemes { get; set; } = [];
+}
+
+public sealed class TargetPhonemeTipDto
+{
+    public string PhonemeIpa { get; set; } = "";
+    public double Score { get; set; }
+    public int CharStartIndex { get; set; }
+    public int CharLength { get; set; }
+    public string ArticulationTipVi { get; set; } = "";
 }
 
 public sealed class VoiceConsentStatusDto

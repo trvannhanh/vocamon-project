@@ -23,4 +23,6 @@ public sealed class PhonemeAssessmentDetail
 {
     public required string Phoneme { get; init; }
     public double AccuracyScore { get; init; }
+    public int? CharStartIndex { get; init; }
+    public int? CharLength { get; init; }
 }

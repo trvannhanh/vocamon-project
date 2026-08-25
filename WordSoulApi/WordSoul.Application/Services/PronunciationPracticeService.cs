@@ -108,9 +108,12 @@ public sealed class PronunciationPracticeService(
             timeout.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(_options.ProviderTimeoutSeconds, 1, 60)));
             var result = await provider.AssessAsync(audio, NormalizeContentType(contentType), referenceText, targetAccent, timeout.Token);
             ValidateProviderResult(result);
+            var scoreDecision = PronunciationFeedbackPolicy.Evaluate(result.AccuracyScore, result.FluencyScore,
+                result.CompletenessScore, result.PronunciationScore);
             attempt.AccuracyScore = result.AccuracyScore; attempt.FluencyScore = result.FluencyScore;
-            attempt.CompletenessScore = result.CompletenessScore; attempt.PronunciationScore = result.PronunciationScore;
-            attempt.Result = Classify(result.PronunciationScore); attempt.Status = PronunciationAttemptStatus.Completed;
+            attempt.CompletenessScore = result.CompletenessScore; attempt.PronunciationScore = scoreDecision.OverallScore;
+            attempt.Result = scoreDecision.LegacyResult; attempt.Classification = scoreDecision.Classification;
+            attempt.ScoreCapReason = scoreDecision.CapReason; attempt.Status = PronunciationAttemptStatus.Completed;
             attempt.CompletedAt = DateTime.UtcNow; attempt.QualityFlagsJson = JsonSerializer.Serialize(result.QualityFlags);
             attempt.PhonemeFeedbackJson = JsonSerializer.Serialize(result.Phonemes);
         }
@@ -152,7 +155,7 @@ public sealed class PronunciationPracticeService(
         hash.AppendData(audio); hash.AppendData(Encoding.UTF8.GetBytes($"|{vocabularyId}|{accent}|{durationMs}"));
         return Convert.ToHexString(hash.GetHashAndReset());
     }
-    private static PronunciationResult Classify(double score) => score >= 80 ? PronunciationResult.Perfect : score >= 50 ? PronunciationResult.NearMiss : PronunciationResult.Wrong;
+    private static PronunciationResult ClassifyLegacy(double score) => score >= 80 ? PronunciationResult.Perfect : score >= 50 ? PronunciationResult.NearMiss : PronunciationResult.Wrong;
     private static void ValidateProviderResult(PronunciationAssessmentOutput x)
     {
         var scores = new[] { x.AccuracyScore, x.FluencyScore, x.CompletenessScore, x.PronunciationScore };
@@ -163,13 +166,27 @@ public sealed class PronunciationPracticeService(
     {
         var phonemes = string.IsNullOrWhiteSpace(a.PhonemeFeedbackJson) ? [] :
             JsonSerializer.Deserialize<List<PhonemeAssessmentDetail>>(a.PhonemeFeedbackJson) ?? [];
+        var classification = a.Classification ?? a.Result switch
+        {
+            PronunciationResult.Perfect => PronunciationFeedbackPolicy.Mastered,
+            PronunciationResult.NearMiss => PronunciationFeedbackPolicy.NeedsPractice,
+            PronunciationResult.Wrong => PronunciationFeedbackPolicy.Substandard,
+            _ => null
+        };
+        var completed = a.Status == PronunciationAttemptStatus.Completed && classification is not null;
         return new PronunciationAssessResponse { AudioAttemptId = a.AudioAttemptId, Status = a.Status.ToString(),
             AccuracyScore = a.AccuracyScore, FluencyScore = a.FluencyScore, CompletenessScore = a.CompletenessScore,
-            PronunciationScore = a.PronunciationScore, Result = a.Result, Classification = a.Result?.ToString(),
+            PronunciationScore = a.PronunciationScore, Result = a.Result, Classification = classification,
             PolicyVersion = a.PolicyVersion, Provider = a.Provider, ProviderVersion = a.ProviderVersion,
-            FailureCode = a.FailureCode, CanRetry = a.Status != PronunciationAttemptStatus.Completed,
+            FailureCode = a.FailureCode, ScoreCapReason = a.ScoreCapReason,
+            CanRetry = a.Status != PronunciationAttemptStatus.Completed,
             QualityFlags = string.IsNullOrWhiteSpace(a.QualityFlagsJson) ? [] : JsonSerializer.Deserialize<List<string>>(a.QualityFlagsJson) ?? [],
             Phonemes = phonemes.Select(p => new PhonemeResultDto { Phoneme = p.Phoneme,
-                AccuracyScore = p.AccuracyScore, ResultLabel = Classify(p.AccuracyScore).ToString() }).ToList() };
+                AccuracyScore = p.AccuracyScore, ResultLabel = ClassifyLegacy(p.AccuracyScore).ToString(),
+                HighlightColor = PronunciationFeedbackPolicy.HighlightColor(p.AccuracyScore),
+                CharStartIndex = p.CharStartIndex, CharLength = p.CharLength }).ToList(),
+            FriendlyFeedback = completed ? PronunciationFeedbackPolicy.BuildFriendlyFeedback(classification!) : null,
+            PriorityPhonemeFeedback = completed
+                ? PronunciationFeedbackPolicy.BuildPriorityFeedback(a.ReferenceTextSnapshot, phonemes) : null };
     }
 }
