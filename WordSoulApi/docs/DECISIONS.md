@@ -429,6 +429,7 @@ Chỉ cập nhật file này khi thay đổi hành vi sản phẩm, kiến trúc
 | D-425 | Dùng M08-FORMATION-VALIDATION-RULES-1.0 cho M08-T011 — Đặc tả điều kiện đội hình | chốt đội hình 1 Main + tối đa 2 Support Pet, cấm trùng Pet, xác minh quyền sở hữu M06 và sinh FormationDigest, 2 gate và 3 case. |
 | D-426 | Dùng M08-ASSET-VERIFICATION-CONTRACT-1.0 cho M08-T012 — Chốt hợp đồng xác minh tài sản | chốt hợp đồng read-only giữa M08 và M06, trả về chỉ số chiến đấu MaxHp/Attack/Effects hợp lệ, 2 gate và 3 case. |
 | D-427 | Dùng M08-FORMATION-SNAPSHOT-ENGINE-1.0 cho M08-T013 — Thiết kế ảnh chụp đội hình | chốt FormationSnapshotJson bất biến trong phiên đấu, cô lập hoàn toàn khỏi biến động nâng cấp/tiến hóa bên ngoài, 2 gate và 3 case. |
+| D-428 | Dùng M05-PRONUNCIATION-STATS-1.0 cho M05-T031 — Xác định thống kê tổng quan | Chỉ tính tỷ lệ, điểm trung bình, phân bố và từ cần cải thiện trong cohort cùng accent, scoring policy, provider/version; dưới 5 lượt gắn cảnh báo mẫu ít, lỗi kỹ thuật và kết quả thiếu bị tách khỏi chỉ số học thuật. |
 
 ## Khi nào cần thêm quyết định
 

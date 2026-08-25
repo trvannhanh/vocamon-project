@@ -174,35 +174,85 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
 
         public async Task<PronunciationStatsDto> GetUserStatsAsync(int userId, CancellationToken ct = default)
         {
-            var stats = await _context.PronunciationAttempts
+            var userAttempts = _context.PronunciationAttempts
                 .AsNoTracking()
-                .Where(pa => pa.UserId == userId && pa.Status == PronunciationAttemptStatus.Completed)
-                .GroupBy(pa => pa.UserId)
-                .Select(g => new
+                .Where(pa => pa.UserId == userId);
+            var eligibleResults = userAttempts.Where(pa =>
+                pa.Status == PronunciationAttemptStatus.Completed &&
+                pa.Result != null && pa.PronunciationScore != null);
+            var technicalFailures = await userAttempts.CountAsync(
+                pa => pa.Status == PronunciationAttemptStatus.TechnicalFailure, ct);
+            var excludedIncompleteResults = await userAttempts.CountAsync(pa =>
+                pa.Status == PronunciationAttemptStatus.Completed &&
+                (pa.Result == null || pa.PronunciationScore == null), ct);
+            var cohorts = await eligibleResults
+                .GroupBy(pa => new { pa.TargetAccent, pa.PolicyVersion, pa.Provider, pa.ProviderVersion })
+                .Select(g => new PronunciationStatsCohortDto
                 {
+                    TargetAccent = g.Key.TargetAccent,
+                    PolicyVersion = g.Key.PolicyVersion,
+                    Provider = g.Key.Provider,
+                    ProviderVersion = g.Key.ProviderVersion,
+                    LastAttemptAt = g.Max(pa => pa.AttemptTime),
                     TotalAttempts = g.Count(),
                     PerfectCount = g.Count(pa => pa.Result == PronunciationResult.Perfect),
                     NearMissCount = g.Count(pa => pa.Result == PronunciationResult.NearMiss),
                     WrongCount = g.Count(pa => pa.Result == PronunciationResult.Wrong),
-                    DistinctWordsPracticed = g.Select(pa => pa.VocabularyId).Distinct().Count()
+                    DistinctWordsPracticed = g.Select(pa => pa.VocabularyId).Distinct().Count(),
+                    AveragePronunciationScore = Math.Round(g.Average(pa => pa.PronunciationScore!.Value), 1),
+                    PerfectRate = Math.Round(
+                        (double)g.Count(pa => pa.Result == PronunciationResult.Perfect) / g.Count() * 100, 1)
                 })
-                .FirstOrDefaultAsync(ct);
-
-            if (stats == null)
+                .OrderByDescending(x => x.LastAttemptAt)
+                .ThenBy(x => x.TargetAccent)
+                .ThenBy(x => x.PolicyVersion)
+                .ToListAsync(ct);
+            foreach (var cohort in cohorts)
             {
-                return new PronunciationStatsDto();
+                cohort.SampleState = cohort.TotalAttempts < PronunciationStatsDto.MinimumReliableSampleSize
+                    ? PronunciationStatsSampleState.Limited
+                    : PronunciationStatsSampleState.Sufficient;
+                cohort.WarningCode = cohort.SampleState == PronunciationStatsSampleState.Limited
+                    ? "LIMITED_SAMPLE"
+                    : null;
             }
-
+            var selected = cohorts.FirstOrDefault();
+            if (selected != null && selected.SampleState == PronunciationStatsSampleState.Sufficient)
+            {
+                selected.WordsNeedingImprovement = await eligibleResults
+                    .Where(pa => pa.TargetAccent == selected.TargetAccent &&
+                        pa.PolicyVersion == selected.PolicyVersion && pa.Provider == selected.Provider &&
+                        pa.ProviderVersion == selected.ProviderVersion)
+                    .GroupBy(pa => pa.VocabularyId)
+                    .Where(g => g.Count() >= 2)
+                    .Select(g => new PronunciationWeakWordDto
+                    {
+                        VocabularyId = g.Key,
+                        ReferenceText = g.OrderByDescending(pa => pa.AttemptTime)
+                            .Select(pa => pa.ReferenceTextSnapshot).First(),
+                        AttemptCount = g.Count(),
+                        NonPerfectCount = g.Count(pa => pa.Result != PronunciationResult.Perfect),
+                        NonPerfectRate = Math.Round(
+                            (double)g.Count(pa => pa.Result != PronunciationResult.Perfect) / g.Count() * 100, 1),
+                        AveragePronunciationScore = Math.Round(g.Average(pa => pa.PronunciationScore!.Value), 1)
+                    })
+                    .Where(x => x.NonPerfectCount > 0)
+                    .OrderByDescending(x => x.NonPerfectRate)
+                    .ThenBy(x => x.AveragePronunciationScore)
+                    .ThenBy(x => x.VocabularyId)
+                    .Take(5)
+                    .ToListAsync(ct);
+            }
             return new PronunciationStatsDto
             {
-                TotalAttempts = stats.TotalAttempts,
-                PerfectCount = stats.PerfectCount,
-                NearMissCount = stats.NearMissCount,
-                WrongCount = stats.WrongCount,
-                DistinctWordsPracticed = stats.DistinctWordsPracticed,
-                PerfectRate = stats.TotalAttempts > 0 
-                    ? Math.Round((double)stats.PerfectCount / stats.TotalAttempts * 100, 1) 
-                    : 0
+                TotalScoredAttemptsAcrossCohorts = cohorts.Sum(x => x.TotalAttempts),
+                TotalTechnicalFailures = technicalFailures,
+                ExcludedIncompleteResults = excludedIncompleteResults,
+                CompatibleCohortCount = cohorts.Count,
+                SampleState = selected?.SampleState ?? PronunciationStatsSampleState.NoData,
+                WarningCode = selected == null ? "NO_SCORABLE_DATA" : selected.WarningCode,
+                SelectedCohort = selected,
+                Cohorts = cohorts
             };
         }
     }

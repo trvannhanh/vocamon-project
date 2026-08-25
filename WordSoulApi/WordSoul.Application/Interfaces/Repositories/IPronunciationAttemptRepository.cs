@@ -63,14 +63,53 @@ namespace WordSoul.Application.Interfaces.Repositories
         int TotalScoredCount,
         int TotalTechnicalFailureCount);
 
-    /// <summary>DTO nội bộ repository, không expose ra ngoài Application layer.</summary>
-    public class PronunciationStatsDto
+    public enum PronunciationStatsSampleState
     {
+        NoData,
+        Limited,
+        Sufficient
+    }
+
+    public sealed class PronunciationStatsDto
+    {
+        public const int MinimumReliableSampleSize = 5;
+        public int TotalScoredAttemptsAcrossCohorts { get; set; }
+        public int TotalTechnicalFailures { get; set; }
+        public int ExcludedIncompleteResults { get; set; }
+        public int CompatibleCohortCount { get; set; }
+        public PronunciationStatsSampleState SampleState { get; set; }
+        public string? WarningCode { get; set; }
+        public PronunciationStatsCohortDto? SelectedCohort { get; set; }
+        public List<PronunciationStatsCohortDto> Cohorts { get; set; } = [];
+    }
+
+    public sealed class PronunciationStatsCohortDto
+    {
+        public required string TargetAccent { get; set; }
+        public required string PolicyVersion { get; set; }
+        public required string Provider { get; set; }
+        public required string ProviderVersion { get; set; }
+        public DateTime LastAttemptAt { get; set; }
         public int TotalAttempts { get; set; }
         public int PerfectCount { get; set; }
         public int NearMissCount { get; set; }
         public int WrongCount { get; set; }
         public int DistinctWordsPracticed { get; set; }
-        public double PerfectRate { get; set; }  // 0-100%
+        public double AveragePronunciationScore { get; set; }
+        public double PerfectRate { get; set; }
+        public PronunciationStatsSampleState SampleState { get; set; }
+        public int MinimumReliableSampleSize { get; set; } = PronunciationStatsDto.MinimumReliableSampleSize;
+        public string? WarningCode { get; set; }
+        public List<PronunciationWeakWordDto> WordsNeedingImprovement { get; set; } = [];
+    }
+
+    public sealed class PronunciationWeakWordDto
+    {
+        public int VocabularyId { get; set; }
+        public required string ReferenceText { get; set; }
+        public int AttemptCount { get; set; }
+        public int NonPerfectCount { get; set; }
+        public double NonPerfectRate { get; set; }
+        public double AveragePronunciationScore { get; set; }
     }
 }

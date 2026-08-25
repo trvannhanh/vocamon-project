@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using WordSoul.Application.DTOs.Pronunciation;
+using WordSoul.Application.Interfaces.Repositories;
 using WordSoul.Application.Interfaces.Services;
 using WordSoulApi.Controllers;
 
@@ -39,6 +40,32 @@ public sealed class PronunciationControllerTests
 
         var result = await controller.GetHistory(
             9, PronunciationHistoryKind.All, 1, 20, CancellationToken.None);
+
+        Assert.IsType<UnauthorizedResult>(result.Result);
+        service.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Stats_uses_authenticated_owner()
+    {
+        var service = new Mock<IPronunciationPracticeService>();
+        var expected = new PronunciationStatsDto { SampleState = PronunciationStatsSampleState.NoData };
+        service.Setup(x => x.GetStatsAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(expected);
+        var controller = CreateController(service.Object, userId: 7);
+
+        var result = await controller.GetStats(CancellationToken.None);
+
+        Assert.Same(expected, Assert.IsType<OkObjectResult>(result.Result).Value);
+        service.VerifyAll();
+    }
+
+    [Fact]
+    public async Task Stats_without_authenticated_owner_is_unauthorized()
+    {
+        var service = new Mock<IPronunciationPracticeService>();
+        var controller = CreateController(service.Object, userId: null);
+
+        var result = await controller.GetStats(CancellationToken.None);
 
         Assert.IsType<UnauthorizedResult>(result.Result);
         service.VerifyNoOtherCalls();

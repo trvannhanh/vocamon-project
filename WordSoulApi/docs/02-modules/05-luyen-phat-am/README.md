@@ -6,6 +6,7 @@
 - [Kết quả phân tích chuyên sâu](PHAN-TICH-CHUYEN-SAU.md)
 - [Backlog task](TASK-BACKLOG.md)
 - [Quyết định mở](QUYET-DINH-MO.md)
+- [Thống kê tổng quan phát âm](THONG-KE-TONG-QUAN-PHAT-AM.md)
 
 ## Mô tả module
 

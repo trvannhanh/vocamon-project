@@ -31,7 +31,24 @@ export interface PronunciationHistoryPageDto {
   totalCount: number; totalPages: number; totalScoredCount: number; totalTechnicalFailureCount: number;
   items: PronunciationHistoryDto[];
 }
-export interface PronunciationStatsDto { totalAttempts: number; perfectCount: number; nearMissCount: number; wrongCount: number; distinctWordsPracticed: number; perfectRate: number; }
+export type PronunciationStatsSampleState = 'NoData' | 'Limited' | 'Sufficient';
+export interface PronunciationWeakWordDto {
+  vocabularyId: number; referenceText: string; attemptCount: number; nonPerfectCount: number;
+  nonPerfectRate: number; averagePronunciationScore: number;
+}
+export interface PronunciationStatsCohortDto {
+  targetAccent: string; policyVersion: string; provider: string; providerVersion: string;
+  lastAttemptAt: string; totalAttempts: number; perfectCount: number; nearMissCount: number;
+  wrongCount: number; distinctWordsPracticed: number; averagePronunciationScore: number;
+  perfectRate: number; sampleState: PronunciationStatsSampleState; minimumReliableSampleSize: number;
+  warningCode: string | null; wordsNeedingImprovement: PronunciationWeakWordDto[];
+}
+export interface PronunciationStatsDto {
+  totalScoredAttemptsAcrossCohorts: number; totalTechnicalFailures: number;
+  excludedIncompleteResults: number; compatibleCohortCount: number;
+  sampleState: PronunciationStatsSampleState; warningCode: string | null;
+  selectedCohort: PronunciationStatsCohortDto | null; cohorts: PronunciationStatsCohortDto[];
+}
 
 export const fetchPronunciationWords = async (limit = 20): Promise<PronunciationWordDto[]> =>
   (await authApi.get<PronunciationWordDto[]>(endpoints.pronunciationWords, { params: { limit } })).data;

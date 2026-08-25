@@ -17,6 +17,8 @@ export default function PronunciationWidget() {
       });
   }, []);
 
+  const cohort = stats?.selectedCohort;
+
   return (
     <div
       className="rounded-2xl border p-5 space-y-4 relative overflow-hidden"
@@ -48,12 +50,12 @@ export default function PronunciationWidget() {
       </div>
 
       {/* Stats row */}
-      {stats && stats.totalAttempts > 0 ? (
+      {cohort ? (
         <div className="grid grid-cols-3 gap-2 relative z-10">
           {[
-            { label: 'Tổng lần', val: stats.totalAttempts.toString() },
-            { label: 'Chuẩn', val: stats.perfectCount.toString() },
-            { label: 'Tỉ lệ', val: `${stats.perfectRate.toFixed(0)}%` },
+            { label: 'Tổng lần', val: cohort.totalAttempts.toString() },
+            { label: 'Chuẩn', val: cohort.perfectCount.toString() },
+            { label: 'Tỉ lệ', val: `${cohort.perfectRate.toFixed(0)}%` },
           ].map(({ label, val }) => (
             <div
               key={label}
@@ -71,18 +73,26 @@ export default function PronunciationWidget() {
         </p>
       )}
 
+      {cohort && (
+        <p className="font-noto text-[10px] text-gray-500 relative z-10">
+          {cohort.targetAccent} · {cohort.policyVersion}
+          {cohort.sampleState === 'Limited' &&
+            ` · Mẫu còn ít (${cohort.totalAttempts}/${cohort.minimumReliableSampleSize})`}
+        </p>
+      )}
+
       {/* Perfect rate bar */}
-      {stats && stats.totalAttempts > 0 && (
+      {cohort && (
         <div className="relative z-10">
           <div className="flex justify-between font-pixel text-[9px] text-gray-500 mb-1.5">
             <span>Tỉ lệ Chuẩn</span>
-            <span style={{ color: ACCENT }}>{stats.perfectRate.toFixed(1)}%</span>
+            <span style={{ color: ACCENT }}>{cohort.perfectRate.toFixed(1)}%</span>
           </div>
           <div className="h-1.5 bg-gray-800 rounded-full overflow-hidden">
             <div
               className="h-full rounded-full transition-all duration-700"
               style={{
-                width: `${stats.perfectRate}%`,
+                width: `${cohort.perfectRate}%`,
                 background: ACCENT,
                 boxShadow: `0 0 6px ${ACCENT}88`,
               }}
@@ -100,7 +110,7 @@ export default function PronunciationWidget() {
           boxShadow: `0 0 18px ${ACCENT}55`,
         }}
       >
-        🎙️ {stats && stats.totalAttempts > 0 ? 'Luyện tiếp' : 'Bắt đầu luyện tập'}
+        🎙️ {cohort ? 'Luyện tiếp' : 'Bắt đầu luyện tập'}
       </button>
     </div>
   );
