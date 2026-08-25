@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using WordSoul.Application.Configuration;
+using WordSoul.Application.DTOs.Pronunciation;
 using WordSoul.Application.Exceptions;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Repositories;
@@ -160,6 +161,41 @@ public sealed class PronunciationPracticeServiceTests
         result.PriorityPhonemeFeedback.PriorityWeakPhonemes.Should().OnlyContain(x => x.CharStartIndex < 5);
     }
 
+    [Fact]
+    public async Task History_maps_scored_and_technical_entries_with_page_metadata()
+    {
+        var fixture = CreateFixture();
+
+        var result = await fixture.Service.GetHistoryAsync(
+            7, 9, PronunciationHistoryKind.All, 1, 20);
+
+        result.TotalCount.Should().Be(2);
+        result.TotalPages.Should().Be(1);
+        result.TotalScoredCount.Should().Be(1);
+        result.TotalTechnicalFailureCount.Should().Be(1);
+        result.Items[0].Should().Match<PronunciationHistoryDto>(x =>
+            x.EntryType == "SCORED_RESULT" && x.TargetAccent == "en-GB" &&
+            x.PolicyVersion == "pronunciation-score-v2" && x.PronunciationScore == 91);
+        result.Items[1].Should().Match<PronunciationHistoryDto>(x =>
+            x.EntryType == "TECHNICAL_FAILURE" && x.PronunciationScore == null &&
+            x.FailureCode == "PROVIDER_TECHNICAL_FAILURE");
+    }
+
+    [Theory]
+    [InlineData(0, 20)]
+    [InlineData(1, 51)]
+    public async Task History_rejects_invalid_pagination(int page, int pageSize)
+    {
+        var fixture = CreateFixture();
+
+        await Assert.ThrowsAsync<BadRequestException>(() => fixture.Service.GetHistoryAsync(
+            7, 9, PronunciationHistoryKind.All, page, pageSize));
+
+        fixture.Attempts.Verify(x => x.GetHistoryPageAsync(It.IsAny<int>(), It.IsAny<int>(),
+            It.IsAny<PronunciationHistoryKind>(), It.IsAny<int>(), It.IsAny<int>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     [Theory]
     [InlineData(40, 95, 90, 75, 55, "ACCURACY_GUARD_TRIGGERED", "SUBSTANDARD")]
     [InlineData(90, 85, 50, 88, 60, "COMPLETENESS_GUARD_TRIGGERED", "SUBSTANDARD")]
@@ -236,6 +272,12 @@ public sealed class PronunciationPracticeServiceTests
             .ReturnsAsync((PronunciationAttempt attempt, bool _, CancellationToken _) =>
                 new PronunciationStreakUpdateResult(attempt.ConsecutivePerfectCount,
                     attempt.StreakDisposition!, attempt.PolicyVersion));
+        attempts.Setup(x => x.GetHistoryPageAsync(7, 9, PronunciationHistoryKind.All, 1, 20,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PronunciationHistoryPageData([
+                HistoryAttempt(PronunciationAttemptStatus.Completed, "en-GB", "pronunciation-score-v2"),
+                HistoryAttempt(PronunciationAttemptStatus.TechnicalFailure, "en-US", "pronunciation-score-v1")
+            ], 2, 1, 1));
         uow.SetupGet(x => x.PronunciationAttempt).Returns(attempts.Object);
         uow.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
         var provider = new Mock<IPronunciationAssessmentProvider>();
@@ -262,6 +304,21 @@ public sealed class PronunciationPracticeServiceTests
         PronunciationScore = overall,
         Confidence = .9,
         Phonemes = phonemes
+    };
+    private static PronunciationAttempt HistoryAttempt(PronunciationAttemptStatus status, string accent,
+        string policyVersion) => new()
+    {
+        AudioAttemptId = Guid.NewGuid(), UserId = 7, VocabularyId = 9,
+        Fingerprint = Guid.NewGuid().ToString("N"), Status = status, TargetAccent = accent,
+        ReferenceTextSnapshot = "hello", PolicyVersion = policyVersion,
+        QuotaPolicyVersion = "pronunciation-quota-v1", Provider = "fake", ProviderVersion = "1",
+        AccuracyScore = status == PronunciationAttemptStatus.Completed ? 90 : null,
+        FluencyScore = status == PronunciationAttemptStatus.Completed ? 88 : null,
+        CompletenessScore = status == PronunciationAttemptStatus.Completed ? 100 : null,
+        PronunciationScore = status == PronunciationAttemptStatus.Completed ? 91 : null,
+        Result = status == PronunciationAttemptStatus.Completed ? PronunciationResult.Perfect : null,
+        Classification = status == PronunciationAttemptStatus.Completed ? "MASTERED" : null,
+        FailureCode = status == PronunciationAttemptStatus.TechnicalFailure ? "PROVIDER_TECHNICAL_FAILURE" : null
     };
     private sealed record Fixture(PronunciationPracticeService Service, Mock<IPronunciationAssessmentProvider> Provider,
         Mock<IVoiceConsentRepository> Consent, Mock<IPronunciationAttemptRepository> Attempts);

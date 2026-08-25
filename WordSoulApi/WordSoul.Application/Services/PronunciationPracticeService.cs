@@ -155,10 +155,47 @@ public sealed class PronunciationPracticeService(
         return Map(attempt);
     }
 
-    public async Task<List<PronunciationHistoryDto>> GetHistoryAsync(int userId, int vocabularyId, CancellationToken ct = default) =>
-        (await uow.PronunciationAttempt.GetByUserAndVocabAsync(userId, vocabularyId, 10, ct))
-        .Select(a => new PronunciationHistoryDto { AttemptTime = a.AttemptTime,
-            PronunciationScore = a.PronunciationScore!.Value, Result = a.Result!.Value.ToString() }).ToList();
+    public async Task<PronunciationHistoryPageDto> GetHistoryAsync(int userId, int vocabularyId,
+        PronunciationHistoryKind kind, int pageNumber, int pageSize, CancellationToken ct = default)
+    {
+        if (vocabularyId <= 0 || pageNumber <= 0 || pageNumber > 100000 || pageSize <= 0 || pageSize > 50 ||
+            !Enum.IsDefined(kind))
+            throw new BadRequestException("Pronunciation history pagination is invalid.");
+        var page = await uow.PronunciationAttempt.GetHistoryPageAsync(
+            userId, vocabularyId, kind, pageNumber, pageSize, ct);
+        return new PronunciationHistoryPageDto
+        {
+            VocabularyId = vocabularyId,
+            Kind = kind,
+            PageNumber = pageNumber,
+            PageSize = pageSize,
+            TotalCount = page.TotalCount,
+            TotalPages = (int)Math.Ceiling((double)page.TotalCount / pageSize),
+            TotalScoredCount = page.TotalScoredCount,
+            TotalTechnicalFailureCount = page.TotalTechnicalFailureCount,
+            Items = page.Items.Select(a => new PronunciationHistoryDto
+            {
+                AudioAttemptId = a.AudioAttemptId,
+                AttemptTime = a.AttemptTime,
+                CompletedAt = a.CompletedAt,
+                EntryType = a.Status == PronunciationAttemptStatus.Completed ? "SCORED_RESULT" : "TECHNICAL_FAILURE",
+                Status = a.Status.ToString(),
+                AccuracyScore = a.AccuracyScore,
+                FluencyScore = a.FluencyScore,
+                CompletenessScore = a.CompletenessScore,
+                PronunciationScore = a.PronunciationScore,
+                Result = a.Result?.ToString(),
+                Classification = a.Classification,
+                TargetAccent = a.TargetAccent,
+                PolicyVersion = a.PolicyVersion,
+                ProviderVersion = a.ProviderVersion,
+                FailureCode = a.FailureCode,
+                ConsecutiveMasteredCount = a.Status == PronunciationAttemptStatus.Completed
+                    ? a.ConsecutivePerfectCount : null,
+                StreakDisposition = a.StreakDisposition
+            }).ToList()
+        };
+    }
 
     public Task<PronunciationStatsDto> GetStatsAsync(int userId, CancellationToken ct = default) =>
         uow.PronunciationAttempt.GetUserStatsAsync(userId, ct);

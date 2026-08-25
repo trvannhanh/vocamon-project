@@ -1,5 +1,6 @@
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
+using WordSoul.Application.DTOs.Pronunciation;
 
 namespace WordSoul.Application.Interfaces.Repositories
 {
@@ -27,6 +28,13 @@ namespace WordSoul.Application.Interfaces.Repositories
             int vocabularyId,
             int limit = 10,
             CancellationToken ct = default);
+        Task<PronunciationHistoryPageData> GetHistoryPageAsync(
+            int userId,
+            int vocabularyId,
+            PronunciationHistoryKind kind,
+            int pageNumber,
+            int pageSize,
+            CancellationToken ct = default);
 
         /// <summary>Lấy tổng số lần Perfect của user (dùng cho Achievement check).</summary>
         Task<int> GetTotalPerfectCountAsync(int userId, CancellationToken ct = default);
@@ -48,6 +56,12 @@ namespace WordSoul.Application.Interfaces.Repositories
         int ConsecutiveMasteredCount,
         string Disposition,
         string PolicyVersion);
+
+    public sealed record PronunciationHistoryPageData(
+        IReadOnlyList<PronunciationAttempt> Items,
+        int TotalCount,
+        int TotalScoredCount,
+        int TotalTechnicalFailureCount);
 
     /// <summary>DTO nội bộ repository, không expose ra ngoài Application layer.</summary>
     public class PronunciationStatsDto

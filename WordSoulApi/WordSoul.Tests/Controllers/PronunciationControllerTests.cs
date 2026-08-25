@@ -1,0 +1,63 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Moq;
+using WordSoul.Application.DTOs.Pronunciation;
+using WordSoul.Application.Interfaces.Services;
+using WordSoulApi.Controllers;
+
+namespace WordSoul.Tests.Controllers;
+
+public sealed class PronunciationControllerTests
+{
+    [Fact]
+    public async Task History_uses_authenticated_owner_and_forwards_pagination()
+    {
+        var service = new Mock<IPronunciationPracticeService>();
+        var expected = new PronunciationHistoryPageDto
+        {
+            VocabularyId = 9, Kind = PronunciationHistoryKind.TechnicalFailure,
+            PageNumber = 2, PageSize = 5
+        };
+        service.Setup(x => x.GetHistoryAsync(7, 9, PronunciationHistoryKind.TechnicalFailure,
+                2, 5, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(expected);
+        var controller = CreateController(service.Object, userId: 7);
+
+        var result = await controller.GetHistory(
+            9, PronunciationHistoryKind.TechnicalFailure, 2, 5, CancellationToken.None);
+
+        Assert.Same(expected, Assert.IsType<OkObjectResult>(result.Result).Value);
+        service.VerifyAll();
+    }
+
+    [Fact]
+    public async Task History_without_authenticated_owner_is_unauthorized()
+    {
+        var service = new Mock<IPronunciationPracticeService>();
+        var controller = CreateController(service.Object, userId: null);
+
+        var result = await controller.GetHistory(
+            9, PronunciationHistoryKind.All, 1, 20, CancellationToken.None);
+
+        Assert.IsType<UnauthorizedResult>(result.Result);
+        service.VerifyNoOtherCalls();
+    }
+
+    private static PronunciationController CreateController(IPronunciationPracticeService service, int? userId)
+    {
+        Claim[] claims = userId.HasValue
+            ? new[] { new Claim(ClaimTypes.NameIdentifier, userId.Value.ToString()) }
+            : [];
+        return new PronunciationController(service)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity(claims, userId.HasValue ? "test" : null))
+                }
+            }
+        };
+    }
+}

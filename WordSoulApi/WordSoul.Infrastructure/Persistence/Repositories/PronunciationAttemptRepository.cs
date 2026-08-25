@@ -1,5 +1,6 @@
 using System.Data;
 using Microsoft.EntityFrameworkCore;
+using WordSoul.Application.DTOs.Pronunciation;
 using WordSoul.Application.Interfaces.Repositories;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
@@ -121,6 +122,37 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
                 .OrderByDescending(pa => pa.AttemptTime)
                 .Take(limit)
                 .ToListAsync(ct);
+        }
+
+        public async Task<PronunciationHistoryPageData> GetHistoryPageAsync(
+            int userId,
+            int vocabularyId,
+            PronunciationHistoryKind kind,
+            int pageNumber,
+            int pageSize,
+            CancellationToken ct = default)
+        {
+            var finalAttempts = _context.PronunciationAttempts
+                .AsNoTracking()
+                .Where(pa => pa.UserId == userId && pa.VocabularyId == vocabularyId &&
+                    (pa.Status == PronunciationAttemptStatus.Completed ||
+                     pa.Status == PronunciationAttemptStatus.TechnicalFailure));
+            var scoredCount = await finalAttempts.CountAsync(
+                pa => pa.Status == PronunciationAttemptStatus.Completed, ct);
+            var technicalFailureCount = await finalAttempts.CountAsync(
+                pa => pa.Status == PronunciationAttemptStatus.TechnicalFailure, ct);
+            var filtered = kind switch
+            {
+                PronunciationHistoryKind.Scored => finalAttempts.Where(
+                    pa => pa.Status == PronunciationAttemptStatus.Completed),
+                PronunciationHistoryKind.TechnicalFailure => finalAttempts.Where(
+                    pa => pa.Status == PronunciationAttemptStatus.TechnicalFailure),
+                _ => finalAttempts
+            };
+            var totalCount = await filtered.CountAsync(ct);
+            var items = await filtered.OrderByDescending(pa => pa.AttemptTime).ThenByDescending(pa => pa.Id)
+                .Skip((pageNumber - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+            return new PronunciationHistoryPageData(items, totalCount, scoredCount, technicalFailureCount);
         }
 
         public async Task<int> GetTotalPerfectCountAsync(int userId, CancellationToken ct = default)

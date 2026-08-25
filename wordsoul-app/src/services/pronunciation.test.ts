@@ -8,7 +8,7 @@ vi.mock('./api', () => ({ authApi: api, endpoints: {
   pronunciationStats: '/pronunciation-attempts/stats',
 } }));
 
-import { analyzeAudioSamples, assessPronunciation, grantVoiceConsent, withdrawVoiceConsent } from './pronunciation';
+import { analyzeAudioSamples, assessPronunciation, fetchPronunciationHistory, grantVoiceConsent, withdrawVoiceConsent } from './pronunciation';
 
 describe('pronunciation transport boundary', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -34,6 +34,16 @@ describe('pronunciation transport boundary', () => {
     await grantVoiceConsent(); await withdrawVoiceConsent();
     expect(api.post).toHaveBeenCalledWith('/pronunciation-attempts/consent');
     expect(api.delete).toHaveBeenCalledWith('/pronunciation-attempts/consent');
+  });
+
+  it('sends explicit history pagination and result kind', async () => {
+    api.get.mockResolvedValue({ data: { items: [], totalCount: 0 } });
+
+    await fetchPronunciationHistory(12, 2, 5, 'TechnicalFailure');
+
+    expect(api.get).toHaveBeenCalledWith('/pronunciation-attempts/vocabularies/12', {
+      params: { page: 2, pageSize: 5, kind: 'TechnicalFailure' },
+    });
   });
 
   it('rejects deterministic silent and clipped fixtures', () => {

@@ -89,7 +89,41 @@ public class PronunciationWordDto
 
 public sealed class PronunciationHistoryDto
 {
+    public Guid AudioAttemptId { get; set; }
     public DateTime AttemptTime { get; set; }
-    public double PronunciationScore { get; set; }
-    public string Result { get; set; } = "";
+    public DateTime? CompletedAt { get; set; }
+    public string EntryType { get; set; } = "";
+    public string Status { get; set; } = "";
+    public double? AccuracyScore { get; set; }
+    public double? FluencyScore { get; set; }
+    public double? CompletenessScore { get; set; }
+    public double? PronunciationScore { get; set; }
+    public string? Result { get; set; }
+    public string? Classification { get; set; }
+    public string TargetAccent { get; set; } = "";
+    public string PolicyVersion { get; set; } = "";
+    public string ProviderVersion { get; set; } = "";
+    public string? FailureCode { get; set; }
+    public int? ConsecutiveMasteredCount { get; set; }
+    public string? StreakDisposition { get; set; }
+}
+
+public enum PronunciationHistoryKind
+{
+    All,
+    Scored,
+    TechnicalFailure
+}
+
+public sealed class PronunciationHistoryPageDto
+{
+    public int VocabularyId { get; set; }
+    public PronunciationHistoryKind Kind { get; set; }
+    public int PageNumber { get; set; }
+    public int PageSize { get; set; }
+    public int TotalCount { get; set; }
+    public int TotalPages { get; set; }
+    public int TotalScoredCount { get; set; }
+    public int TotalTechnicalFailureCount { get; set; }
+    public List<PronunciationHistoryDto> Items { get; set; } = [];
 }

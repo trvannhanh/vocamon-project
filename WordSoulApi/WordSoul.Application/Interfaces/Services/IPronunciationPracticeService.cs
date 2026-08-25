@@ -11,6 +11,7 @@ public interface IPronunciationPracticeService
     Task<PronunciationAssessResponse> AssessPronunciationAsync(int userId, Guid audioAttemptId,
         int vocabularyId, string targetAccent, int durationMs, Stream audioStream, string contentType,
         int? petId, CancellationToken ct = default);
-    Task<List<PronunciationHistoryDto>> GetHistoryAsync(int userId, int vocabularyId, CancellationToken ct = default);
+    Task<PronunciationHistoryPageDto> GetHistoryAsync(int userId, int vocabularyId,
+        PronunciationHistoryKind kind, int pageNumber, int pageSize, CancellationToken ct = default);
     Task<PronunciationStatsDto> GetStatsAsync(int userId, CancellationToken ct = default);
 }

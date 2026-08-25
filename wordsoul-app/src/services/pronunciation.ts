@@ -17,7 +17,20 @@ export interface PronunciationAssessResponse {
   priorityPhonemeFeedback: PriorityPhonemeFeedbackDto | null;
 }
 export interface VoiceConsentStatus { granted: boolean; policyVersion: string; decidedAt?: string; }
-export interface PronunciationHistoryDto { attemptTime: string; pronunciationScore: number; result: string; }
+export type PronunciationHistoryKind = 'All' | 'Scored' | 'TechnicalFailure';
+export interface PronunciationHistoryDto {
+  audioAttemptId: string; attemptTime: string; completedAt: string | null;
+  entryType: 'SCORED_RESULT' | 'TECHNICAL_FAILURE'; status: 'Completed' | 'TechnicalFailure';
+  accuracyScore: number | null; fluencyScore: number | null; completenessScore: number | null;
+  pronunciationScore: number | null; result: 'Perfect' | 'NearMiss' | 'Wrong' | null;
+  classification: string | null; targetAccent: string; policyVersion: string; providerVersion: string;
+  failureCode: string | null; consecutiveMasteredCount: number | null; streakDisposition: string | null;
+}
+export interface PronunciationHistoryPageDto {
+  vocabularyId: number; kind: PronunciationHistoryKind; pageNumber: number; pageSize: number;
+  totalCount: number; totalPages: number; totalScoredCount: number; totalTechnicalFailureCount: number;
+  items: PronunciationHistoryDto[];
+}
 export interface PronunciationStatsDto { totalAttempts: number; perfectCount: number; nearMissCount: number; wrongCount: number; distinctWordsPracticed: number; perfectRate: number; }
 
 export const fetchPronunciationWords = async (limit = 20): Promise<PronunciationWordDto[]> =>
@@ -74,5 +87,7 @@ const consentUrl = '/pronunciation-attempts/consent';
 export const fetchVoiceConsent = async (): Promise<VoiceConsentStatus> => (await authApi.get(consentUrl)).data;
 export const grantVoiceConsent = async (): Promise<VoiceConsentStatus> => (await authApi.post(consentUrl)).data;
 export const withdrawVoiceConsent = async (): Promise<VoiceConsentStatus> => (await authApi.delete(consentUrl)).data;
-export const fetchPronunciationHistory = async (id: number): Promise<PronunciationHistoryDto[]> => (await authApi.get(endpoints.pronunciationHistory(id))).data;
+export const fetchPronunciationHistory = async (id: number, page = 1, pageSize = 20,
+  kind: PronunciationHistoryKind = 'All'): Promise<PronunciationHistoryPageDto> =>
+  (await authApi.get(endpoints.pronunciationHistory(id), { params: { page, pageSize, kind } })).data;
 export const fetchPronunciationStats = async (): Promise<PronunciationStatsDto> => (await authApi.get(endpoints.pronunciationStats)).data;

@@ -101,14 +101,18 @@ namespace WordSoulApi.Controllers
         /// Lấy lịch sử các lượt phát âm của từ vựng cụ thể
         /// </summary>
         [HttpGet("vocabularies/{vocabularyId:int}")]
-        public async Task<ActionResult<List<PronunciationHistoryDto>>> GetHistory(
-            [Range(1, int.MaxValue)] int vocabularyId, 
-            CancellationToken ct)
+        public async Task<ActionResult<PronunciationHistoryPageDto>> GetHistory(
+            [Range(1, int.MaxValue)] int vocabularyId,
+            [FromQuery] PronunciationHistoryKind kind = PronunciationHistoryKind.All,
+            [FromQuery] [Range(1, 100000)] int page = 1,
+            [FromQuery] [Range(1, 50)] int pageSize = 20,
+            CancellationToken ct = default)
         {
             var userId = User.GetUserId();
             if (userId == 0) return Unauthorized();
 
-            var history = await _pronunciationPracticeService.GetHistoryAsync(userId, vocabularyId, ct);
+            var history = await _pronunciationPracticeService.GetHistoryAsync(
+                userId, vocabularyId, kind, page, pageSize, ct);
             return Ok(history);
         }
 
