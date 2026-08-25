@@ -6,6 +6,7 @@
 - [Kết quả phân tích chuyên sâu](PHAN-TICH-CHUYEN-SAU.md)
 - [Backlog task](TASK-BACKLOG.md)
 - [Quyết định mở](QUYET-DINH-MO.md)
+- [Contract đầu vào phát âm từ M05](../05-luyen-phat-am/BAN-GIAO-TAC-DONG-SANG-M04.md)
 
 ## Mô tả module
 
