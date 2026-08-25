@@ -17,6 +17,9 @@ export interface ProblemDetails {
   traceId?: string;
   errors?: ValidationErrors;
   retryAfter?: number;
+  retryAtUtc?: string;
+  scope?: string;
+  limit?: number;
   message?: string;
   Message?: string;
 }
@@ -29,6 +32,9 @@ export interface AppErrorOptions {
   traceId?: string;
   fieldErrors?: ValidationErrors;
   retryAfterSeconds?: number;
+  retryAtUtc?: string;
+  scope?: string;
+  limit?: number;
   isRetryable?: boolean;
   cause?: unknown;
 }
@@ -40,6 +46,9 @@ export class AppError extends Error {
   readonly traceId?: string;
   readonly fieldErrors?: ValidationErrors;
   readonly retryAfterSeconds?: number;
+  readonly retryAtUtc?: string;
+  readonly scope?: string;
+  readonly limit?: number;
   readonly isRetryable: boolean;
   readonly cause?: unknown;
 
@@ -52,6 +61,9 @@ export class AppError extends Error {
     this.traceId = options.traceId;
     this.fieldErrors = options.fieldErrors;
     this.retryAfterSeconds = options.retryAfterSeconds;
+    this.retryAtUtc = options.retryAtUtc;
+    this.scope = options.scope;
+    this.limit = options.limit;
     this.isRetryable = options.isRetryable ?? false;
     this.cause = options.cause;
   }

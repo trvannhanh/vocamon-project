@@ -1,0 +1,118 @@
+using FluentAssertions;
+using WordSoul.Domain.Entities;
+using WordSoul.Domain.Enums;
+
+namespace WordSoul.IntegrationTests.Repositories;
+
+public sealed class PronunciationAttemptRepositoryTests : IntegrationTestBase
+{
+    [Fact]
+    public async Task Reserve_blocks_the_eleventh_scored_attempt_for_a_vocabulary()
+    {
+        var now = UtcTodayAtNoon();
+        await SeedAsync(now, Enumerable.Range(0, 10).Select(_ => Completed(1, 1, now)));
+
+        var result = await ReserveAsync(Processing(1, 1, now), now);
+
+        result.Should().BeEquivalentTo(new
+        {
+            Reserved = false,
+            ExceededScope = "VOCABULARY_DAILY",
+            Limit = 10,
+            RetryAtUtc = now.Date.AddDays(1)
+        });
+    }
+
+    [Fact]
+    public async Task Reserve_blocks_the_fifty_first_scored_attempt_for_a_user()
+    {
+        var now = UtcTodayAtNoon();
+        var attempts = Enumerable.Range(1, 50).Select(vocabularyId => Completed(1, vocabularyId, now));
+        await SeedAsync(now, attempts, vocabularyCount: 51);
+
+        var result = await ReserveAsync(Processing(1, 51, now), now);
+
+        result.ExceededScope.Should().Be("USER_DAILY");
+        result.Limit.Should().Be(50);
+        result.Reserved.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Technical_failures_and_stale_processing_reservations_do_not_consume_quota()
+    {
+        var now = UtcTodayAtNoon();
+        var excluded = Enumerable.Range(0, 5).Select(_ => Failed(1, 1, now))
+            .Concat(Enumerable.Range(0, 5).Select(_ => Processing(1, 1, now.AddMinutes(-3))));
+        await SeedAsync(now, excluded);
+
+        var result = await ReserveAsync(Processing(1, 1, now), now);
+
+        result.Reserved.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Recent_processing_reservations_temporarily_consume_quota()
+    {
+        var now = UtcTodayAtNoon();
+        await SeedAsync(now, Enumerable.Range(0, 10).Select(_ => Processing(1, 1, now.AddMinutes(-1))));
+
+        var result = await ReserveAsync(Processing(1, 1, now), now);
+
+        result.Reserved.Should().BeFalse();
+        result.ExceededScope.Should().Be("VOCABULARY_DAILY");
+    }
+
+    [Fact]
+    public async Task Attempts_before_the_current_utc_day_do_not_consume_quota()
+    {
+        var now = UtcTodayAtNoon();
+        await SeedAsync(now, Enumerable.Range(0, 10).Select(_ => Completed(1, 1, now.Date.AddTicks(-1))));
+
+        var result = await ReserveAsync(Processing(1, 1, now), now);
+
+        result.Reserved.Should().BeTrue();
+    }
+
+    private async Task SeedAsync(DateTime now, IEnumerable<PronunciationAttempt> attempts, int vocabularyCount = 1)
+    {
+        _context.Users.Add(new User { Id = 1, Email = "quota-test@wordsoul.local" });
+        _context.Vocabularies.AddRange(Enumerable.Range(1, vocabularyCount)
+            .Select(id => new Vocabulary { Id = id, Word = $"word-{id}" }));
+        _context.PronunciationAttempts.AddRange(attempts);
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+    }
+
+    private Task<WordSoul.Application.Interfaces.Repositories.PronunciationQuotaReservationResult> ReserveAsync(
+        PronunciationAttempt attempt, DateTime now) =>
+        _unitOfWork.PronunciationAttempt.TryReserveQuotaAsync(attempt, now.Date, now.Date.AddDays(1),
+            now.AddMinutes(-2), 50, 10);
+
+    private static PronunciationAttempt Completed(int userId, int vocabularyId, DateTime at) =>
+        Attempt(userId, vocabularyId, at, PronunciationAttemptStatus.Completed);
+
+    private static PronunciationAttempt Failed(int userId, int vocabularyId, DateTime at) =>
+        Attempt(userId, vocabularyId, at, PronunciationAttemptStatus.TechnicalFailure);
+
+    private static PronunciationAttempt Processing(int userId, int vocabularyId, DateTime at) =>
+        Attempt(userId, vocabularyId, at, PronunciationAttemptStatus.Processing);
+
+    private static PronunciationAttempt Attempt(int userId, int vocabularyId, DateTime at,
+        PronunciationAttemptStatus status) => new()
+    {
+        AudioAttemptId = Guid.NewGuid(),
+        UserId = userId,
+        VocabularyId = vocabularyId,
+        AttemptTime = at,
+        Fingerprint = Guid.NewGuid().ToString("N"),
+        Status = status,
+        TargetAccent = "en-US",
+        ReferenceTextSnapshot = $"word-{vocabularyId}",
+        PolicyVersion = "pronunciation-score-v1",
+        QuotaPolicyVersion = "pronunciation-quota-v1",
+        Provider = "fake",
+        ProviderVersion = "1"
+    };
+
+    private static DateTime UtcTodayAtNoon() => DateTime.UtcNow.Date.AddHours(12);
+}

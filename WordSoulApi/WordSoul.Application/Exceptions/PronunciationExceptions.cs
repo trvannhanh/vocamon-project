@@ -9,3 +9,14 @@ public sealed class IdempotencyConflictException() : WordSoulException("AudioAtt
 public sealed class PronunciationUnavailableException(string message, Exception? inner = null)
     : WordSoulException(message, inner ?? new InvalidOperationException(message))
 { public override string Code => ErrorCodes.PronunciationUnavailable; }
+
+public sealed class PronunciationQuotaExceededException(DateTime retryAtUtc, string scope, int limit)
+    : RateLimitException(
+        "Pronunciation assessment quota reached. Listening and self-practice remain available.",
+        Math.Max(1, (int)Math.Ceiling((retryAtUtc - DateTime.UtcNow).TotalSeconds)),
+        retryAtUtc,
+        scope,
+        limit)
+{
+    public override string Code => ErrorCodes.PronunciationQuotaExceeded;
+}

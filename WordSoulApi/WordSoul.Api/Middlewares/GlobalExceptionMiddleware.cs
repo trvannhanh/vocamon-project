@@ -93,6 +93,16 @@ public sealed class GlobalExceptionMiddleware(
             problem.Extensions["retryAfter"] = retryAfter;
         }
 
+        if (exception is RateLimitException rateLimitException)
+        {
+            if (rateLimitException.RetryAtUtc is DateTime retryAtUtc)
+                problem.Extensions["retryAtUtc"] = retryAtUtc;
+            if (rateLimitException.Scope is not null)
+                problem.Extensions["scope"] = rateLimitException.Scope;
+            if (rateLimitException.Limit is int limit)
+                problem.Extensions["limit"] = limit;
+        }
+
         if (exception is ExternalServiceException externalServiceException)
         {
             problem.Extensions["service"] = externalServiceException.ServiceName;

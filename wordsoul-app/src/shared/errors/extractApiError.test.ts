@@ -93,6 +93,25 @@ describe('extractApiError', () => {
     expect(result.isRetryable).toBe(true);
   });
 
+  it('keeps pronunciation quota reset metadata', () => {
+    const result = extractApiError(
+      axiosErrorWithResponse(429, {
+        code: 'PRONUNCIATION_QUOTA_EXCEEDED',
+        retryAfter: 120,
+        retryAtUtc: '2026-08-26T00:00:00Z',
+        scope: 'VOCABULARY_DAILY',
+        limit: 10,
+      }),
+    );
+
+    expect(result).toMatchObject({
+      retryAfterSeconds: 120,
+      retryAtUtc: '2026-08-26T00:00:00Z',
+      scope: 'VOCABULARY_DAILY',
+      limit: 10,
+    });
+  });
+
   it('classifies timeout, network, and cancelled requests', () => {
     const timeout = extractApiError(
       new AxiosError('timeout', AxiosError.ECONNABORTED),

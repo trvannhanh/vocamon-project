@@ -18,6 +18,7 @@ public class PronunciationAttempt
     public required string TargetAccent { get; set; }
     public required string ReferenceTextSnapshot { get; set; }
     public required string PolicyVersion { get; set; }
+    public required string QuotaPolicyVersion { get; set; }
     public required string Provider { get; set; }
     public required string ProviderVersion { get; set; }
     public string? FailureCode { get; set; }

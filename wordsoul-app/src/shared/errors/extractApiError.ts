@@ -124,6 +124,9 @@ export const extractApiError = (error: unknown): AppError => {
       traceId: problem?.traceId,
       fieldErrors: problem?.errors,
       retryAfterSeconds: readRetryAfter(axiosError, problem),
+      retryAtUtc: problem?.retryAtUtc,
+      scope: problem?.scope,
+      limit: problem?.limit,
       isRetryable: status === 408 || status === 429 || status >= 500,
       cause: error,
     });

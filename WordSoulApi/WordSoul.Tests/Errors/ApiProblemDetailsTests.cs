@@ -75,6 +75,28 @@ public sealed class ApiProblemDetailsTests
         Assert.False(root.TryGetProperty("debugInfo", out _));
     }
 
+    [Fact]
+    public async Task Middleware_WritesPronunciationQuotaResetMetadata()
+    {
+        var middleware = CreateMiddleware(Environments.Production);
+        var context = CreateHttpContext("/api/pronunciation-attempts");
+        var retryAtUtc = DateTime.UtcNow.Date.AddDays(1);
+
+        await middleware.InvokeAsync(context, _ => Task.FromException(
+            new PronunciationQuotaExceededException(retryAtUtc, "VOCABULARY_DAILY", 10)));
+
+        using var json = await ReadResponseAsync(context);
+        var root = json.RootElement;
+
+        Assert.Equal(StatusCodes.Status429TooManyRequests, context.Response.StatusCode);
+        Assert.Equal(ErrorCodes.PronunciationQuotaExceeded, root.GetProperty("code").GetString());
+        Assert.Equal("VOCABULARY_DAILY", root.GetProperty("scope").GetString());
+        Assert.Equal(10, root.GetProperty("limit").GetInt32());
+        Assert.Equal(retryAtUtc, root.GetProperty("retryAtUtc").GetDateTime());
+        Assert.True(root.GetProperty("retryAfter").GetInt32() >= 1);
+        Assert.True(context.Response.Headers.ContainsKey("Retry-After"));
+    }
+
     [Theory]
     [InlineData(typeof(ArgumentException), StatusCodes.Status400BadRequest, ErrorCodes.BadRequest)]
     [InlineData(typeof(KeyNotFoundException), StatusCodes.Status404NotFound, ErrorCodes.ResourceNotFound)]

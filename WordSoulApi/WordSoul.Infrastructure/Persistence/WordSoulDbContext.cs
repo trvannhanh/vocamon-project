@@ -517,10 +517,13 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<PronunciationAttempt>().Property(pa => pa.Fingerprint).HasMaxLength(64);
             modelBuilder.Entity<PronunciationAttempt>().Property(pa => pa.TargetAccent).HasMaxLength(20);
             modelBuilder.Entity<PronunciationAttempt>().Property(pa => pa.PolicyVersion).HasMaxLength(50);
+            modelBuilder.Entity<PronunciationAttempt>().Property(pa => pa.QuotaPolicyVersion).HasMaxLength(50);
             modelBuilder.Entity<PronunciationAttempt>().Property(pa => pa.Provider).HasMaxLength(50);
             modelBuilder.Entity<PronunciationAttempt>().Property(pa => pa.ProviderVersion).HasMaxLength(50);
             modelBuilder.Entity<PronunciationAttempt>().Property(pa => pa.Classification).HasMaxLength(30);
             modelBuilder.Entity<PronunciationAttempt>().Property(pa => pa.ScoreCapReason).HasMaxLength(50);
+            modelBuilder.Entity<PronunciationAttempt>()
+                .HasIndex(pa => new { pa.UserId, pa.AttemptTime, pa.Status });
 
             modelBuilder.Entity<VoiceConsentRecord>()
                 .HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);

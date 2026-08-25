@@ -95,12 +95,20 @@ public sealed class PronunciationPracticeService(
             return Map(existing);
         }
 
+        ValidateQuotaOptions();
+        var now = DateTime.UtcNow;
+        var windowStartUtc = now.Date;
+        var windowEndUtc = windowStartUtc.AddDays(1);
+        var activeReservationStartUtc = now.AddMinutes(-_options.ProcessingReservationMinutes);
         var attempt = new PronunciationAttempt { AudioAttemptId = audioAttemptId, UserId = userId,
             VocabularyId = vocabularyId, Fingerprint = fingerprint, Status = PronunciationAttemptStatus.Processing,
             TargetAccent = targetAccent, ReferenceTextSnapshot = referenceText, PolicyVersion = _options.AssessmentPolicyVersion,
-            Provider = provider.Name, ProviderVersion = provider.Version };
-        await uow.PronunciationAttempt.AddAsync(attempt, ct);
-        await uow.SaveChangesAsync(ct);
+            QuotaPolicyVersion = _options.QuotaPolicyVersion, Provider = provider.Name, ProviderVersion = provider.Version,
+            AttemptTime = now };
+        var reservation = await uow.PronunciationAttempt.TryReserveQuotaAsync(attempt, windowStartUtc, windowEndUtc,
+            activeReservationStartUtc, _options.DailyUserAttemptLimit, _options.DailyVocabularyAttemptLimit, ct);
+        if (!reservation.Reserved)
+            throw new PronunciationQuotaExceededException(reservation.RetryAtUtc, reservation.ExceededScope!, reservation.Limit);
 
         try
         {
@@ -123,7 +131,25 @@ public sealed class PronunciationPracticeService(
             attempt.Status = PronunciationAttemptStatus.TechnicalFailure;
             attempt.FailureCode = "PROVIDER_TECHNICAL_FAILURE"; attempt.CompletedAt = DateTime.UtcNow;
         }
-        await uow.SaveChangesAsync(ct);
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            attempt.Status = PronunciationAttemptStatus.TechnicalFailure;
+            attempt.FailureCode = "REQUEST_CANCELLED";
+            attempt.CompletedAt = DateTime.UtcNow;
+            try
+            {
+                await uow.SaveChangesAsync(CancellationToken.None);
+            }
+            catch (Exception persistenceException)
+            {
+                logger.LogError(persistenceException,
+                    "Could not release pronunciation quota reservation for cancelled attempt {AudioAttemptId}", audioAttemptId);
+            }
+            throw;
+        }
+        await uow.SaveChangesAsync(attempt.Status == PronunciationAttemptStatus.TechnicalFailure
+            ? CancellationToken.None
+            : ct);
         return Map(attempt);
     }
 
@@ -149,6 +175,13 @@ public sealed class PronunciationPracticeService(
     }
 
     private static string NormalizeContentType(string value) => value.Split(';', 2)[0].Trim().ToLowerInvariant();
+    private void ValidateQuotaOptions()
+    {
+        if (_options.DailyUserAttemptLimit <= 0 || _options.DailyVocabularyAttemptLimit <= 0 ||
+            _options.DailyVocabularyAttemptLimit > _options.DailyUserAttemptLimit ||
+            _options.ProcessingReservationMinutes <= 0 || string.IsNullOrWhiteSpace(_options.QuotaPolicyVersion))
+            throw new InvalidOperationException("Pronunciation quota configuration is invalid.");
+    }
     private static string Fingerprint(byte[] audio, int vocabularyId, string accent, int durationMs)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);

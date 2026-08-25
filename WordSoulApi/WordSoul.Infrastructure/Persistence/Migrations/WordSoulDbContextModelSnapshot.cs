@@ -788,6 +788,11 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<string>("QualityFlagsJson")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("QuotaPolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<string>("ReferenceTextSnapshot")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -824,6 +829,8 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.HasIndex("UserId", "Result");
+
+                    b.HasIndex("UserId", "AttemptTime", "Status");
 
                     b.HasIndex("UserId", "VocabularyId", "AttemptTime");
 

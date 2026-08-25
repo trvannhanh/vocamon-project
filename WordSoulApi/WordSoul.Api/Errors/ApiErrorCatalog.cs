@@ -98,6 +98,10 @@ public static class ApiErrorCatalog
         StatusCodes.Status503ServiceUnavailable, ErrorCodes.PronunciationUnavailable,
         $"{ProblemTypeBaseUri}/pronunciation-unavailable", "Pronunciation Unavailable",
         "Pronunciation assessment is temporarily unavailable.");
+    public static readonly ApiErrorDescriptor PronunciationQuotaExceeded = new(
+        StatusCodes.Status429TooManyRequests, ErrorCodes.PronunciationQuotaExceeded,
+        $"{ProblemTypeBaseUri}/pronunciation-quota-exceeded", "Pronunciation Quota Reached",
+        "The daily pronunciation assessment quota has been reached.");
 
     public static readonly ApiErrorDescriptor InternalServerError = new(
         StatusCodes.Status500InternalServerError,
@@ -128,6 +132,7 @@ public static class ApiErrorCatalog
             ,[VoiceConsentRequired.Code] = VoiceConsentRequired
             ,[IdempotencyConflict.Code] = IdempotencyConflict
             ,[PronunciationUnavailable.Code] = PronunciationUnavailable
+            ,[PronunciationQuotaExceeded.Code] = PronunciationQuotaExceeded
         };
 
     public static ApiErrorDescriptor ForApplicationCode(string code) =>

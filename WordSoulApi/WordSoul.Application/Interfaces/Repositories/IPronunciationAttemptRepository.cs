@@ -7,6 +7,14 @@ namespace WordSoul.Application.Interfaces.Repositories
     {
         /// <summary>Thêm một lần thử phát âm mới vào DB.</summary>
         Task AddAsync(PronunciationAttempt attempt, CancellationToken ct = default);
+        Task<PronunciationQuotaReservationResult> TryReserveQuotaAsync(
+            PronunciationAttempt attempt,
+            DateTime windowStartUtc,
+            DateTime windowEndUtc,
+            DateTime activeReservationStartUtc,
+            int dailyUserLimit,
+            int dailyVocabularyLimit,
+            CancellationToken ct = default);
         Task<PronunciationAttempt?> GetByAudioAttemptIdAsync(int userId, Guid audioAttemptId, CancellationToken ct = default);
 
         /// <summary>Lấy lịch sử phát âm của user cho một từ cụ thể, giới hạn số lượng kết quả.</summary>
@@ -25,6 +33,12 @@ namespace WordSoul.Application.Interfaces.Repositories
         /// <summary>Lấy thống kê tổng quan phát âm của user.</summary>
         Task<PronunciationStatsDto> GetUserStatsAsync(int userId, CancellationToken ct = default);
     }
+
+    public sealed record PronunciationQuotaReservationResult(
+        bool Reserved,
+        string? ExceededScope,
+        int Limit,
+        DateTime RetryAtUtc);
 
     /// <summary>DTO nội bộ repository, không expose ra ngoài Application layer.</summary>
     public class PronunciationStatsDto

@@ -33,7 +33,8 @@ public sealed class PronunciationPracticeServiceTests
         var fixture = CreateFixture(consented: false);
         await Assert.ThrowsAsync<VoiceConsentRequiredException>(() => fixture.Service.AssessPronunciationAsync(
             7, Guid.NewGuid(), 9, "en-US", 1000, Wav(), "audio/wav", null));
-        fixture.Provider.VerifyNoOtherCalls();
+        fixture.Provider.Verify(x => x.AssessAsync(It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<string>(),
+            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -79,6 +80,20 @@ public sealed class PronunciationPracticeServiceTests
         result.Status.Should().Be("TechnicalFailure");
         result.PronunciationScore.Should().BeNull();
         result.Result.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Quota_exhaustion_is_reported_before_calling_provider()
+    {
+        var fixture = CreateFixture(quotaAvailable: false);
+
+        var exception = await Assert.ThrowsAsync<PronunciationQuotaExceededException>(() =>
+            fixture.Service.AssessPronunciationAsync(7, Guid.NewGuid(), 9, "en-US", 1000, Wav(), "audio/wav", null));
+
+        exception.Scope.Should().Be("VOCABULARY_DAILY");
+        exception.Limit.Should().Be(10);
+        fixture.Provider.Verify(x => x.AssessAsync(It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<string>(),
+            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -161,7 +176,7 @@ public sealed class PronunciationPracticeServiceTests
     }
 
     private static Fixture CreateFixture(bool consented = true, bool providerFailure = false,
-        PronunciationAssessmentOutput? output = null)
+        PronunciationAssessmentOutput? output = null, bool quotaAvailable = true)
     {
         var uow = new Mock<IUnitOfWork>();
         var consentRepo = new Mock<IVoiceConsentRepository>();
@@ -181,8 +196,15 @@ public sealed class PronunciationPracticeServiceTests
         var attempts = new Mock<IPronunciationAttemptRepository>();
         attempts.Setup(x => x.GetByAudioAttemptIdAsync(7, It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => stored);
-        attempts.Setup(x => x.AddAsync(It.IsAny<PronunciationAttempt>(), It.IsAny<CancellationToken>()))
-            .Callback<PronunciationAttempt, CancellationToken>((a, _) => stored = a).Returns(Task.CompletedTask);
+        attempts.Setup(x => x.TryReserveQuotaAsync(It.IsAny<PronunciationAttempt>(), It.IsAny<DateTime>(),
+                It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<int>(), It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<PronunciationAttempt, DateTime, DateTime, DateTime, int, int, CancellationToken>(
+                (a, _, _, _, _, _, _) => { if (quotaAvailable) stored = a; })
+            .ReturnsAsync((PronunciationAttempt _, DateTime _, DateTime windowEndUtc, DateTime _, int _, int _, CancellationToken _) =>
+                quotaAvailable
+                    ? new PronunciationQuotaReservationResult(true, null, 0, windowEndUtc)
+                    : new PronunciationQuotaReservationResult(false, "VOCABULARY_DAILY", 10, windowEndUtc));
         uow.SetupGet(x => x.PronunciationAttempt).Returns(attempts.Object);
         uow.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
         var provider = new Mock<IPronunciationAssessmentProvider>();

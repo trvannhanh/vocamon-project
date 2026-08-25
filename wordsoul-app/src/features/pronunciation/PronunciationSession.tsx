@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAudioRecorder } from '../../hooks/useAudioRecorder';
+import { extractApiError } from '../../shared/errors';
 import {
   assessPronunciation, fetchPronunciationWords, fetchVoiceConsent, grantVoiceConsent,
   validateAudioQuality, withdrawVoiceConsent, type PronunciationAssessResponse, type PronunciationWordDto,
@@ -25,11 +26,28 @@ export default function PronunciationSession() {
   const [assessment, setAssessment] = useState<PronunciationAssessResponse | null>(null);
   const [technicalError, setTechnicalError] = useState<string | null>(null);
   const [retryNetwork, setRetryNetwork] = useState(false);
+  const [quotaRetryAt, setQuotaRetryAt] = useState<string | null>(null);
+  const [quotaScope, setQuotaScope] = useState<string | null>(null);
+  const [quotaVocabularyId, setQuotaVocabularyId] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const attemptIdRef = useRef<string | null>(null);
   const recorder = useAudioRecorder(6000);
   const word = words[index];
+  const quotaLocked = quotaRetryAt !== null && Date.parse(quotaRetryAt) > Date.now()
+    && (quotaScope === 'USER_DAILY' || quotaVocabularyId === word?.vocabularyId);
+
+  useEffect(() => {
+    if (!quotaRetryAt) return;
+    const delay = Date.parse(quotaRetryAt) - Date.now();
+    if (delay <= 0) {
+      setQuotaRetryAt(null); setQuotaScope(null); setQuotaVocabularyId(null); return;
+    }
+    const timer = window.setTimeout(() => {
+      setQuotaRetryAt(null); setQuotaScope(null); setQuotaVocabularyId(null);
+    }, Math.min(delay, 2_147_483_647));
+    return () => window.clearTimeout(timer);
+  }, [quotaRetryAt]);
 
   useEffect(() => {
     if (!recorder.audioBlob) { setAudioUrl(null); return; }
@@ -45,7 +63,7 @@ export default function PronunciationSession() {
   }, []);
 
   const submit = useCallback(async () => {
-    if (!consent || !word || !recorder.audioBlob || submitting) return;
+    if (!consent || !word || !recorder.audioBlob || submitting || quotaLocked) return;
     setSubmitting(true); setTechnicalError(null); setRetryNetwork(false);
     try {
       await validateAudioQuality(recorder.audioBlob);
@@ -55,6 +73,16 @@ export default function PronunciationSession() {
       if (result.status !== 'Completed') setTechnicalError('Hệ thống chấm phát âm đang tạm thời không khả dụng. Vui lòng ghi lại để tạo lượt thử mới.');
       else setAssessment(result);
     } catch (error) {
+      const appError = extractApiError(error);
+      if (appError.code === 'PRONUNCIATION_QUOTA_EXCEEDED') {
+        const retryAt = appError.retryAtUtc
+          ?? new Date(Date.now() + (appError.retryAfterSeconds ?? 60) * 1000).toISOString();
+        setQuotaRetryAt(retryAt);
+        setQuotaScope(appError.scope ?? 'USER_DAILY');
+        setQuotaVocabularyId(word.vocabularyId);
+        setRetryNetwork(false);
+        return;
+      }
       const code = error instanceof Error ? error.message : '';
       const localAudioError = code.startsWith('AUDIO_') && code !== 'AUDIO_TOO_LARGE';
       setRetryNetwork(!localAudioError && code !== 'AUDIO_TOO_LARGE');
@@ -65,7 +93,7 @@ export default function PronunciationSession() {
         : code === 'AUDIO_DECODE_FAILED' ? 'Bản ghi bị hỏng hoặc không đọc được. Hãy ghi lại.'
         : 'Không thể gửi bản ghi. Bạn có thể thử lại mà không cần ghi âm lại.');
     } finally { setSubmitting(false); }
-  }, [consent, recorder.audioBlob, recorder.durationMs, submitting, word]);
+  }, [consent, quotaLocked, recorder.audioBlob, recorder.durationMs, submitting, word]);
 
   const resetAttempt = () => { attemptIdRef.current = null; setAssessment(null); setTechnicalError(null); setRetryNetwork(false); recorder.reset(); };
   const next = () => { setIndex(current => (current + 1) % words.length); resetAttempt(); };
@@ -145,6 +173,12 @@ export default function PronunciationSession() {
               </section>
             ) : (
               <section className="text-center space-y-4">
+                {quotaLocked && quotaRetryAt && (
+                  <div className="rounded-xl bg-violet-950/40 border border-violet-400/30 p-3 text-violet-100 text-sm">
+                    {quotaScope === 'VOCABULARY_DAILY' ? 'Đã hết lượt chấm điểm cho từ này.' : 'Đã hết lượt chấm điểm hôm nay.'}
+                    {' '}Bạn vẫn có thể nghe và tự luyện; hạn mức mở lại lúc {new Date(quotaRetryAt).toLocaleString()}.
+                  </div>
+                )}
                 {technicalError && <div className="rounded-xl bg-amber-950/40 border border-amber-400/30 p-3 text-amber-200 text-sm">{technicalError}</div>}
                 {recorder.error && <p className="text-red-400 text-sm">{recorderErrors[recorder.error]}</p>}
                 <button disabled={submitting} onClick={recorder.state === 'recording' ? recorder.stopRecording : recorder.startRecording}
@@ -157,13 +191,18 @@ export default function PronunciationSession() {
                     {audioUrl && <audio controls src={audioUrl} className="mx-auto" />}
                     <div className="flex gap-3 justify-center">
                       <button className="border rounded-xl px-5 py-2" onClick={resetAttempt}>Ghi lại</button>
-                      <button className="rounded-xl px-5 py-2 text-black" style={{ background: ACCENT }} onClick={() => void submit()}>Gửi chấm điểm</button>
+                      <button disabled={quotaLocked} className="rounded-xl px-5 py-2 text-black disabled:opacity-40" style={{ background: ACCENT }} onClick={() => void submit()}>
+                        {quotaLocked ? 'Chưa thể chấm điểm' : 'Gửi chấm điểm'}
+                      </button>
                     </div>
                   </div>
                 )}
                 {technicalError && recorder.audioBlob && (retryNetwork
                   ? <button className="border rounded-xl px-5 py-2" onClick={() => void submit()}>Thử gửi lại</button>
                   : <button className="border rounded-xl px-5 py-2" onClick={resetAttempt}>Ghi lại</button>)}
+                {quotaLocked && quotaScope === 'VOCABULARY_DAILY' && words.length > 1 && (
+                  <button className="border rounded-xl px-5 py-2" onClick={next}>Chuyển sang từ tiếp theo</button>
+                )}
               </section>
             )}
             <button className="w-full text-xs text-gray-500 underline" onClick={() => void withdraw()}>Rút lại đồng ý xử lý giọng nói</button>

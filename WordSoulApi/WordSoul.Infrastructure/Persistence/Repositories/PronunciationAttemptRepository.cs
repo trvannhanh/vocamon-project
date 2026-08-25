@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using WordSoul.Application.Interfaces.Repositories;
 using WordSoul.Domain.Entities;
@@ -17,6 +18,45 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
         public async Task AddAsync(PronunciationAttempt attempt, CancellationToken ct = default)
         {
             await _context.PronunciationAttempts.AddAsync(attempt, ct);
+        }
+
+        public async Task<PronunciationQuotaReservationResult> TryReserveQuotaAsync(
+            PronunciationAttempt attempt,
+            DateTime windowStartUtc,
+            DateTime windowEndUtc,
+            DateTime activeReservationStartUtc,
+            int dailyUserLimit,
+            int dailyVocabularyLimit,
+            CancellationToken ct = default)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+
+            var activeAttempts = _context.PronunciationAttempts.Where(pa =>
+                pa.UserId == attempt.UserId &&
+                pa.AttemptTime >= windowStartUtc &&
+                pa.AttemptTime < windowEndUtc &&
+                (pa.Status == PronunciationAttemptStatus.Completed ||
+                 (pa.Status == PronunciationAttemptStatus.Processing && pa.AttemptTime >= activeReservationStartUtc)));
+
+            var userAttemptCount = await activeAttempts.CountAsync(ct);
+            if (userAttemptCount >= dailyUserLimit)
+            {
+                await transaction.RollbackAsync(ct);
+                return new PronunciationQuotaReservationResult(false, "USER_DAILY", dailyUserLimit, windowEndUtc);
+            }
+
+            var vocabularyAttemptCount = await activeAttempts.CountAsync(
+                pa => pa.VocabularyId == attempt.VocabularyId, ct);
+            if (vocabularyAttemptCount >= dailyVocabularyLimit)
+            {
+                await transaction.RollbackAsync(ct);
+                return new PronunciationQuotaReservationResult(false, "VOCABULARY_DAILY", dailyVocabularyLimit, windowEndUtc);
+            }
+
+            await _context.PronunciationAttempts.AddAsync(attempt, ct);
+            await _context.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+            return new PronunciationQuotaReservationResult(true, null, 0, windowEndUtc);
         }
 
         public Task<PronunciationAttempt?> GetByAudioAttemptIdAsync(int userId, Guid audioAttemptId, CancellationToken ct = default) =>
