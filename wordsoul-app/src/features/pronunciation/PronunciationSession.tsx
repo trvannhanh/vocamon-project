@@ -143,6 +143,9 @@ export default function PronunciationSession() {
                 <div>
                   <h2 className="text-xl font-semibold">{assessment.friendlyFeedback?.headline ?? assessment.classification}</h2>
                   {assessment.friendlyFeedback && <p className="mt-1 text-sm text-gray-300">{assessment.friendlyFeedback.encouragementMessage}</p>}
+                  {assessment.consecutiveMasteredCount !== null && assessment.consecutiveMasteredCount > 0 && (
+                    <p className="mt-2 text-sm text-violet-200">Chuỗi MASTERED hiện tại: {assessment.consecutiveMasteredCount}</p>
+                  )}
                 </div>
                 <div className="grid grid-cols-3 text-sm text-gray-300">
                   <span>Chính xác {Math.round(assessment.accuracyScore ?? 0)}</span>

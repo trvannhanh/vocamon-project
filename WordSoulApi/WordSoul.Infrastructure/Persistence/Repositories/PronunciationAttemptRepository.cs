@@ -63,6 +63,51 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
             _context.PronunciationAttempts.SingleOrDefaultAsync(
                 pa => pa.UserId == userId && pa.AudioAttemptId == audioAttemptId, ct);
 
+        public async Task<PronunciationStreakUpdateResult> CompleteWithStreakAsync(
+            PronunciationAttempt attempt,
+            bool qualifiesForStreak,
+            CancellationToken ct = default)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+
+            var previous = await _context.PronunciationAttempts
+                .AsNoTracking()
+                .Where(pa => pa.UserId == attempt.UserId && pa.Id != attempt.Id &&
+                    pa.Status == PronunciationAttemptStatus.Completed)
+                .OrderByDescending(pa => pa.CompletedAt)
+                .ThenByDescending(pa => pa.Id)
+                .Select(pa => new { pa.ConsecutivePerfectCount, pa.PolicyVersion })
+                .FirstOrDefaultAsync(ct);
+
+            var policyChanged = previous is not null && previous.PolicyVersion != attempt.PolicyVersion;
+            var alreadyContributedToday = qualifiesForStreak && await _context.PronunciationAttempts
+                .AsNoTracking()
+                .AnyAsync(pa => pa.UserId == attempt.UserId && pa.Id != attempt.Id &&
+                    pa.VocabularyId == attempt.VocabularyId &&
+                    pa.Status == PronunciationAttemptStatus.Completed &&
+                    pa.Classification == "MASTERED" &&
+                    pa.AttemptTime >= attempt.AttemptTime.Date &&
+                    pa.AttemptTime < attempt.AttemptTime.Date.AddDays(1), ct);
+
+            var previousCount = policyChanged ? 0 : previous?.ConsecutivePerfectCount ?? 0;
+            var disposition = !qualifiesForStreak
+                ? "RESET_NOT_MASTERED"
+                : policyChanged
+                    ? alreadyContributedToday ? "RESET_POLICY_CHANGED_DUPLICATE" : "RESET_POLICY_CHANGED_AND_INCREMENTED"
+                    : alreadyContributedToday ? "PRESERVED_DUPLICATE_VOCABULARY_DAY" : "INCREMENTED";
+            var count = !qualifiesForStreak
+                ? 0
+                : alreadyContributedToday
+                    ? previousCount
+                    : previousCount + 1;
+
+            attempt.ConsecutivePerfectCount = count;
+            attempt.StreakDisposition = disposition;
+            await _context.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+            return new PronunciationStreakUpdateResult(count, disposition, attempt.PolicyVersion);
+        }
+
         public async Task<List<PronunciationAttempt>> GetByUserAndVocabAsync(
             int userId,
             int vocabularyId,

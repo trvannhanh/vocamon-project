@@ -807,6 +807,10 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
+                    b.Property<string>("StreakDisposition")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
                     b.Property<string>("TargetAccent")
                         .IsRequired()
                         .HasMaxLength(20)

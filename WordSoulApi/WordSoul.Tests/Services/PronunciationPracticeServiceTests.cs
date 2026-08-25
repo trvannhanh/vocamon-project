@@ -47,6 +47,8 @@ public sealed class PronunciationPracticeServiceTests
         first.Status.Should().Be("Completed");
         second.AudioAttemptId.Should().Be(id);
         fixture.Provider.Verify(x => x.AssessAsync(It.IsAny<ReadOnlyMemory<byte>>(), "audio/wav", "hello", "en-US", It.IsAny<CancellationToken>()), Times.Once);
+        fixture.Attempts.Verify(x => x.CompleteWithStreakAsync(It.IsAny<PronunciationAttempt>(), true,
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -80,6 +82,25 @@ public sealed class PronunciationPracticeServiceTests
         result.Status.Should().Be("TechnicalFailure");
         result.PronunciationScore.Should().BeNull();
         result.Result.Should().BeNull();
+        result.ConsecutiveMasteredCount.Should().BeNull();
+        fixture.Attempts.Verify(x => x.CompleteWithStreakAsync(It.IsAny<PronunciationAttempt>(),
+            It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Mastered_result_returns_versioned_streak_without_awarding_rewards()
+    {
+        var fixture = CreateFixture(output: Output(95, 92, 96, 94));
+
+        var result = await fixture.Service.AssessPronunciationAsync(
+            7, Guid.NewGuid(), 9, "en-US", 1000, Wav(), "audio/wav", null);
+
+        result.ConsecutiveMasteredCount.Should().Be(1);
+        result.StreakDisposition.Should().Be("INCREMENTED");
+        result.StreakPolicyVersion.Should().Be("pronunciation-score-v1");
+        fixture.Attempts.Verify(x => x.CompleteWithStreakAsync(
+            It.Is<PronunciationAttempt>(attempt => attempt.XpAwarded == 0), true,
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -205,6 +226,16 @@ public sealed class PronunciationPracticeServiceTests
                 quotaAvailable
                     ? new PronunciationQuotaReservationResult(true, null, 0, windowEndUtc)
                     : new PronunciationQuotaReservationResult(false, "VOCABULARY_DAILY", 10, windowEndUtc));
+        attempts.Setup(x => x.CompleteWithStreakAsync(It.IsAny<PronunciationAttempt>(), It.IsAny<bool>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<PronunciationAttempt, bool, CancellationToken>((attempt, qualifies, _) =>
+            {
+                attempt.ConsecutivePerfectCount = qualifies ? 1 : 0;
+                attempt.StreakDisposition = qualifies ? "INCREMENTED" : "RESET_NOT_MASTERED";
+            })
+            .ReturnsAsync((PronunciationAttempt attempt, bool _, CancellationToken _) =>
+                new PronunciationStreakUpdateResult(attempt.ConsecutivePerfectCount,
+                    attempt.StreakDisposition!, attempt.PolicyVersion));
         uow.SetupGet(x => x.PronunciationAttempt).Returns(attempts.Object);
         uow.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
         var provider = new Mock<IPronunciationAssessmentProvider>();
@@ -214,7 +245,7 @@ public sealed class PronunciationPracticeServiceTests
         else call.ReturnsAsync(output ?? Output(90, 88, 100, 91));
         var service = new PronunciationPracticeService(provider.Object, uow.Object,
             Options.Create(new PronunciationOptions()), NullLogger<PronunciationPracticeService>.Instance);
-        return new Fixture(service, provider, consentRepo);
+        return new Fixture(service, provider, consentRepo, attempts);
     }
 
     private static MemoryStream Wav()
@@ -233,5 +264,5 @@ public sealed class PronunciationPracticeServiceTests
         Phonemes = phonemes
     };
     private sealed record Fixture(PronunciationPracticeService Service, Mock<IPronunciationAssessmentProvider> Provider,
-        Mock<IVoiceConsentRepository> Consent);
+        Mock<IVoiceConsentRepository> Consent, Mock<IPronunciationAttemptRepository> Attempts);
 }

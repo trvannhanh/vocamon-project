@@ -21,7 +21,7 @@ public sealed class PronunciationPracticeService(
     ILogger<PronunciationPracticeService> logger) : IPronunciationPracticeService
 {
     private const int MaxAudioBytes = 2 * 1024 * 1024;
-    private static readonly SemaphoreSlim[] AttemptLocks =
+    private static readonly SemaphoreSlim[] UserLocks =
         Enumerable.Range(0, 256).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
     private readonly PronunciationOptions _options = options.Value;
 
@@ -58,8 +58,8 @@ public sealed class PronunciationPracticeService(
         int vocabularyId, string targetAccent, int durationMs, Stream audioStream, string contentType,
         int? petId, CancellationToken ct = default)
     {
-        var lockIndex = (int)((uint)HashCode.Combine(userId, audioAttemptId) % AttemptLocks.Length);
-        var attemptLock = AttemptLocks[lockIndex];
+        var lockIndex = (int)((uint)userId % UserLocks.Length);
+        var attemptLock = UserLocks[lockIndex];
         await attemptLock.WaitAsync(ct);
         try { return await AssessCoreAsync(userId, audioAttemptId, vocabularyId, targetAccent, durationMs, audioStream, contentType, petId, ct); }
         finally { attemptLock.Release(); }
@@ -147,9 +147,11 @@ public sealed class PronunciationPracticeService(
             }
             throw;
         }
-        await uow.SaveChangesAsync(attempt.Status == PronunciationAttemptStatus.TechnicalFailure
-            ? CancellationToken.None
-            : ct);
+        if (attempt.Status == PronunciationAttemptStatus.Completed)
+            await uow.PronunciationAttempt.CompleteWithStreakAsync(attempt,
+                attempt.Classification == PronunciationFeedbackPolicy.Mastered, ct);
+        else
+            await uow.SaveChangesAsync(CancellationToken.None);
         return Map(attempt);
     }
 
@@ -212,6 +214,9 @@ public sealed class PronunciationPracticeService(
             PronunciationScore = a.PronunciationScore, Result = a.Result, Classification = classification,
             PolicyVersion = a.PolicyVersion, Provider = a.Provider, ProviderVersion = a.ProviderVersion,
             FailureCode = a.FailureCode, ScoreCapReason = a.ScoreCapReason,
+            ConsecutiveMasteredCount = a.Status == PronunciationAttemptStatus.Completed ? a.ConsecutivePerfectCount : null,
+            StreakDisposition = a.StreakDisposition,
+            StreakPolicyVersion = a.Status == PronunciationAttemptStatus.Completed ? a.PolicyVersion : null,
             CanRetry = a.Status != PronunciationAttemptStatus.Completed,
             QualityFlags = string.IsNullOrWhiteSpace(a.QualityFlagsJson) ? [] : JsonSerializer.Deserialize<List<string>>(a.QualityFlagsJson) ?? [],
             Phonemes = phonemes.Select(p => new PhonemeResultDto { Phoneme = p.Phoneme,

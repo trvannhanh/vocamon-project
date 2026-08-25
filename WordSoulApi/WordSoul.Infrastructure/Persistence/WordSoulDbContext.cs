@@ -522,6 +522,7 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<PronunciationAttempt>().Property(pa => pa.ProviderVersion).HasMaxLength(50);
             modelBuilder.Entity<PronunciationAttempt>().Property(pa => pa.Classification).HasMaxLength(30);
             modelBuilder.Entity<PronunciationAttempt>().Property(pa => pa.ScoreCapReason).HasMaxLength(50);
+            modelBuilder.Entity<PronunciationAttempt>().Property(pa => pa.StreakDisposition).HasMaxLength(40);
             modelBuilder.Entity<PronunciationAttempt>()
                 .HasIndex(pa => new { pa.UserId, pa.AttemptTime, pa.Status });
 

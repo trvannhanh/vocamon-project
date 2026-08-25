@@ -17,6 +17,9 @@ public sealed class PronunciationAssessResponse
     public string ProviderVersion { get; set; } = "";
     public string? FailureCode { get; set; }
     public string? ScoreCapReason { get; set; }
+    public int? ConsecutiveMasteredCount { get; set; }
+    public string? StreakDisposition { get; set; }
+    public string? StreakPolicyVersion { get; set; }
     public bool CanRetry { get; set; }
     public List<string> QualityFlags { get; set; } = [];
     public List<PhonemeResultDto> Phonemes { get; set; } = [];

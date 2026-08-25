@@ -24,6 +24,7 @@ public class PronunciationAttempt
     public string? FailureCode { get; set; }
     public string? Classification { get; set; }
     public string? ScoreCapReason { get; set; }
+    public string? StreakDisposition { get; set; }
     public string? QualityFlagsJson { get; set; }
     public string? PhonemeFeedbackJson { get; set; }
     public double? AccuracyScore { get; set; }

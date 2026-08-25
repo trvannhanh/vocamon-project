@@ -12,6 +12,7 @@ export interface PronunciationAssessResponse {
   pronunciationScore: number | null; result: 'Perfect' | 'NearMiss' | 'Wrong' | null;
   classification: string | null; policyVersion: string; provider: string; providerVersion: string;
   failureCode: string | null; scoreCapReason: string | null; canRetry: boolean; qualityFlags: string[];
+  consecutiveMasteredCount: number | null; streakDisposition: string | null; streakPolicyVersion: string | null;
   phonemes: PhonemeResultDto[]; friendlyFeedback: FriendlyFeedbackDto | null;
   priorityPhonemeFeedback: PriorityPhonemeFeedbackDto | null;
 }

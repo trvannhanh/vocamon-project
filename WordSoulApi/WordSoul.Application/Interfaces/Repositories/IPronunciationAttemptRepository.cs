@@ -16,6 +16,10 @@ namespace WordSoul.Application.Interfaces.Repositories
             int dailyVocabularyLimit,
             CancellationToken ct = default);
         Task<PronunciationAttempt?> GetByAudioAttemptIdAsync(int userId, Guid audioAttemptId, CancellationToken ct = default);
+        Task<PronunciationStreakUpdateResult> CompleteWithStreakAsync(
+            PronunciationAttempt attempt,
+            bool qualifiesForStreak,
+            CancellationToken ct = default);
 
         /// <summary>Lấy lịch sử phát âm của user cho một từ cụ thể, giới hạn số lượng kết quả.</summary>
         Task<List<PronunciationAttempt>> GetByUserAndVocabAsync(
@@ -39,6 +43,11 @@ namespace WordSoul.Application.Interfaces.Repositories
         string? ExceededScope,
         int Limit,
         DateTime RetryAtUtc);
+
+    public sealed record PronunciationStreakUpdateResult(
+        int ConsecutiveMasteredCount,
+        string Disposition,
+        string PolicyVersion);
 
     /// <summary>DTO nội bộ repository, không expose ra ngoài Application layer.</summary>
     public class PronunciationStatsDto
