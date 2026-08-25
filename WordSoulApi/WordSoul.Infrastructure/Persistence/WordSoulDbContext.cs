@@ -46,6 +46,8 @@ namespace WordSoul.Infrastructure.Persistence
         // ── Pronunciation Practice ─────────────────────────────────
         public DbSet<PronunciationAttempt> PronunciationAttempts { get; set; }
         public DbSet<VoiceConsentRecord> VoiceConsentRecords { get; set; }
+        public DbSet<PronunciationSupportAccessGrant> PronunciationSupportAccessGrants { get; set; }
+        public DbSet<PronunciationHistoryAccessAudit> PronunciationHistoryAccessAudits { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -531,6 +533,30 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<VoiceConsentRecord>()
                 .HasIndex(x => new { x.UserId, x.PolicyVersion, x.Id });
             modelBuilder.Entity<VoiceConsentRecord>().Property(x => x.PolicyVersion).HasMaxLength(50);
+
+            modelBuilder.Entity<PronunciationSupportAccessGrant>()
+                .HasOne<User>().WithMany().HasForeignKey(x => x.SubjectUserId).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<PronunciationSupportAccessGrant>()
+                .HasIndex(x => new { x.SubjectUserId, x.VocabularyId, x.CaseReference, x.ExpiresAtUtc });
+            modelBuilder.Entity<PronunciationSupportAccessGrant>().Property(x => x.CaseReference).HasMaxLength(50);
+            modelBuilder.Entity<PronunciationSupportAccessGrant>().Property(x => x.Purpose).HasMaxLength(40);
+
+            modelBuilder.Entity<PronunciationHistoryAccessAudit>().HasIndex(x => x.EventId).IsUnique();
+            modelBuilder.Entity<PronunciationHistoryAccessAudit>().HasIndex(x => x.EventHash).IsUnique();
+            modelBuilder.Entity<PronunciationHistoryAccessAudit>().HasIndex(x => x.PreviousEventHash).IsUnique();
+            modelBuilder.Entity<PronunciationHistoryAccessAudit>()
+                .HasIndex(x => new { x.SubjectUserId, x.OccurredAtUtc });
+            modelBuilder.Entity<PronunciationHistoryAccessAudit>()
+                .HasIndex(x => new { x.ActorUserId, x.OccurredAtUtc });
+            modelBuilder.Entity<PronunciationHistoryAccessAudit>().Property(x => x.ActionId).HasMaxLength(100);
+            modelBuilder.Entity<PronunciationHistoryAccessAudit>().Property(x => x.PermissionId).HasMaxLength(100);
+            modelBuilder.Entity<PronunciationHistoryAccessAudit>().Property(x => x.CaseReference).HasMaxLength(50);
+            modelBuilder.Entity<PronunciationHistoryAccessAudit>().Property(x => x.Purpose).HasMaxLength(40);
+            modelBuilder.Entity<PronunciationHistoryAccessAudit>().Property(x => x.DataProfile).HasMaxLength(50);
+            modelBuilder.Entity<PronunciationHistoryAccessAudit>().Property(x => x.HistoryKind).HasMaxLength(30);
+            modelBuilder.Entity<PronunciationHistoryAccessAudit>().Property(x => x.Outcome).HasMaxLength(20);
+            modelBuilder.Entity<PronunciationHistoryAccessAudit>().Property(x => x.PreviousEventHash).HasMaxLength(64);
+            modelBuilder.Entity<PronunciationHistoryAccessAudit>().Property(x => x.EventHash).HasMaxLength(64);
 
             // ── System Configuration Seeding ─────────────────────────────────
             var seedTime = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);

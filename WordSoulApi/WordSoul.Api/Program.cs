@@ -163,6 +163,13 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             }
         };
     });
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(PronunciationHistoryAccessPolicy.PolicyName, policy =>
+        policy.RequireAuthenticatedUser().RequireClaim(
+            PronunciationHistoryAccessPolicy.PermissionClaimType,
+            PronunciationHistoryAccessPolicy.Permission));
+});
 
 // Thêm dịch vụ SignalR
 builder.Services.AddSignalR(options =>
@@ -250,6 +257,7 @@ builder.Services.AddScoped<IUploadAssetsService, UploadAssetsService>();
 // SRS
 builder.Services.AddScoped<ISRSService, SRSService>();
 builder.Services.AddScoped<IPronunciationPracticeService, PronunciationPracticeService>();
+builder.Services.AddScoped<IPronunciationHistoryAccessService, PronunciationHistoryAccessService>();
 builder.Services.AddScoped<IVocabularyReviewHistoryRepository, VocabularyReviewHistoryRepository>();
 
 //Background Service

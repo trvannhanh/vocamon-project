@@ -1,3 +1,5 @@
+using System.Data;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Repositories;
@@ -35,6 +37,7 @@ namespace WordSoul.Infrastructure.Persistence
         private IUserGroupRepository? _userGroup;
         private IPronunciationAttemptRepository? _pronunciationAttempt;
         private IVoiceConsentRepository? _voiceConsent;
+        private IPronunciationHistoryAccessRepository? _pronunciationHistoryAccess;
 
         public UnitOfWork(WordSoulDbContext context)
         {
@@ -100,6 +103,8 @@ namespace WordSoul.Infrastructure.Persistence
             _pronunciationAttempt ??= new PronunciationAttemptRepository(_context);
         public IVoiceConsentRepository VoiceConsent =>
             _voiceConsent ??= new VoiceConsentRepository(_context);
+        public IPronunciationHistoryAccessRepository PronunciationHistoryAccess =>
+            _pronunciationHistoryAccess ??= new PronunciationHistoryAccessRepository(_context);
 
         public bool HasActiveTransaction => _context.Database.CurrentTransaction != null;
 
@@ -111,6 +116,12 @@ namespace WordSoul.Infrastructure.Persistence
         public async Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken ct = default)
         {
             return await _context.Database.BeginTransactionAsync(ct);
+        }
+
+        public async Task<IDbContextTransaction> BeginTransactionAsync(
+            IsolationLevel isolationLevel, CancellationToken ct = default)
+        {
+            return await _context.Database.BeginTransactionAsync(isolationLevel, ct);
         }
 
         public void ClearTrackedChanges()

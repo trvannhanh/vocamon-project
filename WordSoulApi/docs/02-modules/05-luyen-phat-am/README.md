@@ -8,6 +8,7 @@
 - [Quyết định mở](QUYET-DINH-MO.md)
 - [Thống kê tổng quan phát âm](THONG-KE-TONG-QUAN-PHAT-AM.md)
 - [Xu hướng khi chính sách đổi](XU-HUONG-KHI-CHINH-SACH-DOI.md)
+- [Quyền tra cứu lịch sử phát âm](QUYEN-TRA-CUU-LICH-SU-PHAT-AM.md)
 
 ## Mô tả module
 

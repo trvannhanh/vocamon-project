@@ -59,7 +59,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ItemId");
 
-                    b.ToTable("Achievements");
+                    b.ToTable("Achievements", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.ActivityLog", b =>
@@ -93,7 +93,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("ActivityLogs");
+                    b.ToTable("ActivityLogs", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.AnswerRecord", b =>
@@ -160,7 +160,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("LearningSessionId", "VocabularyId", "QuestionType");
 
-                    b.ToTable("AnswerRecords");
+                    b.ToTable("AnswerRecords", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.BattlePetState", b =>
@@ -219,7 +219,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserOwnedPetId");
 
-                    b.ToTable("BattlePetStates");
+                    b.ToTable("BattlePetStates", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.BattleRound", b =>
@@ -285,7 +285,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.HasIndex("BattleSessionId", "RoundIndex")
                         .IsUnique();
 
-                    b.ToTable("BattleRounds");
+                    b.ToTable("BattleRounds", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.BattleSession", b =>
@@ -370,7 +370,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ChallengerUserId", "Status");
 
-                    b.ToTable("BattleSessions");
+                    b.ToTable("BattleSessions", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.DailyQuest", b =>
@@ -413,7 +413,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("DailyQuests");
+                    b.ToTable("DailyQuests", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.GymLeader", b =>
@@ -488,7 +488,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BadgeAchievementId");
 
-                    b.ToTable("GymLeaders");
+                    b.ToTable("GymLeaders", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.GymLeaderPet", b =>
@@ -527,7 +527,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.HasIndex("GymLeaderId", "SlotIndex")
                         .IsUnique();
 
-                    b.ToTable("GymLeaderPets");
+                    b.ToTable("GymLeaderPets", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.Item", b =>
@@ -557,7 +557,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Items");
+                    b.ToTable("Items", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.LearningSession", b =>
@@ -629,7 +629,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("VocabularySetId");
 
-                    b.ToTable("LearningSessions");
+                    b.ToTable("LearningSessions", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.Notification", b =>
@@ -667,7 +667,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Notifications");
+                    b.ToTable("Notifications", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.Pet", b =>
@@ -720,7 +720,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Pets");
+                    b.ToTable("Pets", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.PronunciationAttempt", b =>
@@ -838,7 +838,143 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId", "VocabularyId", "AttemptTime");
 
-                    b.ToTable("PronunciationAttempts");
+                    b.ToTable("PronunciationAttempts", (string)null);
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.PronunciationHistoryAccessAudit", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ActionId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("ActorUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CaseReference")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("DataProfile")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("EventHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("GrantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("HistoryKind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("PageNumber")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PageSize")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PermissionId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PreviousEventHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("ReturnedCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SubjectUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("VocabularyId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventHash")
+                        .IsUnique();
+
+                    b.HasIndex("EventId")
+                        .IsUnique();
+
+                    b.HasIndex("PreviousEventHash")
+                        .IsUnique();
+
+                    b.HasIndex("ActorUserId", "OccurredAtUtc");
+
+                    b.HasIndex("SubjectUserId", "OccurredAtUtc");
+
+                    b.ToTable("PronunciationHistoryAccessAudits", (string)null);
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.PronunciationSupportAccessGrant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CaseReference")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SubjectUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("VocabularyId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SubjectUserId", "VocabularyId", "CaseReference", "ExpiresAtUtc");
+
+                    b.ToTable("PronunciationSupportAccessGrants", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.SessionVocabulary", b =>
@@ -888,7 +1024,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("VocabularyId");
 
-                    b.ToTable("SessionVocabularies");
+                    b.ToTable("SessionVocabularies", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.SetRewardPet", b =>
@@ -906,7 +1042,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("VocabularySetId");
 
-                    b.ToTable("SetRewardPets");
+                    b.ToTable("SetRewardPets", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.SetVocabulary", b =>
@@ -940,7 +1076,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("VocabularySetId");
 
-                    b.ToTable("SetVocabularies");
+                    b.ToTable("SetVocabularies", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.SystemConfiguration", b =>
@@ -985,7 +1121,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Key");
 
-                    b.ToTable("SystemConfigurations");
+                    b.ToTable("SystemConfigurations", (string)null);
 
                     b.HasData(
                         new
@@ -1379,7 +1515,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("SystemLogs");
+                    b.ToTable("SystemLogs", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.User", b =>
@@ -1471,7 +1607,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("[ExternalLoginProvider] IS NOT NULL");
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.UserAchievement", b =>
@@ -1509,7 +1645,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("UserAchievements");
+                    b.ToTable("UserAchievements", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.UserDailyQuest", b =>
@@ -1545,7 +1681,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId", "DailyQuestId", "QuestDate")
                         .IsUnique();
 
-                    b.ToTable("UserDailyQuests");
+                    b.ToTable("UserDailyQuests", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.UserGroup", b =>
@@ -1577,7 +1713,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Name");
 
-                    b.ToTable("UserGroups");
+                    b.ToTable("UserGroups", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.UserGroupMember", b =>
@@ -1595,7 +1731,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("UserGroupMembers");
+                    b.ToTable("UserGroupMembers", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.UserGymProgress", b =>
@@ -1627,7 +1763,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId", "Status");
 
-                    b.ToTable("UserGymProgresses");
+                    b.ToTable("UserGymProgresses", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.UserItem", b =>
@@ -1653,7 +1789,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("UserItems");
+                    b.ToTable("UserItems", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.UserOwnedPet", b =>
@@ -1691,7 +1827,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("UserOwnedPets");
+                    b.ToTable("UserOwnedPets", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.UserVocabularyProgress", b =>
@@ -1777,7 +1913,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("VocabularyId");
 
-                    b.ToTable("UserVocabularyProgresses");
+                    b.ToTable("UserVocabularyProgresses", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.UserVocabularySet", b =>
@@ -1804,7 +1940,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("VocabularySetId");
 
-                    b.ToTable("UserVocabularySets");
+                    b.ToTable("UserVocabularySets", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.Vocabulary", b =>
@@ -1857,7 +1993,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PartOfSpeech", "CEFRLevel");
 
-                    b.ToTable("Vocabularies");
+                    b.ToTable("Vocabularies", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.VocabularyReviewHistory", b =>
@@ -1932,7 +2068,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("VocabularyId");
 
-                    b.ToTable("VocabularyReviewHistories");
+                    b.ToTable("VocabularyReviewHistories", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.VocabularySet", b =>
@@ -1984,7 +2120,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Theme", "DifficultyLevel", "CreatedAt");
 
-                    b.ToTable("VocabularySets");
+                    b.ToTable("VocabularySets", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.VoiceConsentRecord", b =>
@@ -2013,7 +2149,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId", "PolicyVersion", "Id");
 
-                    b.ToTable("VoiceConsentRecords");
+                    b.ToTable("VoiceConsentRecords", (string)null);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.Achievement", b =>
@@ -2204,6 +2340,15 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
 
                     b.Navigation("Vocabulary");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.PronunciationSupportAccessGrant", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("SubjectUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.SessionVocabulary", b =>

@@ -1,5 +1,5 @@
 
-
+using System.Data;
 using Microsoft.EntityFrameworkCore.Storage;
 using WordSoul.Application.Interfaces.Repositories;
 
@@ -33,11 +33,14 @@ namespace WordSoul.Application.Interfaces
         IUserGroupRepository UserGroup { get; }
         IPronunciationAttemptRepository PronunciationAttempt { get; }
         IVoiceConsentRepository VoiceConsent { get; }
+        IPronunciationHistoryAccessRepository PronunciationHistoryAccess { get; }
 
         bool HasActiveTransaction { get; }
 
         Task<int> SaveChangesAsync(CancellationToken ct = default);
         Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken ct = default);
+        Task<IDbContextTransaction> BeginTransactionAsync(
+            IsolationLevel isolationLevel, CancellationToken ct = default);
         void ClearTrackedChanges();
     }
 }

@@ -173,3 +173,30 @@ public sealed class PronunciationTrendBoundaryDto
     public bool ComparisonAllowed { get; set; }
     public string ComparisonStatus { get; set; } = "UNVERIFIED_EQUIVALENCE";
 }
+
+public enum PronunciationSupportPurpose
+{
+    Troubleshooting,
+    QualityInvestigation,
+    PrivacyRequest
+}
+
+public sealed class PronunciationSupportAccessGrantDto
+{
+    public Guid GrantId { get; set; }
+    public int VocabularyId { get; set; }
+    public string CaseReference { get; set; } = "";
+    public PronunciationSupportPurpose Purpose { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+    public DateTime ExpiresAtUtc { get; set; }
+    public DateTime? RevokedAtUtc { get; set; }
+    public bool IsActive { get; set; }
+}
+
+public sealed class PronunciationSupportHistoryDto
+{
+    public Guid GrantId { get; set; }
+    public int SubjectUserId { get; set; }
+    public string DataProfile { get; set; } = "NORMALIZED_HISTORY_V1";
+    public PronunciationHistoryPageDto History { get; set; } = new();
+}

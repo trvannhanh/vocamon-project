@@ -431,6 +431,7 @@ Chỉ cập nhật file này khi thay đổi hành vi sản phẩm, kiến trúc
 | D-427 | Dùng M08-FORMATION-SNAPSHOT-ENGINE-1.0 cho M08-T013 — Thiết kế ảnh chụp đội hình | chốt FormationSnapshotJson bất biến trong phiên đấu, cô lập hoàn toàn khỏi biến động nâng cấp/tiến hóa bên ngoài, 2 gate và 3 case. |
 | D-428 | Dùng M05-PRONUNCIATION-STATS-1.0 cho M05-T031 — Xác định thống kê tổng quan | Chỉ tính tỷ lệ, điểm trung bình, phân bố và từ cần cải thiện trong cohort cùng accent, scoring policy, provider/version; dưới 5 lượt gắn cảnh báo mẫu ít, lỗi kỹ thuật và kết quả thiếu bị tách khỏi chỉ số học thuật. |
 | D-429 | Dùng M05-PRONUNCIATION-TREND-1.0 cho M05-T032 — Thiết kế xu hướng khi chính sách đổi | Trend 7–90 ngày theo UTC tạo segment liên tục theo accent/policy/provider version; mọi boundary chưa có bằng chứng tương đương đều ngắt biểu đồ và cấm so sánh trực tiếp, kể cả khi quay lại cohort cũ. |
+| D-430 | Dùng M05-PRONUNCIATION-HISTORY-ACCESS-1.0 cho M05-T033 — Xây dựng quyền tra cứu lịch sử phát âm | Self-service luôn owner-only; hỗ trợ cần permission claim chuyên biệt và grant theo case/từ do người học kiểm soát còn hiệu lực. Chỉ trả lịch sử chuẩn hóa đã che dữ liệu nhạy cảm; lượt đọc thành công phải commit audit hash-chain trong transaction Serializable trước response. Role không thay thế permission và ActivityLog không thay thế security audit. |
 
 ## Khi nào cần thêm quyết định
 

@@ -1,4 +1,4 @@
-
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Repositories;
@@ -88,6 +88,7 @@ namespace WordSoul.IntegrationTests
             UserDailyQuest = new UserDailyQuestRepository(_context);
             PronunciationAttempt = new PronunciationAttemptRepository(_context);
             VoiceConsent = new VoiceConsentRepository(_context);
+            PronunciationHistoryAccess = new PronunciationHistoryAccessRepository(_context);
         }
 
         public IUserRepository User { get; }
@@ -116,6 +117,7 @@ namespace WordSoul.IntegrationTests
         public IUserGroupRepository UserGroup { get; }
         public IPronunciationAttemptRepository PronunciationAttempt { get; }
         public IVoiceConsentRepository VoiceConsent { get; }
+        public IPronunciationHistoryAccessRepository PronunciationHistoryAccess { get; }
 
         public bool HasActiveTransaction => _context.Database.CurrentTransaction != null;
 
@@ -127,6 +129,12 @@ namespace WordSoul.IntegrationTests
         public async Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken ct = default)
         {
             return await _context.Database.BeginTransactionAsync(ct);
+        }
+
+        public async Task<IDbContextTransaction> BeginTransactionAsync(
+            System.Data.IsolationLevel isolationLevel, CancellationToken ct = default)
+        {
+            return await _context.Database.BeginTransactionAsync(isolationLevel, ct);
         }
 
         public void ClearTrackedChanges()
