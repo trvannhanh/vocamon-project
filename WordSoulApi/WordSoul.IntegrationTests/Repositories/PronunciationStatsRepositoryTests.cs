@@ -22,6 +22,7 @@ public sealed class PronunciationStatsRepositoryTests : IntegrationTestBase
             Completed(1, 1, now.AddDays(-1).AddMinutes(-1), "en-GB", "score-v2", "fake", "2", PronunciationResult.Wrong, 40),
             Completed(1, 1, now.AddDays(-2), "en-US", "score-v2", "fake", "1", PronunciationResult.Perfect, 88),
             TechnicalFailure(1, 1, now),
+            SubstandardAudio(1, 1, now),
             IncompleteCompleted(1, 1, now),
             Completed(2, 1, now.AddMinutes(1), "en-US", "score-v2", "fake", "2", PronunciationResult.Perfect, 100));
         await _context.SaveChangesAsync();
@@ -30,6 +31,7 @@ public sealed class PronunciationStatsRepositoryTests : IntegrationTestBase
 
         stats.TotalScoredAttemptsAcrossCohorts.Should().Be(8);
         stats.TotalTechnicalFailures.Should().Be(1);
+        stats.TotalSubstandardAudioAttempts.Should().Be(1);
         stats.ExcludedIncompleteResults.Should().Be(1);
         stats.CompatibleCohortCount.Should().Be(3);
         stats.SampleState.Should().Be(PronunciationStatsSampleState.Sufficient);
@@ -55,6 +57,7 @@ public sealed class PronunciationStatsRepositoryTests : IntegrationTestBase
         SeedUsersAndWords();
         _context.PronunciationAttempts.AddRange(
             TechnicalFailure(1, 1, DateTime.UtcNow),
+            SubstandardAudio(1, 1, DateTime.UtcNow),
             IncompleteCompleted(1, 1, DateTime.UtcNow));
         await _context.SaveChangesAsync();
 
@@ -62,6 +65,7 @@ public sealed class PronunciationStatsRepositoryTests : IntegrationTestBase
 
         stats.TotalScoredAttemptsAcrossCohorts.Should().Be(0);
         stats.TotalTechnicalFailures.Should().Be(1);
+        stats.TotalSubstandardAudioAttempts.Should().Be(1);
         stats.ExcludedIncompleteResults.Should().Be(1);
         stats.SampleState.Should().Be(PronunciationStatsSampleState.NoData);
         stats.WarningCode.Should().Be("NO_SCORABLE_DATA");
@@ -124,6 +128,14 @@ public sealed class PronunciationStatsRepositoryTests : IntegrationTestBase
         var attempt = Base(userId, vocabularyId, at, PronunciationAttemptStatus.TechnicalFailure,
             "en-US", "score-v2", "fake", "2");
         attempt.FailureCode = "PROVIDER_TECHNICAL_FAILURE";
+        return attempt;
+    }
+
+    private static PronunciationAttempt SubstandardAudio(int userId, int vocabularyId, DateTime at)
+    {
+        var attempt = Base(userId, vocabularyId, at, PronunciationAttemptStatus.SubstandardAudio,
+            "en-US", "score-v2", "fake", "2");
+        attempt.FailureCode = "AUDIO_QUALITY_INSUFFICIENT";
         return attempt;
     }
 

@@ -107,7 +107,7 @@ public sealed class PronunciationHistoryAccessServiceTests
             });
         fixture.Attempts.Setup(x => x.GetHistoryPageAsync(
                 7, 9, PronunciationHistoryKind.All, 1, 20, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new PronunciationHistoryPageData([Attempt()], 1, 1, 0));
+            .ReturnsAsync(new PronunciationHistoryPageData([Attempt()], 1, 1, 0, 0));
         PronunciationHistoryAccessAudit? capturedAudit = null;
         fixture.Access.Setup(x => x.AppendAuditAsync(It.IsAny<PronunciationHistoryAccessAudit>(),
                 It.IsAny<CancellationToken>()))

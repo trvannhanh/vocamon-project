@@ -89,6 +89,33 @@ public sealed class PronunciationPracticeServiceTests
     }
 
     [Fact]
+    public async Task Blocking_audio_quality_is_retryable_substandard_audio_not_a_score()
+    {
+        var fixture = CreateFixture(output: new PronunciationAssessmentOutput
+        {
+            AccuracyScore = double.NaN,
+            FluencyScore = double.NaN,
+            CompletenessScore = double.NaN,
+            PronunciationScore = double.NaN,
+            Confidence = .1,
+            QualityFlags = ["EXCESSIVE_NOISE"]
+        });
+
+        var result = await fixture.Service.AssessPronunciationAsync(
+            7, Guid.NewGuid(), 9, "en-US", 1000, Wav(), "audio/wav", null);
+
+        result.Status.Should().Be("SubstandardAudio");
+        result.OutcomeNature.Should().Be("SubstandardAudio");
+        result.FailureCode.Should().Be("AUDIO_QUALITY_INSUFFICIENT");
+        result.PronunciationScore.Should().BeNull();
+        result.Result.Should().BeNull();
+        result.Classification.Should().BeNull();
+        result.CanRetry.Should().BeTrue();
+        fixture.Attempts.Verify(x => x.CompleteWithStreakAsync(It.IsAny<PronunciationAttempt>(),
+            It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task Mastered_result_returns_versioned_streak_without_awarding_rewards()
     {
         var fixture = CreateFixture(output: Output(95, 92, 96, 94));
@@ -177,7 +204,8 @@ public sealed class PronunciationPracticeServiceTests
             x.EntryType == "SCORED_RESULT" && x.TargetAccent == "en-GB" &&
             x.PolicyVersion == "pronunciation-score-v2" && x.PronunciationScore == 91);
         result.Items[1].Should().Match<PronunciationHistoryDto>(x =>
-            x.EntryType == "TECHNICAL_FAILURE" && x.PronunciationScore == null &&
+            x.EntryType == "TECHNICAL_FAULT" && x.OutcomeNature == "TechnicalFault" &&
+            x.PronunciationScore == null &&
             x.FailureCode == "PROVIDER_TECHNICAL_FAILURE");
     }
 
@@ -341,7 +369,7 @@ public sealed class PronunciationPracticeServiceTests
             .ReturnsAsync(new PronunciationHistoryPageData([
                 HistoryAttempt(PronunciationAttemptStatus.Completed, "en-GB", "pronunciation-score-v2"),
                 HistoryAttempt(PronunciationAttemptStatus.TechnicalFailure, "en-US", "pronunciation-score-v1")
-            ], 2, 1, 1));
+            ], 2, 1, 1, 0));
         attempts.Setup(x => x.GetPracticeSummariesAsync(7, It.IsAny<CancellationToken>()))
             .ReturnsAsync([new PronunciationPracticeSummary(9, 3, DateTime.UtcNow.AddMinutes(-5))]);
         uow.SetupGet(x => x.PronunciationAttempt).Returns(attempts.Object);

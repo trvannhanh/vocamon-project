@@ -120,15 +120,24 @@ public sealed class PronunciationPracticeService(
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(_options.ProviderTimeoutSeconds, 1, 60)));
             var result = await provider.AssessAsync(audio, NormalizeContentType(contentType), referenceText, targetAccent, timeout.Token);
-            ValidateProviderResult(result);
-            var scoreDecision = PronunciationFeedbackPolicy.Evaluate(result.AccuracyScore, result.FluencyScore,
-                result.CompletenessScore, result.PronunciationScore);
-            attempt.AccuracyScore = result.AccuracyScore; attempt.FluencyScore = result.FluencyScore;
-            attempt.CompletenessScore = result.CompletenessScore; attempt.PronunciationScore = scoreDecision.OverallScore;
-            attempt.Result = scoreDecision.LegacyResult; attempt.Classification = scoreDecision.Classification;
-            attempt.ScoreCapReason = scoreDecision.CapReason; attempt.Status = PronunciationAttemptStatus.Completed;
-            attempt.CompletedAt = DateTime.UtcNow; attempt.QualityFlagsJson = JsonSerializer.Serialize(result.QualityFlags);
-            attempt.PhonemeFeedbackJson = JsonSerializer.Serialize(result.Phonemes);
+            attempt.QualityFlagsJson = JsonSerializer.Serialize(result.QualityFlags);
+            attempt.CompletedAt = DateTime.UtcNow;
+            if (PronunciationOutcomePolicy.HasBlockingAudioQualityFlag(result.QualityFlags))
+            {
+                attempt.Status = PronunciationAttemptStatus.SubstandardAudio;
+                attempt.FailureCode = PronunciationOutcomePolicy.AudioQualityFailureCode;
+            }
+            else
+            {
+                ValidateProviderResult(result);
+                var scoreDecision = PronunciationFeedbackPolicy.Evaluate(result.AccuracyScore, result.FluencyScore,
+                    result.CompletenessScore, result.PronunciationScore);
+                attempt.AccuracyScore = result.AccuracyScore; attempt.FluencyScore = result.FluencyScore;
+                attempt.CompletenessScore = result.CompletenessScore; attempt.PronunciationScore = scoreDecision.OverallScore;
+                attempt.Result = scoreDecision.LegacyResult; attempt.Classification = scoreDecision.Classification;
+                attempt.ScoreCapReason = scoreDecision.CapReason; attempt.Status = PronunciationAttemptStatus.Completed;
+                attempt.PhonemeFeedbackJson = JsonSerializer.Serialize(result.Phonemes);
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
@@ -178,13 +187,15 @@ public sealed class PronunciationPracticeService(
             TotalPages = (int)Math.Ceiling((double)page.TotalCount / pageSize),
             TotalScoredCount = page.TotalScoredCount,
             TotalTechnicalFailureCount = page.TotalTechnicalFailureCount,
+            TotalSubstandardAudioCount = page.TotalSubstandardAudioCount,
             Items = page.Items.Select(a => new PronunciationHistoryDto
             {
                 AudioAttemptId = a.AudioAttemptId,
                 AttemptTime = a.AttemptTime,
                 CompletedAt = a.CompletedAt,
-                EntryType = a.Status == PronunciationAttemptStatus.Completed ? "SCORED_RESULT" : "TECHNICAL_FAILURE",
+                EntryType = EntryType(a.Status),
                 Status = a.Status.ToString(),
+                OutcomeNature = PronunciationOutcomePolicy.Classify(a.Status, a.Classification)?.ToString(),
                 AccuracyScore = a.AccuracyScore,
                 FluencyScore = a.FluencyScore,
                 CompletenessScore = a.CompletenessScore,
@@ -349,6 +360,7 @@ public sealed class PronunciationPracticeService(
         };
         var completed = a.Status == PronunciationAttemptStatus.Completed && classification is not null;
         return new PronunciationAssessResponse { AudioAttemptId = a.AudioAttemptId, Status = a.Status.ToString(),
+            OutcomeNature = PronunciationOutcomePolicy.Classify(a.Status, classification)?.ToString(),
             AccuracyScore = a.AccuracyScore, FluencyScore = a.FluencyScore, CompletenessScore = a.CompletenessScore,
             PronunciationScore = a.PronunciationScore, Result = a.Result, Classification = classification,
             PolicyVersion = a.PolicyVersion, Provider = a.Provider, ProviderVersion = a.ProviderVersion,
@@ -366,4 +378,12 @@ public sealed class PronunciationPracticeService(
             PriorityPhonemeFeedback = completed
                 ? PronunciationFeedbackPolicy.BuildPriorityFeedback(a.ReferenceTextSnapshot, phonemes) : null };
     }
+
+    private static string EntryType(PronunciationAttemptStatus status) => status switch
+    {
+        PronunciationAttemptStatus.Completed => "SCORED_RESULT",
+        PronunciationAttemptStatus.SubstandardAudio => "SUBSTANDARD_AUDIO",
+        PronunciationAttemptStatus.TechnicalFailure => "TECHNICAL_FAULT",
+        _ => "PROCESSING"
+    };
 }

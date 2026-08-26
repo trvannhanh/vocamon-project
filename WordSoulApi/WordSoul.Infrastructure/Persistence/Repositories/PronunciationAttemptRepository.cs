@@ -136,23 +136,29 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
                 .AsNoTracking()
                 .Where(pa => pa.UserId == userId && pa.VocabularyId == vocabularyId &&
                     (pa.Status == PronunciationAttemptStatus.Completed ||
-                     pa.Status == PronunciationAttemptStatus.TechnicalFailure));
+                     pa.Status == PronunciationAttemptStatus.TechnicalFailure ||
+                     pa.Status == PronunciationAttemptStatus.SubstandardAudio));
             var scoredCount = await finalAttempts.CountAsync(
                 pa => pa.Status == PronunciationAttemptStatus.Completed, ct);
             var technicalFailureCount = await finalAttempts.CountAsync(
                 pa => pa.Status == PronunciationAttemptStatus.TechnicalFailure, ct);
+            var substandardAudioCount = await finalAttempts.CountAsync(
+                pa => pa.Status == PronunciationAttemptStatus.SubstandardAudio, ct);
             var filtered = kind switch
             {
                 PronunciationHistoryKind.Scored => finalAttempts.Where(
                     pa => pa.Status == PronunciationAttemptStatus.Completed),
                 PronunciationHistoryKind.TechnicalFailure => finalAttempts.Where(
                     pa => pa.Status == PronunciationAttemptStatus.TechnicalFailure),
+                PronunciationHistoryKind.SubstandardAudio => finalAttempts.Where(
+                    pa => pa.Status == PronunciationAttemptStatus.SubstandardAudio),
                 _ => finalAttempts
             };
             var totalCount = await filtered.CountAsync(ct);
             var items = await filtered.OrderByDescending(pa => pa.AttemptTime).ThenByDescending(pa => pa.Id)
                 .Skip((pageNumber - 1) * pageSize).Take(pageSize).ToListAsync(ct);
-            return new PronunciationHistoryPageData(items, totalCount, scoredCount, technicalFailureCount);
+            return new PronunciationHistoryPageData(
+                items, totalCount, scoredCount, technicalFailureCount, substandardAudioCount);
         }
 
         public async Task<int> GetTotalPerfectCountAsync(int userId, CancellationToken ct = default)
@@ -182,6 +188,8 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
                 pa.Result != null && pa.PronunciationScore != null);
             var technicalFailures = await userAttempts.CountAsync(
                 pa => pa.Status == PronunciationAttemptStatus.TechnicalFailure, ct);
+            var substandardAudioAttempts = await userAttempts.CountAsync(
+                pa => pa.Status == PronunciationAttemptStatus.SubstandardAudio, ct);
             var excludedIncompleteResults = await userAttempts.CountAsync(pa =>
                 pa.Status == PronunciationAttemptStatus.Completed &&
                 (pa.Result == null || pa.PronunciationScore == null), ct);
@@ -247,6 +255,7 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
             {
                 TotalScoredAttemptsAcrossCohorts = cohorts.Sum(x => x.TotalAttempts),
                 TotalTechnicalFailures = technicalFailures,
+                TotalSubstandardAudioAttempts = substandardAudioAttempts,
                 ExcludedIncompleteResults = excludedIncompleteResults,
                 CompatibleCohortCount = cohorts.Count,
                 SampleState = selected?.SampleState ?? PronunciationStatsSampleState.NoData,

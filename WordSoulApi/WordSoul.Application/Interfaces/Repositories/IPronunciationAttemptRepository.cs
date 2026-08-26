@@ -65,7 +65,8 @@ namespace WordSoul.Application.Interfaces.Repositories
         IReadOnlyList<PronunciationAttempt> Items,
         int TotalCount,
         int TotalScoredCount,
-        int TotalTechnicalFailureCount);
+        int TotalTechnicalFailureCount,
+        int TotalSubstandardAudioCount);
 
     public sealed record PronunciationTrendSourceRow(
         int Id,
@@ -94,6 +95,7 @@ namespace WordSoul.Application.Interfaces.Repositories
         public const int MinimumReliableSampleSize = 5;
         public int TotalScoredAttemptsAcrossCohorts { get; set; }
         public int TotalTechnicalFailures { get; set; }
+        public int TotalSubstandardAudioAttempts { get; set; }
         public int ExcludedIncompleteResults { get; set; }
         public int CompatibleCohortCount { get; set; }
         public PronunciationStatsSampleState SampleState { get; set; }

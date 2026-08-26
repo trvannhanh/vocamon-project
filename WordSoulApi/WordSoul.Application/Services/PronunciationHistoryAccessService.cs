@@ -139,14 +139,21 @@ public sealed partial class PronunciationHistoryAccessService(IUnitOfWork uow)
             TotalPages = (int)Math.Ceiling((double)page.TotalCount / pageSize),
             TotalScoredCount = page.TotalScoredCount,
             TotalTechnicalFailureCount = page.TotalTechnicalFailureCount,
+            TotalSubstandardAudioCount = page.TotalSubstandardAudioCount,
             Items = page.Items.Select(a => new PronunciationHistoryDto
             {
                 AudioAttemptId = a.AudioAttemptId,
                 AttemptTime = a.AttemptTime,
                 CompletedAt = a.CompletedAt,
-                EntryType = a.Status == Domain.Enums.PronunciationAttemptStatus.Completed
-                    ? "SCORED_RESULT" : "TECHNICAL_FAILURE",
+                EntryType = a.Status switch
+                {
+                    Domain.Enums.PronunciationAttemptStatus.Completed => "SCORED_RESULT",
+                    Domain.Enums.PronunciationAttemptStatus.SubstandardAudio => "SUBSTANDARD_AUDIO",
+                    _ => "TECHNICAL_FAULT"
+                },
                 Status = a.Status.ToString(),
+                OutcomeNature = PronunciationOutcomePolicy.Classify(
+                    a.Status, a.Classification)?.ToString(),
                 AccuracyScore = a.AccuracyScore,
                 FluencyScore = a.FluencyScore,
                 CompletenessScore = a.CompletenessScore,

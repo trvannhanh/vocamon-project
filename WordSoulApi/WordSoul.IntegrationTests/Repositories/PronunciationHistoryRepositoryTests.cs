@@ -18,6 +18,7 @@ public sealed class PronunciationHistoryRepositoryTests : IntegrationTestBase
         _context.PronunciationAttempts.AddRange(
             Attempt(1, PronunciationAttemptStatus.Completed, now.AddMinutes(-1), "en-GB", "score-v2"),
             Attempt(1, PronunciationAttemptStatus.TechnicalFailure, now.AddMinutes(-2), "en-US", "score-v1"),
+            Attempt(1, PronunciationAttemptStatus.SubstandardAudio, now.AddMinutes(-3), "en-US", "score-v2"),
             Attempt(1, PronunciationAttemptStatus.Processing, now, "en-US", "score-v2"),
             Attempt(2, PronunciationAttemptStatus.Completed, now.AddMinutes(1), "en-US", "score-v2"));
         await _context.SaveChangesAsync();
@@ -28,16 +29,22 @@ public sealed class PronunciationHistoryRepositoryTests : IntegrationTestBase
             1, 1, PronunciationHistoryKind.All, 2, 1);
         var technicalOnly = await _unitOfWork.PronunciationAttempt.GetHistoryPageAsync(
             1, 1, PronunciationHistoryKind.TechnicalFailure, 1, 20);
+        var substandardOnly = await _unitOfWork.PronunciationAttempt.GetHistoryPageAsync(
+            1, 1, PronunciationHistoryKind.SubstandardAudio, 1, 20);
 
-        firstPage.TotalCount.Should().Be(2);
+        firstPage.TotalCount.Should().Be(3);
         firstPage.TotalScoredCount.Should().Be(1);
         firstPage.TotalTechnicalFailureCount.Should().Be(1);
+        firstPage.TotalSubstandardAudioCount.Should().Be(1);
         firstPage.Items.Should().ContainSingle().Which.Status.Should().Be(PronunciationAttemptStatus.Completed);
         firstPage.Items[0].TargetAccent.Should().Be("en-GB");
         firstPage.Items[0].PolicyVersion.Should().Be("score-v2");
         secondPage.Items.Should().ContainSingle().Which.Status.Should().Be(PronunciationAttemptStatus.TechnicalFailure);
         technicalOnly.TotalCount.Should().Be(1);
         technicalOnly.Items.Should().OnlyContain(x => x.UserId == 1 && x.FailureCode == "PROVIDER_TECHNICAL_FAILURE");
+        substandardOnly.TotalCount.Should().Be(1);
+        substandardOnly.Items.Should().OnlyContain(x => x.UserId == 1 &&
+            x.FailureCode == "AUDIO_QUALITY_INSUFFICIENT" && x.PronunciationScore == null);
     }
 
     private static PronunciationAttempt Attempt(int userId, PronunciationAttemptStatus status, DateTime at,
@@ -54,6 +61,11 @@ public sealed class PronunciationHistoryRepositoryTests : IntegrationTestBase
         PronunciationScore = status == PronunciationAttemptStatus.Completed ? 91 : null,
         Result = status == PronunciationAttemptStatus.Completed ? PronunciationResult.Perfect : null,
         Classification = status == PronunciationAttemptStatus.Completed ? "MASTERED" : null,
-        FailureCode = status == PronunciationAttemptStatus.TechnicalFailure ? "PROVIDER_TECHNICAL_FAILURE" : null
+        FailureCode = status switch
+        {
+            PronunciationAttemptStatus.TechnicalFailure => "PROVIDER_TECHNICAL_FAILURE",
+            PronunciationAttemptStatus.SubstandardAudio => "AUDIO_QUALITY_INSUFFICIENT",
+            _ => null
+        }
     };
 }

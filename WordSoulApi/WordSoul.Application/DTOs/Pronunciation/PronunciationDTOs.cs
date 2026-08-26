@@ -6,6 +6,7 @@ public sealed class PronunciationAssessResponse
 {
     public Guid AudioAttemptId { get; set; }
     public string Status { get; set; } = "";
+    public string? OutcomeNature { get; set; }
     public double? AccuracyScore { get; set; }
     public double? FluencyScore { get; set; }
     public double? CompletenessScore { get; set; }
@@ -94,6 +95,7 @@ public sealed class PronunciationHistoryDto
     public DateTime? CompletedAt { get; set; }
     public string EntryType { get; set; } = "";
     public string Status { get; set; } = "";
+    public string? OutcomeNature { get; set; }
     public double? AccuracyScore { get; set; }
     public double? FluencyScore { get; set; }
     public double? CompletenessScore { get; set; }
@@ -112,7 +114,8 @@ public enum PronunciationHistoryKind
 {
     All,
     Scored,
-    TechnicalFailure
+    TechnicalFailure,
+    SubstandardAudio
 }
 
 public sealed class PronunciationHistoryPageDto
@@ -125,6 +128,7 @@ public sealed class PronunciationHistoryPageDto
     public int TotalPages { get; set; }
     public int TotalScoredCount { get; set; }
     public int TotalTechnicalFailureCount { get; set; }
+    public int TotalSubstandardAudioCount { get; set; }
     public List<PronunciationHistoryDto> Items { get; set; } = [];
 }
 
