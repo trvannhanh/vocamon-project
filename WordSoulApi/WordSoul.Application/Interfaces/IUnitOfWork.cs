@@ -34,6 +34,7 @@ namespace WordSoul.Application.Interfaces
         IPronunciationAttemptRepository PronunciationAttempt { get; }
         IVoiceConsentRepository VoiceConsent { get; }
         IPronunciationHistoryAccessRepository PronunciationHistoryAccess { get; }
+        IPronunciationSkillProfileRepository PronunciationSkillProfile { get; }
 
         bool HasActiveTransaction { get; }
 

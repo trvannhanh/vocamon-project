@@ -276,6 +276,20 @@ public sealed class PronunciationPracticeServiceTests
             7, Guid.NewGuid(), 9, "en-US", durationMs, Wav(), "audio/wav", null));
     }
 
+    [Fact]
+    public async Task Practice_list_uses_M05_attempt_summary_instead_of_memory_profile_columns()
+    {
+        var fixture = CreateFixture();
+
+        var words = await fixture.Service.GetWordsForPracticeAsync(7);
+
+        words.Should().ContainSingle().Which.Should().Match<PronunciationWordDto>(x =>
+            x.VocabularyId == 9 && x.PronunciationWrongCount == 3 &&
+            x.LastPronunciationAt != null && x.MemoryState == "Learning");
+        fixture.Attempts.Verify(x => x.GetPracticeSummariesAsync(7,
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     private static Fixture CreateFixture(bool consented = true, bool providerFailure = false,
         PronunciationAssessmentOutput? output = null, bool quotaAvailable = true)
     {
@@ -288,6 +302,12 @@ public sealed class PronunciationPracticeServiceTests
         var progressRepo = new Mock<IUserVocabularyProgressRepository>();
         progressRepo.Setup(x => x.GetUserVocabularyProgressAsync(7, 9, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new UserVocabularyProgress { UserId = 7, VocabularyId = 9, MemoryState = "Learning" });
+        progressRepo.Setup(x => x.GetAllUserVocabularyProgressByUserAsync(7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new UserVocabularyProgress
+            {
+                UserId = 7, VocabularyId = 9, MemoryState = "Learning", RetentionScore = 70,
+                Vocabulary = new Vocabulary { Id = 9, Word = "hello", Meaning = "xin chào" }
+            }]);
         uow.SetupGet(x => x.UserVocabularyProgress).Returns(progressRepo.Object);
         var vocabRepo = new Mock<IVocabularyRepository>();
         vocabRepo.Setup(x => x.GetVocabularyByIdAsync(9, It.IsAny<CancellationToken>()))
@@ -322,6 +342,8 @@ public sealed class PronunciationPracticeServiceTests
                 HistoryAttempt(PronunciationAttemptStatus.Completed, "en-GB", "pronunciation-score-v2"),
                 HistoryAttempt(PronunciationAttemptStatus.TechnicalFailure, "en-US", "pronunciation-score-v1")
             ], 2, 1, 1));
+        attempts.Setup(x => x.GetPracticeSummariesAsync(7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new PronunciationPracticeSummary(9, 3, DateTime.UtcNow.AddMinutes(-5))]);
         uow.SetupGet(x => x.PronunciationAttempt).Returns(attempts.Object);
         uow.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
         var provider = new Mock<IPronunciationAssessmentProvider>();

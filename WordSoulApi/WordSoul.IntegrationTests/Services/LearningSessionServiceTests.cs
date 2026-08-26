@@ -630,12 +630,6 @@ namespace WordSoul.IntegrationTests.Services
             public Task<decimal> GetOverallRetentionScoreAsync(
                 int userId,
                 CancellationToken ct = default) => throw new NotSupportedException();
-
-            public Task ApplyPronunciationEffectAsync(
-                int userId,
-                int vocabularyId,
-                PronunciationResult result,
-                CancellationToken ct = default) => throw new NotSupportedException();
         }
 
         private static IQuestionFlowResolver CreateQuestionFlowResolver() =>

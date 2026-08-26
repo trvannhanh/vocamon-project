@@ -46,6 +46,8 @@ namespace WordSoul.Application.Interfaces.Repositories
         Task<PronunciationStatsDto> GetUserStatsAsync(int userId, CancellationToken ct = default);
         Task<IReadOnlyList<PronunciationTrendSourceRow>> GetTrendRowsAsync(
             int userId, DateTime fromInclusiveUtc, DateTime toExclusiveUtc, CancellationToken ct = default);
+        Task<IReadOnlyList<PronunciationPracticeSummary>> GetPracticeSummariesAsync(
+            int userId, CancellationToken ct = default);
     }
 
     public sealed record PronunciationQuotaReservationResult(
@@ -74,6 +76,11 @@ namespace WordSoul.Application.Interfaces.Repositories
         string ProviderVersion,
         double PronunciationScore,
         PronunciationResult Result);
+
+    public sealed record PronunciationPracticeSummary(
+        int VocabularyId,
+        int SubstandardCount,
+        DateTime LastPronunciationAtUtc);
 
     public enum PronunciationStatsSampleState
     {

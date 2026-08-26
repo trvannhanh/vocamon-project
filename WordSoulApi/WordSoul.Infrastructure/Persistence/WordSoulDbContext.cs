@@ -48,6 +48,8 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<VoiceConsentRecord> VoiceConsentRecords { get; set; }
         public DbSet<PronunciationSupportAccessGrant> PronunciationSupportAccessGrants { get; set; }
         public DbSet<PronunciationHistoryAccessAudit> PronunciationHistoryAccessAudits { get; set; }
+        public DbSet<PronunciationSkillProfile> PronunciationSkillProfiles { get; set; }
+        public DbSet<PronunciationSkillEvidence> PronunciationSkillEvidences { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -557,6 +559,42 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<PronunciationHistoryAccessAudit>().Property(x => x.Outcome).HasMaxLength(20);
             modelBuilder.Entity<PronunciationHistoryAccessAudit>().Property(x => x.PreviousEventHash).HasMaxLength(64);
             modelBuilder.Entity<PronunciationHistoryAccessAudit>().Property(x => x.EventHash).HasMaxLength(64);
+
+            modelBuilder.Entity<PronunciationSkillProfile>()
+                .HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<PronunciationSkillProfile>()
+                .HasOne<Vocabulary>().WithMany().HasForeignKey(x => x.VocabularyId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<PronunciationSkillProfile>()
+                .HasIndex(x => new { x.UserId, x.VocabularyId, x.TargetAccent,
+                    x.AssessmentPolicyVersion, x.Provider, x.ProviderVersion }).IsUnique();
+            modelBuilder.Entity<PronunciationSkillProfile>().Property(x => x.TargetAccent).HasMaxLength(20);
+            modelBuilder.Entity<PronunciationSkillProfile>().Property(x => x.AssessmentPolicyVersion).HasMaxLength(50);
+            modelBuilder.Entity<PronunciationSkillProfile>().Property(x => x.Provider).HasMaxLength(50);
+            modelBuilder.Entity<PronunciationSkillProfile>().Property(x => x.ProviderVersion).HasMaxLength(50);
+            modelBuilder.Entity<PronunciationSkillProfile>().Property(x => x.ImpactPolicyVersion).HasMaxLength(50);
+            modelBuilder.Entity<PronunciationSkillProfile>().Property(x => x.LastClassification).HasMaxLength(30);
+
+            modelBuilder.Entity<PronunciationSkillEvidence>()
+                .HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<PronunciationSkillEvidence>()
+                .HasOne<Vocabulary>().WithMany().HasForeignKey(x => x.VocabularyId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<PronunciationSkillEvidence>().HasIndex(x => x.EventId).IsUnique();
+            modelBuilder.Entity<PronunciationSkillEvidence>().HasIndex(x => x.AudioAttemptId).IsUnique();
+            modelBuilder.Entity<PronunciationSkillEvidence>()
+                .HasIndex(x => new { x.UserId, x.VocabularyId, x.OccurredAtUtc });
+            modelBuilder.Entity<PronunciationSkillEvidence>().Property(x => x.TargetAccent).HasMaxLength(20);
+            modelBuilder.Entity<PronunciationSkillEvidence>().Property(x => x.Classification).HasMaxLength(30);
+            modelBuilder.Entity<PronunciationSkillEvidence>().Property(x => x.ResultCode).HasMaxLength(30);
+            modelBuilder.Entity<PronunciationSkillEvidence>().Property(x => x.ScoreCapReason).HasMaxLength(50);
+            modelBuilder.Entity<PronunciationSkillEvidence>().Property(x => x.AssessmentPolicyVersion).HasMaxLength(50);
+            modelBuilder.Entity<PronunciationSkillEvidence>().Property(x => x.PublicationPolicyVersion).HasMaxLength(50);
+            modelBuilder.Entity<PronunciationSkillEvidence>().Property(x => x.Provider).HasMaxLength(50);
+            modelBuilder.Entity<PronunciationSkillEvidence>().Property(x => x.ProviderVersion).HasMaxLength(50);
+            modelBuilder.Entity<PronunciationSkillEvidence>().Property(x => x.EligibilityReasonCode).HasMaxLength(50);
+            modelBuilder.Entity<PronunciationSkillEvidence>().Property(x => x.ImpactDisposition).HasMaxLength(30);
+            modelBuilder.Entity<PronunciationSkillEvidence>().Property(x => x.ImpactReasonCode).HasMaxLength(50);
+            modelBuilder.Entity<PronunciationSkillEvidence>().Property(x => x.ImpactPolicyVersion).HasMaxLength(50);
+            modelBuilder.Entity<PronunciationSkillEvidence>().Property(x => x.PayloadDigest).HasMaxLength(64);
 
             // ── System Configuration Seeding ─────────────────────────────────
             var seedTime = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);

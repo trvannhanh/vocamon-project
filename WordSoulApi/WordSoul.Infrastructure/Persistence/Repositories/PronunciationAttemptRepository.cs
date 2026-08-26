@@ -278,5 +278,18 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
                     pa.Result!.Value))
                 .ToListAsync(ct);
         }
+
+        public async Task<IReadOnlyList<PronunciationPracticeSummary>> GetPracticeSummariesAsync(
+            int userId, CancellationToken ct = default)
+        {
+            return await _context.PronunciationAttempts.AsNoTracking()
+                .Where(pa => pa.UserId == userId && pa.Status == PronunciationAttemptStatus.Completed)
+                .GroupBy(pa => pa.VocabularyId)
+                .Select(group => new PronunciationPracticeSummary(
+                    group.Key,
+                    group.Count(pa => pa.Classification == "SUBSTANDARD"),
+                    group.Max(pa => pa.CompletedAt ?? pa.AttemptTime)))
+                .ToListAsync(ct);
+        }
     }
 }

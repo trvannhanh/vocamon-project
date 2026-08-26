@@ -258,6 +258,7 @@ builder.Services.AddScoped<IUploadAssetsService, UploadAssetsService>();
 builder.Services.AddScoped<ISRSService, SRSService>();
 builder.Services.AddScoped<IPronunciationPracticeService, PronunciationPracticeService>();
 builder.Services.AddScoped<IPronunciationHistoryAccessService, PronunciationHistoryAccessService>();
+builder.Services.AddScoped<IPronunciationSkillProfileService, PronunciationSkillProfileService>();
 builder.Services.AddScoped<IVocabularyReviewHistoryRepository, VocabularyReviewHistoryRepository>();
 
 //Background Service
@@ -299,6 +300,7 @@ builder.Services.AddSingleton<IPronunciationAssessmentProvider>(sp =>
 });
 builder.Services.AddScoped<IPronunciationAttemptRepository, PronunciationAttemptRepository>();
 builder.Services.AddScoped<IVoiceConsentRepository, VoiceConsentRepository>();
+builder.Services.AddScoped<IPronunciationSkillProfileRepository, PronunciationSkillProfileRepository>();
 
 // Gym Leader Progression
 builder.Services.AddScoped<IGymLeaderService, GymLeaderService>();

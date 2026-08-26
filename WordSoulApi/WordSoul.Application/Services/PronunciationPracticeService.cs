@@ -28,14 +28,19 @@ public sealed class PronunciationPracticeService(
     public async Task<List<PronunciationWordDto>> GetWordsForPracticeAsync(int userId, int limit = 20, CancellationToken ct = default)
     {
         var progresses = await uow.UserVocabularyProgress.GetAllUserVocabularyProgressByUserAsync(userId, ct);
+        var summaries = (await uow.PronunciationAttempt.GetPracticeSummariesAsync(userId, ct))
+            .ToDictionary(x => x.VocabularyId);
         return progresses.Where(p => p.MemoryState != "New" && p.Vocabulary?.Word is not null)
-            .OrderByDescending(p => p.PronunciationWrongCount).ThenBy(p => p.RetentionScore)
-            .ThenBy(p => p.LastPronunciationAt ?? DateTime.MinValue).Take(limit)
+            .OrderByDescending(p => summaries.GetValueOrDefault(p.VocabularyId)?.SubstandardCount ?? 0)
+            .ThenBy(p => p.RetentionScore)
+            .ThenBy(p => summaries.GetValueOrDefault(p.VocabularyId)?.LastPronunciationAtUtc ?? DateTime.MinValue)
+            .Take(limit)
             .Select(p => new PronunciationWordDto { VocabularyId = p.VocabularyId, Word = p.Vocabulary!.Word!,
                 Meaning = p.Vocabulary.Meaning ?? "", IpaTranscription = p.Vocabulary.Pronunciation,
                 PronunciationUrl = p.Vocabulary.PronunciationUrl, ExampleSentence = p.Vocabulary.ExampleSentence,
-                MemoryState = p.MemoryState, PronunciationWrongCount = p.PronunciationWrongCount,
-                LastPronunciationAt = p.LastPronunciationAt }).ToList();
+                MemoryState = p.MemoryState,
+                PronunciationWrongCount = summaries.GetValueOrDefault(p.VocabularyId)?.SubstandardCount ?? 0,
+                LastPronunciationAt = summaries.GetValueOrDefault(p.VocabularyId)?.LastPronunciationAtUtc }).ToList();
     }
 
     public async Task<VoiceConsentStatusDto> GetConsentAsync(int userId, CancellationToken ct = default)
