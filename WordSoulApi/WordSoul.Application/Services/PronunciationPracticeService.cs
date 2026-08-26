@@ -30,17 +30,19 @@ public sealed class PronunciationPracticeService(
         var progresses = await uow.UserVocabularyProgress.GetAllUserVocabularyProgressByUserAsync(userId, ct);
         var summaries = (await uow.PronunciationAttempt.GetPracticeSummariesAsync(userId, ct))
             .ToDictionary(x => x.VocabularyId);
-        return progresses.Where(p => p.MemoryState != "New" && p.Vocabulary?.Word is not null)
-            .OrderByDescending(p => summaries.GetValueOrDefault(p.VocabularyId)?.SubstandardCount ?? 0)
-            .ThenBy(p => p.RetentionScore)
-            .ThenBy(p => summaries.GetValueOrDefault(p.VocabularyId)?.LastPronunciationAtUtc ?? DateTime.MinValue)
+        return progresses.Where(p => p.MemoryState != "New" && p.Vocabulary is not null)
+            .Select(p => (Progress: p, Eligibility: PronunciationWordEligibilityPolicy.Evaluate(p.Vocabulary!)))
+            .Where(x => x.Eligibility.IsEligible)
+            .OrderByDescending(x => summaries.GetValueOrDefault(x.Progress.VocabularyId)?.SubstandardCount ?? 0)
+            .ThenBy(x => x.Progress.RetentionScore)
+            .ThenBy(x => summaries.GetValueOrDefault(x.Progress.VocabularyId)?.LastPronunciationAtUtc ?? DateTime.MinValue)
             .Take(limit)
-            .Select(p => new PronunciationWordDto { VocabularyId = p.VocabularyId, Word = p.Vocabulary!.Word!,
-                Meaning = p.Vocabulary.Meaning ?? "", IpaTranscription = p.Vocabulary.Pronunciation,
-                PronunciationUrl = p.Vocabulary.PronunciationUrl, ExampleSentence = p.Vocabulary.ExampleSentence,
-                MemoryState = p.MemoryState,
-                PronunciationWrongCount = summaries.GetValueOrDefault(p.VocabularyId)?.SubstandardCount ?? 0,
-                LastPronunciationAt = summaries.GetValueOrDefault(p.VocabularyId)?.LastPronunciationAtUtc }).ToList();
+            .Select(x => new PronunciationWordDto { VocabularyId = x.Progress.VocabularyId, Word = x.Eligibility.CanonicalWord,
+                Meaning = x.Progress.Vocabulary!.Meaning ?? "", IpaTranscription = x.Progress.Vocabulary.Pronunciation,
+                PronunciationUrl = x.Progress.Vocabulary.PronunciationUrl, ExampleSentence = x.Progress.Vocabulary.ExampleSentence,
+                MemoryState = x.Progress.MemoryState,
+                PronunciationWrongCount = summaries.GetValueOrDefault(x.Progress.VocabularyId)?.SubstandardCount ?? 0,
+                LastPronunciationAt = summaries.GetValueOrDefault(x.Progress.VocabularyId)?.LastPronunciationAtUtc }).ToList();
     }
 
     public async Task<VoiceConsentStatusDto> GetConsentAsync(int userId, CancellationToken ct = default)
@@ -81,9 +83,12 @@ public sealed class PronunciationPracticeService(
 
         var progress = await uow.UserVocabularyProgress.GetUserVocabularyProgressAsync(userId, vocabularyId, ct);
         var vocabulary = await uow.Vocabulary.GetVocabularyByIdAsync(vocabularyId, ct);
-        if (progress is null || vocabulary?.Word is null)
+        if (progress is null || vocabulary is null)
             throw new ForbiddenException("Vocabulary is not available in the user's learning scope.");
-        var referenceText = vocabulary.Word.Trim();
+        var eligibility = PronunciationWordEligibilityPolicy.Evaluate(vocabulary);
+        if (!eligibility.IsEligible)
+            throw new PronunciationWordNotEligibleException(eligibility.ReasonCodes);
+        var referenceText = eligibility.CanonicalWord;
 
         byte[] audio;
         using (var ms = new MemoryStream()) { await audioStream.CopyToAsync(ms, ct); audio = ms.ToArray(); }

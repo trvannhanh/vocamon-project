@@ -19,4 +19,5 @@ public static class ErrorCodes
     public const string IdempotencyConflict = "IDEMPOTENCY_CONFLICT";
     public const string PronunciationUnavailable = "PRONUNCIATION_UNAVAILABLE";
     public const string PronunciationQuotaExceeded = "PRONUNCIATION_QUOTA_EXCEEDED";
+    public const string PronunciationWordNotEligible = "PRONUNCIATION_WORD_NOT_ELIGIBLE";
 }

@@ -20,3 +20,10 @@ public sealed class PronunciationQuotaExceededException(DateTime retryAtUtc, str
 {
     public override string Code => ErrorCodes.PronunciationQuotaExceeded;
 }
+
+public sealed class PronunciationWordNotEligibleException(IReadOnlyList<string> reasonCodes)
+    : WordSoulException($"Vocabulary is not eligible for pronunciation practice: {string.Join(", ", reasonCodes)}.")
+{
+    public override string Code => ErrorCodes.PronunciationWordNotEligible;
+    public IReadOnlyList<string> ReasonCodes { get; } = reasonCodes;
+}

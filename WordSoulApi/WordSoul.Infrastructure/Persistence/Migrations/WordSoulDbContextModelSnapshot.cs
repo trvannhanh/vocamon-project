@@ -2309,8 +2309,14 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<string>("Pronunciation")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("PronunciationAudioRightsCleared")
+                        .HasColumnType("bit");
+
                     b.Property<string>("PronunciationUrl")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("PublicationStatus")
+                        .HasColumnType("int");
 
                     b.Property<string>("Word")
                         .HasColumnType("nvarchar(450)");

@@ -1,4 +1,5 @@
 using WordSoul.Domain.Enums;
+using WordSoul.Application.Services;
 
 namespace WordSoul.Application.DTOs.Pronunciation;
 
@@ -86,6 +87,8 @@ public class PronunciationWordDto
     public string MemoryState { get; set; } = "";
     public int PronunciationWrongCount { get; set; }
     public DateTime? LastPronunciationAt { get; set; }
+    public string EligibilityStatus { get; set; } = PronunciationWordEligibilityPolicy.ReadyStatus;
+    public string EligibilityPolicyVersion { get; set; } = PronunciationWordEligibilityPolicy.Version;
 }
 
 public sealed class PronunciationHistoryDto

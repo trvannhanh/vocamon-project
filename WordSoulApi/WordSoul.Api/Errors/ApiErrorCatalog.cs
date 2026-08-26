@@ -102,6 +102,10 @@ public static class ApiErrorCatalog
         StatusCodes.Status429TooManyRequests, ErrorCodes.PronunciationQuotaExceeded,
         $"{ProblemTypeBaseUri}/pronunciation-quota-exceeded", "Pronunciation Quota Reached",
         "The daily pronunciation assessment quota has been reached.");
+    public static readonly ApiErrorDescriptor PronunciationWordNotEligible = new(
+        StatusCodes.Status422UnprocessableEntity, ErrorCodes.PronunciationWordNotEligible,
+        $"{ProblemTypeBaseUri}/pronunciation-word-not-eligible", "Pronunciation Word Not Eligible",
+        "The vocabulary does not meet the pronunciation practice criteria.");
 
     public static readonly ApiErrorDescriptor InternalServerError = new(
         StatusCodes.Status500InternalServerError,
@@ -133,6 +137,7 @@ public static class ApiErrorCatalog
             ,[IdempotencyConflict.Code] = IdempotencyConflict
             ,[PronunciationUnavailable.Code] = PronunciationUnavailable
             ,[PronunciationQuotaExceeded.Code] = PronunciationQuotaExceeded
+            ,[PronunciationWordNotEligible.Code] = PronunciationWordNotEligible
         };
 
     public static ApiErrorDescriptor ForApplicationCode(string code) =>

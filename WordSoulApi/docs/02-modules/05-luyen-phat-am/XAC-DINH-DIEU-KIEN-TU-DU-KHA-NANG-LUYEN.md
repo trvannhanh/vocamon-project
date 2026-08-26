@@ -2,12 +2,12 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Contract ID | `M05-ELIGIBLE-WORD-CRITERIA-1.0` |
+| Contract ID | `M05-ELIGIBLE-WORD-CRITERIA-1.1` |
 | Task | M05-T002 |
 | Đầu vào | M02-VOCAB-DICT-1.0 (M02-T001), M02-ITEM-QUALITY-1.0 (M02-T006) |
 | Phạm vi | Quy định điều kiện cứng để một mục từ vựng trong M02 đủ tiêu chuẩn đưa vào danh sách luyện phát âm trong M05 |
 | Tự kiểm | C-G02, REL-04 |
-| Phiên bản | 1.0 — 2026-08-24 |
+| Phiên bản | 1.1 — 2026-08-26 |
 
 ## 1. Mục tiêu và invariant
 
@@ -51,7 +51,15 @@ graph TD
 
 | Finding ID | Quan sát | Sai lệch | Task tiếp nhận |
 |---|---|---|---|
-| `M05-EWC-F01` | Thêm trường tính toán `IsPronunciationReady` vào view model M02 | Tối ưu hóa truy vấn danh sách | M05-T002 |
+| `M05-EWC-F01` | `PronunciationWordEligibilityPolicy` tính trạng thái từ nguồn M02 và response trả `EligibilityStatus`/`EligibilityPolicyVersion` | Đã xử lý; không lưu cờ dẫn xuất có thể lỗi thời | M05-T002 |
+
+### 4.1. Ánh xạ triển khai 1.1
+
+- Nguồn sự thật bền vững: `Vocabulary.PublicationStatus` và `Vocabulary.PronunciationAudioRightsCleared`; migration mặc định `DRAFT`/`false` để dữ liệu cũ không được suy đoán là đã duyệt.
+- Policy thuần kiểm tra đồng thời canonical, IPA có delimiter, URL audio HTTPS, trạng thái `PUBLISHED` và quyền audio.
+- Danh sách luyện tự loại mục chưa đạt. Gọi assessment trực tiếp với mục đã thuộc phạm vi học nhưng chưa đạt trả HTTP `422` với code `PRONUNCIATION_WORD_NOT_ELIGIBLE`; provider không được gọi.
+- Reason code ổn định: `CONTENT_NOT_PUBLISHED`, `INVALID_CANONICAL_TEXT`, `MISSING_IPA`, `INVALID_IPA`, `MISSING_AUDIO_SAMPLE`, `INVALID_AUDIO_SAMPLE_URL`, `AUDIO_RIGHTS_NOT_CLEARED`.
+- Runtime hiện đọc nguồn bền vững trên mỗi request và không cache quyết định eligibility, nên thu hồi quyền có hiệu lực ở lần đọc tiếp theo. SLA phân tán `<= 60s` vẫn phải được chứng minh riêng trước phát hành live.
 
 ## 5. Tự kiểm M05-T002
 - Đã hoàn thành đặc tả `M05-ELIGIBLE-WORD-CRITERIA-1.0`.
@@ -62,3 +70,4 @@ graph TD
 | Ngày | Phiên bản | Thay đổi | Người tự kiểm |
 |---|---|---|---|
 | 2026-08-24 | 1.0 | Tạo mới xác định điều kiện từ đủ khả năng luyện M05-T002 | WSA-7K2 |
+| 2026-08-26 | 1.1 | Triển khai policy fail-closed, metadata xuất bản/quyền audio, lọc danh sách, chặn assessment và test hồi quy | WSA-7K2 |

@@ -318,8 +318,34 @@ public sealed class PronunciationPracticeServiceTests
             It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Fact]
+    public async Task Assessment_rejects_ineligible_vocabulary_before_calling_provider()
+    {
+        var fixture = CreateFixture(eligibleVocabulary: false);
+
+        var exception = await Assert.ThrowsAsync<PronunciationWordNotEligibleException>(() =>
+            fixture.Service.AssessPronunciationAsync(
+                7, Guid.NewGuid(), 9, "en-US", 1000, Wav(), "audio/wav", null));
+
+        exception.ReasonCodes.Should().Contain(PronunciationEligibilityReasonCodes.AudioRightsNotCleared);
+        fixture.Provider.Verify(x => x.AssessAsync(
+            It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Practice_list_auto_excludes_vocabulary_without_cleared_audio_rights()
+    {
+        var fixture = CreateFixture(eligibleVocabulary: false);
+
+        var words = await fixture.Service.GetWordsForPracticeAsync(7);
+
+        words.Should().BeEmpty();
+    }
+
     private static Fixture CreateFixture(bool consented = true, bool providerFailure = false,
-        PronunciationAssessmentOutput? output = null, bool quotaAvailable = true)
+        PronunciationAssessmentOutput? output = null, bool quotaAvailable = true,
+        bool eligibleVocabulary = true)
     {
         var uow = new Mock<IUnitOfWork>();
         var consentRepo = new Mock<IVoiceConsentRepository>();
@@ -334,12 +360,12 @@ public sealed class PronunciationPracticeServiceTests
             .ReturnsAsync([new UserVocabularyProgress
             {
                 UserId = 7, VocabularyId = 9, MemoryState = "Learning", RetentionScore = 70,
-                Vocabulary = new Vocabulary { Id = 9, Word = "hello", Meaning = "xin chào" }
+                Vocabulary = Vocabulary(eligibleVocabulary, "xin chào")
             }]);
         uow.SetupGet(x => x.UserVocabularyProgress).Returns(progressRepo.Object);
         var vocabRepo = new Mock<IVocabularyRepository>();
         vocabRepo.Setup(x => x.GetVocabularyByIdAsync(9, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Vocabulary { Id = 9, Word = "hello" });
+            .ReturnsAsync(Vocabulary(eligibleVocabulary));
         uow.SetupGet(x => x.Vocabulary).Returns(vocabRepo.Object);
         PronunciationAttempt? stored = null;
         var attempts = new Mock<IPronunciationAttemptRepository>();
@@ -383,6 +409,17 @@ public sealed class PronunciationPracticeServiceTests
             Options.Create(new PronunciationOptions()), NullLogger<PronunciationPracticeService>.Instance);
         return new Fixture(service, provider, consentRepo, attempts);
     }
+
+    private static Vocabulary Vocabulary(bool eligible, string? meaning = null) => new()
+    {
+        Id = 9,
+        Word = "hello",
+        Meaning = meaning,
+        Pronunciation = "/həˈloʊ/",
+        PronunciationUrl = "https://cdn.wordsoul.local/hello.mp3",
+        PublicationStatus = VocabularyPublicationStatus.Published,
+        PronunciationAudioRightsCleared = eligible
+    };
 
     private static MemoryStream Wav()
     {
