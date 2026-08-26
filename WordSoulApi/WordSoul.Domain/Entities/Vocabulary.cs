@@ -18,6 +18,11 @@ namespace WordSoul.Domain.Entities
         public string? PronunciationUrl { get; set; }
         public VocabularyPublicationStatus PublicationStatus { get; set; } = VocabularyPublicationStatus.Draft;
         public bool PronunciationAudioRightsCleared { get; set; }
+        public string? PronunciationAudioSourceUrl { get; set; }
+        public string? PronunciationAudioLicense { get; set; }
+        public string? PronunciationAudioLicenseUrl { get; set; }
+        public string? PronunciationAudioAttribution { get; set; }
+        public string? PronunciationAudioSourceSha1 { get; set; }
         public string? ExampleSentenceAudioUrl { get; set; } // Audio MP3 of example sentence (Azure TTS)
 
         public bool IsCustom { get; set; } = false; // Đánh dấu từ vựng do người dùng tạo

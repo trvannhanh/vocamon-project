@@ -387,7 +387,8 @@ public sealed class PronunciationPracticeServiceTests
 
         words.Should().ContainSingle().Which.Should().Match<PronunciationWordDto>(x =>
             x.Word == "cat" && x.PracticeQueueMode == "STARTER" && x.StarterPosition == 1 &&
-            x.StarterCatalogVersion == PronunciationStarterCatalog.Version);
+            x.StarterCatalogVersion == PronunciationStarterCatalog.Version &&
+            x.AudioAttribution != null && x.AudioAttribution.License == "CC BY-SA 4.0");
         fixture.Progress.Verify(x => x.CreateUserVocabularyProgressAsync(
             It.IsAny<UserVocabularyProgress>(), It.IsAny<CancellationToken>()), Times.Never);
         fixture.UnitOfWork.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
@@ -501,7 +502,12 @@ public sealed class PronunciationPracticeServiceTests
         PronunciationUrl = "https://cdn.wordsoul.local/hello.mp3",
         CEFRLevel = CEFRLevel.A1,
         PublicationStatus = VocabularyPublicationStatus.Published,
-        PronunciationAudioRightsCleared = eligible
+        PronunciationAudioRightsCleared = eligible,
+        PronunciationAudioSourceUrl = "https://commons.wikimedia.org/wiki/File:test.wav",
+        PronunciationAudioLicense = "CC BY-SA 4.0",
+        PronunciationAudioLicenseUrl = "https://creativecommons.org/licenses/by-sa/4.0/",
+        PronunciationAudioAttribution = "Speaker: Test; Recorder: Test",
+        PronunciationAudioSourceSha1 = "0000000000000000000000000000000000000000"
     };
 
     private static MemoryStream Wav()

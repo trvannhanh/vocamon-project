@@ -14,6 +14,27 @@ public sealed class PronunciationStarterCatalogTests
     }
 
     [Fact]
+    public void Catalog_assets_have_complete_https_attribution_and_integrity_metadata()
+    {
+        PronunciationStarterCatalog.Assets.Should().HaveCount(20);
+        foreach (var asset in PronunciationStarterCatalog.Assets)
+        {
+            Uri.TryCreate(asset.MediaUrl, UriKind.Absolute, out var mediaUri).Should().BeTrue();
+            mediaUri!.Scheme.Should().Be(Uri.UriSchemeHttps);
+            mediaUri.Host.Should().Be("upload.wikimedia.org");
+            asset.MediaUrl.Should().EndWith($"-{asset.Word}.wav");
+
+            Uri.TryCreate(asset.SourceUrl, UriKind.Absolute, out var sourceUri).Should().BeTrue();
+            sourceUri!.Scheme.Should().Be(Uri.UriSchemeHttps);
+            sourceUri.Host.Should().Be("commons.wikimedia.org");
+            asset.License.Should().Be(PronunciationStarterCatalog.License);
+            asset.LicenseUrl.Should().Be(PronunciationStarterCatalog.LicenseUrl);
+            asset.Attribution.Should().NotBeNullOrWhiteSpace();
+            asset.SourceSha1.Should().HaveLength(40).And.MatchRegex("^[0-9a-f]{40}$");
+        }
+    }
+
+    [Fact]
     public void Selection_prefers_curated_order_and_filters_ineligible_or_custom_items()
     {
         var dog = Eligible(2, "dog", CEFRLevel.A1);

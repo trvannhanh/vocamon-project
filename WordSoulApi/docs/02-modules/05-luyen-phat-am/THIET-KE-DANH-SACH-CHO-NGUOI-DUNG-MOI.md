@@ -2,12 +2,12 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Contract ID | `M05-NEWBIE-PRACTICE-LIST-1.1` |
+| Contract ID | `M05-NEWBIE-PRACTICE-LIST-1.2` |
 | Task | M05-T004 |
 | Đầu vào | M01-PROFILE-ACCESS-A-1.0 (M01-T022-A), M02-CEFR-DIFFICULTY-1.0 (M02-T005) |
 | Phạm vi | Thiết lập gói danh mục luyện phát âm khởi động (Onboarding Starter Sets) dành cho người dùng mới đăng ký hoặc chưa có lịch sử học trong M03/M04 |
 | Tự kiểm | C-G02 |
-| Phiên bản | 1.1 — 2026-08-26 |
+| Phiên bản | 1.2 — 2026-08-26 |
 
 ## 1. Mục tiêu và invariant
 
@@ -46,27 +46,29 @@ graph TD
 
 | Finding ID | Quan sát | Sai lệch | Task tiếp nhận |
 |---|---|---|---|
-| `M05-NPL-F01` | Catalog code giữ thứ tự 20 canonical word; nội dung/audio tiếp tục thuộc Vocabulary M02 và phải qua eligibility | Đã triển khai selection; chưa được phép tự đánh dấu quyền cho asset local | M05-T004 |
+| `M05-NPL-F01` | Catalog code giữ thứ tự 20 canonical word; nội dung/audio tiếp tục thuộc Vocabulary M02 và phải qua eligibility | Đã tuyển chọn 20 audio CC BY-SA 4.0 và lưu provenance/attribution; cần xác minh lại nếu metadata nguồn thay đổi | M05-T004 |
 
-### 4.1. Ánh xạ triển khai 1.1
+### 4.1. Ánh xạ triển khai 1.2
 
 - `PronunciationStarterCatalog` khóa 20 canonical word A1–A2 và thứ tự dễ trước; API mặc định trả 10 mục, tối đa dùng 20 mục của package.
 - Chỉ `Vocabulary` public, không custom, CEFR A1/A2 và đạt `M05-ELIGIBLE-WORD-CRITERIA-1.1` được chọn. Từ canonical chưa có sẵn được bù bằng mục A1/A2 hợp lệ theo CEFR/ID; không tạo audio hoặc suy đoán quyền.
 - Không có learning progress thì response dùng `PracticeQueueMode=STARTER`, `MemoryState=Starter`, catalog version và vị trí; không gọi create/save progress.
 - Sau khi có scored attempt hợp lệ trên 5 starter word khác nhau, queue chuyển `ADAPTIVE_STARTER` và dùng M05-T003 trên dữ liệu thật. Khi có learning progress M03/M04, dùng `ADAPTIVE`.
-- Profile hiện chưa có target CEFR được xác minh; vì vậy 1.1 dùng A1–A2 mặc định và không nhận level do client tự khai làm domain truth.
+- Profile hiện chưa có target CEFR được xác minh; vì vậy 1.2 dùng A1–A2 mặc định và không nhận level do client tự khai làm domain truth.
 
-### 4.2. Điều kiện vận hành còn thiếu
+### 4.2. Tài sản audio và ghi công
 
-Code và test không được dùng để tự xác nhận quyền tài sản. Database local hiện không có file audio trong repository và migration M05-T002 đặt dữ liệu cũ `PronunciationAudioRightsCleared=false`. Cần content owner cung cấp/tuyển chọn tối thiểu 20 mục A1–A2 có IPA, URL HTTPS và bằng chứng quyền trước khi nghiệm thu `NPL-G01` qua browser; đến lúc đó task giữ trạng thái `Bị chặn`.
+Phiên bản 1.2 tuyển chọn 20 bản ghi WAV từ Wikimedia Commons/Lingua Libre có metadata `CC BY-SA 4.0`. Migration seed mục còn thiếu, cập nhật URL HTTPS, IPA, trạng thái xuất bản, bằng chứng giấy phép và SHA-1; API trả attribution để learner web hiển thị cạnh audio. Danh sách nguồn và checksum được khóa tại [manifest audio gói khởi động](MANIFEST-AUDIO-GOI-KHOI-DONG.md). Không lưu file audio hoặc raw payload trong Git/database.
 
 ## 5. Tự kiểm M05-T004
 - Đã hoàn thành đặc tả `M05-NEWBIE-PRACTICE-LIST-1.0`.
 - Chốt gói 20 từ A1-A2 khởi động và cơ chế chuyển đổi sang Adaptive policy.
 - Ghi nhận 2 Regression Gates (`NPL-G01`–`NPL-G02`) và 3 Test Cases (`NPL04-01`–`NPL04-03`).
+- Đã tuyển chọn và seed 20 audio có nguồn, giấy phép, attribution và SHA-1 truy vết; UI hiển thị ghi công cạnh audio.
 
 ## 6. Lịch sử
 | Ngày | Phiên bản | Thay đổi | Người tự kiểm |
 |---|---|---|---|
 | 2026-08-24 | 1.0 | Tạo mới thiết kế danh sách cho người dùng mới M05-T004 | WSA-7K2 |
 | 2026-08-26 | 1.1 | Triển khai starter selection/read-only transition; ghi rõ blocker catalog audio đã duyệt quyền | WSA-7K2 |
+| 2026-08-26 | 1.2 | Tích hợp 20 audio CC BY-SA 4.0, migration seed, metadata attribution và manifest kiểm toán | WSA-7K2 |

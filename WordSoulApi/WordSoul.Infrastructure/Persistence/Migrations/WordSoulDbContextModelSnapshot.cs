@@ -2309,8 +2309,28 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<string>("Pronunciation")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("PronunciationAudioAttribution")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("PronunciationAudioLicense")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("PronunciationAudioLicenseUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<bool>("PronunciationAudioRightsCleared")
                         .HasColumnType("bit");
+
+                    b.Property<string>("PronunciationAudioSourceSha1")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("PronunciationAudioSourceUrl")
+                        .HasMaxLength(600)
+                        .HasColumnType("nvarchar(600)");
 
                     b.Property<string>("PronunciationUrl")
                         .HasColumnType("nvarchar(max)");

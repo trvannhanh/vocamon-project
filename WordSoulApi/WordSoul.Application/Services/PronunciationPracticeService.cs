@@ -55,6 +55,7 @@ public sealed class PronunciationPracticeService(
                 PronunciationWrongCount = summaries.GetValueOrDefault(x.Progress.VocabularyId)?.SubstandardCount ?? 0,
                 LastPronunciationAt = summaries.GetValueOrDefault(x.Progress.VocabularyId)?.LastPronunciationAtUtc,
                 PracticePriorityScore = x.Priority.Score,
+                AudioAttribution = MapAudioAttribution(x.Progress.Vocabulary),
                 PriorityExplanation = new PronunciationPriorityExplanationDto
                 {
                     ErrorScore = x.Priority.ErrorScore,
@@ -114,6 +115,7 @@ public sealed class PronunciationPracticeService(
                     PracticeQueueMode = adaptive ? "ADAPTIVE_STARTER" : "STARTER",
                     StarterCatalogVersion = PronunciationStarterCatalog.Version,
                     StarterPosition = x.StarterPosition,
+                    AudioAttribution = MapAudioAttribution(x.Vocabulary),
                     PriorityExplanation = new PronunciationPriorityExplanationDto
                     {
                         ErrorScore = x.Priority.ErrorScore,
@@ -124,6 +126,22 @@ public sealed class PronunciationPracticeService(
                     }
                 };
             }).ToList();
+    }
+
+    private static PronunciationAudioAttributionDto? MapAudioAttribution(Vocabulary vocabulary)
+    {
+        if (string.IsNullOrWhiteSpace(vocabulary.PronunciationAudioAttribution) ||
+            string.IsNullOrWhiteSpace(vocabulary.PronunciationAudioSourceUrl) ||
+            string.IsNullOrWhiteSpace(vocabulary.PronunciationAudioLicense) ||
+            string.IsNullOrWhiteSpace(vocabulary.PronunciationAudioLicenseUrl))
+            return null;
+        return new PronunciationAudioAttributionDto
+        {
+            Creator = vocabulary.PronunciationAudioAttribution,
+            SourceUrl = vocabulary.PronunciationAudioSourceUrl,
+            License = vocabulary.PronunciationAudioLicense,
+            LicenseUrl = vocabulary.PronunciationAudioLicenseUrl
+        };
     }
 
     public async Task<VoiceConsentStatusDto> GetConsentAsync(int userId, CancellationToken ct = default)

@@ -94,6 +94,15 @@ public class PronunciationWordDto
     public string PracticeQueueMode { get; set; } = "ADAPTIVE";
     public string? StarterCatalogVersion { get; set; }
     public int? StarterPosition { get; set; }
+    public PronunciationAudioAttributionDto? AudioAttribution { get; set; }
+}
+
+public sealed class PronunciationAudioAttributionDto
+{
+    public string Creator { get; set; } = "";
+    public string SourceUrl { get; set; } = "";
+    public string License { get; set; } = "";
+    public string LicenseUrl { get; set; } = "";
 }
 
 public sealed class PronunciationPriorityExplanationDto

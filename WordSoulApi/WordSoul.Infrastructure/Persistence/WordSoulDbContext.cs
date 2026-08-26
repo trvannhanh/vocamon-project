@@ -76,6 +76,12 @@ namespace WordSoul.Infrastructure.Persistence
                 .HasForeignKey(q => q.VocabularyId)
                 .OnDelete(DeleteBehavior.Cascade); // Cascade delete if vocabulary is deleted
 
+            modelBuilder.Entity<Vocabulary>().Property(v => v.PronunciationAudioSourceUrl).HasMaxLength(600);
+            modelBuilder.Entity<Vocabulary>().Property(v => v.PronunciationAudioLicense).HasMaxLength(50);
+            modelBuilder.Entity<Vocabulary>().Property(v => v.PronunciationAudioLicenseUrl).HasMaxLength(300);
+            modelBuilder.Entity<Vocabulary>().Property(v => v.PronunciationAudioAttribution).HasMaxLength(300);
+            modelBuilder.Entity<Vocabulary>().Property(v => v.PronunciationAudioSourceSha1).HasMaxLength(40);
+
             //LearningSession 1 - N AnswerRecord relationship
             modelBuilder.Entity<LearningSession>()
                 .HasMany(ls => ls.AnswerRecords)

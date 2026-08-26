@@ -135,6 +135,12 @@ export default function PronunciationSession() {
               <h1 className="text-3xl font-bold">{word.word}</h1>
               {word.ipaTranscription && <p className="text-gray-400 mt-2">{word.ipaTranscription}</p>}
               <p className="text-gray-500 mt-1">{word.meaning}</p>
+              {word.audioAttribution && (
+                <p className="mt-3 text-[11px] text-gray-500">
+                  Audio: <a className="underline" href={word.audioAttribution.sourceUrl} target="_blank" rel="noreferrer">{word.audioAttribution.creator}</a>
+                  {' · '}<a className="underline" href={word.audioAttribution.licenseUrl} target="_blank" rel="noreferrer">{word.audioAttribution.license}</a>
+                </p>
+              )}
             </section>
 
             {assessment?.status === 'Completed' && assessment.pronunciationScore !== null ? (
