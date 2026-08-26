@@ -15,14 +15,16 @@ public sealed class PronunciationSkillProfileRepositoryTests : IntegrationTestBa
         var progress = SeedProgress();
         var before = Snapshot(progress);
         await _context.SaveChangesAsync();
-        var service = new PronunciationSkillProfileService(_unitOfWork);
+        var service = Service();
 
         var result = await service.ApplyAsync(Message("en-US", "MASTERED", "Perfect", 92));
 
         result.Should().Match<PronunciationSkillProfileDto>(x =>
             x.TotalEvidenceCount == 1 && x.MasteredCount == 1 &&
             x.CurrentMasteredStreak == 1 && x.ImpactDisposition == "PROFILE_ONLY" &&
-            x.ImpactPolicyVersion == "m04-pronunciation-profile-v1");
+            x.ImpactPolicyVersion == "m04-pronunciation-memory-impact-v1" &&
+            !x.MemoryMutationAllowed && x.MaxIntervalDeltaDays == 0 &&
+            x.MaxEasinessFactorDelta == 0);
         _context.Entry(progress).State = EntityState.Detached;
         var persisted = await _context.UserVocabularyProgresses.AsNoTracking().SingleAsync();
         Snapshot(persisted).Should().Be(before);
@@ -35,7 +37,7 @@ public sealed class PronunciationSkillProfileRepositoryTests : IntegrationTestBa
     {
         SeedProgress();
         await _context.SaveChangesAsync();
-        var service = new PronunciationSkillProfileService(_unitOfWork);
+        var service = Service();
         var latestAt = DateTime.UtcNow.AddMinutes(-1);
         await service.ApplyAsync(Message("en-US", "MASTERED", "Perfect", 94, latestAt));
         var late = await service.ApplyAsync(Message(
@@ -55,7 +57,7 @@ public sealed class PronunciationSkillProfileRepositoryTests : IntegrationTestBa
     {
         SeedProgress();
         await _context.SaveChangesAsync();
-        var service = new PronunciationSkillProfileService(_unitOfWork);
+        var service = Service();
         var message = Message("en-US", "GOOD", "NearMiss", 75);
 
         await service.ApplyAsync(message);
@@ -82,6 +84,9 @@ public sealed class PronunciationSkillProfileRepositoryTests : IntegrationTestBa
         _context.UserVocabularyProgresses.Add(progress);
         return progress;
     }
+
+    private PronunciationSkillProfileService Service() => new(
+        _unitOfWork, new PronunciationMemoryImpactPolicy());
 
     private static object Snapshot(UserVocabularyProgress progress) => new
     {

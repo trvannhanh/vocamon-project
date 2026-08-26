@@ -6,7 +6,7 @@ Contract `M04-PRONUNCIATION-SKILL-PROFILE-1.0` áp dụng cho `M04-T028` và hi�
 
 - `PronunciationSkillEvidence` là bằng chứng append-only nhận từ `PronunciationResultReleasedV1`.
 - `PronunciationSkillProfile` là projection theo đúng cohort `(UserId, VocabularyId, TargetAccent, AssessmentPolicyVersion, Provider, ProviderVersion)`.
-- Consumer chỉ ghi `PROFILE_ONLY`, reason `PRONUNCIATION_EVIDENCE_RECORDED` và policy `m04-pronunciation-profile-v1`.
+- Consumer chỉ ghi `PROFILE_ONLY`, reason `PRONUNCIATION_EVIDENCE_RECORDED`; baseline T028 dùng `m04-pronunciation-profile-v1`, runtime từ M04-T030 dùng `m04-pronunciation-memory-impact-v1` mà không rewrite evidence cũ.
 - Không entity/repository/service nào trong luồng consumer truy cập hoặc cập nhật `UserVocabularyProgress`.
 - Method SRS cũ có thể tăng `EasinessFactor` hoặc kéo `NextReviewTime` từ phát âm đã bị loại bỏ.
 - Ba cột `PronunciationPerfectStreak`, `PronunciationWrongCount`, `LastPronunciationAt` đã được loại khỏi bảng tiến độ nhớ. Dữ liệu luyện hiển thị bởi M05 được tổng hợp từ `PronunciationAttempts`, không đọc ngược profile M04.

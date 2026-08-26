@@ -57,7 +57,7 @@ public sealed class PronunciationSkillProfileDto
     public string ProviderVersion { get; init; } = "";
     public string ImpactDisposition { get; init; } = "PROFILE_ONLY";
     public string ImpactReasonCode { get; init; } = "PRONUNCIATION_EVIDENCE_RECORDED";
-    public string ImpactPolicyVersion { get; init; } = "m04-pronunciation-profile-v1";
+    public string ImpactPolicyVersion { get; init; } = "m04-pronunciation-memory-impact-v1";
     public int TotalEvidenceCount { get; init; }
     public int MasteredCount { get; init; }
     public int GoodCount { get; init; }
@@ -67,4 +67,19 @@ public sealed class PronunciationSkillProfileDto
     public double? LastPronunciationScore { get; init; }
     public string? LastClassification { get; init; }
     public DateTime? LastEvidenceAtUtc { get; init; }
+    public bool MemoryMutationAllowed { get; init; }
+    public int MaxIntervalDeltaDays { get; init; }
+    public double MaxEasinessFactorDelta { get; init; }
+    public string MemoryImpactReasonCode { get; init; } = "PRONUNCIATION_SEPARATE_SKILL";
+}
+
+public sealed class PronunciationMemoryImpactDecision
+{
+    public string PolicyVersion { get; init; } = "";
+    public string ImpactDisposition { get; init; } = "";
+    public string ImpactReasonCode { get; init; } = "";
+    public string MemoryImpactReasonCode { get; init; } = "";
+    public bool MemoryMutationAllowed { get; init; }
+    public int MaxIntervalDeltaDays { get; init; }
+    public double MaxEasinessFactorDelta { get; init; }
 }

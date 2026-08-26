@@ -260,6 +260,7 @@ builder.Services.AddScoped<IPronunciationPracticeService, PronunciationPracticeS
 builder.Services.AddScoped<IPronunciationHistoryAccessService, PronunciationHistoryAccessService>();
 builder.Services.AddScoped<IPronunciationSkillProfileService, PronunciationSkillProfileService>();
 builder.Services.AddScoped<IPronunciationSkillMessageConsumer, PronunciationSkillMessageConsumer>();
+builder.Services.AddSingleton<IPronunciationMemoryImpactPolicy, PronunciationMemoryImpactPolicy>();
 builder.Services.AddScoped<IVocabularyReviewHistoryRepository, VocabularyReviewHistoryRepository>();
 
 //Background Service

@@ -109,7 +109,8 @@ public sealed class PronunciationSkillMessageConsumerTests : IntegrationTestBase
     }
 
     private PronunciationSkillMessageConsumer Consumer() => new(
-        new PronunciationSkillProfileService(_unitOfWork), _unitOfWork);
+        new PronunciationSkillProfileService(
+            _unitOfWork, new PronunciationMemoryImpactPolicy()), _unitOfWork);
 
     private void SeedOwnerAndVocabulary()
     {

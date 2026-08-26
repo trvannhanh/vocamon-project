@@ -26,14 +26,19 @@ public sealed class PronunciationSkillProfileServiceTests
                 PronunciationSkillInboxClaim _, CancellationToken _) =>
                 new PronunciationSkillApplyData(Profile(evidence), false));
         uow.SetupGet(x => x.PronunciationSkillProfile).Returns(repository.Object);
-        var service = new PronunciationSkillProfileService(uow.Object);
+        var service = new PronunciationSkillProfileService(
+            uow.Object, new PronunciationMemoryImpactPolicy());
 
         var result = await service.ApplyAsync(Message());
 
         captured.Should().NotBeNull();
         captured!.ImpactDisposition.Should().Be("PROFILE_ONLY");
         captured.ImpactReasonCode.Should().Be("PRONUNCIATION_EVIDENCE_RECORDED");
-        captured.ImpactPolicyVersion.Should().Be("m04-pronunciation-profile-v1");
+        captured.ImpactPolicyVersion.Should().Be("m04-pronunciation-memory-impact-v1");
+        result.MemoryMutationAllowed.Should().BeFalse();
+        result.MaxIntervalDeltaDays.Should().Be(0);
+        result.MaxEasinessFactorDelta.Should().Be(0);
+        result.MemoryImpactReasonCode.Should().Be("PRONUNCIATION_SEPARATE_SKILL");
         captured.PayloadDigest.Should().HaveLength(64);
         result.Replayed.Should().BeFalse();
         typeof(PronunciationSkillEvidence).GetProperty("Audio").Should().BeNull();
@@ -50,7 +55,8 @@ public sealed class PronunciationSkillProfileServiceTests
         var uow = new Mock<IUnitOfWork>();
         var repository = new Mock<IPronunciationSkillProfileRepository>();
         uow.SetupGet(x => x.PronunciationSkillProfile).Returns(repository.Object);
-        var service = new PronunciationSkillProfileService(uow.Object);
+        var service = new PronunciationSkillProfileService(
+            uow.Object, new PronunciationMemoryImpactPolicy());
         var message = Message(classification, resultCode);
 
         await Assert.ThrowsAsync<BadRequestException>(() => service.ApplyAsync(message));

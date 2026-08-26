@@ -9,7 +9,9 @@ using WordSoul.Domain.Entities;
 
 namespace WordSoul.Application.Services;
 
-public sealed class PronunciationSkillProfileService(IUnitOfWork uow)
+public sealed class PronunciationSkillProfileService(
+    IUnitOfWork uow,
+    IPronunciationMemoryImpactPolicy impactPolicy)
     : IPronunciationSkillProfileService
 {
     public const string EventType = "PronunciationResultReleasedV1";
@@ -17,9 +19,6 @@ public sealed class PronunciationSkillProfileService(IUnitOfWork uow)
     public const string Source = "M05";
     public const string ConsumerId = "m04-pronunciation-skill-profile-v1";
     public const string EligibilityReason = "ELIGIBLE_NORMALIZED_RESULT";
-    public const string ImpactDisposition = "PROFILE_ONLY";
-    public const string ImpactReason = "PRONUNCIATION_EVIDENCE_RECORDED";
-    public const string ImpactPolicyVersion = "m04-pronunciation-profile-v1";
 
     private static readonly HashSet<string> Classifications =
         ["MASTERED", "GOOD", "NEEDS_PRACTICE", "SUBSTANDARD"];
@@ -28,6 +27,7 @@ public sealed class PronunciationSkillProfileService(IUnitOfWork uow)
         PronunciationResultReleasedV1 message, CancellationToken ct = default)
     {
         Validate(message);
+        var impact = impactPolicy.Evaluate(message.Classification);
         var evidence = new PronunciationSkillEvidence
         {
             EventId = message.EventId,
@@ -48,9 +48,9 @@ public sealed class PronunciationSkillProfileService(IUnitOfWork uow)
             Provider = message.Provider,
             ProviderVersion = message.ProviderVersion,
             EligibilityReasonCode = message.EligibilityReasonCode,
-            ImpactDisposition = ImpactDisposition,
-            ImpactReasonCode = ImpactReason,
-            ImpactPolicyVersion = ImpactPolicyVersion,
+            ImpactDisposition = impact.ImpactDisposition,
+            ImpactReasonCode = impact.ImpactReasonCode,
+            ImpactPolicyVersion = impact.PolicyVersion,
             PayloadDigest = ComputeDigest(message),
             ProcessedAtUtc = DateTime.UtcNow
         };
@@ -69,7 +69,7 @@ public sealed class PronunciationSkillProfileService(IUnitOfWork uow)
             DeliveryCount = 1
         };
         var applied = await uow.PronunciationSkillProfile.ApplyAsync(evidence, claim, ct);
-        return Map(message, applied);
+        return Map(message, applied, impact);
     }
 
     public static string ExpectedDeduplicationKey(Guid audioAttemptId) =>
@@ -133,7 +133,8 @@ public sealed class PronunciationSkillProfileService(IUnitOfWork uow)
 
     private static PronunciationSkillProfileDto Map(
         PronunciationResultReleasedV1 message,
-        Interfaces.Repositories.PronunciationSkillApplyData applied) => new()
+        Interfaces.Repositories.PronunciationSkillApplyData applied,
+        PronunciationMemoryImpactDecision impact) => new()
         {
             ProfileId = applied.Profile.Id,
             EventId = message.EventId,
@@ -145,9 +146,13 @@ public sealed class PronunciationSkillProfileService(IUnitOfWork uow)
             AssessmentPolicyVersion = applied.Profile.AssessmentPolicyVersion,
             Provider = applied.Profile.Provider,
             ProviderVersion = applied.Profile.ProviderVersion,
-            ImpactDisposition = ImpactDisposition,
-            ImpactReasonCode = ImpactReason,
+            ImpactDisposition = impact.ImpactDisposition,
+            ImpactReasonCode = impact.ImpactReasonCode,
             ImpactPolicyVersion = applied.Profile.ImpactPolicyVersion,
+            MemoryMutationAllowed = impact.MemoryMutationAllowed,
+            MaxIntervalDeltaDays = impact.MaxIntervalDeltaDays,
+            MaxEasinessFactorDelta = impact.MaxEasinessFactorDelta,
+            MemoryImpactReasonCode = impact.MemoryImpactReasonCode,
             TotalEvidenceCount = applied.Profile.TotalEvidenceCount,
             MasteredCount = applied.Profile.MasteredCount,
             GoodCount = applied.Profile.GoodCount,
