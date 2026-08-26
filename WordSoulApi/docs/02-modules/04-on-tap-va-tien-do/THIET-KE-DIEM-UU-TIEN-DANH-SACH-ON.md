@@ -29,8 +29,8 @@ Tài liệu này chuẩn hóa công thức tính Điểm ưu tiên (`ReviewPrior
 | Trạng thái | Điểm duy trì $R$ | Overdue | StateBonus | Point Range $P$ | Thứ tự Ưu tiên trong Queue |
 |---|---|---|---|---|---|
 | `RELEARNING` | $0.20$ | 2 ngày | $+50$ | $80 + 50 + 4 = \mathbf{134}$ | **Hàng đầu tiên (Rất cao)** |
-| `LEARNING` | $0.35$ | 0 ngày | $+20$ | $65 + 20 + 0 = \mathbf{85}$ | **Hàng thứ hai (Cao)** |
-| `REVIEWING` | $0.15$ | 5 ngày | $+0$ | $85 + 0 + 10 = \mathbf{95}$ | **Hàng thứ ba (Trung bình)** |
+| `REVIEWING` | $0.15$ | 5 ngày | $+0$ | $85 + 0 + 10 = \mathbf{95}$ | **Hàng thứ hai (Cao)** |
+| `LEARNING` | $0.35$ | 0 ngày | $+20$ | $65 + 20 + 0 = \mathbf{85}$ | **Hàng thứ ba (Cao)** |
 | `REVIEWING` | $0.368$ | 0 ngày | $+0$ | $63.2 + 0 + 0 = \mathbf{63.2}$ | **Hàng cuối (Bình thường)** |
 
 ## 3. Regression Gates và Test Cases
@@ -61,3 +61,4 @@ Tài liệu này chuẩn hóa công thức tính Điểm ưu tiên (`ReviewPrior
 | Ngày | Phiên bản | Thay đổi | Người tự kiểm |
 |---|---|---|---|
 | 2026-08-22 | 1.0 | Tạo mới đặc tả thiết kế điểm ưu tiên danh sách ôn M04-T021 | WSA-7K2 |
+| 2026-08-26 | 1.1 | Sửa thứ tự ví dụ để khớp quy tắc sắp giảm dần theo điểm P | WSA-7K2 |

@@ -18,7 +18,7 @@ Tài liệu này đặc tả quy trình và tác động khi người học ch�
   - Hệ thống BẮT BUỘC ghi một bản ghi điều chỉnh `ManualAdjustmentLog` ghi nhận lý do và thời điểm thao tác.
 - **Quy tắc Trạng thái sau Can thiệp (`Post-Action State Rules`)**:
   - *Reset Progress*: Chuyển `State = LEARNING`, `IntervalDays = 1`, `RepetitionCount = 0`, `DueDateUtc = Now`.
-  - *Mark as Known*: Chuyển `State = MASTERED`, `IntervalDays = 21`, `RepetitionCount = 3`, `DueDateUtc = Now + 21 Days`.
+  - *Mark as Known*: Chỉ được thực hiện sau bài kiểm tra nhanh đạt yêu cầu; chuyển `State = REVIEWING`, dùng khoảng ôn bảo thủ theo policy khởi tạo, `RepetitionCount = 1` và không coi là `MASTERED`. Trạng thái `MASTERED` vẫn phải đạt điều kiện nhiều bằng chứng của M04-D009.
 
 ## 2. Quy trình Xử lý Can thiệp Tiến độ Thủ công (Manual Progress Adjustment Flow)
 
@@ -26,7 +26,8 @@ Tài liệu này đặc tả quy trình và tác động khi người học ch�
 graph TD
     User[Learner Action] --> CheckType{Action Type?}
     CheckType -->|Reset Progress| ApplyReset[Set State = LEARNING, Interval = 1d]
-    CheckType -->|Mark as Known| ApplyKnown[Set State = MASTERED, Interval = 21d]
+    CheckType -->|Mark as Known| VerifyRecall[Require Passed Quick Recall]
+    VerifyRecall --> ApplyKnown[Set State = REVIEWING, Conservative Interval]
     ApplyReset --> LogAudit[Add Record to ManualAdjustmentLogs]
     ApplyKnown --> LogAudit
     LogAudit --> SaveDB[Save Changes to DB]
@@ -42,7 +43,7 @@ graph TD
 | Case ID | Tình huống | Kết quả bắt buộc |
 |---|---|---|
 | `RM05-01` | Người học bấm "Đặt lại tiến độ" cho từ A đang `MASTERED` | Trạng thái chuyển về `LEARNING`, $Interval = 1$ ngày, lịch sử cũ được giữ nguyên. |
-| `RM05-02` | Người học bấm "Đánh dấu đã biết" cho từ B mới học | Trạng thái chuyển thành `MASTERED`, $Interval = 21$ ngày, đến hạn sau 21 ngày. |
+| `RM05-02` | Người học vượt qua kiểm tra nhanh rồi chọn "Đánh dấu đã biết" cho nghĩa B | Trạng thái chuyển thành `REVIEWING`, nhận khoảng ôn bảo thủ có phiên bản và chưa được tính là `MASTERED`. |
 | `RM05-03` | Kiểm thử hoàn tất luồng M04-RESET-MARK-KNOWN-1.0 | Đạt 100% tiêu chí nghiệm thu |
 
 ## 4. Đối chiếu Hiện trạng và Finding
@@ -60,3 +61,4 @@ graph TD
 | Ngày | Phiên bản | Thay đổi | Người tự kiểm |
 |---|---|---|---|
 | 2026-08-22 | 1.0 | Tạo mới đặc tả thiết kế đặt lại và đánh dấu đã biết M04-T005 | WSA-7K2 |
+| 2026-08-26 | 1.1 | Đồng bộ Mark as Known với M04-D003/M04-D009: bắt buộc kiểm tra nhanh và không cấp Mastered tức thời | WSA-7K2 |

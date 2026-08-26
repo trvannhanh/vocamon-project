@@ -20,6 +20,7 @@ Tài liệu này chuẩn hóa công thức tính chỉ số Điểm duy trì ghi
     - $t$: Số ngày đã trôi qua kể từ lần ôn cuối cùng ($t = \text{NowUtc} - \text{LastReviewedAtUtc}$).
     - $S$: Độ bền trí nhớ (Memory Stability), tính bằng $S = \text{IntervalDays} \times \frac{\text{EaseFactor}}{2.50}$.
 - **Kẹp Khoảng An toàn $R \in [0.0, 1.0]$ (`Retention Score Clamping`)**: Chỉ số $R$ kẹp tuyệt đối trong khoảng $[0.0, 1.0]$ (quy đổi phần trăm $0.0\% \to 100.0\%$). Khi $t = 0$, $R = 1.0$ ($100\%$). Khi $t = \text{IntervalDays}$, $R \approx 0.368$ ($36.8\%$).
+- **Ranh giới diễn giải**: $R$ là ước lượng nội bộ phục vụ xếp lịch/phân tích. Learner UI chỉ dùng các nhãn “cần ôn”, “đang củng cố”, “ổn định”, “thành thạo” và ngày ôn tiếp theo theo M04-D018; không hiển thị phần trăm như một xác suất chắc chắn.
 
 ## 2. Ma trận Giá trị Điểm Duy trì Mẫu (Retention Score Decay Table)
 
@@ -58,3 +59,4 @@ Tài liệu này chuẩn hóa công thức tính chỉ số Điểm duy trì ghi
 | Ngày | Phiên bản | Thay đổi | Người tự kiểm |
 |---|---|---|---|
 | 2026-08-22 | 1.0 | Tạo mới đặc tả chuẩn hóa điểm duy trì M04-T018 | WSA-7K2 |
+| 2026-08-26 | 1.1 | Làm rõ RetentionScore là chỉ số nội bộ; learner UI dùng nhãn diễn giải thay phần trăm | WSA-7K2 |

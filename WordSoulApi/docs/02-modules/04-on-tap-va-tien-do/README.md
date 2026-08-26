@@ -11,6 +11,7 @@
 - [Chống lặp kết quả phát âm tại consumer M04](CHONG-LAP-KET-QUA-PHAT-AM.md)
 - [Chính sách tác động phát âm lên trí nhớ nghĩa](CHINH-SACH-TAC-DONG-PHAT-AM-LEN-TRI-NHO.md)
 - [Bộ nghiệm thu xuyên chức năng M04](BO-NGHIEM-THU-XUYEN-CHUC-NANG.md)
+- [Gói bàn giao module M04](BAN-GIAO-M04.md)
 
 ## Mô tả module
 
