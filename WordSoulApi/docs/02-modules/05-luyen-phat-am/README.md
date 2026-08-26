@@ -8,6 +8,7 @@
 - [Quyết định mở](QUYET-DINH-MO.md)
 - [Từ điển phát âm và taxonomy outcome](CHUAN-HOA-TU-DIEN-PHAT-AM.md)
 - [Điều kiện từ đủ khả năng luyện](XAC-DINH-DIEU-KIEN-TU-DU-KHA-NANG-LUYEN.md)
+- [Chính sách ưu tiên từ luyện](THIET-KE-CHINH-SACH-UU-TIEN-TU-LUYEN.md)
 - [Thống kê tổng quan phát âm](THONG-KE-TONG-QUAN-PHAT-AM.md)
 - [Xu hướng khi chính sách đổi](XU-HUONG-KHI-CHINH-SACH-DOI.md)
 - [Quyền tra cứu lịch sử phát âm](QUYEN-TRA-CUU-LICH-SU-PHAT-AM.md)

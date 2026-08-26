@@ -343,6 +343,30 @@ public sealed class PronunciationPracticeServiceTests
         words.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task Practice_list_orders_by_priority_and_exposes_explanation()
+    {
+        var fixture = CreateFixture();
+        var weak = Vocabulary(true); weak.Id = 10; weak.Word = "think"; weak.Pronunciation = "/θɪŋk/";
+        var strong = Vocabulary(true); strong.Id = 11; strong.Word = "table"; strong.Pronunciation = "/ˈteɪbəl/";
+        fixture.Progress.Setup(x => x.GetAllUserVocabularyProgressByUserAsync(7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([
+                new UserVocabularyProgress { UserId = 7, VocabularyId = 11, MemoryState = "Learning", FirstLearnedAt = DateTime.UtcNow.AddDays(-20), Vocabulary = strong },
+                new UserVocabularyProgress { UserId = 7, VocabularyId = 10, MemoryState = "Learning", FirstLearnedAt = DateTime.UtcNow.AddDays(-1), Vocabulary = weak }
+            ]);
+        fixture.Attempts.Setup(x => x.GetPracticeSummariesAsync(7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([
+                new PronunciationPracticeSummary(10, 4, DateTime.UtcNow.AddDays(-1), 5, 40),
+                new PronunciationPracticeSummary(11, 0, DateTime.UtcNow.AddDays(-1), 5, 95)
+            ]);
+
+        var words = await fixture.Service.GetWordsForPracticeAsync(7);
+
+        words.Select(x => x.VocabularyId).Should().Equal(10, 11);
+        words[0].PracticePriorityScore.Should().BeGreaterThan(words[1].PracticePriorityScore);
+        words[0].PriorityExplanation.PolicyVersion.Should().Be(PronunciationPriorityCalculator.Version);
+    }
+
     private static Fixture CreateFixture(bool consented = true, bool providerFailure = false,
         PronunciationAssessmentOutput? output = null, bool quotaAvailable = true,
         bool eligibleVocabulary = true)
@@ -407,7 +431,7 @@ public sealed class PronunciationPracticeServiceTests
         else call.ReturnsAsync(output ?? Output(90, 88, 100, 91));
         var service = new PronunciationPracticeService(provider.Object, uow.Object,
             Options.Create(new PronunciationOptions()), NullLogger<PronunciationPracticeService>.Instance);
-        return new Fixture(service, provider, consentRepo, attempts);
+        return new Fixture(service, provider, consentRepo, attempts, progressRepo);
     }
 
     private static Vocabulary Vocabulary(bool eligible, string? meaning = null) => new()
@@ -455,5 +479,6 @@ public sealed class PronunciationPracticeServiceTests
         double score, PronunciationResult result) =>
         new(id, at, "en-US", policyVersion, "fake", "1", score, result);
     private sealed record Fixture(PronunciationPracticeService Service, Mock<IPronunciationAssessmentProvider> Provider,
-        Mock<IVoiceConsentRepository> Consent, Mock<IPronunciationAttemptRepository> Attempts);
+        Mock<IVoiceConsentRepository> Consent, Mock<IPronunciationAttemptRepository> Attempts,
+        Mock<IUserVocabularyProgressRepository> Progress);
 }

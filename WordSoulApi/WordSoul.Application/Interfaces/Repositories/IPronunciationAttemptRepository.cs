@@ -81,7 +81,9 @@ namespace WordSoul.Application.Interfaces.Repositories
     public sealed record PronunciationPracticeSummary(
         int VocabularyId,
         int SubstandardCount,
-        DateTime LastPronunciationAtUtc);
+        DateTime LastPronunciationAtUtc,
+        int ScoredAttemptCount = 0,
+        double? AveragePronunciationScore = null);
 
     public enum PronunciationStatsSampleState
     {

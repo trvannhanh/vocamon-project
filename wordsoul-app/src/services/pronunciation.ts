@@ -1,6 +1,6 @@
 import { authApi, endpoints } from './api';
 
-export interface PronunciationWordDto { vocabularyId: number; word: string; meaning: string; ipaTranscription?: string; pronunciationUrl?: string; exampleSentence?: string; memoryState: string; pronunciationWrongCount: number; lastPronunciationAt?: string; }
+export interface PronunciationWordDto { vocabularyId: number; word: string; meaning: string; ipaTranscription?: string; pronunciationUrl?: string; exampleSentence?: string; memoryState: string; pronunciationWrongCount: number; lastPronunciationAt?: string; eligibilityStatus: string; eligibilityPolicyVersion: string; practicePriorityScore: number; priorityExplanation: { policyVersion: string; errorScore: number; srsRecencyScore: number; hardPhonemeScore: number; cefrScore: number; cooldownApplied: boolean; }; }
 export interface PhonemeResultDto { phoneme: string; accuracyScore: number; resultLabel: string; highlightColor: string; charStartIndex: number | null; charLength: number | null; }
 export interface ActionPromptDto { actionType: 'LISTEN_MODEL' | 'RETRY' | 'NEXT_WORD' | 'SLOW_PLAYBACK'; buttonLabel: string; isPrimary: boolean; }
 export interface FriendlyFeedbackDto { headline: string; encouragementMessage: string; accentHighlightColor: string; suggestedActions: ActionPromptDto[]; }

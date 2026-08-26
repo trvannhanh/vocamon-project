@@ -25,24 +25,40 @@ public sealed class PronunciationPracticeService(
         Enumerable.Range(0, 256).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
     private readonly PronunciationOptions _options = options.Value;
 
-    public async Task<List<PronunciationWordDto>> GetWordsForPracticeAsync(int userId, int limit = 20, CancellationToken ct = default)
+    public async Task<List<PronunciationWordDto>> GetWordsForPracticeAsync(int userId, int limit = 10, CancellationToken ct = default)
     {
         var progresses = await uow.UserVocabularyProgress.GetAllUserVocabularyProgressByUserAsync(userId, ct);
         var summaries = (await uow.PronunciationAttempt.GetPracticeSummariesAsync(userId, ct))
             .ToDictionary(x => x.VocabularyId);
+        var nowUtc = DateTime.UtcNow;
         return progresses.Where(p => p.MemoryState != "New" && p.Vocabulary is not null)
             .Select(p => (Progress: p, Eligibility: PronunciationWordEligibilityPolicy.Evaluate(p.Vocabulary!)))
             .Where(x => x.Eligibility.IsEligible)
-            .OrderByDescending(x => summaries.GetValueOrDefault(x.Progress.VocabularyId)?.SubstandardCount ?? 0)
-            .ThenBy(x => x.Progress.RetentionScore)
-            .ThenBy(x => summaries.GetValueOrDefault(x.Progress.VocabularyId)?.LastPronunciationAtUtc ?? DateTime.MinValue)
+            .Select(x => (x.Progress, x.Eligibility, Priority: PronunciationPriorityCalculator.Calculate(
+                summaries.GetValueOrDefault(x.Progress.VocabularyId)?.AveragePronunciationScore,
+                x.Progress.FirstLearnedAt,
+                x.Progress.Vocabulary!.Pronunciation,
+                x.Progress.Vocabulary.CEFRLevel,
+                summaries.GetValueOrDefault(x.Progress.VocabularyId)?.LastPronunciationAtUtc,
+                nowUtc)))
+            .OrderByDescending(x => x.Priority.Score)
+            .ThenBy(x => x.Progress.VocabularyId)
             .Take(limit)
             .Select(x => new PronunciationWordDto { VocabularyId = x.Progress.VocabularyId, Word = x.Eligibility.CanonicalWord,
                 Meaning = x.Progress.Vocabulary!.Meaning ?? "", IpaTranscription = x.Progress.Vocabulary.Pronunciation,
                 PronunciationUrl = x.Progress.Vocabulary.PronunciationUrl, ExampleSentence = x.Progress.Vocabulary.ExampleSentence,
                 MemoryState = x.Progress.MemoryState,
                 PronunciationWrongCount = summaries.GetValueOrDefault(x.Progress.VocabularyId)?.SubstandardCount ?? 0,
-                LastPronunciationAt = summaries.GetValueOrDefault(x.Progress.VocabularyId)?.LastPronunciationAtUtc }).ToList();
+                LastPronunciationAt = summaries.GetValueOrDefault(x.Progress.VocabularyId)?.LastPronunciationAtUtc,
+                PracticePriorityScore = x.Priority.Score,
+                PriorityExplanation = new PronunciationPriorityExplanationDto
+                {
+                    ErrorScore = x.Priority.ErrorScore,
+                    SrsRecencyScore = x.Priority.SrsRecencyScore,
+                    HardPhonemeScore = x.Priority.HardPhonemeScore,
+                    CefrScore = x.Priority.CefrScore,
+                    CooldownApplied = x.Priority.CooldownApplied
+                }}).ToList();
     }
 
     public async Task<VoiceConsentStatusDto> GetConsentAsync(int userId, CancellationToken ct = default)

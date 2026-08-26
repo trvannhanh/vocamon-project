@@ -73,6 +73,29 @@ public sealed class PronunciationAttemptRepositoryTests : IntegrationTestBase
         result.Reserved.Should().BeTrue();
     }
 
+    [Fact]
+    public async Task Practice_summary_uses_only_completed_scores_and_exposes_average()
+    {
+        var now = UtcTodayAtNoon();
+        var weak = Completed(1, 1, now.AddHours(-2));
+        weak.PronunciationScore = 40; weak.Classification = "SUBSTANDARD"; weak.CompletedAt = now.AddHours(-2);
+        var improved = Completed(1, 1, now.AddHours(-1));
+        improved.PronunciationScore = 60; improved.Classification = "DEVELOPING"; improved.CompletedAt = now.AddHours(-1);
+        var failed = Failed(1, 1, now); failed.PronunciationScore = 0;
+        await SeedAsync(now, [weak, improved, failed]);
+
+        var summaries = await _unitOfWork.PronunciationAttempt.GetPracticeSummariesAsync(1);
+
+        summaries.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            VocabularyId = 1,
+            SubstandardCount = 1,
+            ScoredAttemptCount = 2,
+            AveragePronunciationScore = 50d,
+            LastPronunciationAtUtc = now.AddHours(-1)
+        });
+    }
+
     private async Task SeedAsync(DateTime now, IEnumerable<PronunciationAttempt> attempts, int vocabularyCount = 1)
     {
         _context.Users.Add(new User { Id = 1, Email = "quota-test@wordsoul.local" });

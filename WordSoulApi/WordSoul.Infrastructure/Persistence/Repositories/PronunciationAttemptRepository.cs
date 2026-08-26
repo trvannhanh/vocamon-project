@@ -297,7 +297,9 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
                 .Select(group => new PronunciationPracticeSummary(
                     group.Key,
                     group.Count(pa => pa.Classification == "SUBSTANDARD"),
-                    group.Max(pa => pa.CompletedAt ?? pa.AttemptTime)))
+                    group.Max(pa => pa.CompletedAt ?? pa.AttemptTime),
+                    group.Count(pa => pa.PronunciationScore != null),
+                    group.Average(pa => pa.PronunciationScore)))
                 .ToListAsync(ct);
         }
     }

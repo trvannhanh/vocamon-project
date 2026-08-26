@@ -5,7 +5,7 @@ namespace WordSoul.Application.Interfaces.Services;
 
 public interface IPronunciationPracticeService
 {
-    Task<List<PronunciationWordDto>> GetWordsForPracticeAsync(int userId, int limit = 20, CancellationToken ct = default);
+    Task<List<PronunciationWordDto>> GetWordsForPracticeAsync(int userId, int limit = 10, CancellationToken ct = default);
     Task<VoiceConsentStatusDto> GetConsentAsync(int userId, CancellationToken ct = default);
     Task<VoiceConsentStatusDto> RecordConsentAsync(int userId, bool granted, CancellationToken ct = default);
     Task<PronunciationAssessResponse> AssessPronunciationAsync(int userId, Guid audioAttemptId,

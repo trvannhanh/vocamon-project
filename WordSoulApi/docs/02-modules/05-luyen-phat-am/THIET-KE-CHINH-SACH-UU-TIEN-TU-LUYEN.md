@@ -2,12 +2,12 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Contract ID | `M05-PRACTICE-PRIORITY-POLICY-1.0` |
+| Contract ID | `M05-PRACTICE-PRIORITY-POLICY-1.1` |
 | Task | M05-T003 |
-| Đầu vào | M05-ELIGIBLE-WORD-CRITERIA-1.0 (M05-T002), M04-USER-PROGRESS-METRICS-1.0 (M04-T032) |
+| Đầu vào | M05-ELIGIBLE-WORD-CRITERIA-1.1 (M05-T002), M04-USER-PROGRESS-METRICS-1.0 (M04-T032) |
 | Phạm vi | Thiết kế thuật toán tính điểm ưu tiên (`PracticePriorityScore`) để lựa chọn thông minh danh sách từ cần luyện phát âm hàng ngày cho từng người học |
 | Tự kiểm | C-G02 |
-| Phiên bản | 1.0 — 2026-08-24 |
+| Phiên bản | 1.1 — 2026-08-26 |
 
 ## 1. Mục tiêu và invariant
 
@@ -53,7 +53,17 @@ graph TD
 
 | Finding ID | Quan sát | Sai lệch | Task tiếp nhận |
 |---|---|---|---|
-| `M05-PPP-F01` | Tạo service `PronunciationPriorityCalculator` trong Application Core | Đóng gói thuật toán tính điểm | M05-T003 |
+| `M05-PPP-F01` | `PronunciationPriorityCalculator` thuần đã đóng gói công thức, default và cooldown; API trả score cùng breakdown | Đã xử lý | M05-T003 |
+
+### 4.1. Ánh xạ triển khai 1.1
+
+- `S_error = clamp(100 - averagePronunciationScore)`; chưa có lịch sử phát âm dùng mặc định `50`. Chỉ attempt `Completed` có điểm được tính trung bình.
+- `S_srs_recency = 100` trong ngày đầu, giảm tuyến tính về `0` ở ngày 30; thiếu `FirstLearnedAt` dùng `50`.
+- `S_hard_phonemes` là tỷ lệ khớp khác nhau trong allowlist `/θ/`, `/ð/`, `/ʃ/`, `/dʒ/`, `/-ts/`, `/-kst/`; IPA thiếu dùng `0` (dù mục này sẽ bị eligibility loại trước).
+- `S_cefr_level`: A1/A2/B1/B2/C1/C2 lần lượt `100/80/60/40/20/0`; thiếu cấp độ dùng `50`.
+- Cooldown trừ `50` sau khi tính điểm nền nếu lần luyện gần nhất cách hiện tại dưới 12 giờ; kết quả cuối clamp `[0,100]`, làm tròn hai chữ số, tie-break bằng `VocabularyId` để ổn định.
+- Response công khai `PracticePriorityScore` và `PriorityExplanation` gồm bốn thành phần, cờ cooldown và policy version. Default limit của queue là 10.
+- Người dùng không có progress nhận danh sách rỗng ở lát này; danh sách onboarding không tạo progress giả thuộc M05-T004.
 
 ## 5. Tự kiểm M05-T003
 - Đã hoàn thành đặc tả `M05-PRACTICE-PRIORITY-POLICY-1.0`.
@@ -64,3 +74,4 @@ graph TD
 | Ngày | Phiên bản | Thay đổi | Người tự kiểm |
 |---|---|---|---|
 | 2026-08-24 | 1.0 | Tạo mới thiết kế chính sách ưu tiên từ luyện M05-T003 | WSA-7K2 |
+| 2026-08-26 | 1.1 | Triển khai calculator, summary điểm thật, cooldown 12 giờ, explainability, default ổn định và test hồi quy | WSA-7K2 |

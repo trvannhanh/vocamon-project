@@ -89,6 +89,18 @@ public class PronunciationWordDto
     public DateTime? LastPronunciationAt { get; set; }
     public string EligibilityStatus { get; set; } = PronunciationWordEligibilityPolicy.ReadyStatus;
     public string EligibilityPolicyVersion { get; set; } = PronunciationWordEligibilityPolicy.Version;
+    public double PracticePriorityScore { get; set; }
+    public PronunciationPriorityExplanationDto PriorityExplanation { get; set; } = new();
+}
+
+public sealed class PronunciationPriorityExplanationDto
+{
+    public string PolicyVersion { get; set; } = PronunciationPriorityCalculator.Version;
+    public double ErrorScore { get; set; }
+    public double SrsRecencyScore { get; set; }
+    public double HardPhonemeScore { get; set; }
+    public double CefrScore { get; set; }
+    public bool CooldownApplied { get; set; }
 }
 
 public sealed class PronunciationHistoryDto
