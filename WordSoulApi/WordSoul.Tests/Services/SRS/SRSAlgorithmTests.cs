@@ -9,6 +9,7 @@ namespace WordSoul.Tests.Services.SRS
     /// Unit tests cho SRSAlgorithm
     /// Mỗi test method nên test MỘT behavior cụ thể
     /// </summary>
+    [Trait("Suite", "M04CrossFunctional")]
     public class SRSAlgorithmTests
     {
         // ============ TEST 1: Khởi tạo object ============

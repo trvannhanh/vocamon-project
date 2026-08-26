@@ -15,6 +15,7 @@ using WordSoul.IntegrationTests.Fakes;
 
 namespace WordSoul.IntegrationTests.Services
 {
+    [Trait("Suite", "M04CrossFunctional")]
     public class LearningSessionServiceTests : IntegrationTestBase
     {
         private readonly LearningSessionService _service;

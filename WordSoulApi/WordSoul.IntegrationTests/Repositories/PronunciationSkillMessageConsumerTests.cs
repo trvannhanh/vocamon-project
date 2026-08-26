@@ -6,6 +6,7 @@ using WordSoul.Domain.Entities;
 
 namespace WordSoul.IntegrationTests.Repositories;
 
+[Trait("Suite", "M04CrossFunctional")]
 public sealed class PronunciationSkillMessageConsumerTests : IntegrationTestBase
 {
     [Fact]

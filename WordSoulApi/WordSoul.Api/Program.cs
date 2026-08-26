@@ -261,6 +261,9 @@ builder.Services.AddScoped<IPronunciationHistoryAccessService, PronunciationHist
 builder.Services.AddScoped<IPronunciationSkillProfileService, PronunciationSkillProfileService>();
 builder.Services.AddScoped<IPronunciationSkillMessageConsumer, PronunciationSkillMessageConsumer>();
 builder.Services.AddSingleton<IPronunciationMemoryImpactPolicy, PronunciationMemoryImpactPolicy>();
+builder.Services.AddSingleton<ReviewQueueHandoffPolicy>();
+builder.Services.AddSingleton<ReviewScheduleSignalPolicy>();
+builder.Services.AddSingleton<SrsPolicyRecoveryPolicy>();
 builder.Services.AddScoped<IVocabularyReviewHistoryRepository, VocabularyReviewHistoryRepository>();
 
 //Background Service

@@ -7,6 +7,7 @@ using WordSoul.Infrastructure.Persistence;
 
 namespace WordSoul.IntegrationTests.Persistence;
 
+[Trait("Suite", "M04CrossFunctional")]
 public class SessionVocabularyConcurrencyTests
 {
     [Fact]

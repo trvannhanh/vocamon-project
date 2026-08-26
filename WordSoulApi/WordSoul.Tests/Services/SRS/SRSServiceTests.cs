@@ -14,6 +14,7 @@ namespace WordSoul.Tests.Services.SRS
     /// Unit tests cho SRSService — orchestration layer (mock IUnitOfWork, real SRSAlgorithm)
     /// Covers: UpdateAfterReviewAsync, GetDueVocabulariesAsync, GetOverallRetentionScoreAsync
     /// </summary>
+    [Trait("Suite", "M04CrossFunctional")]
     public class SRSServiceTests
     {
         // Fixed "now" cho tất cả tests — đảm bảo deterministic

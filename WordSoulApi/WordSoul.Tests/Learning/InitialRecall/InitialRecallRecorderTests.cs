@@ -7,6 +7,7 @@ using WordSoul.Domain.Enums;
 namespace WordSoul.Tests.Learning.InitialRecall;
 
 [Trait("Suite", "MandatoryQuestionFlow")]
+[Trait("Suite", "M04CrossFunctional")]
 public class InitialRecallRecorderTests
 {
     private readonly InitialRecallRecorder _recorder =
