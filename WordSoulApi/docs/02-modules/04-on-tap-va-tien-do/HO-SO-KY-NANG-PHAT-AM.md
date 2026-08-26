@@ -24,7 +24,7 @@ Evidence lưu điểm chuẩn hóa, classification, result code, các version c�
 - Cùng identity nhưng digest khác trả `IDEMPOTENCY_CONFLICT` và không sửa profile.
 - Transaction `Serializable` bao phủ claim identity, append evidence và cập nhật projection.
 
-Các invariant trên là nền an toàn cần thiết của model. M04-T029 vẫn chịu trách nhiệm hoàn thiện contract chống lặp, taxonomy quarantine/reconcile và nghiệm thu đồng thời ở ranh giới transport.
+Các invariant trên là nền an toàn cần thiết của model. M04-T029 đã hoàn thiện claim, quarantine và reconcile tại ranh giới consumer theo [M04-PRONUNCIATION-IDEMPOTENCY-1.0](CHONG-LAP-KET-QUA-PHAT-AM.md).
 
 ## Trạng thái tích hợp
 

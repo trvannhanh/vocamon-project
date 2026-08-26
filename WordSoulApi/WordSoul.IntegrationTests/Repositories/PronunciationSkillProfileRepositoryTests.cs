@@ -92,9 +92,13 @@ public sealed class PronunciationSkillProfileRepositoryTests : IntegrationTestBa
 
     private static PronunciationResultReleasedV1 Message(
         string accent, string classification, string resultCode, double score,
-        DateTime? occurredAtUtc = null) => new()
+        DateTime? occurredAtUtc = null)
+    {
+        var attemptId = Guid.NewGuid();
+        return new()
         {
-            EventId = Guid.NewGuid(), AudioAttemptId = Guid.NewGuid(),
+            EventId = Guid.NewGuid(), AudioAttemptId = attemptId,
+            DeduplicationKey = PronunciationSkillProfileService.ExpectedDeduplicationKey(attemptId),
             OccurredAtUtc = occurredAtUtc ?? DateTime.UtcNow,
             UserId = 1, VocabularyId = 1, TargetAccent = accent,
             AccuracyScore = score, FluencyScore = score,
@@ -104,11 +108,13 @@ public sealed class PronunciationSkillProfileRepositoryTests : IntegrationTestBa
             PublicationPolicyVersion = "pronunciation-release-v1",
             Provider = "fake", ProviderVersion = "2"
         };
+    }
 
     private static PronunciationResultReleasedV1 CopyWithNewEventId(
         PronunciationResultReleasedV1 source) => new()
         {
             EventId = Guid.NewGuid(), AudioAttemptId = source.AudioAttemptId,
+            DeduplicationKey = source.DeduplicationKey,
             OccurredAtUtc = source.OccurredAtUtc, UserId = source.UserId,
             VocabularyId = source.VocabularyId, TargetAccent = source.TargetAccent,
             AccuracyScore = source.AccuracyScore, FluencyScore = source.FluencyScore,

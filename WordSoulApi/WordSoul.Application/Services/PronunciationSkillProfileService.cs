@@ -15,6 +15,7 @@ public sealed class PronunciationSkillProfileService(IUnitOfWork uow)
     public const string EventType = "PronunciationResultReleasedV1";
     public const string SchemaVersion = "1.0";
     public const string Source = "M05";
+    public const string ConsumerId = "m04-pronunciation-skill-profile-v1";
     public const string EligibilityReason = "ELIGIBLE_NORMALIZED_RESULT";
     public const string ImpactDisposition = "PROFILE_ONLY";
     public const string ImpactReason = "PRONUNCIATION_EVIDENCE_RECORDED";
@@ -50,19 +51,37 @@ public sealed class PronunciationSkillProfileService(IUnitOfWork uow)
             ImpactDisposition = ImpactDisposition,
             ImpactReasonCode = ImpactReason,
             ImpactPolicyVersion = ImpactPolicyVersion,
-            PayloadDigest = Digest(message),
+            PayloadDigest = ComputeDigest(message),
             ProcessedAtUtc = DateTime.UtcNow
         };
-        var applied = await uow.PronunciationSkillProfile.ApplyAsync(evidence, ct);
+        var now = DateTime.UtcNow;
+        var claim = new PronunciationSkillInboxClaim
+        {
+            ConsumerId = ConsumerId,
+            EventId = message.EventId,
+            Source = message.Source,
+            AudioAttemptId = message.AudioAttemptId,
+            EventType = message.EventType,
+            DeduplicationKey = message.DeduplicationKey,
+            PayloadDigest = evidence.PayloadDigest,
+            ClaimedAtUtc = now,
+            LastSeenAtUtc = now,
+            DeliveryCount = 1
+        };
+        var applied = await uow.PronunciationSkillProfile.ApplyAsync(evidence, claim, ct);
         return Map(message, applied);
     }
 
-    private static void Validate(PronunciationResultReleasedV1 message)
+    public static string ExpectedDeduplicationKey(Guid audioAttemptId) =>
+        $"m05:pronunciation-result:{audioAttemptId:D}:m04:v1";
+
+    internal static void Validate(PronunciationResultReleasedV1 message)
     {
         if (message.EventId == Guid.Empty || message.AudioAttemptId == Guid.Empty ||
             message.UserId <= 0 || message.VocabularyId <= 0 ||
             message.EventType != EventType || message.SchemaVersion != SchemaVersion ||
             message.Source != Source || message.EligibilityReasonCode != EligibilityReason ||
+            message.DeduplicationKey != ExpectedDeduplicationKey(message.AudioAttemptId) ||
             message.OccurredAtUtc == default || message.OccurredAtUtc.Kind != DateTimeKind.Utc ||
             !Classifications.Contains(message.Classification) ||
             !ResultMatchesClassification(message.ResultCode, message.Classification) ||
@@ -94,12 +113,13 @@ public sealed class PronunciationSkillProfileService(IUnitOfWork uow)
     private static bool ValidScore(double value) =>
         !double.IsNaN(value) && !double.IsInfinity(value) && value is >= 0 and <= 100;
 
-    private static string Digest(PronunciationResultReleasedV1 message)
+    public static string ComputeDigest(PronunciationResultReleasedV1 message)
     {
         var canonical = string.Join('|',
             message.EventId.ToString("N"), message.EventType, message.SchemaVersion,
             message.OccurredAtUtc.ToString("O", CultureInfo.InvariantCulture), message.Source,
-            message.AudioAttemptId.ToString("N"), message.UserId, message.VocabularyId,
+            message.AudioAttemptId.ToString("N"), message.DeduplicationKey,
+            message.UserId, message.VocabularyId,
             message.TargetAccent,
             message.AccuracyScore.ToString("R", CultureInfo.InvariantCulture),
             message.FluencyScore.ToString("R", CultureInfo.InvariantCulture),

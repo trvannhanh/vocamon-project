@@ -101,5 +101,6 @@ Kết quả khác `SkillVariantKey` không được cộng/trung bình trực ti
 ## Trình tự implementation tiếp theo
 
 1. M05 bổ sung durable outbox và ghi event atomically tại điểm chốt attempt.
-2. M04-T028 tạo evidence store, profile projection và processed-event guard.
-3. Worker/transport được bật sau khi cả producer và consumer contract test đạt; chưa có consumer thì outbox chỉ giữ pending, không được gọi trực tiếp M04 để “tạm thời”.
+2. M04-T028 tạo evidence store và profile projection.
+3. M04-T029 tạo inbox claim, quarantine/reconcile và consumer idempotent; phần này đã triển khai nhưng chưa tự bật transport.
+4. Worker/transport được bật sau khi cả producer và consumer contract test đạt; chưa có durable outbox producer thì không được gọi trực tiếp M04 để “tạm thời”.

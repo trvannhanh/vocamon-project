@@ -259,6 +259,7 @@ builder.Services.AddScoped<ISRSService, SRSService>();
 builder.Services.AddScoped<IPronunciationPracticeService, PronunciationPracticeService>();
 builder.Services.AddScoped<IPronunciationHistoryAccessService, PronunciationHistoryAccessService>();
 builder.Services.AddScoped<IPronunciationSkillProfileService, PronunciationSkillProfileService>();
+builder.Services.AddScoped<IPronunciationSkillMessageConsumer, PronunciationSkillMessageConsumer>();
 builder.Services.AddScoped<IVocabularyReviewHistoryRepository, VocabularyReviewHistoryRepository>();
 
 //Background Service

@@ -50,6 +50,8 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<PronunciationHistoryAccessAudit> PronunciationHistoryAccessAudits { get; set; }
         public DbSet<PronunciationSkillProfile> PronunciationSkillProfiles { get; set; }
         public DbSet<PronunciationSkillEvidence> PronunciationSkillEvidences { get; set; }
+        public DbSet<PronunciationSkillInboxClaim> PronunciationSkillInboxClaims { get; set; }
+        public DbSet<PronunciationSkillQuarantineRecord> PronunciationSkillQuarantineRecords { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -595,6 +597,29 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<PronunciationSkillEvidence>().Property(x => x.ImpactReasonCode).HasMaxLength(50);
             modelBuilder.Entity<PronunciationSkillEvidence>().Property(x => x.ImpactPolicyVersion).HasMaxLength(50);
             modelBuilder.Entity<PronunciationSkillEvidence>().Property(x => x.PayloadDigest).HasMaxLength(64);
+
+            modelBuilder.Entity<PronunciationSkillInboxClaim>()
+                .HasIndex(x => new { x.ConsumerId, x.EventId }).IsUnique();
+            modelBuilder.Entity<PronunciationSkillInboxClaim>()
+                .HasIndex(x => new { x.ConsumerId, x.Source, x.AudioAttemptId, x.EventType }).IsUnique();
+            modelBuilder.Entity<PronunciationSkillInboxClaim>().Property(x => x.ConsumerId).HasMaxLength(50);
+            modelBuilder.Entity<PronunciationSkillInboxClaim>().Property(x => x.Source).HasMaxLength(20);
+            modelBuilder.Entity<PronunciationSkillInboxClaim>().Property(x => x.EventType).HasMaxLength(60);
+            modelBuilder.Entity<PronunciationSkillInboxClaim>().Property(x => x.DeduplicationKey).HasMaxLength(120);
+            modelBuilder.Entity<PronunciationSkillInboxClaim>().Property(x => x.PayloadDigest).HasMaxLength(64);
+
+            modelBuilder.Entity<PronunciationSkillQuarantineRecord>()
+                .HasIndex(x => new { x.ConsumerId, x.EventId, x.PayloadDigest, x.ReasonCode }).IsUnique();
+            modelBuilder.Entity<PronunciationSkillQuarantineRecord>()
+                .HasIndex(x => new { x.Status, x.LastSeenAtUtc });
+            modelBuilder.Entity<PronunciationSkillQuarantineRecord>().Property(x => x.ConsumerId).HasMaxLength(50);
+            modelBuilder.Entity<PronunciationSkillQuarantineRecord>().Property(x => x.Source).HasMaxLength(20);
+            modelBuilder.Entity<PronunciationSkillQuarantineRecord>().Property(x => x.EventType).HasMaxLength(60);
+            modelBuilder.Entity<PronunciationSkillQuarantineRecord>().Property(x => x.DeduplicationKey).HasMaxLength(120);
+            modelBuilder.Entity<PronunciationSkillQuarantineRecord>().Property(x => x.PayloadDigest).HasMaxLength(64);
+            modelBuilder.Entity<PronunciationSkillQuarantineRecord>().Property(x => x.ReasonCode).HasMaxLength(50);
+            modelBuilder.Entity<PronunciationSkillQuarantineRecord>().Property(x => x.Status).HasMaxLength(30);
+            modelBuilder.Entity<PronunciationSkillQuarantineRecord>().Property(x => x.ReconcileOutcome).HasMaxLength(30);
 
             // ── System Configuration Seeding ─────────────────────────────────
             var seedTime = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);

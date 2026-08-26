@@ -8,6 +8,7 @@ public sealed class PronunciationResultReleasedV1
     public DateTime OccurredAtUtc { get; init; }
     public string Source { get; init; } = "M05";
     public Guid AudioAttemptId { get; init; }
+    public string DeduplicationKey { get; init; } = "";
     public int UserId { get; init; }
     public int VocabularyId { get; init; }
     public string TargetAccent { get; init; } = "";
@@ -23,6 +24,23 @@ public sealed class PronunciationResultReleasedV1
     public string Provider { get; init; } = "";
     public string ProviderVersion { get; init; } = "";
     public string EligibilityReasonCode { get; init; } = "ELIGIBLE_NORMALIZED_RESULT";
+}
+
+public sealed class PronunciationSkillConsumeResult
+{
+    public string Status { get; init; } = "";
+    public bool Acknowledge { get; init; }
+    public string ReasonCode { get; init; } = "";
+    public PronunciationSkillProfileDto? Profile { get; init; }
+    public long? QuarantineId { get; init; }
+}
+
+public sealed class PronunciationSkillReconcileResult
+{
+    public string Outcome { get; init; } = "";
+    public bool Acknowledge { get; init; }
+    public long? ProfileId { get; init; }
+    public long? QuarantineId { get; init; }
 }
 
 public sealed class PronunciationSkillProfileDto

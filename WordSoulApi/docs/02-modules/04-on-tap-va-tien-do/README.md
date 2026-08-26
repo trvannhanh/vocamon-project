@@ -8,6 +8,7 @@
 - [Quyết định mở](QUYET-DINH-MO.md)
 - [Contract đầu vào phát âm từ M05](../05-luyen-phat-am/BAN-GIAO-TAC-DONG-SANG-M04.md)
 - [Hồ sơ kỹ năng phát âm độc lập](HO-SO-KY-NANG-PHAT-AM.md)
+- [Chống lặp kết quả phát âm tại consumer M04](CHONG-LAP-KET-QUA-PHAT-AM.md)
 
 ## Mô tả module
 

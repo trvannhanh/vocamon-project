@@ -18,9 +18,12 @@ public sealed class PronunciationSkillProfileServiceTests
         var repository = new Mock<IPronunciationSkillProfileRepository>();
         PronunciationSkillEvidence? captured = null;
         repository.Setup(x => x.ApplyAsync(It.IsAny<PronunciationSkillEvidence>(),
+                It.IsAny<PronunciationSkillInboxClaim>(),
                 It.IsAny<CancellationToken>()))
-            .Callback<PronunciationSkillEvidence, CancellationToken>((evidence, _) => captured = evidence)
-            .ReturnsAsync((PronunciationSkillEvidence evidence, CancellationToken _) =>
+            .Callback<PronunciationSkillEvidence, PronunciationSkillInboxClaim, CancellationToken>(
+                (evidence, _, _) => captured = evidence)
+            .ReturnsAsync((PronunciationSkillEvidence evidence,
+                PronunciationSkillInboxClaim _, CancellationToken _) =>
                 new PronunciationSkillApplyData(Profile(evidence), false));
         uow.SetupGet(x => x.PronunciationSkillProfile).Returns(repository.Object);
         var service = new PronunciationSkillProfileService(uow.Object);
@@ -53,13 +56,18 @@ public sealed class PronunciationSkillProfileServiceTests
         await Assert.ThrowsAsync<BadRequestException>(() => service.ApplyAsync(message));
 
         repository.Verify(x => x.ApplyAsync(It.IsAny<PronunciationSkillEvidence>(),
+            It.IsAny<PronunciationSkillInboxClaim>(),
             It.IsAny<CancellationToken>()), Times.Never);
     }
 
     private static PronunciationResultReleasedV1 Message(
-        string classification = "MASTERED", string resultCode = "Perfect") => new()
+        string classification = "MASTERED", string resultCode = "Perfect")
+    {
+        var attemptId = Guid.NewGuid();
+        return new()
         {
-            EventId = Guid.NewGuid(), AudioAttemptId = Guid.NewGuid(),
+            EventId = Guid.NewGuid(), AudioAttemptId = attemptId,
+            DeduplicationKey = PronunciationSkillProfileService.ExpectedDeduplicationKey(attemptId),
             OccurredAtUtc = DateTime.UtcNow, UserId = 7, VocabularyId = 9,
             TargetAccent = "en-US", AccuracyScore = 91, FluencyScore = 92,
             CompletenessScore = 93, PronunciationScore = 92,
@@ -68,6 +76,7 @@ public sealed class PronunciationSkillProfileServiceTests
             PublicationPolicyVersion = "pronunciation-release-v1",
             Provider = "fake", ProviderVersion = "2"
         };
+    }
 
     private static PronunciationSkillProfile Profile(PronunciationSkillEvidence evidence) => new()
     {
