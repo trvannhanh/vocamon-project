@@ -2,12 +2,12 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Contract ID | `M05-NEWBIE-PRACTICE-LIST-1.0` |
+| Contract ID | `M05-NEWBIE-PRACTICE-LIST-1.1` |
 | Task | M05-T004 |
 | Đầu vào | M01-PROFILE-ACCESS-A-1.0 (M01-T022-A), M02-CEFR-DIFFICULTY-1.0 (M02-T005) |
 | Phạm vi | Thiết lập gói danh mục luyện phát âm khởi động (Onboarding Starter Sets) dành cho người dùng mới đăng ký hoặc chưa có lịch sử học trong M03/M04 |
 | Tự kiểm | C-G02 |
-| Phiên bản | 1.0 — 2026-08-24 |
+| Phiên bản | 1.1 — 2026-08-26 |
 
 ## 1. Mục tiêu và invariant
 
@@ -40,13 +40,25 @@ graph TD
 |---|---|---|
 | `NPL04-01` | Tài khoản vừa đăng ký truy cập màn hình luyện phát âm | Hiển thị danh sách 10 từ A1 chuẩn (cat, dog, sun, book...). |
 | `NPL04-02` | Người dùng đã hoàn thành 5 từ trong gói khởi động | Hệ thống tự động chuyển sang chế độ gợi ý thông minh dựa trên kết quả phát âm thực tế. |
-| `NPL04-03` | Người dùng đổi cấp độ mục tiêu sang B1 | Gói khởi động cập nhật các từ mẫu tương ứng cấp độ B1. |
+| `NPL04-03` | Người dùng chưa có cấp độ mục tiêu đã được xác minh | Dùng gói A1–A2; không suy đoán B1 từ dữ liệu hành vi. |
 
 ## 4. Đối chiếu Hiện trạng và Finding
 
 | Finding ID | Quan sát | Sai lệch | Task tiếp nhận |
 |---|---|---|---|
-| `M05-NPL-F01` | Seed dữ liệu cho bảng `StarterPronunciationSets` trong database migration | Chuẩn bị bộ từ mẫu | M05-T004 |
+| `M05-NPL-F01` | Catalog code giữ thứ tự 20 canonical word; nội dung/audio tiếp tục thuộc Vocabulary M02 và phải qua eligibility | Đã triển khai selection; chưa được phép tự đánh dấu quyền cho asset local | M05-T004 |
+
+### 4.1. Ánh xạ triển khai 1.1
+
+- `PronunciationStarterCatalog` khóa 20 canonical word A1–A2 và thứ tự dễ trước; API mặc định trả 10 mục, tối đa dùng 20 mục của package.
+- Chỉ `Vocabulary` public, không custom, CEFR A1/A2 và đạt `M05-ELIGIBLE-WORD-CRITERIA-1.1` được chọn. Từ canonical chưa có sẵn được bù bằng mục A1/A2 hợp lệ theo CEFR/ID; không tạo audio hoặc suy đoán quyền.
+- Không có learning progress thì response dùng `PracticeQueueMode=STARTER`, `MemoryState=Starter`, catalog version và vị trí; không gọi create/save progress.
+- Sau khi có scored attempt hợp lệ trên 5 starter word khác nhau, queue chuyển `ADAPTIVE_STARTER` và dùng M05-T003 trên dữ liệu thật. Khi có learning progress M03/M04, dùng `ADAPTIVE`.
+- Profile hiện chưa có target CEFR được xác minh; vì vậy 1.1 dùng A1–A2 mặc định và không nhận level do client tự khai làm domain truth.
+
+### 4.2. Điều kiện vận hành còn thiếu
+
+Code và test không được dùng để tự xác nhận quyền tài sản. Database local hiện không có file audio trong repository và migration M05-T002 đặt dữ liệu cũ `PronunciationAudioRightsCleared=false`. Cần content owner cung cấp/tuyển chọn tối thiểu 20 mục A1–A2 có IPA, URL HTTPS và bằng chứng quyền trước khi nghiệm thu `NPL-G01` qua browser; đến lúc đó task giữ trạng thái `Bị chặn`.
 
 ## 5. Tự kiểm M05-T004
 - Đã hoàn thành đặc tả `M05-NEWBIE-PRACTICE-LIST-1.0`.
@@ -57,3 +69,4 @@ graph TD
 | Ngày | Phiên bản | Thay đổi | Người tự kiểm |
 |---|---|---|---|
 | 2026-08-24 | 1.0 | Tạo mới thiết kế danh sách cho người dùng mới M05-T004 | WSA-7K2 |
+| 2026-08-26 | 1.1 | Triển khai starter selection/read-only transition; ghi rõ blocker catalog audio đã duyệt quyền | WSA-7K2 |

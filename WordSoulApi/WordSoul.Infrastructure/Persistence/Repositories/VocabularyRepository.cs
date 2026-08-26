@@ -68,7 +68,7 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
             var nomalizedWords = words.Select(w => w.ToLower()).Distinct().ToList();
 
             var query = _context.Vocabularies
-                .Where(v => nomalizedWords.Contains(v.Word.ToLower()));
+                .Where(v => v.Word != null && nomalizedWords.Contains(v.Word.ToLower()));
 
             // Chỉ lấy các từ không phải custom, HOẶC từ do chính user đó tạo
             query = query.Where(v => !v.IsCustom || v.CreatorId == userId);

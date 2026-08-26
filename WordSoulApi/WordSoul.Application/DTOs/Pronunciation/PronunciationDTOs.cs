@@ -91,6 +91,9 @@ public class PronunciationWordDto
     public string EligibilityPolicyVersion { get; set; } = PronunciationWordEligibilityPolicy.Version;
     public double PracticePriorityScore { get; set; }
     public PronunciationPriorityExplanationDto PriorityExplanation { get; set; } = new();
+    public string PracticeQueueMode { get; set; } = "ADAPTIVE";
+    public string? StarterCatalogVersion { get; set; }
+    public int? StarterPosition { get; set; }
 }
 
 public sealed class PronunciationPriorityExplanationDto

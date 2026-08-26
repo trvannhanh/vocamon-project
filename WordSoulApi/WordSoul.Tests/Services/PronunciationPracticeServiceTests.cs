@@ -367,6 +367,64 @@ public sealed class PronunciationPracticeServiceTests
         words[0].PriorityExplanation.PolicyVersion.Should().Be(PronunciationPriorityCalculator.Version);
     }
 
+    [Fact]
+    public async Task New_user_receives_eligible_starter_words_without_synthetic_progress()
+    {
+        var fixture = CreateFixture();
+        fixture.Progress.Setup(x => x.GetAllUserVocabularyProgressByUserAsync(7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        var cat = Vocabulary(true); cat.Id = 20; cat.Word = "cat"; cat.CEFRLevel = CEFRLevel.A1;
+        fixture.Vocab.Setup(x => x.GetVocabulariesByWordsAsync(
+                It.IsAny<List<string>>(), 7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([cat]);
+        fixture.Vocab.Setup(x => x.GetAllVocabulariesAsync(null, null, null,
+                It.IsAny<CEFRLevel?>(), 1, 100, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        fixture.Attempts.Setup(x => x.GetPracticeSummariesAsync(7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        var words = await fixture.Service.GetWordsForPracticeAsync(7);
+
+        words.Should().ContainSingle().Which.Should().Match<PronunciationWordDto>(x =>
+            x.Word == "cat" && x.PracticeQueueMode == "STARTER" && x.StarterPosition == 1 &&
+            x.StarterCatalogVersion == PronunciationStarterCatalog.Version);
+        fixture.Progress.Verify(x => x.CreateUserVocabularyProgressAsync(
+            It.IsAny<UserVocabularyProgress>(), It.IsAny<CancellationToken>()), Times.Never);
+        fixture.UnitOfWork.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Five_completed_starter_words_switch_queue_to_adaptive_order()
+    {
+        var fixture = CreateFixture();
+        fixture.Progress.Setup(x => x.GetAllUserVocabularyProgressByUserAsync(7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        var cat = Vocabulary(true); cat.Id = 20; cat.Word = "cat"; cat.CEFRLevel = CEFRLevel.A1;
+        var dog = Vocabulary(true); dog.Id = 21; dog.Word = "dog"; dog.CEFRLevel = CEFRLevel.A1;
+        var sun = Vocabulary(true); sun.Id = 22; sun.Word = "sun"; sun.CEFRLevel = CEFRLevel.A1;
+        var book = Vocabulary(true); book.Id = 23; book.Word = "book"; book.CEFRLevel = CEFRLevel.A1;
+        var pen = Vocabulary(true); pen.Id = 24; pen.Word = "pen"; pen.CEFRLevel = CEFRLevel.A1;
+        fixture.Vocab.Setup(x => x.GetVocabulariesByWordsAsync(
+                It.IsAny<List<string>>(), 7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([cat, dog, sun, book, pen]);
+        fixture.Vocab.Setup(x => x.GetAllVocabulariesAsync(null, null, null,
+                It.IsAny<CEFRLevel?>(), 1, 100, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        fixture.Attempts.Setup(x => x.GetPracticeSummariesAsync(7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([
+                new PronunciationPracticeSummary(20, 0, DateTime.UtcNow.AddDays(-1), 1, 95),
+                new PronunciationPracticeSummary(21, 1, DateTime.UtcNow.AddDays(-1), 1, 40),
+                new PronunciationPracticeSummary(22, 0, DateTime.UtcNow.AddDays(-1), 1, 80),
+                new PronunciationPracticeSummary(23, 0, DateTime.UtcNow.AddDays(-1), 1, 80),
+                new PronunciationPracticeSummary(24, 0, DateTime.UtcNow.AddDays(-1), 1, 80)
+            ]);
+
+        var words = await fixture.Service.GetWordsForPracticeAsync(7);
+
+        words.First().VocabularyId.Should().Be(21);
+        words.Should().OnlyContain(x => x.PracticeQueueMode == "ADAPTIVE_STARTER");
+    }
+
     private static Fixture CreateFixture(bool consented = true, bool providerFailure = false,
         PronunciationAssessmentOutput? output = null, bool quotaAvailable = true,
         bool eligibleVocabulary = true)
@@ -431,7 +489,7 @@ public sealed class PronunciationPracticeServiceTests
         else call.ReturnsAsync(output ?? Output(90, 88, 100, 91));
         var service = new PronunciationPracticeService(provider.Object, uow.Object,
             Options.Create(new PronunciationOptions()), NullLogger<PronunciationPracticeService>.Instance);
-        return new Fixture(service, provider, consentRepo, attempts, progressRepo);
+        return new Fixture(service, provider, consentRepo, attempts, progressRepo, vocabRepo, uow);
     }
 
     private static Vocabulary Vocabulary(bool eligible, string? meaning = null) => new()
@@ -441,6 +499,7 @@ public sealed class PronunciationPracticeServiceTests
         Meaning = meaning,
         Pronunciation = "/həˈloʊ/",
         PronunciationUrl = "https://cdn.wordsoul.local/hello.mp3",
+        CEFRLevel = CEFRLevel.A1,
         PublicationStatus = VocabularyPublicationStatus.Published,
         PronunciationAudioRightsCleared = eligible
     };
@@ -480,5 +539,6 @@ public sealed class PronunciationPracticeServiceTests
         new(id, at, "en-US", policyVersion, "fake", "1", score, result);
     private sealed record Fixture(PronunciationPracticeService Service, Mock<IPronunciationAssessmentProvider> Provider,
         Mock<IVoiceConsentRepository> Consent, Mock<IPronunciationAttemptRepository> Attempts,
-        Mock<IUserVocabularyProgressRepository> Progress);
+        Mock<IUserVocabularyProgressRepository> Progress, Mock<IVocabularyRepository> Vocab,
+        Mock<IUnitOfWork> UnitOfWork);
 }

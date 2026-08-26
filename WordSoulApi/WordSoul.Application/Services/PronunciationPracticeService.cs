@@ -31,7 +31,11 @@ public sealed class PronunciationPracticeService(
         var summaries = (await uow.PronunciationAttempt.GetPracticeSummariesAsync(userId, ct))
             .ToDictionary(x => x.VocabularyId);
         var nowUtc = DateTime.UtcNow;
-        return progresses.Where(p => p.MemoryState != "New" && p.Vocabulary is not null)
+        var learnedProgresses = progresses.Where(p => p.MemoryState != "New" && p.Vocabulary is not null).ToList();
+        if (learnedProgresses.Count == 0)
+            return await GetStarterWordsAsync(userId, limit, summaries, nowUtc, ct);
+
+        return learnedProgresses
             .Select(p => (Progress: p, Eligibility: PronunciationWordEligibilityPolicy.Evaluate(p.Vocabulary!)))
             .Where(x => x.Eligibility.IsEligible)
             .Select(x => (x.Progress, x.Eligibility, Priority: PronunciationPriorityCalculator.Calculate(
@@ -59,6 +63,67 @@ public sealed class PronunciationPracticeService(
                     CefrScore = x.Priority.CefrScore,
                     CooldownApplied = x.Priority.CooldownApplied
                 }}).ToList();
+    }
+
+    private async Task<List<PronunciationWordDto>> GetStarterWordsAsync(
+        int userId,
+        int limit,
+        IReadOnlyDictionary<int, PronunciationPracticeSummary> summaries,
+        DateTime nowUtc,
+        CancellationToken ct)
+    {
+        var curated = await uow.Vocabulary.GetVocabulariesByWordsAsync(
+            PronunciationStarterCatalog.CanonicalWords.ToList(), userId, ct);
+        var fallbackA1 = await uow.Vocabulary.GetAllVocabulariesAsync(
+            null, null, null, CEFRLevel.A1, 1, 100, ct);
+        var fallbackA2 = await uow.Vocabulary.GetAllVocabulariesAsync(
+            null, null, null, CEFRLevel.A2, 1, 100, ct);
+        var candidates = PronunciationStarterCatalog.SelectEligible(curated, fallbackA1.Concat(fallbackA2));
+        var completedWordCount = candidates.Count(v =>
+            summaries.GetValueOrDefault(v.Id)?.ScoredAttemptCount > 0);
+        var adaptive = completedWordCount >= PronunciationStarterCatalog.TransitionAttemptCount;
+
+        var rows = candidates.Select((vocabulary, index) =>
+        {
+            var summary = summaries.GetValueOrDefault(vocabulary.Id);
+            var priority = PronunciationPriorityCalculator.Calculate(
+                summary?.AveragePronunciationScore, null, vocabulary.Pronunciation,
+                vocabulary.CEFRLevel, summary?.LastPronunciationAtUtc, nowUtc);
+            return (Vocabulary: vocabulary, StarterPosition: index + 1, Priority: priority);
+        });
+        if (adaptive)
+            rows = rows.OrderByDescending(x => x.Priority.Score).ThenBy(x => x.StarterPosition);
+
+        return rows.Take(Math.Min(limit, PronunciationStarterCatalog.PackageSize))
+            .Select(x =>
+            {
+                var eligibility = PronunciationWordEligibilityPolicy.Evaluate(x.Vocabulary);
+                var summary = summaries.GetValueOrDefault(x.Vocabulary.Id);
+                return new PronunciationWordDto
+                {
+                    VocabularyId = x.Vocabulary.Id,
+                    Word = eligibility.CanonicalWord,
+                    Meaning = x.Vocabulary.Meaning ?? string.Empty,
+                    IpaTranscription = x.Vocabulary.Pronunciation,
+                    PronunciationUrl = x.Vocabulary.PronunciationUrl,
+                    ExampleSentence = x.Vocabulary.ExampleSentence,
+                    MemoryState = "Starter",
+                    PronunciationWrongCount = summary?.SubstandardCount ?? 0,
+                    LastPronunciationAt = summary?.LastPronunciationAtUtc,
+                    PracticePriorityScore = x.Priority.Score,
+                    PracticeQueueMode = adaptive ? "ADAPTIVE_STARTER" : "STARTER",
+                    StarterCatalogVersion = PronunciationStarterCatalog.Version,
+                    StarterPosition = x.StarterPosition,
+                    PriorityExplanation = new PronunciationPriorityExplanationDto
+                    {
+                        ErrorScore = x.Priority.ErrorScore,
+                        SrsRecencyScore = x.Priority.SrsRecencyScore,
+                        HardPhonemeScore = x.Priority.HardPhonemeScore,
+                        CefrScore = x.Priority.CefrScore,
+                        CooldownApplied = x.Priority.CooldownApplied
+                    }
+                };
+            }).ToList();
     }
 
     public async Task<VoiceConsentStatusDto> GetConsentAsync(int userId, CancellationToken ct = default)
