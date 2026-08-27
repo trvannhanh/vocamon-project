@@ -20,6 +20,8 @@
 - [Bàn giao tác động phát âm sang M04](BAN-GIAO-TAC-DONG-SANG-M04.md)
 - [Bàn giao mục tiêu phát âm sang M07](BAN-GIAO-MUC-TIEU-SANG-M07.md)
 - [Bàn giao thưởng phát âm sang M06](BAN-GIAO-THUONG-SANG-M06.md)
+- [Thông báo đồng ý xử lý giọng nói](XAY-DUNG-THONG-BAO-DONG-Y-XU-LY-GIONG-NOI.md)
+- [Bản đồ vòng đời dữ liệu giọng nói](LAP-BAN-DO-VONG-DOI-DU-LIEU-GIONG-NOI.md)
 
 ## Mô tả module
 

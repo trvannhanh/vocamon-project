@@ -48,7 +48,7 @@
 - [Thiết kế suy giảm AI và ảnh](THIET-KE-SUY-GIAM-AI-VA-ANH.md)
 - [Đặc tả hợp đồng tổng hợp giọng đọc](DAC-TA-HOP-DONG-TONG-HOP-GIONG-DOC.md)
 - [Đặc tả hợp đồng chấm phát âm](DAC-TA-HOP-DONG-CHAM-PHAT-AM.md)
-- [Thiết kế kiểm tra và lưu tạm audio](THIET-KE-KIEM-TRA-VA-LUU-TAM-AUDIO.md)
+- [Thiết kế kiểm tra và buffer audio](THIET-KE-KIEM-TRA-VA-LUU-TAM-AUDIO.md)
 - [Thiết kế suy giảm và quota speech](THIET-KE-SUY-GIAM-VA-QUOTA-SPEECH.md)
 - [Đặc tả hợp đồng email](DAC-TA-HOP-DONG-EMAIL.md)
 - [Đặc tả hợp đồng push đa thiết bị](DAC-TA-HOP-DONG-PUSH-DA-THIET-BI.md)

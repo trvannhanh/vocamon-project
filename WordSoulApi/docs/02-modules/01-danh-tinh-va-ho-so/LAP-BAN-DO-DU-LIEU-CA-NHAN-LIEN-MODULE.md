@@ -2,12 +2,12 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Contract ID | `M01-CROSS-MODULE-PII-MAP-1.0` |
+| Contract ID | `M01-CROSS-MODULE-PII-MAP-1.1` |
 | Task | M01-T033 |
 | Đầu vào | M01-PROFILE-MAP-1.0 (D-004), M11-CROSS-CONTENT-MATRIX-1.0 (D-050), M12-OUTBOUND-DATA-MAP-1.0 (D-070), REL-01, REL-07 |
 | Phạm vi | Bản đồ kiểm kê luồng dữ liệu cá nhân (PII Data Flow Map) xuyên suốt 12 Module (M01–M12), phân loại cấp độ PII (`PII_DIRECT`, `PII_INDIRECT`, `PII_SENSITIVE`) và ranh giới chia sẻ dữ liệu an toàn |
 | Tự kiểm | A-G01, A-G05; REL-01, REL-07 |
-| Phiên bản | 1.0 — 2026-08-21 |
+| Phiên bản | 1.1 — 2026-08-28 |
 
 ## 1. Mục tiêu và invariant
 
@@ -16,7 +16,7 @@ Tài liệu này đặc tả Bản đồ Dữ liệu Cá nhân Liên Module (`Cr
 - **Phân loại 3 Cấp độ Dữ liệu Cá nhân (`3-Tier PII Classification Invariant`)**:
   - *Cấp 1 - PII_DIRECT (Trực tiếp)*: Họ tên, Email, Số điện thoại, Avatar URL. Chỉ lưu duy nhất tại M01 CSDL Gốc (`Single Source of Truth`). 100% log và AI prompt xuất ra ngoài bắt buộc được che mờ (`Masked`).
   - *Cấp 2 - PII_INDIRECT (Gián tiếp)*: Địa chỉ IP, UserAgent, DeviceId, Múi giờ, Tọa độ địa lý. Bắt buộc băm SHA-256 kèm Salt trước khi lưu vào Sổ Kiểm toán M11 hoặc log Serilog.
-  - *Cấp 3 - PII_SENSITIVE (Bảo mật Tối cao)*: Mật khẩu băm (BCrypt), Security Stamps, Refresh Tokens, Khóa MFA. CHỈ lưu trong CSDL M01 mã hóa (Envelope Encryption), CẤM xuất ra ngoài hoặc truyền liên module dưới mọi hình thức.
+  - *Cấp 3 - PII_SENSITIVE (Bảo mật Tối cao)*: thông tin xác thực M01 và learner voice audio M05. Credential CHỈ lưu trong M01 và cấm egress; raw voice audio không được lưu bền vững, chỉ được egress tối thiểu tới speech provider sau consent/release gate và không kèm định danh người dùng.
 - **Ràng buộc Cách ly Tham chiếu Định danh GUID (`GUID-Only Cross-Module Reference Invariant`)**: Các module nghiệp vụ khác (M02, M03, M06, M09, M10) CHỈ ĐƯỢC THAM CHIẾU đến người dùng qua mã GUID định danh `UserId`. Tuyệt đối CẤM lưu trữ trực tiếp Email, Họ tên hoặc SĐT trong bảng CSDL của module khác.
 - **Không Rò rỉ PII sang Hạ tầng AI / Bên ngoài (`Zero PII Outbound Egress SLA`)**: Khi truyền dữ liệu sang Module M12 (AI Gemini LLM, Audio Synthesis), mọi tham số đính kèm bắt buộc chạy qua bộ lọc `PromptAnonymizerFilter` loại bỏ toàn bộ PII_DIRECT và PII_INDIRECT trước khi egress khỏi ranh giới hệ thống (D-070).
 - **Đồng bộ Vòng đời Xuất/Xóa Dữ liệu Cá nhân (`GDPR Data Lifecyle Sync`)**: Bản đồ PII làm cơ sở dữ liệu gốc phục vụ cho luồng Xuất dữ liệu (M01-T034) và Xóa dữ liệu (M01-T035/T036). Khi nhận lệnh xóa, toàn bộ bản đồ PII liên module phải được ẩn danh hóa hoặc xóa sạch theo ma trận phân quyền REL-07.
@@ -28,6 +28,7 @@ Tài liệu này đặc tả Bản đồ Dữ liệu Cá nhân Liên Module (`Cr
 | **M01 (Identity Provider)** | PII_DIRECT, INDIRECT, SENSITIVE | FullName, Email, PasswordHash, Phone, SecurityEpoch, SaltedIP | Quản lý danh tính & đăng nhập | Master Encryption at Rest, Salted Hash |
 | **M02 (Vocab Sets)** | GUID Reference | `CreatorUserId` (GUID) | Xác định chủ sở hữu Bộ từ | 0 PII direct stored, chỉ lưu GUID |
 | **M03 (Learning Core)** | GUID Reference | `LearnerUserId` (GUID) | Ghi nhận tiến trình học tập | 0 PII direct stored, chỉ lưu GUID |
+| **M05 (Pronunciation)** | PII_SENSITIVE + GUID Reference | Raw audio trong memory; `UserId`, fingerprint, normalized scores trong SQL | Chấm phát âm và lưu lịch sử chuẩn hóa | Zero raw-audio persistence; consent bắt buộc; provider egress không kèm user/email/IP/device |
 | **M06 (Gamification)** | GUID Reference | `UserId` (GUID) | Quản lý điểm thưởng Exp, Gold | 0 PII direct stored, chỉ lưu GUID |
 | **M09 (Leaderboard)** | PII_DIRECT (Hiển thị) | `DisplayName`, `AvatarUrl`, `UserId` | Bảng xếp hạng thi đua công khai | Dùng DisplayName bí danh, 0 lộ Email |
 | **M10 (Messaging/Push)**| PII_INDIRECT + Token | `PushDeviceToken`, `UserId` | Gửi PUSH Notification thiết bị | Tự động hủy token khi Logout (D-091) |
@@ -130,7 +131,7 @@ public class CrossModulePiiService
 | `PM33-17` | Phân tích tham chiếu các thuộc tính PII trong CSDL PostgreSQL | Quét schema CSDL M01-M12 (T020) |
 | `PM33-18` | Thao tác che mờ PII bị ném exception do chuỗi null | Fallback trả về chuỗi ẩn danh mặc định `"***"` |
 | `PM33-19` | Yêu cầu xuất dữ liệu cá nhân (GDPR Export M01-T034) | Quét đủ 12 module theo đúng Bản đồ PII M01-T033 |
-| `PM33-20` | Kiểm thử hoàn tất luồng bản đồ PII liên module M01-CROSS-MODULE-PII-MAP-1.0 | Đạt 100% tiêu chí nghiệm thu |
+| `PM33-20` | Kiểm thử hoàn tất luồng bản đồ PII liên module M01-CROSS-MODULE-PII-MAP-1.1 | Đạt 100% tiêu chí nghiệm thu |
 
 ## 7. Đối chiếu hiện trạng và finding
 
@@ -150,7 +151,7 @@ public class CrossModulePiiService
 
 ## 8. Tự kiểm M01-T033
 
-- Đã thiết kế hoàn chỉnh `M01-CROSS-MODULE-PII-MAP-1.0` với Phân loại 3 Cấp độ PII (`PII_DIRECT`, `PII_INDIRECT`, `PII_SENSITIVE`).
+- Đã thiết kế `M01-CROSS-MODULE-PII-MAP-1.1` với Phân loại 3 Cấp độ PII và bổ sung learner voice audio M05.
 - Đã chốt Ràng buộc Cách ly Tham chiếu Định danh `GUID-Only` liên module.
 - Đã chốt Ràng buộc 0 Rò rỉ PII sang AI Gemini (M12) và Băm Salted SHA-256 IP cho Audit Log M11.
 - Đã lồng ghép Đồng bộ Vòng đời Xuất/Xóa Dữ liệu Cá nhân GDPR/PDPA (REL-07).
@@ -162,3 +163,4 @@ public class CrossModulePiiService
 | Ngày | Phiên bản | Thay đổi | Người tự kiểm |
 |---|---|---|---|
 | 2026-08-21 | 1.0 | Khởi tạo đặc tả lập bản đồ dữ liệu cá nhân liên module M01-T033 | WSA-7K2 |
+| 2026-08-28 | 1.1 | Bổ sung M05 raw audio là PII nhạy cảm, memory-only và egress có consent/release gate | WSA-7K2 |

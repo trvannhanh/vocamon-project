@@ -47,6 +47,9 @@ namespace WordSoulApi.Controllers
         /// </summary>
         [HttpPost]
         [RequestSizeLimit(3 * 1024 * 1024)]
+        [RequestFormLimits(
+            MemoryBufferThreshold = 3 * 1024 * 1024,
+            MultipartBodyLengthLimit = 3 * 1024 * 1024)]
         public async Task<ActionResult<PronunciationAssessResponse>> CreateAttempt(
             [FromForm] PronunciationAssessRequest request,
             CancellationToken ct)

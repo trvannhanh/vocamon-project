@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -11,6 +12,18 @@ namespace WordSoul.Tests.Controllers;
 
 public sealed class PronunciationControllerTests
 {
+    [Fact]
+    public void Create_attempt_keeps_accepted_multipart_body_in_memory()
+    {
+        var action = typeof(PronunciationController).GetMethod(
+            nameof(PronunciationController.CreateAttempt));
+        var limits = action!.GetCustomAttribute<RequestFormLimitsAttribute>();
+
+        Assert.NotNull(limits);
+        Assert.Equal(3 * 1024 * 1024, limits.MemoryBufferThreshold);
+        Assert.Equal(3 * 1024 * 1024, limits.MultipartBodyLengthLimit);
+    }
+
     [Fact]
     public async Task Practice_words_use_authenticated_owner_and_forward_cursor_request()
     {

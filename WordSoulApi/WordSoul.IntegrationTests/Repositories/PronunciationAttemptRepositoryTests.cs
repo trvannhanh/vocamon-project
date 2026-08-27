@@ -7,6 +7,23 @@ namespace WordSoul.IntegrationTests.Repositories;
 public sealed class PronunciationAttemptRepositoryTests : IntegrationTestBase
 {
     [Fact]
+    public void Current_model_persists_no_raw_audio_or_provider_payload_fields()
+    {
+        var entityType = _context.Model.FindEntityType(typeof(PronunciationAttempt));
+        entityType.Should().NotBeNull();
+
+        var properties = entityType!.GetProperties()
+            .Select(property => property.Name)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        properties.Should().NotContain(new[]
+        {
+            "AzureRawResponse", "RawProviderResponse", "RawAudio", "AudioBlob",
+            "AudioBytes", "AudioPath", "AudioUrl", "PresignedUrl"
+        });
+    }
+
+    [Fact]
     public async Task Reserve_blocks_the_eleventh_scored_attempt_for_a_vocabulary()
     {
         var now = UtcTodayAtNoon();

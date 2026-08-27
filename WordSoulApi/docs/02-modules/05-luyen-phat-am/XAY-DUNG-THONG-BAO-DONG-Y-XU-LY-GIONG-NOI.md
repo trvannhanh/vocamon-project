@@ -2,12 +2,12 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Contract ID | `M05-VOICE-CONSENT-NOTICE-1.0` |
+| Contract ID | `M05-VOICE-CONSENT-NOTICE-1.1` |
 | Task | M05-T009 |
-| Đầu vào | M01-CONS-1.0 (M01-T007), M01-CROSS-MODULE-PII-MAP-1.0 (M01-T033) |
+| Đầu vào | M01-CONS-1.0 (M01-T007), M01-CROSS-MODULE-PII-MAP-1.1 (M01-T033) |
 | Phạm vi | Xây dựng màn hình và chính sách thu thập sự đồng ý rõ ràng (Explicit Consent) cho việc xử lý dữ liệu giọng nói theo chuẩn GDPR / ISO 27701 trước khi kích hoạt chức năng thu âm |
 | Tự kiểm | C-G01, REL-01 |
-| Phiên bản | 1.0 — 2026-08-24 |
+| Phiên bản | 1.1 — 2026-08-28 |
 
 ## 1. Mục tiêu và invariant
 
@@ -28,14 +28,14 @@ graph TD
     CheckConsent -->|No| Dialog[Display Voice Consent Modal: Purpose, Retention 24h, Third-party STT]
     Dialog --> Action{User Decision?}
     Action -->|Decline| BlockVoice[Block Voice Practice & Offer Text/Audio-only Mode]
-    Action -->|Accept| RecordConsent[Write Consent Event to M01/M05 Audit Ledger with IP & Timestamp]
+    Action -->|Accept| RecordConsent[Append policy version, decision and UTC timestamp; no IP/device]
     RecordConsent --> Practice
 ```
 
 ## 3. Regression Gates và Test Cases
 
 ### 3.1. Regression Gates
-- `VCN-G01`: 100% yêu cầu ghi âm đều có bản ghi `ConsentRecordId` còn hiệu lực trước khi micro được kích hoạt.
+- `VCN-G01`: 100% yêu cầu ghi âm đều có quyết định consent theo policy hiện hành trước khi micro được kích hoạt; API kiểm tra lại trước provider.
 - `VCN-G02`: Từ chối đồng ý không bao giờ làm khóa tài khoản hoặc chặn các bài học flashcard/quiz.
 
 ### 3.2. Test Cases tự kiểm
@@ -49,10 +49,10 @@ graph TD
 
 | Finding ID | Quan sát | Sai lệch | Task tiếp nhận |
 |---|---|---|---|
-| `M05-VCN-F01` | Thêm bảng `UserVoiceConsents` liên kết với `UserConsents` trong M01 | Đồng bộ quản trị đồng ý | M05-T009 |
+| `M05-VCN-F01` | `VoiceConsentRecord` append-only đã lưu user, policy version, decision và thời điểm; không thu IP/device | Đã triển khai baseline giảm thiểu dữ liệu | M05-T009 |
 
 ## 5. Tự kiểm M05-T009
-- Đã hoàn thành đặc tả `M05-VOICE-CONSENT-NOTICE-1.0`.
+- Đã hoàn thành đặc tả `M05-VOICE-CONSENT-NOTICE-1.1`.
 - Chốt cơ chế Explicit Consent, quyền rút lại và ghi nhật ký kiểm toán.
 - Ghi nhận 2 Regression Gates (`VCN-G01`–`VCN-G02`) và 3 Test Cases (`VCN09-01`–`VCN09-03`).
 
@@ -60,3 +60,4 @@ graph TD
 | Ngày | Phiên bản | Thay đổi | Người tự kiểm |
 |---|---|---|---|
 | 2026-08-24 | 1.0 | Tạo mới xây dựng thông báo đồng ý xử lý giọng nói M05-T009 | WSA-7K2 |
+| 2026-08-28 | 1.1 | Đồng bộ implementation append-only và loại IP/device khỏi consent record | WSA-7K2 |
