@@ -2,21 +2,22 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Contract ID | `M07-QUEST-EVENT-CATALOG-1.0` |
+| Contract ID | `M07-QUEST-EVENT-CATALOG-1.1` |
 | Task | M07-T011 |
-| Đầu vào | M07-QUEST-ACHIEVEMENT-TAXONOMY-1.0 (M07-T002), M03-SESSION-COMPLETED-EVENT-1.0 (M03-T040) |
+| Đầu vào | M07-QUEST-ACHIEVEMENT-TAXONOMY-1.0, M03/M04 source events, M05-PRONUNCIATION-QUEST-HANDOFF-1.0 |
 | Phạm vi | Danh mục các sự kiện nghiệp vụ nguồn được phép kích hoạt cập nhật tiến độ nhiệm vụ ngày (`DailyQuestProgress`) trong M07 |
 | Tự kiểm | B-G04 |
-| Phiên bản | 1.0 — 2026-08-21 |
+| Phiên bản | 1.1 — 2026-08-28 |
 
 ## 1. Mục tiêu và invariant
 
 Tài liệu này quy định danh mục các sự kiện nguồn được phép lắng nghe để tính toán tiến độ nhiệm vụ M07.
 
-- **Tính Khép kín của Tín hiệu Nguồn (`Closed Source Signal Invariant`)**: Tiến độ nhiệm vụ ngày trong Giai đoạn B CHỈ ĐƯỢC CẬP NHẬT từ 2 sự kiện chính thức:
+- **Tính Khép kín của Tín hiệu Nguồn (`Closed Source Signal Invariant`)**: Tiến độ nhiệm vụ chỉ được cập nhật từ các nguồn có trong catalog:
   1. `LearningSessionCompletedEvent` (phát từ M03 khi hoàn thành phiên học/ôn).
   2. `ItemReviewedEvent` (phát từ M04 khi hoàn thành 1 từ đến hạn).
-  CẤM tiếp nhận các tín hiệu tiến độ không xuất phát từ M03/M04.
+  3. `PronunciationResultReleasedV1` (phát từ M05 khi kết quả normalized qua publication gate).
+  Cấm tiếp nhận tín hiệu tiến độ ngoài catalog hoặc gọi chéo service để thay event.
 
 ## 2. Bảng Danh mục Sự kiện Nguồn Nhiệm vụ (Quest Source Event Catalog)
 
@@ -24,6 +25,7 @@ Tài liệu này quy định danh mục các sự kiện nguồn được phép 
 |---|---|---|---|---|
 | `LearningSessionCompleted` | M03 | `SESSIONS_COMPLETED` | Phiên ở trạng thái `COMPLETED` | Tiến độ +1 phiên |
 | `ItemReviewed` | M04 | `ITEMS_REVIEWED` | `IsCorrectFirstTry == true` | Tiến độ +N từ |
+| `PronunciationResultReleasedV1` | M05 | `PRONUNCIATION_RESULTS` | Schema hợp lệ và `ELIGIBLE_NORMALIZED_RESULT`; threshold do snapshot quest M07 quyết định | Tối đa +1 trên mỗi quest phù hợp |
 | `StreakMaintained` | M07 Engine | `STREAK_MAINTAINED` | Có nhất quyết 1 phiên học/ngày | Tiến độ Streak +1 ngày |
 
 ## 3. Regression Gates và Test Cases
@@ -37,7 +39,8 @@ Tài liệu này quy định danh mục các sự kiện nguồn được phép 
 |---|---|---|
 | `QC11-01` | M07 tiêu thụ `LearningSessionCompletedEvent` của 1 phiên 10 từ | Cập nhật nhiệm vụ "Hoàn thành 1 phiên" (+1) và "Ôn tập 10 từ" (+10). |
 | `QC11-02` | Nhận sự kiện từ module không ủy quyền | M07 reject event. |
-| `QC11-03` | Kiểm thử hoàn tất luồng M07-QUEST-EVENT-CATALOG-1.0 | Đạt 100% tiêu chí nghiệm thu |
+| `QC11-03` | Nhận cùng `PronunciationResultReleasedV1` ba lần | Inbox M07 chỉ cho phép cộng tiến độ một lần. |
+| `QC11-04` | Kiểm thử hoàn tất luồng M07-QUEST-EVENT-CATALOG-1.1 | Đạt 100% tiêu chí nghiệm thu |
 
 ## 4. Đối chiếu Hiện trạng và Finding
 
@@ -53,3 +56,4 @@ Tài liệu này quy định danh mục các sự kiện nguồn được phép 
 | Ngày | Phiên bản | Thay đổi | Người tự kiểm |
 |---|---|---|---|
 | 2026-08-21 | 1.0 | Tạo mới đặc tả lập danh mục sự kiện nguồn M07-T011 | WSA-7K2 |
+| 2026-08-28 | 1.1 | Thêm kết quả phát âm M05 làm nguồn chính thức, giữ catalog đóng | WSA-7K2 |

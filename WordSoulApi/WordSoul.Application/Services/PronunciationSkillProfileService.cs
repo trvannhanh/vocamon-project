@@ -73,7 +73,7 @@ public sealed class PronunciationSkillProfileService(
     }
 
     public static string ExpectedDeduplicationKey(Guid audioAttemptId) =>
-        $"m05:pronunciation-result:{audioAttemptId:D}:m04:v1";
+        $"m05:pronunciation-result:{audioAttemptId:D}:v1";
 
     internal static void Validate(PronunciationResultReleasedV1 message)
     {

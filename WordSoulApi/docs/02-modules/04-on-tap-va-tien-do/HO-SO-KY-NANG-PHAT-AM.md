@@ -1,6 +1,6 @@
 # Hồ sơ kỹ năng phát âm độc lập
 
-Contract `M04-PRONUNCIATION-SKILL-PROFILE-1.0` áp dụng cho `M04-T028` và hiện thực đầu vào `M05-PRONUNCIATION-PROGRESS-HANDOFF-1.0`.
+Contract `M04-PRONUNCIATION-SKILL-PROFILE-1.0` áp dụng cho `M04-T028` và hiện thực đầu vào `M05-PRONUNCIATION-PROGRESS-HANDOFF-1.1`.
 
 ## Ranh giới đã triển khai
 
@@ -24,7 +24,7 @@ Evidence lưu điểm chuẩn hóa, classification, result code, các version c�
 - Cùng identity nhưng digest khác trả `IDEMPOTENCY_CONFLICT` và không sửa profile.
 - Transaction `Serializable` bao phủ claim identity, append evidence và cập nhật projection.
 
-Các invariant trên là nền an toàn cần thiết của model. M04-T029 đã hoàn thiện claim, quarantine và reconcile tại ranh giới consumer theo [M04-PRONUNCIATION-IDEMPOTENCY-1.0](CHONG-LAP-KET-QUA-PHAT-AM.md).
+Các invariant trên là nền an toàn cần thiết của model. M04-T029 đã hoàn thiện claim, quarantine và reconcile tại ranh giới consumer theo [M04-PRONUNCIATION-IDEMPOTENCY-1.1](CHONG-LAP-KET-QUA-PHAT-AM.md).
 
 ## Trạng thái tích hợp
 

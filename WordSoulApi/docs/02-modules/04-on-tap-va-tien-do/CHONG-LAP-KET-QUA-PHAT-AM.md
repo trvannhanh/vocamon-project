@@ -1,12 +1,12 @@
 # Chống lặp kết quả phát âm tại consumer M04
 
-Contract `M04-PRONUNCIATION-IDEMPOTENCY-1.0` áp dụng cho `M04-T029` và hiện thực phần consumer của `M05-PRONUNCIATION-PROGRESS-HANDOFF-1.0`.
+Contract `M04-PRONUNCIATION-IDEMPOTENCY-1.1` áp dụng cho `M04-T029` và hiện thực phần consumer của `M05-PRONUNCIATION-PROGRESS-HANDOFF-1.1`.
 
 ## Identity và digest
 
 - Consumer ID cố định là `m04-pronunciation-skill-profile-v1`.
 - Một delivery được claim đồng thời theo `(ConsumerId, EventId)` và `(ConsumerId, Source, AudioAttemptId, EventType)`.
-- `DeduplicationKey` bắt buộc có dạng `m05:pronunciation-result:{AudioAttemptId:D}:m04:v1`.
+- `DeduplicationKey` bắt buộc có dạng consumer-neutral `m05:pronunciation-result:{AudioAttemptId:D}:v1`; `ConsumerId` trong inbox mới phân tách M04 với consumer khác.
 - SHA-256 digest được tính từ toàn bộ envelope chuẩn hóa, gồm identity, deduplication key, điểm, classification và các version; không lưu raw payload.
 - Cùng hai identity và cùng digest là exact replay. Một identity khớp nhưng identity còn lại hoặc digest khác là `IDEMPOTENCY_CONFLICT`.
 

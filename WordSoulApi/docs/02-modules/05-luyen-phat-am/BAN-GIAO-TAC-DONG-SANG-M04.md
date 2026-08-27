@@ -1,6 +1,6 @@
 # Bàn giao tác động phát âm sang M04
 
-Contract `M05-PRONUNCIATION-PROGRESS-HANDOFF-1.0` áp dụng cho `M05-T035` và là đầu vào của `M04-T028`.
+Contract `M05-PRONUNCIATION-PROGRESS-HANDOFF-1.1` áp dụng cho `M05-T035`, là đầu vào của `M04-T028` và dùng envelope chung với M05-T036.
 
 ## Mục tiêu và ranh giới ownership
 
@@ -31,7 +31,7 @@ Không phát sự kiện cho `Processing`, `TechnicalFailure`, request bị hủ
 | `OccurredAtUtc` | Thời điểm kết quả được chốt, UTC |
 | `Source` | `M05` |
 | `AudioAttemptId` | Operation ID do client tạo và M05 đã xác minh idempotency |
-| `DeduplicationKey` | `m05:pronunciation-result:{AudioAttemptId}:m04:v1` |
+| `DeduplicationKey` | `m05:pronunciation-result:{AudioAttemptId:D}:v1`; trung lập theo consumer để cùng event có thể fan-out |
 | `UserId`, `VocabularyId` | Định danh server-side của owner và từ |
 | `TargetAccent` | Biến thể đã dùng khi chấm |
 | `AccuracyScore`, `FluencyScore`, `CompletenessScore`, `PronunciationScore` | Điểm chuẩn hóa cuối cùng |
@@ -47,6 +47,7 @@ Payload không chứa audio, URI audio, reference text snapshot, fingerprint, qu
 
 - Kết quả `Completed` và outbox message phải commit trong cùng database transaction. Không được commit kết quả rồi publish trực tiếp qua HTTP/message bus.
 - Có unique constraint trên `AudioAttemptId`/`DeduplicationKey` cho event type này. Retry finalization không tạo event thứ hai.
+- M04 và M07 dùng inbox/consumer ID độc lập; fan-out không làm M05 tạo thêm event ID hoặc payload riêng cho từng consumer.
 - Publisher dùng at-least-once delivery. Mọi lần retry giữ nguyên `EventId`, `DeduplicationKey`, payload và payload digest; chỉ metadata delivery được thay đổi.
 - Timeout hoặc outcome publish không rõ không được tạo event mới. Message giữ trạng thái pending/unknown để reconcile và gửi lại bản ghi cũ.
 - Chỉ đánh dấu `PublishedAtUtc` sau acknowledgement của transport. Lỗi được lưu bằng mã kỹ thuật đã làm sạch, không lưu exception chứa secret hoặc payload.

@@ -18,6 +18,7 @@
 - [Xu hướng khi chính sách đổi](XU-HUONG-KHI-CHINH-SACH-DOI.md)
 - [Quyền tra cứu lịch sử phát âm](QUYEN-TRA-CUU-LICH-SU-PHAT-AM.md)
 - [Bàn giao tác động phát âm sang M04](BAN-GIAO-TAC-DONG-SANG-M04.md)
+- [Bàn giao mục tiêu phát âm sang M07](BAN-GIAO-MUC-TIEU-SANG-M07.md)
 
 ## Mô tả module
 

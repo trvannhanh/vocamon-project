@@ -12,6 +12,15 @@ namespace WordSoul.Tests.Services;
 public sealed class PronunciationSkillProfileServiceTests
 {
     [Fact]
+    public void Released_result_key_is_consumer_neutral_for_safe_fan_out()
+    {
+        var attemptId = Guid.Parse("7cd27286-0958-4be9-90d7-77b337b87b49");
+
+        PronunciationSkillProfileService.ExpectedDeduplicationKey(attemptId).Should().Be(
+            "m05:pronunciation-result:7cd27286-0958-4be9-90d7-77b337b87b49:v1");
+    }
+
+    [Fact]
     public async Task Valid_released_result_is_mapped_to_profile_only_evidence()
     {
         var uow = new Mock<IUnitOfWork>();

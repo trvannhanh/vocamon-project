@@ -2,19 +2,19 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Contract ID | `M07-QUEST-RETRY-DLQ-1.0` |
+| Contract ID | `M07-QUEST-RETRY-DLQ-1.1` |
 | Task | M07-T015 |
-| Đầu vào | M07-QUEST-EVENT-CONTRACT-1.0 (M07-T012), M12-RETRY-IDEMPOTENCY-1.0 (M12-T037) |
+| Đầu vào | M07-QUEST-EVENT-CONTRACT-1.1 (M07-T012), M12-RETRY-IDEMPOTENCY-1.0 (M12-T037) |
 | Phạm vi | Chính sách Retry (Exponential Backoff) và hàng chờ thư chết (Dead-Letter Queue - DLQ) khi xử lý sự kiện tiến độ nhiệm vụ thất bại |
 | Tự kiểm | B-G04 |
-| Phiên bản | 1.0 — 2026-08-21 |
+| Phiên bản | 1.1 — 2026-08-28 |
 
 ## 1. Mục tiêu và invariant
 
 Tài liệu này quy định chiến lược xử lý ngoại lệ khi tiêu thụ sự kiện tiến độ nhiệm vụ trong M07.
 
 - **Chính sách Thử lại Lũy thừa (`Exponential Backoff Invariant`)**: Sự kiện bị lỗi kỹ thuật tạm thời (như mất kết nối CSDL) được thử lại tối đa 3 lần với khoảng chờ lũy thừa: $2^1 = 2$ giây, $2^2 = 4$ giây, $2^3 = 8$ giây.
-- **Chuyển sang DLQ sau 3 lần Thất bại (`DLQ Escalation Invariant`)**: Nếu sau 3 lần thử lại vẫn thất bại, sự kiện BẮT BUỘC được đẩy vào `quest_progress_events_dlq` kèm theo lý do lỗi (`ExceptionStackTrace`).
+- **Chuyển sang DLQ sau 3 lần Thất bại (`DLQ Escalation Invariant`)**: Nếu sau 3 lần thử lại vẫn thất bại, sự kiện được đưa vào `quest_progress_events_dlq` với reason code, event identity và delivery metadata đã giới hạn. Không lưu raw payload, credential hoặc stack trace có thể chứa dữ liệu nhạy cảm.
 
 ## 2. Dynamic Retry & DLQ Consumer Configuration
 
@@ -60,3 +60,4 @@ public class QuestEventConsumerDefinition : ConsumerDefinition<QuestProgressCons
 | Ngày | Phiên bản | Thay đổi | Người tự kiểm |
 |---|---|---|---|
 | 2026-08-21 | 1.0 | Tạo mới đặc tả xử lý sự kiện lỗi và thử lại M07-T015 | WSA-7K2 |
+| 2026-08-28 | 1.1 | Giới hạn DLQ ở identity/reason/delivery metadata, loại raw stack/payload nhạy cảm | WSA-7K2 |
