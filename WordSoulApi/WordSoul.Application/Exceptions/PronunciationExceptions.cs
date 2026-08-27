@@ -27,3 +27,10 @@ public sealed class PronunciationWordNotEligibleException(IReadOnlyList<string> 
     public override string Code => ErrorCodes.PronunciationWordNotEligible;
     public IReadOnlyList<string> ReasonCodes { get; } = reasonCodes;
 }
+
+public sealed class PronunciationAccentVariantNotAvailableException(string targetAccent)
+    : WordSoulException($"Pronunciation reference variant is not available for accent {targetAccent}.")
+{
+    public override string Code => ErrorCodes.PronunciationAccentVariantNotAvailable;
+    public string TargetAccent { get; } = targetAccent;
+}

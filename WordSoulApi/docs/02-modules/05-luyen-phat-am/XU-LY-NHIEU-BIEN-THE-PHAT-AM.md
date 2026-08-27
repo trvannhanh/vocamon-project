@@ -2,60 +2,68 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Contract ID | `M05-MULTI-ACCENT-VARIANTS-1.0` |
+| Contract ID | `M05-MULTI-ACCENT-VARIANTS-1.1` |
 | Task | M05-T008 |
-| Đầu vào | M05-AUDIO-MODEL-DATA-1.0 (M05-T006), M12-PRONUNCIATION-STT-CONTRACT-1.0 (M12-T018) |
-| Phạm vi | Xử lý đa phương ngữ phát âm tiếng Anh (Anh - Mỹ: `en-US`, Anh - Anh: `en-GB`), cấu hình giọng chấm điểm tương ứng và lưu trữ biến thể trong hồ sơ luyện tập |
-| Tự kiểm | C-G02 |
-| Phiên bản | 1.0 — 2026-08-24 |
+| Đầu vào | `M05-AUDIO-MODEL-DATA-1.1` (M05-T006), M12 pronunciation provider contract |
+| Phạm vi | Chọn biến thể đã xác minh theo từng lần luyện, đồng bộ IPA/audio/locale chấm và lưu accent trong kết quả |
+| Phiên bản | 1.1 — 2026-08-28 |
 
-## 1. Mục tiêu và invariant
+## 1. Kết quả triển khai
 
-Tài liệu này chuẩn hóa việc đánh giá phát âm công bằng theo đúng giọng phương ngữ người học đã chọn.
+- API practice trả `defaultAccentCode` và `accentVariants`; mỗi variant gồm accent, IPA, audio, duration, waveform và provenance/license riêng.
+- Learner chỉ hiển thị lựa chọn thật sự có trong `accentVariants`. Khi đổi accent, audio mẫu và IPA đổi cùng nhau; bản ghi và `AudioAttemptId` cũ được hủy để không tái dùng sai payload.
+- `POST /api/pronunciation-attempts` nhận `TargetAccent` nhưng server tự tra reference đã xác minh. Client không được cung cấp reference text.
+- Provider nhận đúng reference và locale của variant đã chọn. Variant không tồn tại bị chặn trước provider bằng `422 PRONUNCIATION_ACCENT_VARIANT_NOT_AVAILABLE`.
+- Fingerprint idempotency gồm accent, IPA, SHA-1 nguồn và phiên bản dữ liệu. Cùng ID nhưng đổi accent trả `409 IDEMPOTENCY_CONFLICT`.
+- `PronunciationAttempt.TargetAccent`, response, lịch sử, thống kê và trend đều giữ accent; không so sánh cohort qua ranh giới accent chưa được chứng minh tương đương.
 
-- **Đánh Giá Đúng Phương Ngữ Lựa Chọn (`Accent Alignment Invariant`)**:
-  - Khi người học chọn giọng `en-US` (mặc định) hoặc `en-GB`, bài luyện BẮT BUỘC dùng IPA, Audio mẫu và STT Model của đúng phương ngữ đó.
-  - Tuyệt đối KHÔNG dùng thang chuẩn Anh - Mỹ để chấm sai một từ phát âm theo chuẩn Anh - Anh hợp lệ (ví dụ: từ "schedule", "can't", "water").
-- **Ghi Nhận Phương Ngữ Trong Lịch Sử (`Accent Attribution in History`)**:
-  - Toàn bộ bản ghi kết quả phát âm BẮT BUỘC lưu kèm `AccentCode` để phục vụ phân tích xu hướng và đối soát.
+## 2. Catalog hiện hành
 
-## 2. Mô hình Xử Lý Đa Biến Thể Ngữ Âm (Multi-Accent Pipeline)
+Catalog `M05-NEWBIE-PRACTICE-LIST-1.4` có 20 từ và 21 audio variant:
+
+- 20 variant `en-US` là mặc định.
+- `water` có thêm variant `en-GB`: IPA `/ˈwɔː.tə/`, audio `En-uk-water.ogg`, duration 1.250 ms, SHA-1 `138388c677dc2f838e9935cfbda64c6cb457bd32`, giấy phép CC BY 3.0 US.
+- 19 từ còn lại chỉ hiện `en-US`. Hệ thống không dựng IPA/audio `en-GB` bằng suy đoán.
+
+Lựa chọn hiện tại có phạm vi phiên/lần thử. M05-T008 không thêm `PreferredAccent` bền vững vào hồ sơ người dùng; việc đó cần một contract settings/identity riêng nếu sản phẩm quyết định hỗ trợ sau này.
+
+## 3. Luồng bắt buộc
 
 ```mermaid
-graph TD
-    UserPref[User Setting: Target Accent = en-US or en-GB] --> LoadCard[Load Word Card with Matching Accent IPA & Audio]
-    LoadCard --> Record[User Records Voice]
-    Record --> SendSTT[Send Audio to M12 with TargetAccent Parameter]
-    SendSTT --> STTProvider[Azure Speech Assessment with TargetLocale]
-    STTProvider --> Result[Evaluate Score against Selected Locale Phonemes]
-    Result --> Log[Save to UserPronunciationLogs with AccentCode]
+flowchart LR
+    A[API trả các variant đã xác minh] --> B[Người học chọn variant]
+    B --> C[UI đổi IPA và audio]
+    C --> D[Gửi audio + TargetAccent]
+    D --> E[Server resolve đúng reference]
+    E -->|không có| F[422, không gọi provider]
+    E -->|có| G[Provider nhận reference + locale]
+    G --> H[Lưu attempt và trả TargetAccent]
 ```
 
-## 3. Regression Gates và Test Cases
+## 4. Invariant và nghiệm thu
 
-### 3.1. Regression Gates
-- `MAV-G01`: Người học chọn giọng `en-GB` đọc đúng chuẩn Anh - Anh nhận điểm Accuracy >= 90%.
-- `MAV-G02`: Không có bản ghi kết quả phát âm nào thiếu trường `AccentCode`.
+| Gate | Điều kiện đạt |
+|---|---|
+| `MAV-G01` | Không thể gọi provider nếu vocabulary/accent không có reference đã xác minh. |
+| `MAV-G02` | IPA, audio, provider locale, fingerprint, response và lịch sử cùng một accent. |
+| `MAV-G03` | Đổi accent trên cùng `AudioAttemptId` tạo idempotency conflict, không chấm lần hai. |
+| `MAV-G04` | UI chỉ cho chọn variant do API trả; thiếu variant thì khóa ghi/gửi chấm. |
 
-### 3.2. Test Cases tự kiểm
-| Case ID | Tình huống | Kết quả bắt buộc |
+Fake provider deterministic là chuẩn nghiệm thu local. Chất lượng chấm bằng provider thật và evidence staging/live vẫn thuộc release gate `C0-T002`, không được suy ra từ test local.
+
+## 5. Test cases
+
+| Case | Tình huống | Kết quả |
 |---|---|---|
-| `MAV08-01` | Người dùng chọn `en-US` đọc từ "water" với âm flapped /t/ | Nhận điểm Accuracy >= 95%. |
-| `MAV08-02` | Người dùng chọn `en-GB` đọc từ "schedule" là /ˈʃedʒ.uːl/ | Đạt điểm tối đa theo chuẩn Anh - Anh, không bị báo lỗi âm đầu. |
-| `MAV08-03` | Người dùng đổi phương ngữ mục tiêu trong màn hình cài đặt | Toàn bộ bài luyện tiếp theo tự động cập nhật IPA và audio mẫu mới. |
-
-## 4. Đối chiếu Hiện trạng và Finding
-
-| Finding ID | Quan sát | Sai lệch | Task tiếp nhận |
-|---|---|---|---|
-| `M05-MAV-F01` | Thêm trường `PreferredAccent` vào bảng `UserLearningPreferences` | Lưu trữ tùy chọn người dùng | M05-T008 |
-
-## 5. Tự kiểm M05-T008
-- Đã hoàn thành đặc tả `M05-MULTI-ACCENT-VARIANTS-1.0`.
-- Chốt cơ chế hỗ trợ `en-US` và `en-GB`, đánh giá điểm theo đúng phương ngữ và lưu trữ metadata.
-- Ghi nhận 2 Regression Gates (`MAV-G01`–`MAV-G02`) và 3 Test Cases (`MAV08-01`–`MAV08-03`).
+| `MAV08-01` | Chấm `water` với `en-GB` | Provider nhận `water` + `en-GB`; response trả `TargetAccent=en-GB`. |
+| `MAV08-02` | Chấm `cat` với `en-GB` | Trả 422 stable error trước quota/provider. |
+| `MAV08-03` | Cùng ID gửi `water/en-US`, sau đó `water/en-GB` | Lần hai trả 409; provider chỉ được gọi một lần. |
+| `MAV08-04` | Đổi accent trên learner | Dừng audio, reset recording/attempt, đổi IPA/audio và gửi accent mới. |
+| `MAV08-05` | Xem lịch sử/thống kê | Accent hiển thị và được dùng làm cohort boundary. |
 
 ## 6. Lịch sử
-| Ngày | Phiên bản | Thay đổi | Người tự kiểm |
-|---|---|---|---|
-| 2026-08-24 | 1.0 | Tạo mới xử lý nhiều biến thể phát âm M05-T008 | WSA-7K2 |
+
+| Ngày | Phiên bản | Thay đổi |
+|---|---|---|
+| 2026-08-24 | 1.0 | Chốt contract đa accent ban đầu. |
+| 2026-08-28 | 1.1 | Triển khai fail-closed API/web, variant `water/en-GB`, provenance theo variant và test idempotency. |

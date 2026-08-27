@@ -6,7 +6,8 @@ namespace WordSoul.Application.Services;
 
 public static class PronunciationStarterCatalog
 {
-    public const string Version = "M05-NEWBIE-PRACTICE-LIST-1.3";
+    public const string Version = "M05-NEWBIE-PRACTICE-LIST-1.4";
+    public const string AccentVariantContractVersion = "M05-MULTI-ACCENT-VARIANTS-1.1";
     public const int TransitionAttemptCount = 5;
     public const int PackageSize = 20;
 
@@ -37,6 +38,29 @@ public static class PronunciationStarterCatalog
         Asset("mother", "mẹ", "/ˈmʌðɚ/", 883, [0,0,0,0,0,0,0,0,0,0,0,0,0,18,26,59,81,91,98,100,99,85,26,5,3,7,45,49,49,46,37,29,24,18,13,11,8,6,6,3,2,1,0,0,0,0,0,0,0,0], "2/21", "3e9cfd74053e4abf6eb4afaeb9004b55d5aa05e9"),
         Asset("father", "bố", "/ˈfɑðɚ/", 829, [0,0,0,0,0,0,1,1,2,3,8,4,6,3,3,88,93,99,100,99,85,72,71,62,7,2,5,5,32,30,26,22,16,12,9,7,5,5,3,2,1,1,1,0,0,0,0,0,0,0], "a/a1", "dffd1d612a23f7dcdeed16ac449527ba5b7ff9be")
     ];
+
+    private static readonly IReadOnlyList<PronunciationStarterAsset> AdditionalAccentAssets =
+    [
+        new(
+            "water",
+            "nước",
+            "/ˈwɔː.tə/",
+            "https://upload.wikimedia.org/wikipedia/commons/1/1a/En-uk-water.ogg",
+            "https://commons.wikimedia.org/wiki/File:En-uk-water.ogg",
+            "Speaker: Judith Franck; Source: Association Shtooka",
+            "CC BY 3.0 US",
+            "https://creativecommons.org/licenses/by/3.0/us/",
+            "138388c677dc2f838e9935cfbda64c6cb457bd32",
+            "en-GB",
+            "https://commons.wikimedia.org/wiki/File:En-uk-water.ogg",
+            "application/ogg",
+            1,
+            1250,
+            [0,1,1,1,0,1,1,1,1,1,1,2,28,30,51,67,77,79,100,88,5,60,63,27,62,53,47,45,26,7,3,2,2,2,2,3,1,2,1,1,1,1,0,1,1,1,1,1,1,1])
+    ];
+
+    private static readonly IReadOnlyList<PronunciationStarterAsset> AllAccentAssets =
+        Assets.Concat(AdditionalAccentAssets).ToList();
 
     public static readonly IReadOnlyList<string> CanonicalWords = Assets.Select(asset => asset.Word).ToList();
 
@@ -76,11 +100,37 @@ public static class PronunciationStarterCatalog
             !vocabulary.PronunciationAudioRightsCleared)
             return null;
 
+        return MapAudioModelSample(vocabulary.Id, vocabulary.Meaning ?? asset.Meaning, asset);
+    }
+
+    public static IReadOnlyList<AudioModelSampleDto> GetAccentVariants(Vocabulary vocabulary)
+    {
+        var primary = TryCreateAudioModelSample(vocabulary);
+        if (primary is null) return [];
+
+        return AllAccentAssets
+            .Where(asset => string.Equals(asset.Word, primary.Headword, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(asset.Meaning, primary.Meaning, StringComparison.Ordinal))
+            .Select(asset => MapAudioModelSample(vocabulary.Id, primary.Meaning, asset))
+            .Where(sample => sample is not null)
+            .Cast<AudioModelSampleDto>()
+            .OrderBy(sample => sample.AccentCode == primary.AccentCode ? 0 : 1)
+            .ThenBy(sample => sample.AccentCode, StringComparer.Ordinal)
+            .ToList();
+    }
+
+    public static AudioModelSampleDto? ResolveAccentVariant(Vocabulary vocabulary, string targetAccent) =>
+        GetAccentVariants(vocabulary).SingleOrDefault(sample =>
+            string.Equals(sample.AccentCode, targetAccent, StringComparison.Ordinal));
+
+    private static AudioModelSampleDto? MapAudioModelSample(
+        int vocabularyId, string meaning, PronunciationStarterAsset asset)
+    {
         var sample = new AudioModelSampleDto
         {
-            VocabularyId = vocabulary.Id,
+            VocabularyId = vocabularyId,
             Headword = asset.Word,
-            Meaning = asset.Meaning,
+            Meaning = meaning,
             AccentCode = asset.AccentCode,
             IpaTranscript = asset.Ipa,
             PrimaryStressIndex = asset.PrimaryStressIndex,
@@ -95,7 +145,10 @@ public static class PronunciationStarterCatalog
                 SourceUrl = asset.SourceUrl,
                 SourceSha1 = asset.SourceSha1,
                 AccentEvidenceUrl = asset.AccentEvidenceUrl,
-                DerivedDataAlgorithmVersion = PronunciationWaveformPeaks.AlgorithmVersion
+                DerivedDataAlgorithmVersion = PronunciationWaveformPeaks.AlgorithmVersion,
+                Creator = asset.Attribution,
+                License = asset.License,
+                LicenseUrl = asset.LicenseUrl
             }
         };
         return PronunciationAudioModelValidator.Validate(sample).Count == 0 ? sample : null;

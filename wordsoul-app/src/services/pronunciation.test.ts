@@ -22,7 +22,18 @@ describe('pronunciation transport boundary', () => {
     const body = api.post.mock.calls[0][1] as FormData;
     expect(body.get('audioAttemptId')).toBe('7cd27286-0958-4be9-90d7-77b337b87b49');
     expect((body.get('audio') as File).name).toBe('recording.ogg');
+    expect(body.get('targetAccent')).toBe('en-US');
     expect(body.get('word')).toBeNull();
+  });
+
+  it('sends the explicitly selected accent with the attempt', async () => {
+    api.post.mockResolvedValue({ data: { status: 'Completed', targetAccent: 'en-GB' } });
+
+    await assessPronunciation(new Blob(['RIFF-fixture'], { type: 'audio/wav' }), 12,
+      crypto.randomUUID(), 1000, 'en-GB');
+
+    const body = api.post.mock.calls[0][1] as FormData;
+    expect(body.get('targetAccent')).toBe('en-GB');
   });
 
   it('rejects an oversized blob before network upload', async () => {

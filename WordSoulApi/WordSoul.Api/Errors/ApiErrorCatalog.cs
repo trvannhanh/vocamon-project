@@ -106,6 +106,11 @@ public static class ApiErrorCatalog
         StatusCodes.Status422UnprocessableEntity, ErrorCodes.PronunciationWordNotEligible,
         $"{ProblemTypeBaseUri}/pronunciation-word-not-eligible", "Pronunciation Word Not Eligible",
         "The vocabulary does not meet the pronunciation practice criteria.");
+    public static readonly ApiErrorDescriptor PronunciationAccentVariantNotAvailable = new(
+        StatusCodes.Status422UnprocessableEntity, ErrorCodes.PronunciationAccentVariantNotAvailable,
+        $"{ProblemTypeBaseUri}/pronunciation-accent-variant-not-available",
+        "Pronunciation Accent Variant Not Available",
+        "The selected pronunciation accent has no verified reference variant for this vocabulary.");
 
     public static readonly ApiErrorDescriptor InternalServerError = new(
         StatusCodes.Status500InternalServerError,
@@ -138,6 +143,7 @@ public static class ApiErrorCatalog
             ,[PronunciationUnavailable.Code] = PronunciationUnavailable
             ,[PronunciationQuotaExceeded.Code] = PronunciationQuotaExceeded
             ,[PronunciationWordNotEligible.Code] = PronunciationWordNotEligible
+            ,[PronunciationAccentVariantNotAvailable.Code] = PronunciationAccentVariantNotAvailable
         };
 
     public static ApiErrorDescriptor ForApplicationCode(string code) =>

@@ -65,6 +65,36 @@ public sealed class PronunciationStarterCatalogTests
     }
 
     [Fact]
+    public void Water_exposes_verified_us_and_gb_variants_in_default_first_order()
+    {
+        var asset = PronunciationStarterCatalog.Assets.Single(x => x.Word == "water");
+
+        var variants = PronunciationStarterCatalog.GetAccentVariants(FromAsset(18, asset));
+
+        variants.Select(x => x.AccentCode).Should().Equal("en-US", "en-GB");
+        variants.Should().OnlyContain(x => x.WaveformPeaks.Count == 50);
+        var british = variants.Single(x => x.AccentCode == "en-GB");
+        british.IpaTranscript.Should().Be("/ˈwɔː.tə/");
+        british.DurationMs.Should().Be(1250);
+        british.MimeType.Should().Be("application/ogg");
+        british.AudioUrl.Should().EndWith("/En-uk-water.ogg");
+        british.Provenance.SourceSha1.Should().Be("138388c677dc2f838e9935cfbda64c6cb457bd32");
+        PronunciationAudioModelValidator.Validate(british).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Word_without_an_additional_variant_exposes_only_its_verified_default()
+    {
+        var asset = PronunciationStarterCatalog.Assets.Single(x => x.Word == "cat");
+
+        var variants = PronunciationStarterCatalog.GetAccentVariants(FromAsset(1, asset));
+
+        variants.Should().ContainSingle().Which.AccentCode.Should().Be("en-US");
+        PronunciationStarterCatalog.ResolveAccentVariant(FromAsset(1, asset), "en-GB")
+            .Should().BeNull();
+    }
+
+    [Fact]
     public void Selection_prefers_curated_order_and_filters_ineligible_or_custom_items()
     {
         var dog = Eligible(2, "dog", CEFRLevel.A1);

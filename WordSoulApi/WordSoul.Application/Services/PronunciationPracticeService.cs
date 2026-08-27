@@ -102,6 +102,8 @@ public sealed class PronunciationPracticeService(
                 LastPronunciationAt = summaries.GetValueOrDefault(x.Progress.VocabularyId)?.LastPronunciationAtUtc,
                 PracticePriorityScore = x.Priority.Score,
                 AudioModelSample = PronunciationStarterCatalog.TryCreateAudioModelSample(x.Progress.Vocabulary),
+                DefaultAccentCode = PronunciationStarterCatalog.GetAccentVariants(x.Progress.Vocabulary).FirstOrDefault()?.AccentCode,
+                AccentVariants = PronunciationStarterCatalog.GetAccentVariants(x.Progress.Vocabulary).ToList(),
                 AudioAttribution = MapAudioAttribution(x.Progress.Vocabulary),
                 PriorityExplanation = new PronunciationPriorityExplanationDto
                 {
@@ -162,6 +164,8 @@ public sealed class PronunciationPracticeService(
                     StarterCatalogVersion = PronunciationStarterCatalog.Version,
                     StarterPosition = x.StarterPosition,
                     AudioModelSample = PronunciationStarterCatalog.TryCreateAudioModelSample(x.Vocabulary),
+                    DefaultAccentCode = PronunciationStarterCatalog.GetAccentVariants(x.Vocabulary).FirstOrDefault()?.AccentCode,
+                    AccentVariants = PronunciationStarterCatalog.GetAccentVariants(x.Vocabulary).ToList(),
                     AudioAttribution = MapAudioAttribution(x.Vocabulary),
                     PriorityExplanation = new PronunciationPriorityExplanationDto
                     {
@@ -278,14 +282,18 @@ public sealed class PronunciationPracticeService(
         var eligibility = PronunciationWordEligibilityPolicy.Evaluate(vocabulary);
         if (!eligibility.IsEligible)
             throw new PronunciationWordNotEligibleException(eligibility.ReasonCodes);
-        var referenceText = eligibility.CanonicalWord;
+        targetAccent = string.IsNullOrWhiteSpace(targetAccent) ? "en-US" : targetAccent.Trim();
+        if (targetAccent is not ("en-US" or "en-GB"))
+            throw new PronunciationAccentVariantNotAvailableException(targetAccent);
+        var accentVariant = PronunciationStarterCatalog.ResolveAccentVariant(vocabulary, targetAccent);
+        if (accentVariant is null)
+            throw new PronunciationAccentVariantNotAvailableException(targetAccent);
+        var referenceText = accentVariant.Headword;
 
         byte[] audio;
         using (var ms = new MemoryStream()) { await audioStream.CopyToAsync(ms, ct); audio = ms.ToArray(); }
         ValidateAudio(audio, contentType, durationMs, referenceText.Contains(' '));
-        targetAccent = string.IsNullOrWhiteSpace(targetAccent) ? "en-US" : targetAccent.Trim();
-        if (targetAccent.Length > 20) throw new BadRequestException("TargetAccent is invalid.");
-        var fingerprint = Fingerprint(audio, vocabularyId, targetAccent, durationMs);
+        var fingerprint = Fingerprint(audio, vocabularyId, accentVariant, durationMs);
 
         var existing = await uow.PronunciationAttempt.GetByAudioAttemptIdAsync(userId, audioAttemptId, ct);
         if (existing is not null)
@@ -302,7 +310,7 @@ public sealed class PronunciationPracticeService(
         var activeReservationStartUtc = now.AddMinutes(-_options.ProcessingReservationMinutes);
         var attempt = new PronunciationAttempt { AudioAttemptId = audioAttemptId, UserId = userId,
             VocabularyId = vocabularyId, Fingerprint = fingerprint, Status = PronunciationAttemptStatus.Processing,
-            TargetAccent = targetAccent, ReferenceTextSnapshot = referenceText, PolicyVersion = _options.AssessmentPolicyVersion,
+            TargetAccent = accentVariant.AccentCode, ReferenceTextSnapshot = referenceText, PolicyVersion = _options.AssessmentPolicyVersion,
             QuotaPolicyVersion = _options.QuotaPolicyVersion, Provider = provider.Name, ProviderVersion = provider.Version,
             AttemptTime = now };
         var reservation = await uow.PronunciationAttempt.TryReserveQuotaAsync(attempt, windowStartUtc, windowEndUtc,
@@ -529,10 +537,13 @@ public sealed class PronunciationPracticeService(
             _options.ProcessingReservationMinutes <= 0 || string.IsNullOrWhiteSpace(_options.QuotaPolicyVersion))
             throw new InvalidOperationException("Pronunciation quota configuration is invalid.");
     }
-    private static string Fingerprint(byte[] audio, int vocabularyId, string accent, int durationMs)
+    private static string Fingerprint(byte[] audio, int vocabularyId, AudioModelSampleDto variant, int durationMs)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        hash.AppendData(audio); hash.AppendData(Encoding.UTF8.GetBytes($"|{vocabularyId}|{accent}|{durationMs}"));
+        hash.AppendData(audio);
+        hash.AppendData(Encoding.UTF8.GetBytes(
+            $"|{vocabularyId}|{variant.AccentCode}|{variant.IpaTranscript}|{variant.Provenance.SourceSha1}|" +
+            $"{variant.Provenance.DataVersion}|{durationMs}"));
         return Convert.ToHexString(hash.GetHashAndReset());
     }
     private static PronunciationResult ClassifyLegacy(double score) => score >= 80 ? PronunciationResult.Perfect : score >= 50 ? PronunciationResult.NearMiss : PronunciationResult.Wrong;
@@ -554,7 +565,8 @@ public sealed class PronunciationPracticeService(
             _ => null
         };
         var completed = a.Status == PronunciationAttemptStatus.Completed && classification is not null;
-        return new PronunciationAssessResponse { AudioAttemptId = a.AudioAttemptId, Status = a.Status.ToString(),
+        return new PronunciationAssessResponse { AudioAttemptId = a.AudioAttemptId, TargetAccent = a.TargetAccent,
+            Status = a.Status.ToString(),
             OutcomeNature = PronunciationOutcomePolicy.Classify(a.Status, classification)?.ToString(),
             AccuracyScore = a.AccuracyScore, FluencyScore = a.FluencyScore, CompletenessScore = a.CompletenessScore,
             PronunciationScore = a.PronunciationScore, Result = a.Result, Classification = classification,

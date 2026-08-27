@@ -20,4 +20,5 @@ public static class ErrorCodes
     public const string PronunciationUnavailable = "PRONUNCIATION_UNAVAILABLE";
     public const string PronunciationQuotaExceeded = "PRONUNCIATION_QUOTA_EXCEEDED";
     public const string PronunciationWordNotEligible = "PRONUNCIATION_WORD_NOT_ELIGIBLE";
+    public const string PronunciationAccentVariantNotAvailable = "PRONUNCIATION_ACCENT_VARIANT_NOT_AVAILABLE";
 }

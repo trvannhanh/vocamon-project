@@ -6,6 +6,7 @@ namespace WordSoul.Application.DTOs.Pronunciation;
 public sealed class PronunciationAssessResponse
 {
     public Guid AudioAttemptId { get; set; }
+    public string TargetAccent { get; set; } = "";
     public string Status { get; set; } = "";
     public string? OutcomeNature { get; set; }
     public double? AccuracyScore { get; set; }
@@ -106,6 +107,8 @@ public class PronunciationWordDto
     public string? StarterCatalogVersion { get; set; }
     public int? StarterPosition { get; set; }
     public AudioModelSampleDto? AudioModelSample { get; set; }
+    public string? DefaultAccentCode { get; set; }
+    public List<AudioModelSampleDto> AccentVariants { get; set; } = [];
     public PronunciationAudioAttributionDto? AudioAttribution { get; set; }
 }
 
@@ -139,6 +142,9 @@ public sealed class AudioModelProvenanceDto
     public string SourceSha1 { get; set; } = "";
     public string AccentEvidenceUrl { get; set; } = "";
     public string DerivedDataAlgorithmVersion { get; set; } = "";
+    public string Creator { get; set; } = "";
+    public string License { get; set; } = "";
+    public string LicenseUrl { get; set; } = "";
 }
 
 public sealed class GetPracticeWordsRequestDto

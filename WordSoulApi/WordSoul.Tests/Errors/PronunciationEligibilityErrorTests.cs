@@ -15,4 +15,14 @@ public sealed class PronunciationEligibilityErrorTests
         descriptor.Status.Should().Be(StatusCodes.Status422UnprocessableEntity);
         descriptor.Code.Should().Be("PRONUNCIATION_WORD_NOT_ELIGIBLE");
     }
+
+    [Fact]
+    public void Missing_accent_variant_maps_to_stable_unprocessable_entity_error()
+    {
+        var descriptor = ApiErrorCatalog.ForApplicationCode(
+            ErrorCodes.PronunciationAccentVariantNotAvailable);
+
+        descriptor.Status.Should().Be(StatusCodes.Status422UnprocessableEntity);
+        descriptor.Code.Should().Be("PRONUNCIATION_ACCENT_VARIANT_NOT_AVAILABLE");
+    }
 }

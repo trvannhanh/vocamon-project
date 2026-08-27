@@ -110,7 +110,7 @@ public sealed class PronunciationPracticeServiceTests
         var second = await fixture.Service.AssessPronunciationAsync(7, id, 9, "en-US", 1000, Wav(), "audio/wav", null);
         first.Status.Should().Be("Completed");
         second.AudioAttemptId.Should().Be(id);
-        fixture.Provider.Verify(x => x.AssessAsync(It.IsAny<ReadOnlyMemory<byte>>(), "audio/wav", "hello", "en-US", It.IsAny<CancellationToken>()), Times.Once);
+        fixture.Provider.Verify(x => x.AssessAsync(It.IsAny<ReadOnlyMemory<byte>>(), "audio/wav", "water", "en-US", It.IsAny<CancellationToken>()), Times.Once);
         fixture.Attempts.Verify(x => x.CompleteWithStreakAsync(It.IsAny<PronunciationAttempt>(), true,
             It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -122,6 +122,56 @@ public sealed class PronunciationPracticeServiceTests
         await fixture.Service.AssessPronunciationAsync(7, id, 9, "en-US", 1000, Wav(), "audio/wav", null);
         await Assert.ThrowsAsync<IdempotencyConflictException>(() => fixture.Service.AssessPronunciationAsync(
             7, id, 9, "en-US", 1200, Wav(), "audio/wav", null));
+    }
+
+    [Fact]
+    public async Task British_variant_uses_matching_reference_and_provider_locale()
+    {
+        var fixture = CreateFixture();
+
+        var result = await fixture.Service.AssessPronunciationAsync(
+            7, Guid.NewGuid(), 9, "en-GB", 1000, Wav(), "audio/wav", null);
+
+        result.TargetAccent.Should().Be("en-GB");
+        fixture.Provider.Verify(x => x.AssessAsync(
+            It.IsAny<ReadOnlyMemory<byte>>(), "audio/wav", "water", "en-GB",
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Accent_without_verified_variant_is_rejected_before_provider_call()
+    {
+        var fixture = CreateFixture();
+        var cat = VocabularyFromAsset(9,
+            PronunciationStarterCatalog.Assets.Single(x => x.Word == "cat"));
+        fixture.Vocab.Setup(x => x.GetVocabularyByIdAsync(9, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(cat);
+
+        var exception = await Assert.ThrowsAsync<PronunciationAccentVariantNotAvailableException>(() =>
+            fixture.Service.AssessPronunciationAsync(
+                7, Guid.NewGuid(), 9, "en-GB", 1000, Wav(), "audio/wav", null));
+
+        exception.TargetAccent.Should().Be("en-GB");
+        fixture.Provider.Verify(x => x.AssessAsync(
+            It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Reusing_attempt_id_with_another_available_accent_is_idempotency_conflict()
+    {
+        var fixture = CreateFixture();
+        var id = Guid.NewGuid();
+        await fixture.Service.AssessPronunciationAsync(
+            7, id, 9, "en-US", 1000, Wav(), "audio/wav", null);
+
+        await Assert.ThrowsAsync<IdempotencyConflictException>(() =>
+            fixture.Service.AssessPronunciationAsync(
+                7, id, 9, "en-GB", 1000, Wav(), "audio/wav", null));
+
+        fixture.Provider.Verify(x => x.AssessAsync(
+            It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<string>(), "water",
+            It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -379,6 +429,25 @@ public sealed class PronunciationPracticeServiceTests
             x.LastPronunciationAt != null && x.MemoryState == "Learning");
         fixture.Attempts.Verify(x => x.GetPracticeSummariesAsync(7,
             It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Practice_list_exposes_only_verified_accent_variants_with_default_first()
+    {
+        var fixture = CreateFixture();
+        var water = Vocabulary(true);
+        fixture.Progress.Setup(x => x.GetAllUserVocabularyProgressByUserAsync(
+                7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new UserVocabularyProgress
+            {
+                UserId = 7, VocabularyId = 9, MemoryState = "Learning", Vocabulary = water
+            }]);
+
+        var word = (await fixture.Service.GetWordsForPracticeAsync(7)).Single();
+
+        word.DefaultAccentCode.Should().Be("en-US");
+        word.AccentVariants.Select(x => x.AccentCode).Should().Equal("en-US", "en-GB");
+        word.AccentVariants.Should().OnlyContain(x => x.Provenance.License.Length > 0);
     }
 
     [Fact]
@@ -716,22 +785,14 @@ public sealed class PronunciationPracticeServiceTests
         return new Fixture(service, provider, consentRepo, attempts, progressRepo, vocabRepo, activityLog, uow);
     }
 
-    private static Vocabulary Vocabulary(bool eligible, string? meaning = null) => new()
+    private static Vocabulary Vocabulary(bool eligible, string? meaning = null)
     {
-        Id = 9,
-        Word = "hello",
-        Meaning = meaning,
-        Pronunciation = "/həˈloʊ/",
-        PronunciationUrl = "https://cdn.wordsoul.local/hello.mp3",
-        CEFRLevel = CEFRLevel.A1,
-        PublicationStatus = VocabularyPublicationStatus.Published,
-        PronunciationAudioRightsCleared = eligible,
-        PronunciationAudioSourceUrl = "https://commons.wikimedia.org/wiki/File:test.wav",
-        PronunciationAudioLicense = "CC BY-SA 4.0",
-        PronunciationAudioLicenseUrl = "https://creativecommons.org/licenses/by-sa/4.0/",
-        PronunciationAudioAttribution = "Speaker: Test; Recorder: Test",
-        PronunciationAudioSourceSha1 = "0000000000000000000000000000000000000000"
-    };
+        var asset = PronunciationStarterCatalog.Assets.Single(x => x.Word == "water");
+        var vocabulary = VocabularyFromAsset(9, asset);
+        vocabulary.Meaning = meaning ?? asset.Meaning;
+        vocabulary.PronunciationAudioRightsCleared = eligible;
+        return vocabulary;
+    }
 
     private static Vocabulary VocabularyFromAsset(int id, PronunciationStarterAsset asset) => new()
     {

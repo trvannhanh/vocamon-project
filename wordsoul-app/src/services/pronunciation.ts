@@ -5,9 +5,9 @@ export interface AudioModelSampleDto {
   vocabularyId: number; headword: string; meaning: string; accentCode: 'en-US' | 'en-GB';
   ipaTranscript: string; primaryStressIndex: number; durationMs: number; audioUrl: string;
   mimeType: string; waveformPeaks: number[]; phonemes: PhonemeTimingDto[];
-  provenance: { dataVersion: string; sourceUrl: string; sourceSha1: string; accentEvidenceUrl: string; derivedDataAlgorithmVersion: string; };
+  provenance: { dataVersion: string; sourceUrl: string; sourceSha1: string; accentEvidenceUrl: string; derivedDataAlgorithmVersion: string; creator: string; license: string; licenseUrl: string; };
 }
-export interface PronunciationWordDto { vocabularyId: number; word: string; meaning: string; ipaTranscription?: string; pronunciationUrl?: string; exampleSentence?: string; memoryState: string; pronunciationWrongCount: number; lastPronunciationAt?: string; eligibilityStatus: string; eligibilityPolicyVersion: string; practicePriorityScore: number; practiceQueueMode: 'STARTER' | 'ADAPTIVE_STARTER' | 'ADAPTIVE'; starterCatalogVersion?: string; starterPosition?: number; audioModelSample?: AudioModelSampleDto; audioAttribution?: { creator: string; sourceUrl: string; license: string; licenseUrl: string; }; priorityExplanation: { policyVersion: string; errorScore: number; srsRecencyScore: number; hardPhonemeScore: number; cefrScore: number; cooldownApplied: boolean; }; }
+export interface PronunciationWordDto { vocabularyId: number; word: string; meaning: string; ipaTranscription?: string; pronunciationUrl?: string; exampleSentence?: string; memoryState: string; pronunciationWrongCount: number; lastPronunciationAt?: string; eligibilityStatus: string; eligibilityPolicyVersion: string; practicePriorityScore: number; practiceQueueMode: 'STARTER' | 'ADAPTIVE_STARTER' | 'ADAPTIVE'; starterCatalogVersion?: string; starterPosition?: number; audioModelSample?: AudioModelSampleDto; defaultAccentCode?: 'en-US' | 'en-GB'; accentVariants?: AudioModelSampleDto[]; audioAttribution?: { creator: string; sourceUrl: string; license: string; licenseUrl: string; }; priorityExplanation: { policyVersion: string; errorScore: number; srsRecencyScore: number; hardPhonemeScore: number; cefrScore: number; cooldownApplied: boolean; }; }
 export type PracticeWordsEmptyState = 'NO_ELIGIBLE_WORDS' | 'ALL_PRACTICE_COMPLETED_TODAY' | 'NO_MORE_WORDS_AVAILABLE';
 export interface PracticeWordsPagedResponseDto {
   contractVersion: string; pageSize: number; items: PronunciationWordDto[];
@@ -23,7 +23,7 @@ export interface PronunciationAssessResponse {
   audioAttemptId: string; status: 'Processing' | 'Completed' | 'TechnicalFailure';
   accuracyScore: number | null; fluencyScore: number | null; completenessScore: number | null;
   pronunciationScore: number | null; result: 'Perfect' | 'NearMiss' | 'Wrong' | null;
-  classification: string | null; policyVersion: string; provider: string; providerVersion: string;
+  classification: string | null; targetAccent: 'en-US' | 'en-GB'; policyVersion: string; provider: string; providerVersion: string;
   failureCode: string | null; scoreCapReason: string | null; canRetry: boolean; qualityFlags: string[];
   consecutiveMasteredCount: number | null; streakDisposition: string | null; streakPolicyVersion: string | null;
   phonemes: PhonemeResultDto[]; friendlyFeedback: FriendlyFeedbackDto | null;

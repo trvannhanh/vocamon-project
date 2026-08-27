@@ -40,12 +40,18 @@ export default function PronunciationSession() {
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [modelPlaybackState, setModelPlaybackState] = useState<'loading' | 'ready' | 'playing' | 'error'>('loading');
   const [modelPlaybackRate, setModelPlaybackRate] = useState<ModelPlaybackRate>(1);
+  const [targetAccent, setTargetAccent] = useState<'en-US' | 'en-GB'>('en-US');
   const [modelPlayer] = useState(() => new ModelAudioPlayback());
   const attemptIdRef = useRef<string | null>(null);
   const playbackResetTimerRef = useRef<number | null>(null);
   const recorder = useAudioRecorder(6000);
   const word = words[index];
-  const modelAudioUrl = word?.audioModelSample?.audioUrl ?? word?.pronunciationUrl;
+  const accentVariants = word?.accentVariants?.length
+    ? word.accentVariants
+    : word?.audioModelSample ? [word.audioModelSample] : [];
+  const selectedVariant = accentVariants.find(variant => variant.accentCode === targetAccent)
+    ?? accentVariants[0];
+  const modelAudioUrl = selectedVariant?.audioUrl ?? word?.pronunciationUrl;
   const quotaLocked = quotaRetryAt !== null && Date.parse(quotaRetryAt) > Date.now()
     && (quotaScope === 'USER_DAILY' || quotaVocabularyId === word?.vocabularyId);
 
@@ -60,6 +66,13 @@ export default function PronunciationSession() {
     }, Math.min(delay, 2_147_483_647));
     return () => window.clearTimeout(timer);
   }, [quotaRetryAt]);
+
+  useEffect(() => {
+    const variants = word?.accentVariants?.length
+      ? word.accentVariants
+      : word?.audioModelSample ? [word.audioModelSample] : [];
+    setTargetAccent(word?.defaultAccentCode ?? variants[0]?.accentCode ?? 'en-US');
+  }, [word]);
 
   useEffect(() => {
     if (!recorder.audioBlob) { setAudioUrl(null); return; }
@@ -105,7 +118,8 @@ export default function PronunciationSession() {
       await validateAudioQuality(recorder.audioBlob);
       const id = attemptIdRef.current ?? crypto.randomUUID();
       attemptIdRef.current = id;
-      const result = await assessPronunciation(recorder.audioBlob, word.vocabularyId, id, recorder.durationMs);
+      const result = await assessPronunciation(
+        recorder.audioBlob, word.vocabularyId, id, recorder.durationMs, targetAccent);
       if (result.status !== 'Completed') setTechnicalError('Hệ thống chấm phát âm đang tạm thời không khả dụng. Vui lòng ghi lại để tạo lượt thử mới.');
       else setAssessment(result);
     } catch (error) {
@@ -119,6 +133,11 @@ export default function PronunciationSession() {
         setRetryNetwork(false);
         return;
       }
+      if (appError.code === 'PRONUNCIATION_ACCENT_VARIANT_NOT_AVAILABLE') {
+        setRetryNetwork(false);
+        setTechnicalError('Biến thể phát âm đã chọn không còn khả dụng. Hãy tải lại danh sách luyện.');
+        return;
+      }
       const code = error instanceof Error ? error.message : '';
       const localAudioError = code.startsWith('AUDIO_') && code !== 'AUDIO_TOO_LARGE';
       setRetryNetwork(!localAudioError && code !== 'AUDIO_TOO_LARGE');
@@ -129,9 +148,15 @@ export default function PronunciationSession() {
         : code === 'AUDIO_DECODE_FAILED' ? 'Bản ghi bị hỏng hoặc không đọc được. Hãy ghi lại.'
         : 'Không thể gửi bản ghi. Bạn có thể thử lại mà không cần ghi âm lại.');
     } finally { setSubmitting(false); }
-  }, [consent, quotaLocked, recorder.audioBlob, recorder.durationMs, submitting, word]);
+  }, [consent, quotaLocked, recorder.audioBlob, recorder.durationMs, submitting, targetAccent, word]);
 
   const resetAttempt = () => { attemptIdRef.current = null; setAssessment(null); setTechnicalError(null); setRetryNetwork(false); setLoadMoreError(null); recorder.reset(); };
+  const changeAccent = (accent: 'en-US' | 'en-GB') => {
+    if (accent === targetAccent) return;
+    modelPlayer.stop();
+    resetAttempt();
+    setTargetAccent(accent);
+  };
   const next = async () => {
     if (index + 1 < words.length) { resetAttempt(); setIndex(current => current + 1); return; }
     if (!hasMore || !nextCursor) { resetAttempt(); setSessionComplete(true); return; }
@@ -158,7 +183,7 @@ export default function PronunciationSession() {
         cacheHit: playback.cacheHit, startLatencyMs: Math.min(playback.startLatencyMs, 60_000),
       }).catch(() => undefined);
       if (playbackResetTimerRef.current !== null) window.clearTimeout(playbackResetTimerRef.current);
-      const durationMs = word.audioModelSample?.durationMs ?? 1500;
+      const durationMs = selectedVariant?.durationMs ?? 1500;
       playbackResetTimerRef.current = window.setTimeout(() => setModelPlaybackState('ready'),
         Math.ceil(durationMs / rate));
     } catch { setModelPlaybackState('error'); }
@@ -187,8 +212,20 @@ export default function PronunciationSession() {
           {!consent && (
             <div>
               <h1 className="text-3xl font-bold">{word.word}</h1>
-              {word.ipaTranscription && <p className="text-gray-400 mt-2">{word.ipaTranscription}</p>}
+              {(selectedVariant?.ipaTranscript ?? word.ipaTranscription) && <p className="text-gray-400 mt-2">{selectedVariant?.ipaTranscript ?? word.ipaTranscription}</p>}
               <p className="text-gray-500 mt-1">{word.meaning}</p>
+            </div>
+          )}
+          {accentVariants.length > 1 && (
+            <div className="flex justify-center gap-2" role="group" aria-label="Giọng phát âm">
+              {accentVariants.map(variant => (
+                <button key={variant.accentCode} type="button"
+                  aria-pressed={variant.accentCode === targetAccent}
+                  className={`rounded-full border px-4 py-1 text-sm ${variant.accentCode === targetAccent ? 'border-violet-300 bg-violet-400/20' : 'border-slate-600'}`}
+                  onClick={() => changeAccent(variant.accentCode)}>
+                  {variant.accentCode === 'en-GB' ? 'Anh-Anh' : 'Anh-Mỹ'}
+                </button>
+              ))}
             </div>
           )}
           <div className="grid grid-cols-2 gap-3">
@@ -208,10 +245,10 @@ export default function PronunciationSession() {
             <p className="text-sm text-amber-300">Không tải được audio mẫu. Kiểm tra kết nối rồi bấm lại để thử lại.</p>
           )}
           <p className="text-xs text-gray-500">Nghe lại không giới hạn và không ảnh hưởng điểm hoặc lượt chấm.</p>
-          {word.audioAttribution && (
+          {(selectedVariant?.provenance ?? word.audioAttribution) && (
             <p className="text-[11px] text-gray-500">
-              Audio: <a className="underline" href={word.audioAttribution.sourceUrl} target="_blank" rel="noreferrer">{word.audioAttribution.creator}</a>
-              {' · '}<a className="underline" href={word.audioAttribution.licenseUrl} target="_blank" rel="noreferrer">{word.audioAttribution.license}</a>
+              Audio: <a className="underline" href={selectedVariant?.provenance.sourceUrl ?? word.audioAttribution?.sourceUrl} target="_blank" rel="noreferrer">{selectedVariant?.provenance.creator ?? word.audioAttribution?.creator}</a>
+              {' · '}<a className="underline" href={selectedVariant?.provenance.licenseUrl ?? word.audioAttribution?.licenseUrl} target="_blank" rel="noreferrer">{selectedVariant?.provenance.license ?? word.audioAttribution?.license}</a>
             </p>
           )}
         </section>
@@ -226,18 +263,19 @@ export default function PronunciationSession() {
           <>
             <section className="rounded-3xl border border-violet-400/30 p-7 text-center">
               <h1 className="text-3xl font-bold">{word.word}</h1>
-              {word.ipaTranscription && <p className="text-gray-400 mt-2">{word.ipaTranscription}</p>}
+              {(selectedVariant?.ipaTranscript ?? word.ipaTranscription) && <p className="text-gray-400 mt-2">{selectedVariant?.ipaTranscript ?? word.ipaTranscription}</p>}
               <p className="text-gray-500 mt-1">{word.meaning}</p>
-              {word.audioAttribution && (
+              {(selectedVariant?.provenance ?? word.audioAttribution) && (
                 <p className="mt-3 text-[11px] text-gray-500">
-                  Audio: <a className="underline" href={word.audioAttribution.sourceUrl} target="_blank" rel="noreferrer">{word.audioAttribution.creator}</a>
-                  {' · '}<a className="underline" href={word.audioAttribution.licenseUrl} target="_blank" rel="noreferrer">{word.audioAttribution.license}</a>
+                  Audio: <a className="underline" href={selectedVariant?.provenance.sourceUrl ?? word.audioAttribution?.sourceUrl} target="_blank" rel="noreferrer">{selectedVariant?.provenance.creator ?? word.audioAttribution?.creator}</a>
+                  {' · '}<a className="underline" href={selectedVariant?.provenance.licenseUrl ?? word.audioAttribution?.licenseUrl} target="_blank" rel="noreferrer">{selectedVariant?.provenance.license ?? word.audioAttribution?.license}</a>
                 </p>
               )}
             </section>
 
             {assessment?.status === 'Completed' && assessment.pronunciationScore !== null ? (
               <section className="rounded-3xl border border-emerald-400/30 p-6 text-center space-y-4">
+                <p className="text-xs text-emerald-300">Đã chấm theo {assessment.targetAccent}</p>
                 <div className="text-5xl font-bold" style={{ color: assessment.friendlyFeedback?.accentHighlightColor ?? '#10B981' }}>{Math.round(assessment.pronunciationScore)}</div>
                 <div>
                   <h2 className="text-xl font-semibold">{assessment.friendlyFeedback?.headline ?? assessment.classification}</h2>
@@ -285,7 +323,8 @@ export default function PronunciationSession() {
                 )}
                 {technicalError && <div className="rounded-xl bg-amber-950/40 border border-amber-400/30 p-3 text-amber-200 text-sm">{technicalError}</div>}
                 {recorder.error && <p className="text-red-400 text-sm">{recorderErrors[recorder.error]}</p>}
-                <button disabled={submitting} onClick={recorder.state === 'recording' ? recorder.stopRecording : recorder.startRecording}
+                {!selectedVariant && <p className="text-amber-300 text-sm">Từ này chưa có biến thể phát âm đã được xác minh để chấm điểm.</p>}
+                <button disabled={submitting || !selectedVariant} onClick={recorder.state === 'recording' ? recorder.stopRecording : recorder.startRecording}
                   className="w-20 h-20 rounded-full disabled:opacity-50" style={{ background: recorder.state === 'recording' ? '#ef4444' : ACCENT }}>
                   {submitting ? '…' : recorder.state === 'recording' ? '■' : '🎙️'}
                 </button>
