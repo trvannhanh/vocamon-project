@@ -373,7 +373,7 @@ public sealed class PronunciationPracticeServiceTests
         var fixture = CreateFixture();
         fixture.Progress.Setup(x => x.GetAllUserVocabularyProgressByUserAsync(7, It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
-        var cat = Vocabulary(true); cat.Id = 20; cat.Word = "cat"; cat.CEFRLevel = CEFRLevel.A1;
+        var cat = VocabularyFromAsset(20, PronunciationStarterCatalog.Assets.Single(x => x.Word == "cat"));
         fixture.Vocab.Setup(x => x.GetVocabulariesByWordsAsync(
                 It.IsAny<List<string>>(), 7, It.IsAny<CancellationToken>()))
             .ReturnsAsync([cat]);
@@ -388,6 +388,8 @@ public sealed class PronunciationPracticeServiceTests
         words.Should().ContainSingle().Which.Should().Match<PronunciationWordDto>(x =>
             x.Word == "cat" && x.PracticeQueueMode == "STARTER" && x.StarterPosition == 1 &&
             x.StarterCatalogVersion == PronunciationStarterCatalog.Version &&
+            x.AudioModelSample != null && x.AudioModelSample.AccentCode == "en-US" &&
+            x.AudioModelSample.WaveformPeaks.Count == 50 &&
             x.AudioAttribution != null && x.AudioAttribution.License == "CC BY-SA 4.0");
         fixture.Progress.Verify(x => x.CreateUserVocabularyProgressAsync(
             It.IsAny<UserVocabularyProgress>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -662,6 +664,23 @@ public sealed class PronunciationPracticeServiceTests
         PronunciationAudioLicenseUrl = "https://creativecommons.org/licenses/by-sa/4.0/",
         PronunciationAudioAttribution = "Speaker: Test; Recorder: Test",
         PronunciationAudioSourceSha1 = "0000000000000000000000000000000000000000"
+    };
+
+    private static Vocabulary VocabularyFromAsset(int id, PronunciationStarterAsset asset) => new()
+    {
+        Id = id,
+        Word = asset.Word,
+        Meaning = asset.Meaning,
+        Pronunciation = asset.Ipa,
+        PronunciationUrl = asset.MediaUrl,
+        CEFRLevel = CEFRLevel.A1,
+        PublicationStatus = VocabularyPublicationStatus.Published,
+        PronunciationAudioRightsCleared = true,
+        PronunciationAudioSourceUrl = asset.SourceUrl,
+        PronunciationAudioLicense = asset.License,
+        PronunciationAudioLicenseUrl = asset.LicenseUrl,
+        PronunciationAudioAttribution = asset.Attribution,
+        PronunciationAudioSourceSha1 = asset.SourceSha1
     };
 
     private static List<Vocabulary> LearnedVocabularies(int count)

@@ -101,6 +101,7 @@ public sealed class PronunciationPracticeService(
                 PronunciationWrongCount = summaries.GetValueOrDefault(x.Progress.VocabularyId)?.SubstandardCount ?? 0,
                 LastPronunciationAt = summaries.GetValueOrDefault(x.Progress.VocabularyId)?.LastPronunciationAtUtc,
                 PracticePriorityScore = x.Priority.Score,
+                AudioModelSample = PronunciationStarterCatalog.TryCreateAudioModelSample(x.Progress.Vocabulary),
                 AudioAttribution = MapAudioAttribution(x.Progress.Vocabulary),
                 PriorityExplanation = new PronunciationPriorityExplanationDto
                 {
@@ -160,6 +161,7 @@ public sealed class PronunciationPracticeService(
                     PracticeQueueMode = adaptive ? "ADAPTIVE_STARTER" : "STARTER",
                     StarterCatalogVersion = PronunciationStarterCatalog.Version,
                     StarterPosition = x.StarterPosition,
+                    AudioModelSample = PronunciationStarterCatalog.TryCreateAudioModelSample(x.Vocabulary),
                     AudioAttribution = MapAudioAttribution(x.Vocabulary),
                     PriorityExplanation = new PronunciationPriorityExplanationDto
                     {

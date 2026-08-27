@@ -94,7 +94,40 @@ public class PronunciationWordDto
     public string PracticeQueueMode { get; set; } = "ADAPTIVE";
     public string? StarterCatalogVersion { get; set; }
     public int? StarterPosition { get; set; }
+    public AudioModelSampleDto? AudioModelSample { get; set; }
     public PronunciationAudioAttributionDto? AudioAttribution { get; set; }
+}
+
+public sealed class AudioModelSampleDto
+{
+    public int VocabularyId { get; set; }
+    public string Headword { get; set; } = "";
+    public string Meaning { get; set; } = "";
+    public string AccentCode { get; set; } = "";
+    public string IpaTranscript { get; set; } = "";
+    public int PrimaryStressIndex { get; set; }
+    public int DurationMs { get; set; }
+    public string AudioUrl { get; set; } = "";
+    public string MimeType { get; set; } = "";
+    public List<int> WaveformPeaks { get; set; } = [];
+    public List<PhonemeTimingDto> Phonemes { get; set; } = [];
+    public AudioModelProvenanceDto Provenance { get; set; } = new();
+}
+
+public sealed class PhonemeTimingDto
+{
+    public string PhonemeSymbol { get; set; } = "";
+    public int StartTimeMs { get; set; }
+    public int EndTimeMs { get; set; }
+}
+
+public sealed class AudioModelProvenanceDto
+{
+    public string DataVersion { get; set; } = "";
+    public string SourceUrl { get; set; } = "";
+    public string SourceSha1 { get; set; } = "";
+    public string AccentEvidenceUrl { get; set; } = "";
+    public string DerivedDataAlgorithmVersion { get; set; } = "";
 }
 
 public sealed class GetPracticeWordsRequestDto

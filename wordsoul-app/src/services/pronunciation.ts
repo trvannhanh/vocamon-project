@@ -1,6 +1,13 @@
 import { authApi, endpoints } from './api';
 
-export interface PronunciationWordDto { vocabularyId: number; word: string; meaning: string; ipaTranscription?: string; pronunciationUrl?: string; exampleSentence?: string; memoryState: string; pronunciationWrongCount: number; lastPronunciationAt?: string; eligibilityStatus: string; eligibilityPolicyVersion: string; practicePriorityScore: number; practiceQueueMode: 'STARTER' | 'ADAPTIVE_STARTER' | 'ADAPTIVE'; starterCatalogVersion?: string; starterPosition?: number; audioAttribution?: { creator: string; sourceUrl: string; license: string; licenseUrl: string; }; priorityExplanation: { policyVersion: string; errorScore: number; srsRecencyScore: number; hardPhonemeScore: number; cefrScore: number; cooldownApplied: boolean; }; }
+export interface PhonemeTimingDto { phonemeSymbol: string; startTimeMs: number; endTimeMs: number; }
+export interface AudioModelSampleDto {
+  vocabularyId: number; headword: string; meaning: string; accentCode: 'en-US' | 'en-GB';
+  ipaTranscript: string; primaryStressIndex: number; durationMs: number; audioUrl: string;
+  mimeType: string; waveformPeaks: number[]; phonemes: PhonemeTimingDto[];
+  provenance: { dataVersion: string; sourceUrl: string; sourceSha1: string; accentEvidenceUrl: string; derivedDataAlgorithmVersion: string; };
+}
+export interface PronunciationWordDto { vocabularyId: number; word: string; meaning: string; ipaTranscription?: string; pronunciationUrl?: string; exampleSentence?: string; memoryState: string; pronunciationWrongCount: number; lastPronunciationAt?: string; eligibilityStatus: string; eligibilityPolicyVersion: string; practicePriorityScore: number; practiceQueueMode: 'STARTER' | 'ADAPTIVE_STARTER' | 'ADAPTIVE'; starterCatalogVersion?: string; starterPosition?: number; audioModelSample?: AudioModelSampleDto; audioAttribution?: { creator: string; sourceUrl: string; license: string; licenseUrl: string; }; priorityExplanation: { policyVersion: string; errorScore: number; srsRecencyScore: number; hardPhonemeScore: number; cefrScore: number; cooldownApplied: boolean; }; }
 export type PracticeWordsEmptyState = 'NO_ELIGIBLE_WORDS' | 'ALL_PRACTICE_COMPLETED_TODAY' | 'NO_MORE_WORDS_AVAILABLE';
 export interface PracticeWordsPagedResponseDto {
   contractVersion: string; pageSize: number; items: PronunciationWordDto[];

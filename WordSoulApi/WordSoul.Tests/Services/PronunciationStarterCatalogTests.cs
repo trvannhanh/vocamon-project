@@ -22,16 +22,46 @@ public sealed class PronunciationStarterCatalogTests
             Uri.TryCreate(asset.MediaUrl, UriKind.Absolute, out var mediaUri).Should().BeTrue();
             mediaUri!.Scheme.Should().Be(Uri.UriSchemeHttps);
             mediaUri.Host.Should().Be("upload.wikimedia.org");
-            asset.MediaUrl.Should().EndWith($"-{asset.Word}.wav");
+            asset.MediaUrl.Should().MatchRegex($"-{asset.Word}\\.(wav|ogg)$");
 
             Uri.TryCreate(asset.SourceUrl, UriKind.Absolute, out var sourceUri).Should().BeTrue();
             sourceUri!.Scheme.Should().Be(Uri.UriSchemeHttps);
             sourceUri.Host.Should().Be("commons.wikimedia.org");
-            asset.License.Should().Be(PronunciationStarterCatalog.License);
-            asset.LicenseUrl.Should().Be(PronunciationStarterCatalog.LicenseUrl);
+            asset.License.Should().BeOneOf("CC BY-SA 4.0", "CC BY-SA 3.0");
+            Uri.TryCreate(asset.LicenseUrl, UriKind.Absolute, out _).Should().BeTrue();
             asset.Attribution.Should().NotBeNullOrWhiteSpace();
             asset.SourceSha1.Should().HaveLength(40).And.MatchRegex("^[0-9a-f]{40}$");
+            asset.AccentCode.Should().Be("en-US");
+            Uri.TryCreate(asset.AccentEvidenceUrl, UriKind.Absolute, out _).Should().BeTrue();
+            asset.DurationMs.Should().BeInRange(201, 14_999);
+            asset.PrimaryStressIndex.Should().BePositive();
+            asset.WaveformPeaks.Should().HaveCount(50).And.OnlyContain(peak => peak >= 0 && peak <= 100);
         }
+    }
+
+    [Fact]
+    public void Every_complete_matching_vocabulary_maps_to_valid_audio_model_sample()
+    {
+        foreach (var (asset, index) in PronunciationStarterCatalog.Assets.Select((asset, index) => (asset, index)))
+        {
+            var sample = PronunciationStarterCatalog.TryCreateAudioModelSample(FromAsset(index + 1, asset));
+
+            sample.Should().NotBeNull();
+            sample!.VocabularyId.Should().Be(index + 1);
+            sample.AccentCode.Should().Be("en-US");
+            sample.WaveformPeaks.Should().HaveCount(50);
+            PronunciationAudioModelValidator.Validate(sample).Should().BeEmpty();
+        }
+    }
+
+    [Fact]
+    public void Metadata_mismatch_returns_no_model_instead_of_inference()
+    {
+        var asset = PronunciationStarterCatalog.Assets.Single(x => x.Word == "cat");
+        var vocabulary = FromAsset(17, asset);
+        vocabulary.PronunciationAudioSourceSha1 = new string('0', 40);
+
+        PronunciationStarterCatalog.TryCreateAudioModelSample(vocabulary).Should().BeNull();
     }
 
     [Fact]
@@ -57,5 +87,22 @@ public sealed class PronunciationStarterCatalogTests
         PronunciationUrl = $"https://cdn.wordsoul.local/{word}.mp3",
         PublicationStatus = VocabularyPublicationStatus.Published,
         PronunciationAudioRightsCleared = true
+    };
+
+    private static Vocabulary FromAsset(int id, PronunciationStarterAsset asset) => new()
+    {
+        Id = id,
+        Word = asset.Word,
+        Meaning = asset.Meaning,
+        Pronunciation = asset.Ipa,
+        PronunciationUrl = asset.MediaUrl,
+        CEFRLevel = CEFRLevel.A1,
+        PublicationStatus = VocabularyPublicationStatus.Published,
+        PronunciationAudioRightsCleared = true,
+        PronunciationAudioSourceUrl = asset.SourceUrl,
+        PronunciationAudioLicense = asset.License,
+        PronunciationAudioLicenseUrl = asset.LicenseUrl,
+        PronunciationAudioAttribution = asset.Attribution,
+        PronunciationAudioSourceSha1 = asset.SourceSha1
     };
 }
