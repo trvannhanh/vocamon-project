@@ -6,6 +6,9 @@
 - [Kết quả phân tích chuyên sâu](PHAN-TICH-CHUYEN-SAU.md)
 - [Backlog task](TASK-BACKLOG.md)
 - [Quyết định mở](QUYET-DINH-MO.md)
+- [Hợp đồng sự kiện thưởng](CHUAN-HOA-HOP-DONG-SU-KIEN-THUONG.md)
+- [Chống cấp thưởng lặp](THIET-KE-CHONG-CAP-THUONG-LAP.md)
+- [Bàn giao thưởng phát âm từ M05](../05-luyen-phat-am/BAN-GIAO-THUONG-SANG-M06.md)
 
 ## Mô tả module
 

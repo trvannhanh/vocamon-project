@@ -2,12 +2,12 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Contract ID | `M06-REWARD-IDEMPOTENCY-1.0` |
+| Contract ID | `M06-REWARD-IDEMPOTENCY-1.1` |
 | Task | M06-T012 |
-| Đầu vào | M06-ASSET-LEDGER-MODEL-1.0 (M06-T003), M06-REWARD-EVENT-CONTRACT-1.0 (M06-T011) |
-| Phạm vi | Cơ chế Idempotency chống cấp trùng phần thưởng khi nhận lại sự kiện `ReferenceEventId` từ M03/M07 |
+| Đầu vào | M06-ASSET-LEDGER-MODEL-1.0 (M06-T003), M06-REWARD-EVENT-CONTRACT-1.1 (M06-T011) |
+| Phạm vi | Cơ chế idempotency chống cấp trùng phần thưởng khi nhận lại sự kiện `ReferenceEventId` từ M03/M05/M07 và chống hai event cùng claim entitlement phát âm |
 | Tự kiểm | B-G03 |
-| Phiên bản | 1.0 — 2026-08-21 |
+| Phiên bản | 1.1 — 2026-08-28 |
 
 ## 1. Mục tiêu và invariant
 
@@ -15,6 +15,8 @@ Tài liệu này quy định cơ chế chống cấp thưởng trùng lặp tron
 
 - **Tính Duy nhất của ReferenceEventId (`Reference Event Idempotency Invariant`)**: Một mã sự kiện tham chiếu (`ReferenceEventId`) BẮT BUỘC chỉ được phép tạo đúng 1 giao dịch cộng thưởng trong `AssetLedgerEntries`. Sự kiện trùng `ReferenceEventId` gửi lại CẤM tuyệt đối việc cộng thêm tiền vào tài khoản.
 - **Ràng buộc Duy nhất ở CSDL (`Database Unique Constraint Invariant`)**: Bảng `AssetLedgerEntries` bổ sung chỉ mục duy nhất (Unique Index) trên bộ khóa `(ReferenceEventId, SourceModule, CurrencyCode)`.
+- **Entitlement phát âm duy nhất**: M06 claim duy nhất `(UserId, VocabularyId, BusinessDateUtc, RewardPolicyCode, RewardPolicyVersion)`. Hai attempt đạt trong cùng scope không được cùng tạo ledger entry, kể cả khi xử lý đồng thời.
+- Đoạn code đọc-trước-ghi dưới đây chỉ minh họa luồng legacy. Implementation phải dựa vào unique constraint/inbox claim trong transaction và xử lý unique violation như idempotent outcome; `AnyAsync` không đủ bảo vệ concurrency.
 
 ## 2. Dynamic Idempotent Reward Credit Logic
 
@@ -77,7 +79,7 @@ public async Task<bool> CreditRewardIdempotentAsync(Guid userId, string currency
 |---|---|---|
 | `RI12-01` | Sự kiện chốt phiên `ses_123` được gửi lại 3 lần do retry bus | Chỉ 1 lần duy nhất cộng 50 Gold, 2 lần sau bị bỏ qua. |
 | `RI12-02` | Kiểm tra tổng số dư Gold sau khi nhận 3 sự kiện trùng | Số dư Gold tăng đúng 50 Gold, không tăng 150 Gold. |
-| `RI12-03` | Kiểm thử hoàn tất luồng M06-REWARD-IDEMPOTENCY-1.0 | Đạt 100% tiêu chí nghiệm thu |
+| `RI12-03` | Kiểm thử hoàn tất luồng M06-REWARD-IDEMPOTENCY-1.1 | Đạt 100% tiêu chí nghiệm thu |
 
 ## 4. Đối chiếu Hiện trạng và Finding
 
@@ -93,3 +95,4 @@ public async Task<bool> CreditRewardIdempotentAsync(Guid userId, string currency
 | Ngày | Phiên bản | Thay đổi | Người tự kiểm |
 |---|---|---|---|
 | 2026-08-21 | 1.0 | Tạo mới đặc tả thiết kế chống cấp thưởng lặp M06-T012 | WSA-7K2 |
+| 2026-08-28 | 1.1 | Mở rộng M05 và thêm unique entitlement cho phần thưởng lần đạt phát âm đầu tiên theo nghĩa/ngày/policy | WSA-7K2 |

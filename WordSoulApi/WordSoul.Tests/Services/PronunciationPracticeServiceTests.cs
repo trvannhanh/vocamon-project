@@ -16,6 +16,19 @@ namespace WordSoul.Tests.Services;
 
 public sealed class PronunciationPracticeServiceTests
 {
+    [Fact]
+    public void Assessment_contract_does_not_expose_reward_or_balance_truth()
+    {
+        var properties = typeof(PronunciationAssessResponse).GetProperties()
+            .Select(property => property.Name)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        properties.Should().NotContain(new[]
+        {
+            "XpAwarded", "PetXpMultiplier", "RewardAmount", "CurrencyCode", "BalanceAfter"
+        });
+    }
+
     [Theory]
     [InlineData(true, VoiceConsentDecision.Granted)]
     [InlineData(false, VoiceConsentDecision.Withdrawn)]

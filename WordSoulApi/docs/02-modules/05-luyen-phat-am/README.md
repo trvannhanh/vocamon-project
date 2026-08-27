@@ -19,6 +19,7 @@
 - [Quyền tra cứu lịch sử phát âm](QUYEN-TRA-CUU-LICH-SU-PHAT-AM.md)
 - [Bàn giao tác động phát âm sang M04](BAN-GIAO-TAC-DONG-SANG-M04.md)
 - [Bàn giao mục tiêu phát âm sang M07](BAN-GIAO-MUC-TIEU-SANG-M07.md)
+- [Bàn giao thưởng phát âm sang M06](BAN-GIAO-THUONG-SANG-M06.md)
 
 ## Mô tả module
 
