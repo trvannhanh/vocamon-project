@@ -29,6 +29,69 @@ public sealed class PronunciationPracticeServiceTests
     }
 
     [Fact]
+    public async Task Model_playback_is_measured_without_consent_attempt_or_provider_call()
+    {
+        var fixture = CreateFixture(consented: false);
+        var eventId = Guid.NewGuid();
+
+        await fixture.Service.RecordModelPlaybackAsync(7, new PronunciationModelPlaybackDto
+        {
+            PlaybackEventId = eventId,
+            VocabularyId = 9,
+            PlaybackRate = .75,
+            CacheHit = true,
+            StartLatencyMs = 8
+        });
+
+        fixture.ActivityLog.Verify(x => x.CreateActivityLogAsync(It.Is<ActivityLog>(log =>
+            log.UserId == 7 && log.Action == "PronunciationModelPlayback" &&
+            log.Details != null && log.Details.Contains(eventId.ToString("N")) &&
+            log.Details.Contains("r=0.75") && log.Details.Contains("c=1")),
+            It.IsAny<CancellationToken>()), Times.Once);
+        fixture.Attempts.Verify(x => x.TryReserveQuotaAsync(It.IsAny<PronunciationAttempt>(),
+            It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<int>(),
+            It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+        fixture.Provider.Verify(x => x.AssessAsync(It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<string>(),
+            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Model_playback_rejects_unsupported_rate_before_writing_telemetry()
+    {
+        var fixture = CreateFixture();
+
+        await Assert.ThrowsAsync<BadRequestException>(() => fixture.Service.RecordModelPlaybackAsync(7,
+            new PronunciationModelPlaybackDto
+            {
+                PlaybackEventId = Guid.NewGuid(), VocabularyId = 9, PlaybackRate = .5,
+                CacheHit = false, StartLatencyMs = 10
+            }));
+
+        fixture.ActivityLog.Verify(x => x.CreateActivityLogAsync(It.IsAny<ActivityLog>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Model_playback_allows_an_eligible_starter_without_synthetic_progress()
+    {
+        var fixture = CreateFixture(consented: false);
+        fixture.Progress.Setup(x => x.GetUserVocabularyProgressAsync(7, 9, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserVocabularyProgress?)null);
+        var starter = Vocabulary(true); starter.Word = "cat";
+        fixture.Vocab.Setup(x => x.GetVocabularyByIdAsync(9, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(starter);
+
+        await fixture.Service.RecordModelPlaybackAsync(7, new PronunciationModelPlaybackDto
+        {
+            PlaybackEventId = Guid.NewGuid(), VocabularyId = 9, PlaybackRate = 1,
+            CacheHit = false, StartLatencyMs = 20
+        });
+
+        fixture.ActivityLog.Verify(x => x.CreateActivityLogAsync(It.IsAny<ActivityLog>(),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
     public async Task Assess_requires_current_consent_before_reading_provider()
     {
         var fixture = CreateFixture(consented: false);
@@ -587,6 +650,10 @@ public sealed class PronunciationPracticeServiceTests
         bool eligibleVocabulary = true)
     {
         var uow = new Mock<IUnitOfWork>();
+        var activityLog = new Mock<IActivityLogRepository>();
+        activityLog.Setup(x => x.CreateActivityLogAsync(It.IsAny<ActivityLog>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        uow.SetupGet(x => x.ActivityLog).Returns(activityLog.Object);
         var consentRepo = new Mock<IVoiceConsentRepository>();
         consentRepo.Setup(x => x.GetLatestAsync(7, "voice-v1", It.IsAny<CancellationToken>()))
             .ReturnsAsync(consented ? new VoiceConsentRecord { UserId = 7, PolicyVersion = "voice-v1", Decision = VoiceConsentDecision.Granted } : null);
@@ -646,7 +713,7 @@ public sealed class PronunciationPracticeServiceTests
         else call.ReturnsAsync(output ?? Output(90, 88, 100, 91));
         var service = new PronunciationPracticeService(provider.Object, uow.Object,
             Options.Create(new PronunciationOptions()), NullLogger<PronunciationPracticeService>.Instance);
-        return new Fixture(service, provider, consentRepo, attempts, progressRepo, vocabRepo, uow);
+        return new Fixture(service, provider, consentRepo, attempts, progressRepo, vocabRepo, activityLog, uow);
     }
 
     private static Vocabulary Vocabulary(bool eligible, string? meaning = null) => new()
@@ -736,5 +803,6 @@ public sealed class PronunciationPracticeServiceTests
     private sealed record Fixture(PronunciationPracticeService Service, Mock<IPronunciationAssessmentProvider> Provider,
         Mock<IVoiceConsentRepository> Consent, Mock<IPronunciationAttemptRepository> Attempts,
         Mock<IUserVocabularyProgressRepository> Progress, Mock<IVocabularyRepository> Vocab,
+        Mock<IActivityLogRepository> ActivityLog,
         Mock<IUnitOfWork> UnitOfWork);
 }

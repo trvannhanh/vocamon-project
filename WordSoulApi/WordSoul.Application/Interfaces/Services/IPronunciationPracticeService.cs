@@ -9,6 +9,8 @@ public interface IPronunciationPracticeService
         int userId, GetPracticeWordsRequestDto request, CancellationToken ct = default);
     Task<VoiceConsentStatusDto> GetConsentAsync(int userId, CancellationToken ct = default);
     Task<VoiceConsentStatusDto> RecordConsentAsync(int userId, bool granted, CancellationToken ct = default);
+    Task RecordModelPlaybackAsync(int userId, PronunciationModelPlaybackDto playback,
+        CancellationToken ct = default);
     Task<PronunciationAssessResponse> AssessPronunciationAsync(int userId, Guid audioAttemptId,
         int vocabularyId, string targetAccent, int durationMs, Stream audioStream, string contentType,
         int? petId, CancellationToken ct = default);

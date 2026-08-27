@@ -4,9 +4,10 @@ import { useAudioRecorder } from '../../hooks/useAudioRecorder';
 import { extractApiError } from '../../shared/errors';
 import {
   assessPronunciation, fetchPronunciationWords, fetchVoiceConsent, grantVoiceConsent,
-  validateAudioQuality, withdrawVoiceConsent, type PronunciationAssessResponse, type PronunciationWordDto,
+  recordPronunciationModelPlayback, validateAudioQuality, withdrawVoiceConsent, type PronunciationAssessResponse, type PronunciationWordDto,
   type ActionPromptDto,
 } from '../../services/pronunciation';
+import { ModelAudioPlayback, type ModelPlaybackRate } from './modelAudioPlayback';
 
 const ACCENT = '#a78bfa';
 const recorderErrors = {
@@ -37,9 +38,14 @@ export default function PronunciationSession() {
   const [quotaVocabularyId, setQuotaVocabularyId] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [modelPlaybackState, setModelPlaybackState] = useState<'loading' | 'ready' | 'playing' | 'error'>('loading');
+  const [modelPlaybackRate, setModelPlaybackRate] = useState<ModelPlaybackRate>(1);
+  const [modelPlayer] = useState(() => new ModelAudioPlayback());
   const attemptIdRef = useRef<string | null>(null);
+  const playbackResetTimerRef = useRef<number | null>(null);
   const recorder = useAudioRecorder(6000);
   const word = words[index];
+  const modelAudioUrl = word?.audioModelSample?.audioUrl ?? word?.pronunciationUrl;
   const quotaLocked = quotaRetryAt !== null && Date.parse(quotaRetryAt) > Date.now()
     && (quotaScope === 'USER_DAILY' || quotaVocabularyId === word?.vocabularyId);
 
@@ -71,6 +77,26 @@ export default function PronunciationSession() {
       .catch(() => setTechnicalError('Không thể tải phiên luyện phát âm.'))
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => () => {
+    if (playbackResetTimerRef.current !== null) window.clearTimeout(playbackResetTimerRef.current);
+    modelPlayer.dispose();
+  }, [modelPlayer]);
+
+  useEffect(() => {
+    modelPlayer.stop();
+    if (playbackResetTimerRef.current !== null) window.clearTimeout(playbackResetTimerRef.current);
+    if (!modelAudioUrl) { setModelPlaybackState('error'); return; }
+    let active = true;
+    setModelPlaybackState('loading');
+    modelPlayer.preload(modelAudioUrl)
+      .then(() => { if (active) setModelPlaybackState('ready'); })
+      .catch(() => { if (active) setModelPlaybackState('error'); });
+    const nextWord = words[index + 1];
+    const nextUrl = nextWord?.audioModelSample?.audioUrl ?? nextWord?.pronunciationUrl;
+    if (nextUrl) void modelPlayer.preload(nextUrl).catch(() => undefined);
+    return () => { active = false; };
+  }, [index, modelAudioUrl, modelPlayer, words]);
 
   const submit = useCallback(async () => {
     if (!consent || !word || !recorder.audioBlob || submitting || quotaLocked) return;
@@ -122,17 +148,26 @@ export default function PronunciationSession() {
     } finally { setLoadingMore(false); }
   };
   const withdraw = async () => { recorder.stopAll(); await withdrawVoiceConsent(); setConsent(false); resetAttempt(); };
-  const playModel = (rate: number) => {
-    if (!word.pronunciationUrl) return;
-    const audio = new Audio(word.pronunciationUrl);
-    audio.playbackRate = rate;
-    void audio.play();
+  const playModel = async (rate: ModelPlaybackRate) => {
+    if (!modelAudioUrl || modelPlaybackState === 'loading') return;
+    setModelPlaybackRate(rate); setModelPlaybackState('playing');
+    try {
+      const playback = await modelPlayer.play(modelAudioUrl, rate);
+      void recordPronunciationModelPlayback({
+        playbackEventId: crypto.randomUUID(), vocabularyId: word.vocabularyId, playbackRate: rate,
+        cacheHit: playback.cacheHit, startLatencyMs: Math.min(playback.startLatencyMs, 60_000),
+      }).catch(() => undefined);
+      if (playbackResetTimerRef.current !== null) window.clearTimeout(playbackResetTimerRef.current);
+      const durationMs = word.audioModelSample?.durationMs ?? 1500;
+      playbackResetTimerRef.current = window.setTimeout(() => setModelPlaybackState('ready'),
+        Math.ceil(durationMs / rate));
+    } catch { setModelPlaybackState('error'); }
   };
   const runSuggestedAction = (action: ActionPromptDto) => {
     if (action.actionType === 'NEXT_WORD') void next();
     else if (action.actionType === 'RETRY') resetAttempt();
-    else if (action.actionType === 'SLOW_PLAYBACK') playModel(.75);
-    else playModel(1);
+    else if (action.actionType === 'SLOW_PLAYBACK') void playModel(.75);
+    else void playModel(1);
   };
 
   if (loading) return <main className="min-h-screen grid place-items-center bg-slate-950 text-white">Đang tải…</main>;
@@ -147,6 +182,39 @@ export default function PronunciationSession() {
           <span className="font-pixel text-xs" style={{ color: ACCENT }}>PRONUNCIATION</span>
           <span className="text-xs text-gray-500">{index + 1}/{words.length}</span>
         </header>
+
+        <section className="rounded-3xl border border-violet-400/30 p-5 text-center space-y-4">
+          {!consent && (
+            <div>
+              <h1 className="text-3xl font-bold">{word.word}</h1>
+              {word.ipaTranscription && <p className="text-gray-400 mt-2">{word.ipaTranscription}</p>}
+              <p className="text-gray-500 mt-1">{word.meaning}</p>
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-3">
+            <button type="button" disabled={!modelAudioUrl || modelPlaybackState === 'loading'}
+              className="rounded-xl border border-violet-300/40 py-2 disabled:opacity-40"
+              onClick={() => void playModel(1)}>
+              {modelPlaybackState === 'playing' && modelPlaybackRate === 1 ? 'Đang phát…' : '▶ Nghe mẫu'}
+            </button>
+            <button type="button" disabled={!modelAudioUrl || modelPlaybackState === 'loading'}
+              className="rounded-xl border border-violet-300/40 py-2 disabled:opacity-40"
+              onClick={() => void playModel(.75)}>
+              {modelPlaybackState === 'playing' && modelPlaybackRate === .75 ? 'Đang phát chậm…' : '0.75x Nghe chậm'}
+            </button>
+          </div>
+          {modelPlaybackState === 'loading' && <p className="text-xs text-gray-400">Đang tải trước audio mẫu…</p>}
+          {modelPlaybackState === 'error' && (
+            <p className="text-sm text-amber-300">Không tải được audio mẫu. Kiểm tra kết nối rồi bấm lại để thử lại.</p>
+          )}
+          <p className="text-xs text-gray-500">Nghe lại không giới hạn và không ảnh hưởng điểm hoặc lượt chấm.</p>
+          {word.audioAttribution && (
+            <p className="text-[11px] text-gray-500">
+              Audio: <a className="underline" href={word.audioAttribution.sourceUrl} target="_blank" rel="noreferrer">{word.audioAttribution.creator}</a>
+              {' · '}<a className="underline" href={word.audioAttribution.licenseUrl} target="_blank" rel="noreferrer">{word.audioAttribution.license}</a>
+            </p>
+          )}
+        </section>
 
         {!consent ? (
           <section className="rounded-3xl border border-violet-400/30 p-6 space-y-4">
@@ -199,7 +267,7 @@ export default function PronunciationSession() {
                   {(assessment.friendlyFeedback?.suggestedActions ?? []).map(action => (
                     <button key={action.actionType}
                       disabled={action.actionType === 'NEXT_WORD' && loadingMore ||
-                        (action.actionType === 'LISTEN_MODEL' || action.actionType === 'SLOW_PLAYBACK') && !word.pronunciationUrl}
+                        (action.actionType === 'LISTEN_MODEL' || action.actionType === 'SLOW_PLAYBACK') && !modelAudioUrl}
                       className={`${action.isPrimary ? 'text-black' : 'border'} rounded-xl py-2 disabled:opacity-40`}
                       style={action.isPrimary ? { background: ACCENT } : undefined}
                       onClick={() => runSuggestedAction(action)}>{action.actionType === 'NEXT_WORD' && loadingMore ? 'Đang tải…' : action.buttonLabel}</button>

@@ -222,6 +222,35 @@ public sealed class PronunciationPracticeService(
         return new VoiceConsentStatusDto { Granted = granted, PolicyVersion = record.PolicyVersion, DecidedAt = record.DecidedAt };
     }
 
+    public async Task RecordModelPlaybackAsync(int userId, PronunciationModelPlaybackDto playback,
+        CancellationToken ct = default)
+    {
+        if (playback.PlaybackEventId == Guid.Empty || playback.VocabularyId <= 0 ||
+            (playback.PlaybackRate != 1d && playback.PlaybackRate != .75d) ||
+            playback.StartLatencyMs < 0 || playback.StartLatencyMs > 60_000)
+            throw new BadRequestException("Pronunciation model playback telemetry is invalid.");
+
+        var progress = await uow.UserVocabularyProgress.GetUserVocabularyProgressAsync(
+            userId, playback.VocabularyId, ct);
+        var vocabulary = await uow.Vocabulary.GetVocabularyByIdAsync(playback.VocabularyId, ct);
+        var eligibility = vocabulary is null ? null : PronunciationWordEligibilityPolicy.Evaluate(vocabulary);
+        var isStarter = eligibility?.IsEligible == true && PronunciationStarterCatalog.CanonicalWords
+            .Contains(eligibility.CanonicalWord, StringComparer.OrdinalIgnoreCase);
+        if (eligibility?.IsEligible != true || (progress is null && !isStarter))
+            throw new ForbiddenException("Vocabulary is not available for model playback.");
+
+        var details = $"e={playback.PlaybackEventId:N};v={playback.VocabularyId};" +
+            $"r={playback.PlaybackRate:0.##};c={(playback.CacheHit ? 1 : 0)};l={playback.StartLatencyMs};" +
+            $"cv={PronunciationModelPlaybackDto.ContractVersion}";
+        await uow.ActivityLog.CreateActivityLogAsync(new ActivityLog
+        {
+            UserId = userId,
+            Action = "PronunciationModelPlayback",
+            Details = details
+        }, ct);
+        await uow.SaveChangesAsync(ct);
+    }
+
     public async Task<PronunciationAssessResponse> AssessPronunciationAsync(int userId, Guid audioAttemptId,
         int vocabularyId, string targetAccent, int durationMs, Stream audioStream, string contentType,
         int? petId, CancellationToken ct = default)

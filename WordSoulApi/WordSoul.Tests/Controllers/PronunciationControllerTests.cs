@@ -41,6 +41,38 @@ public sealed class PronunciationControllerTests
     }
 
     [Fact]
+    public async Task Model_playback_uses_authenticated_owner_and_returns_accepted()
+    {
+        var service = new Mock<IPronunciationPracticeService>();
+        var request = new PronunciationModelPlaybackDto
+        {
+            PlaybackEventId = Guid.NewGuid(), VocabularyId = 9, PlaybackRate = .75,
+            CacheHit = true, StartLatencyMs = 6
+        };
+        service.Setup(x => x.RecordModelPlaybackAsync(7, request, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        var controller = CreateController(service.Object, userId: 7);
+
+        var result = await controller.RecordModelPlayback(request, CancellationToken.None);
+
+        Assert.IsType<AcceptedResult>(result);
+        service.VerifyAll();
+    }
+
+    [Fact]
+    public async Task Model_playback_without_authenticated_owner_is_unauthorized()
+    {
+        var service = new Mock<IPronunciationPracticeService>();
+        var controller = CreateController(service.Object, userId: null);
+
+        var result = await controller.RecordModelPlayback(new PronunciationModelPlaybackDto(),
+            CancellationToken.None);
+
+        Assert.IsType<UnauthorizedResult>(result);
+        service.VerifyNoOtherCalls();
+    }
+
+    [Fact]
     public async Task History_uses_authenticated_owner_and_forwards_pagination()
     {
         var service = new Mock<IPronunciationPracticeService>();

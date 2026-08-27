@@ -76,6 +76,17 @@ public sealed class VoiceConsentStatusDto
     public DateTime? DecidedAt { get; set; }
 }
 
+public sealed class PronunciationModelPlaybackDto
+{
+    public const string ContractVersion = "M05-AUDIO-SAMPLE-PLAYBACK-1.1";
+
+    public Guid PlaybackEventId { get; set; }
+    public int VocabularyId { get; set; }
+    public double PlaybackRate { get; set; }
+    public bool CacheHit { get; set; }
+    public int StartLatencyMs { get; set; }
+}
+
 public class PronunciationWordDto
 {
     public int VocabularyId { get; set; }

@@ -96,6 +96,21 @@ namespace WordSoulApi.Controllers
         }
 
         /// <summary>
+        /// POST /api/pronunciation-attempts/model-playbacks
+        /// Ghi nhận lượt nghe mẫu tách biệt; không tạo attempt và không phát tiến độ/phần thưởng.
+        /// </summary>
+        [HttpPost("model-playbacks")]
+        public async Task<IActionResult> RecordModelPlayback(
+            [FromBody] PronunciationModelPlaybackDto request,
+            CancellationToken ct)
+        {
+            var userId = User.GetUserId();
+            if (userId == 0) return Unauthorized();
+            await _pronunciationPracticeService.RecordModelPlaybackAsync(userId, request, ct);
+            return Accepted();
+        }
+
+        /// <summary>
         /// GET /api/pronunciation-attempts/vocabularies/{vocabularyId:int}
         /// Lấy lịch sử các lượt phát âm của từ vựng cụ thể
         /// </summary>

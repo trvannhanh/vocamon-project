@@ -30,6 +30,10 @@ export interface PronunciationAssessResponse {
   priorityPhonemeFeedback: PriorityPhonemeFeedbackDto | null;
 }
 export interface VoiceConsentStatus { granted: boolean; policyVersion: string; decidedAt?: string; }
+export interface PronunciationModelPlaybackDto {
+  playbackEventId: string; vocabularyId: number; playbackRate: 1 | 0.75;
+  cacheHit: boolean; startLatencyMs: number;
+}
 export type PronunciationHistoryKind = 'All' | 'Scored' | 'TechnicalFailure';
 export interface PronunciationHistoryDto {
   audioAttemptId: string; attemptTime: string; completedAt: string | null;
@@ -138,6 +142,9 @@ const consentUrl = '/pronunciation-attempts/consent';
 export const fetchVoiceConsent = async (): Promise<VoiceConsentStatus> => (await authApi.get(consentUrl)).data;
 export const grantVoiceConsent = async (): Promise<VoiceConsentStatus> => (await authApi.post(consentUrl)).data;
 export const withdrawVoiceConsent = async (): Promise<VoiceConsentStatus> => (await authApi.delete(consentUrl)).data;
+export const recordPronunciationModelPlayback = async (event: PronunciationModelPlaybackDto): Promise<void> => {
+  await authApi.post(endpoints.pronunciationModelPlayback, event);
+};
 export const fetchPronunciationHistory = async (id: number, page = 1, pageSize = 20,
   kind: PronunciationHistoryKind = 'All'): Promise<PronunciationHistoryPageDto> =>
   (await authApi.get(endpoints.pronunciationHistory(id), { params: { page, pageSize, kind } })).data;

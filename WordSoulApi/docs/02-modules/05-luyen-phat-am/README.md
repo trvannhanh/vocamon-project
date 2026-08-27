@@ -12,6 +12,7 @@
 - [Danh sách luyện cho người dùng mới](THIET-KE-DANH-SACH-CHO-NGUOI-DUNG-MOI.md)
 - [Giới hạn và phân trang bài luyện](CHUAN-HOA-GIOI-HAN-VA-PHAN-TRANG-BAI-LUYEN.md)
 - [Manifest audio gói khởi động](MANIFEST-AUDIO-GOI-KHOI-DONG.md)
+- [Nghe mẫu và nghe lại](THIET-KE-NGHE-MAU-VA-NGHE-LAI.md)
 - [Thống kê tổng quan phát âm](THONG-KE-TONG-QUAN-PHAT-AM.md)
 - [Xu hướng khi chính sách đổi](XU-HUONG-KHI-CHINH-SACH-DOI.md)
 - [Quyền tra cứu lịch sử phát âm](QUYEN-TRA-CUU-LICH-SU-PHAT-AM.md)

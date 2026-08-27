@@ -92,6 +92,7 @@ export const endpoints = {
   // Pronunciation Practice
   pronunciationWords: '/pronunciation-attempts/practice-vocabularies',                      // GET: danh sách từ đã học để luyện phát âm
   pronunciationAssess: '/pronunciation-attempts',                                           // POST: đánh giá phát âm
+  pronunciationModelPlayback: '/pronunciation-attempts/model-playbacks',                    // POST: telemetry nghe mẫu, không tạo attempt
   pronunciationHistory: (vocabId: number) => `/pronunciation-attempts/vocabularies/${vocabId}`, // GET: lịch sử phát âm 1 từ
   pronunciationStats: '/pronunciation-attempts/stats',                                      // GET: thống kê tổng quan
   pronunciationTrend: '/pronunciation-attempts/stats/trend',                               // GET: xu hướng theo cohort

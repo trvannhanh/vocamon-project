@@ -4,12 +4,13 @@ const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), delete: vi.fn() }))
 vi.mock('./api', () => ({ authApi: api, endpoints: {
   pronunciationWords: '/pronunciation-attempts/practice-vocabularies',
   pronunciationAssess: '/pronunciation-attempts',
+  pronunciationModelPlayback: '/pronunciation-attempts/model-playbacks',
   pronunciationHistory: (id: number) => `/pronunciation-attempts/vocabularies/${id}`,
   pronunciationStats: '/pronunciation-attempts/stats',
   pronunciationTrend: '/pronunciation-attempts/stats/trend',
 } }));
 
-import { analyzeAudioSamples, assessPronunciation, fetchPronunciationHistory, fetchPronunciationStats, fetchPronunciationTrend, fetchPronunciationWords, grantVoiceConsent, withdrawVoiceConsent } from './pronunciation';
+import { analyzeAudioSamples, assessPronunciation, fetchPronunciationHistory, fetchPronunciationStats, fetchPronunciationTrend, fetchPronunciationWords, grantVoiceConsent, recordPronunciationModelPlayback, withdrawVoiceConsent } from './pronunciation';
 
 describe('pronunciation transport boundary', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -35,6 +36,17 @@ describe('pronunciation transport boundary', () => {
     await grantVoiceConsent(); await withdrawVoiceConsent();
     expect(api.post).toHaveBeenCalledWith('/pronunciation-attempts/consent');
     expect(api.delete).toHaveBeenCalledWith('/pronunciation-attempts/consent');
+  });
+
+  it('records model playback on a separate endpoint without creating an attempt', async () => {
+    api.post.mockResolvedValue({ status: 202 });
+    const event = { playbackEventId: crypto.randomUUID(), vocabularyId: 12,
+      playbackRate: .75 as const, cacheHit: true, startLatencyMs: 7 };
+
+    await recordPronunciationModelPlayback(event);
+
+    expect(api.post).toHaveBeenCalledWith('/pronunciation-attempts/model-playbacks', event);
+    expect(api.post).not.toHaveBeenCalledWith('/pronunciation-attempts', expect.anything());
   });
 
   it('sends explicit history pagination and result kind', async () => {
