@@ -291,8 +291,22 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
         public async Task<IReadOnlyList<PronunciationPracticeSummary>> GetPracticeSummariesAsync(
             int userId, CancellationToken ct = default)
         {
+            return await GetPracticeSummariesCoreAsync(userId, null, ct);
+        }
+
+        public async Task<IReadOnlyList<PronunciationPracticeSummary>> GetPracticeSummariesAsync(
+            int userId, DateTime completedBeforeOrAtUtc, CancellationToken ct = default)
+        {
+            return await GetPracticeSummariesCoreAsync(userId, completedBeforeOrAtUtc, ct);
+        }
+
+        private async Task<IReadOnlyList<PronunciationPracticeSummary>> GetPracticeSummariesCoreAsync(
+            int userId, DateTime? completedBeforeOrAtUtc, CancellationToken ct)
+        {
             return await _context.PronunciationAttempts.AsNoTracking()
-                .Where(pa => pa.UserId == userId && pa.Status == PronunciationAttemptStatus.Completed)
+                .Where(pa => pa.UserId == userId && pa.Status == PronunciationAttemptStatus.Completed &&
+                    (completedBeforeOrAtUtc == null ||
+                     (pa.CompletedAt ?? pa.AttemptTime) <= completedBeforeOrAtUtc.Value))
                 .GroupBy(pa => pa.VocabularyId)
                 .Select(group => new PronunciationPracticeSummary(
                     group.Key,

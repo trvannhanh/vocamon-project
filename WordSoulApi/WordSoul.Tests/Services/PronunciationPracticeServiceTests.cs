@@ -315,7 +315,7 @@ public sealed class PronunciationPracticeServiceTests
             x.VocabularyId == 9 && x.PronunciationWrongCount == 3 &&
             x.LastPronunciationAt != null && x.MemoryState == "Learning");
         fixture.Attempts.Verify(x => x.GetPracticeSummariesAsync(7,
-            It.IsAny<CancellationToken>()), Times.Once);
+            It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -354,7 +354,7 @@ public sealed class PronunciationPracticeServiceTests
                 new UserVocabularyProgress { UserId = 7, VocabularyId = 11, MemoryState = "Learning", FirstLearnedAt = DateTime.UtcNow.AddDays(-20), Vocabulary = strong },
                 new UserVocabularyProgress { UserId = 7, VocabularyId = 10, MemoryState = "Learning", FirstLearnedAt = DateTime.UtcNow.AddDays(-1), Vocabulary = weak }
             ]);
-        fixture.Attempts.Setup(x => x.GetPracticeSummariesAsync(7, It.IsAny<CancellationToken>()))
+        fixture.Attempts.Setup(x => x.GetPracticeSummariesAsync(7, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([
                 new PronunciationPracticeSummary(10, 4, DateTime.UtcNow.AddDays(-1), 5, 40),
                 new PronunciationPracticeSummary(11, 0, DateTime.UtcNow.AddDays(-1), 5, 95)
@@ -380,7 +380,7 @@ public sealed class PronunciationPracticeServiceTests
         fixture.Vocab.Setup(x => x.GetAllVocabulariesAsync(null, null, null,
                 It.IsAny<CEFRLevel?>(), 1, 100, It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
-        fixture.Attempts.Setup(x => x.GetPracticeSummariesAsync(7, It.IsAny<CancellationToken>()))
+        fixture.Attempts.Setup(x => x.GetPracticeSummariesAsync(7, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
         var words = await fixture.Service.GetWordsForPracticeAsync(7);
@@ -411,7 +411,7 @@ public sealed class PronunciationPracticeServiceTests
         fixture.Vocab.Setup(x => x.GetAllVocabulariesAsync(null, null, null,
                 It.IsAny<CEFRLevel?>(), 1, 100, It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
-        fixture.Attempts.Setup(x => x.GetPracticeSummariesAsync(7, It.IsAny<CancellationToken>()))
+        fixture.Attempts.Setup(x => x.GetPracticeSummariesAsync(7, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([
                 new PronunciationPracticeSummary(20, 0, DateTime.UtcNow.AddDays(-1), 1, 95),
                 new PronunciationPracticeSummary(21, 1, DateTime.UtcNow.AddDays(-1), 1, 40),
@@ -424,6 +424,160 @@ public sealed class PronunciationPracticeServiceTests
 
         words.First().VocabularyId.Should().Be(21);
         words.Should().OnlyContain(x => x.PracticeQueueMode == "ADAPTIVE_STARTER");
+    }
+
+    [Fact]
+    public async Task Practice_pages_clamp_to_minimum_and_do_not_repeat_words_across_cursors()
+    {
+        var fixture = CreateFixture();
+        var vocabularies = LearnedVocabularies(12);
+        fixture.Progress.Setup(x => x.GetAllUserVocabularyProgressByUserAsync(7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(vocabularies.Select(vocabulary => new UserVocabularyProgress
+            {
+                UserId = 7, VocabularyId = vocabulary.Id, MemoryState = "Learning",
+                FirstLearnedAt = DateTime.UtcNow.AddDays(-10), Vocabulary = vocabulary
+            }).ToList());
+        var snapshotTimes = new List<DateTime>();
+        fixture.Attempts.Setup(x => x.GetPracticeSummariesAsync(7, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .Callback<int, DateTime, CancellationToken>((_, snapshot, _) => snapshotTimes.Add(snapshot))
+            .ReturnsAsync([]);
+
+        var first = await fixture.Service.GetWordsForPracticePageAsync(7,
+            new GetPracticeWordsRequestDto { PageSize = 2 });
+        var second = await fixture.Service.GetWordsForPracticePageAsync(7,
+            new GetPracticeWordsRequestDto { PageSize = 5, Cursor = first.NextCursor });
+
+        first.PageSize.Should().Be(5);
+        first.Items.Should().HaveCount(5);
+        first.HasMore.Should().BeTrue();
+        first.NextCursor.Should().NotBeNullOrWhiteSpace();
+        second.Items.Should().HaveCount(5);
+        first.Items.Select(x => x.VocabularyId).Should().NotIntersectWith(
+            second.Items.Select(x => x.VocabularyId));
+        snapshotTimes.Should().HaveCount(2);
+        snapshotTimes[1].Should().Be(snapshotTimes[0]);
+    }
+
+    [Theory]
+    [InlineData(null, 10)]
+    [InlineData(-1, 5)]
+    [InlineData(2, 5)]
+    [InlineData(10, 10)]
+    [InlineData(50, 20)]
+    public void Practice_page_size_is_normalized_to_contract_bounds(int? requested, int expected)
+    {
+        PronunciationPracticePagination.NormalizePageSize(requested).Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task Starter_pages_preserve_canonical_order_without_duplicates()
+    {
+        var fixture = CreateFixture();
+        var starters = PronunciationStarterCatalog.Assets.Take(12).Select((asset, index) =>
+        {
+            var vocabulary = Vocabulary(true);
+            vocabulary.Id = index + 100;
+            vocabulary.Word = asset.Word;
+            vocabulary.CEFRLevel = CEFRLevel.A1;
+            return vocabulary;
+        }).ToList();
+        fixture.Progress.Setup(x => x.GetAllUserVocabularyProgressByUserAsync(7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        fixture.Vocab.Setup(x => x.GetVocabulariesByWordsAsync(
+                It.IsAny<List<string>>(), 7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(starters);
+        fixture.Vocab.Setup(x => x.GetAllVocabulariesAsync(null, null, null,
+                It.IsAny<CEFRLevel?>(), 1, 100, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        fixture.Attempts.Setup(x => x.GetPracticeSummariesAsync(7, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        var first = await fixture.Service.GetWordsForPracticePageAsync(7,
+            new GetPracticeWordsRequestDto { PageSize = 5 });
+        var second = await fixture.Service.GetWordsForPracticePageAsync(7,
+            new GetPracticeWordsRequestDto { PageSize = 5, Cursor = first.NextCursor });
+
+        first.Items.Concat(second.Items).Select(item => item.Word).Should().Equal(
+            PronunciationStarterCatalog.CanonicalWords.Take(10));
+        first.Items.Select(item => item.VocabularyId).Should().NotIntersectWith(
+            second.Items.Select(item => item.VocabularyId));
+    }
+
+    [Fact]
+    public async Task Practice_page_clamps_oversized_request_to_twenty()
+    {
+        var fixture = CreateFixture();
+        var vocabularies = LearnedVocabularies(21);
+        fixture.Progress.Setup(x => x.GetAllUserVocabularyProgressByUserAsync(7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(vocabularies.Select(vocabulary => new UserVocabularyProgress
+            {
+                UserId = 7, VocabularyId = vocabulary.Id, MemoryState = "Learning",
+                FirstLearnedAt = DateTime.UtcNow.AddDays(-10), Vocabulary = vocabulary
+            }).ToList());
+        fixture.Attempts.Setup(x => x.GetPracticeSummariesAsync(7, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        var page = await fixture.Service.GetWordsForPracticePageAsync(7,
+            new GetPracticeWordsRequestDto { PageSize = 50 });
+
+        page.PageSize.Should().Be(20);
+        page.Items.Should().HaveCount(20);
+        page.HasMore.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Practice_page_returns_completed_today_state_when_every_eligible_word_was_scored_today()
+    {
+        var fixture = CreateFixture();
+        var vocabularies = LearnedVocabularies(2);
+        fixture.Progress.Setup(x => x.GetAllUserVocabularyProgressByUserAsync(7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(vocabularies.Select(vocabulary => new UserVocabularyProgress
+            {
+                UserId = 7, VocabularyId = vocabulary.Id, MemoryState = "Learning", Vocabulary = vocabulary
+            }).ToList());
+        fixture.Attempts.Setup(x => x.GetPracticeSummariesAsync(7, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(vocabularies.Select(vocabulary => new PronunciationPracticeSummary(
+                vocabulary.Id, 0, DateTime.UtcNow, 1, 90)).ToList());
+
+        var page = await fixture.Service.GetWordsForPracticePageAsync(7, new GetPracticeWordsRequestDto());
+
+        page.Items.Should().BeEmpty();
+        page.EmptyState.Should().Be(PronunciationPracticePagination.AllPracticeCompletedToday);
+        page.HasMore.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Recalled_word_is_absent_before_pagination_is_applied()
+    {
+        var fixture = CreateFixture();
+        var vocabularies = LearnedVocabularies(6);
+        vocabularies[^1].PublicationStatus = VocabularyPublicationStatus.Recalled;
+        var recalledVocabularyId = vocabularies[^1].Id;
+        fixture.Progress.Setup(x => x.GetAllUserVocabularyProgressByUserAsync(7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(vocabularies.Select(vocabulary => new UserVocabularyProgress
+            {
+                UserId = 7, VocabularyId = vocabulary.Id, MemoryState = "Learning", Vocabulary = vocabulary
+            }).ToList());
+        fixture.Attempts.Setup(x => x.GetPracticeSummariesAsync(7, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        var page = await fixture.Service.GetWordsForPracticePageAsync(7,
+            new GetPracticeWordsRequestDto { PageSize = 5 });
+
+        page.Items.Should().HaveCount(5);
+        page.Items.Should().NotContain(item => item.VocabularyId == recalledVocabularyId);
+        page.HasMore.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Malformed_practice_cursor_is_rejected()
+    {
+        var fixture = CreateFixture();
+
+        var action = () => fixture.Service.GetWordsForPracticePageAsync(7,
+            new GetPracticeWordsRequestDto { Cursor = "not-a-cursor" });
+
+        await action.Should().ThrowAsync<BadRequestException>();
     }
 
     private static Fixture CreateFixture(bool consented = true, bool providerFailure = false,
@@ -479,8 +633,8 @@ public sealed class PronunciationPracticeServiceTests
                 HistoryAttempt(PronunciationAttemptStatus.Completed, "en-GB", "pronunciation-score-v2"),
                 HistoryAttempt(PronunciationAttemptStatus.TechnicalFailure, "en-US", "pronunciation-score-v1")
             ], 2, 1, 1, 0));
-        attempts.Setup(x => x.GetPracticeSummariesAsync(7, It.IsAny<CancellationToken>()))
-            .ReturnsAsync([new PronunciationPracticeSummary(9, 3, DateTime.UtcNow.AddMinutes(-5))]);
+        attempts.Setup(x => x.GetPracticeSummariesAsync(7, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new PronunciationPracticeSummary(9, 3, DateTime.UtcNow.AddDays(-1))]);
         uow.SetupGet(x => x.PronunciationAttempt).Returns(attempts.Object);
         uow.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
         var provider = new Mock<IPronunciationAssessmentProvider>();
@@ -509,6 +663,23 @@ public sealed class PronunciationPracticeServiceTests
         PronunciationAudioAttribution = "Speaker: Test; Recorder: Test",
         PronunciationAudioSourceSha1 = "0000000000000000000000000000000000000000"
     };
+
+    private static List<Vocabulary> LearnedVocabularies(int count)
+    {
+        string[] words =
+        [
+            "alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel", "india",
+            "juliet", "kilo", "lima", "mike", "november", "oscar", "papa", "quebec", "romeo",
+            "sierra", "tango", "uniform"
+        ];
+        return words.Take(count).Select((word, index) =>
+        {
+            var vocabulary = Vocabulary(true);
+            vocabulary.Id = index + 1;
+            vocabulary.Word = word;
+            return vocabulary;
+        }).ToList();
+    }
 
     private static MemoryStream Wav()
     {

@@ -25,15 +25,62 @@ public sealed class PronunciationPracticeService(
         Enumerable.Range(0, 256).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
     private readonly PronunciationOptions _options = options.Value;
 
-    public async Task<List<PronunciationWordDto>> GetWordsForPracticeAsync(int userId, int limit = 10, CancellationToken ct = default)
+    public async Task<PracticeWordsPagedResponseDto> GetWordsForPracticePageAsync(
+        int userId,
+        GetPracticeWordsRequestDto request,
+        CancellationToken ct = default)
+    {
+        var pageSize = PronunciationPracticePagination.NormalizePageSize(request.PageSize);
+        var cursor = string.IsNullOrWhiteSpace(request.Cursor)
+            ? null
+            : PronunciationPracticePagination.DecodeCursor(request.Cursor);
+        var asOfUtc = cursor?.AsOfUtc ?? DateTime.UtcNow;
+        var ordered = await BuildPracticeWordsAsync(userId, asOfUtc, ct);
+
+        if (ordered.Count == 0)
+            return EmptyPage(pageSize, PronunciationPracticePagination.NoEligibleWords,
+                "Chưa có từ đủ điều kiện để luyện phát âm.");
+
+        if (ordered.All(item => item.LastPronunciationAt is { } attemptedAt &&
+                NormalizeUtc(attemptedAt).Date == asOfUtc.Date))
+            return EmptyPage(pageSize, PronunciationPracticePagination.AllPracticeCompletedToday,
+                "Bạn đã hoàn thành toàn bộ từ luyện phát âm hôm nay.");
+
+        var remaining = cursor is null
+            ? ordered
+            : PronunciationPracticePagination.AfterCursor(ordered, cursor);
+        if (remaining.Count == 0)
+            return EmptyPage(pageSize, PronunciationPracticePagination.NoMoreWordsAvailable,
+                "Không còn từ nào trong danh sách luyện hiện tại.");
+
+        var items = remaining.Take(pageSize).ToList();
+        var hasMore = remaining.Count > items.Count;
+        return new PracticeWordsPagedResponseDto
+        {
+            PageSize = pageSize,
+            Items = items,
+            HasMore = hasMore,
+            NextCursor = hasMore
+                ? PronunciationPracticePagination.EncodeCursor(
+                    PronunciationPracticePagination.CreateCursor(items[^1], asOfUtc))
+                : null
+        };
+    }
+
+    public async Task<List<PronunciationWordDto>> GetWordsForPracticeAsync(
+        int userId, int limit = 10, CancellationToken ct = default) =>
+        (await GetWordsForPracticePageAsync(userId,
+            new GetPracticeWordsRequestDto { PageSize = limit }, ct)).Items;
+
+    private async Task<List<PronunciationWordDto>> BuildPracticeWordsAsync(
+        int userId, DateTime nowUtc, CancellationToken ct)
     {
         var progresses = await uow.UserVocabularyProgress.GetAllUserVocabularyProgressByUserAsync(userId, ct);
-        var summaries = (await uow.PronunciationAttempt.GetPracticeSummariesAsync(userId, ct))
+        var summaries = (await uow.PronunciationAttempt.GetPracticeSummariesAsync(userId, nowUtc, ct))
             .ToDictionary(x => x.VocabularyId);
-        var nowUtc = DateTime.UtcNow;
         var learnedProgresses = progresses.Where(p => p.MemoryState != "New" && p.Vocabulary is not null).ToList();
         if (learnedProgresses.Count == 0)
-            return await GetStarterWordsAsync(userId, limit, summaries, nowUtc, ct);
+            return await GetStarterWordsAsync(userId, summaries, nowUtc, ct);
 
         return learnedProgresses
             .Select(p => (Progress: p, Eligibility: PronunciationWordEligibilityPolicy.Evaluate(p.Vocabulary!)))
@@ -47,7 +94,6 @@ public sealed class PronunciationPracticeService(
                 nowUtc)))
             .OrderByDescending(x => x.Priority.Score)
             .ThenBy(x => x.Progress.VocabularyId)
-            .Take(limit)
             .Select(x => new PronunciationWordDto { VocabularyId = x.Progress.VocabularyId, Word = x.Eligibility.CanonicalWord,
                 Meaning = x.Progress.Vocabulary!.Meaning ?? "", IpaTranscription = x.Progress.Vocabulary.Pronunciation,
                 PronunciationUrl = x.Progress.Vocabulary.PronunciationUrl, ExampleSentence = x.Progress.Vocabulary.ExampleSentence,
@@ -68,7 +114,6 @@ public sealed class PronunciationPracticeService(
 
     private async Task<List<PronunciationWordDto>> GetStarterWordsAsync(
         int userId,
-        int limit,
         IReadOnlyDictionary<int, PronunciationPracticeSummary> summaries,
         DateTime nowUtc,
         CancellationToken ct)
@@ -93,9 +138,9 @@ public sealed class PronunciationPracticeService(
             return (Vocabulary: vocabulary, StarterPosition: index + 1, Priority: priority);
         });
         if (adaptive)
-            rows = rows.OrderByDescending(x => x.Priority.Score).ThenBy(x => x.StarterPosition);
+            rows = rows.OrderByDescending(x => x.Priority.Score).ThenBy(x => x.Vocabulary.Id);
 
-        return rows.Take(Math.Min(limit, PronunciationStarterCatalog.PackageSize))
+        return rows.Take(PronunciationStarterCatalog.PackageSize)
             .Select(x =>
             {
                 var eligibility = PronunciationWordEligibilityPolicy.Evaluate(x.Vocabulary);
@@ -127,6 +172,21 @@ public sealed class PronunciationPracticeService(
                 };
             }).ToList();
     }
+
+    private static PracticeWordsPagedResponseDto EmptyPage(
+        int pageSize, string state, string message) => new()
+        {
+            PageSize = pageSize,
+            EmptyState = state,
+            EmptyMessage = message
+        };
+
+    private static DateTime NormalizeUtc(DateTime value) => value.Kind switch
+    {
+        DateTimeKind.Utc => value,
+        DateTimeKind.Local => value.ToUniversalTime(),
+        _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
+    };
 
     private static PronunciationAudioAttributionDto? MapAudioAttribution(Vocabulary vocabulary)
     {

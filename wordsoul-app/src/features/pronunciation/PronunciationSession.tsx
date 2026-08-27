@@ -20,6 +20,12 @@ export default function PronunciationSession() {
   const navigate = useNavigate();
   const [words, setWords] = useState<PronunciationWordDto[]>([]);
   const [index, setIndex] = useState(0);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [emptyMessage, setEmptyMessage] = useState<string | null>(null);
+  const [sessionComplete, setSessionComplete] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
   const [consent, setConsent] = useState(false);
   const [policyVersion, setPolicyVersion] = useState('voice-v1');
   const [loading, setLoading] = useState(true);
@@ -56,8 +62,12 @@ export default function PronunciationSession() {
   }, [recorder.audioBlob]);
 
   useEffect(() => {
-    Promise.all([fetchPronunciationWords(20), fetchVoiceConsent()])
-      .then(([items, currentConsent]) => { setWords(items); setConsent(currentConsent.granted); setPolicyVersion(currentConsent.policyVersion); })
+    Promise.all([fetchPronunciationWords(), fetchVoiceConsent()])
+      .then(([page, currentConsent]) => {
+        setWords(page.items); setNextCursor(page.nextCursor); setHasMore(page.hasMore);
+        setEmptyMessage(page.emptyMessage); setConsent(currentConsent.granted);
+        setPolicyVersion(currentConsent.policyVersion);
+      })
       .catch(() => setTechnicalError('Không thể tải phiên luyện phát âm.'))
       .finally(() => setLoading(false));
   }, []);
@@ -95,8 +105,22 @@ export default function PronunciationSession() {
     } finally { setSubmitting(false); }
   }, [consent, quotaLocked, recorder.audioBlob, recorder.durationMs, submitting, word]);
 
-  const resetAttempt = () => { attemptIdRef.current = null; setAssessment(null); setTechnicalError(null); setRetryNetwork(false); recorder.reset(); };
-  const next = () => { setIndex(current => (current + 1) % words.length); resetAttempt(); };
+  const resetAttempt = () => { attemptIdRef.current = null; setAssessment(null); setTechnicalError(null); setRetryNetwork(false); setLoadMoreError(null); recorder.reset(); };
+  const next = async () => {
+    if (index + 1 < words.length) { resetAttempt(); setIndex(current => current + 1); return; }
+    if (!hasMore || !nextCursor) { resetAttempt(); setSessionComplete(true); return; }
+    setLoadingMore(true); setLoadMoreError(null);
+    try {
+      const page = await fetchPronunciationWords(10, nextCursor);
+      if (page.items.length === 0) { resetAttempt(); setEmptyMessage(page.emptyMessage); setSessionComplete(true); return; }
+      resetAttempt();
+      setWords(current => [...current, ...page.items]);
+      setIndex(current => current + 1);
+      setNextCursor(page.nextCursor); setHasMore(page.hasMore);
+    } catch {
+      setLoadMoreError('Không thể tải trang tiếp theo. Hãy thử lại; nếu phiên đã hết hạn, hãy quay lại và mở phiên mới.');
+    } finally { setLoadingMore(false); }
+  };
   const withdraw = async () => { recorder.stopAll(); await withdrawVoiceConsent(); setConsent(false); resetAttempt(); };
   const playModel = (rate: number) => {
     if (!word.pronunciationUrl) return;
@@ -105,14 +129,15 @@ export default function PronunciationSession() {
     void audio.play();
   };
   const runSuggestedAction = (action: ActionPromptDto) => {
-    if (action.actionType === 'NEXT_WORD') next();
+    if (action.actionType === 'NEXT_WORD') void next();
     else if (action.actionType === 'RETRY') resetAttempt();
     else if (action.actionType === 'SLOW_PLAYBACK') playModel(.75);
     else playModel(1);
   };
 
   if (loading) return <main className="min-h-screen grid place-items-center bg-slate-950 text-white">Đang tải…</main>;
-  if (!word) return <main className="min-h-screen grid place-items-center bg-slate-950 text-white">Chưa có từ đã học để luyện.</main>;
+  if (sessionComplete) return <main className="min-h-screen grid place-items-center bg-slate-950 text-white p-6"><section className="text-center space-y-3"><h1 className="text-2xl font-semibold">Hoàn thành phiên luyện!</h1><p className="text-gray-300">{emptyMessage ?? 'Bạn đã hoàn thành danh sách luyện phát âm hiện tại.'}</p><button className="underline" onClick={() => navigate(-1)}>Quay lại</button></section></main>;
+  if (!word) return <main className="min-h-screen grid place-items-center bg-slate-950 text-white">{emptyMessage ?? 'Chưa có từ đủ điều kiện để luyện.'}</main>;
 
   return (
     <main className="min-h-screen bg-slate-950 text-white p-5">
@@ -173,12 +198,14 @@ export default function PronunciationSession() {
                 <div className="grid grid-cols-2 gap-3">
                   {(assessment.friendlyFeedback?.suggestedActions ?? []).map(action => (
                     <button key={action.actionType}
-                      disabled={(action.actionType === 'LISTEN_MODEL' || action.actionType === 'SLOW_PLAYBACK') && !word.pronunciationUrl}
+                      disabled={action.actionType === 'NEXT_WORD' && loadingMore ||
+                        (action.actionType === 'LISTEN_MODEL' || action.actionType === 'SLOW_PLAYBACK') && !word.pronunciationUrl}
                       className={`${action.isPrimary ? 'text-black' : 'border'} rounded-xl py-2 disabled:opacity-40`}
                       style={action.isPrimary ? { background: ACCENT } : undefined}
-                      onClick={() => runSuggestedAction(action)}>{action.buttonLabel}</button>
+                      onClick={() => runSuggestedAction(action)}>{action.actionType === 'NEXT_WORD' && loadingMore ? 'Đang tải…' : action.buttonLabel}</button>
                   ))}
                 </div>
+                {loadMoreError && <p className="text-sm text-amber-300">{loadMoreError}</p>}
               </section>
             ) : (
               <section className="text-center space-y-4">
@@ -210,7 +237,7 @@ export default function PronunciationSession() {
                   ? <button className="border rounded-xl px-5 py-2" onClick={() => void submit()}>Thử gửi lại</button>
                   : <button className="border rounded-xl px-5 py-2" onClick={resetAttempt}>Ghi lại</button>)}
                 {quotaLocked && quotaScope === 'VOCABULARY_DAILY' && words.length > 1 && (
-                  <button className="border rounded-xl px-5 py-2" onClick={next}>Chuyển sang từ tiếp theo</button>
+                  <button className="border rounded-xl px-5 py-2" onClick={() => void next()}>Chuyển sang từ tiếp theo</button>
                 )}
               </section>
             )}

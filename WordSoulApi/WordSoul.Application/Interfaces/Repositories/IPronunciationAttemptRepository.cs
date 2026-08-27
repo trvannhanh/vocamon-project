@@ -48,6 +48,8 @@ namespace WordSoul.Application.Interfaces.Repositories
             int userId, DateTime fromInclusiveUtc, DateTime toExclusiveUtc, CancellationToken ct = default);
         Task<IReadOnlyList<PronunciationPracticeSummary>> GetPracticeSummariesAsync(
             int userId, CancellationToken ct = default);
+        Task<IReadOnlyList<PronunciationPracticeSummary>> GetPracticeSummariesAsync(
+            int userId, DateTime completedBeforeOrAtUtc, CancellationToken ct = default);
     }
 
     public sealed record PronunciationQuotaReservationResult(

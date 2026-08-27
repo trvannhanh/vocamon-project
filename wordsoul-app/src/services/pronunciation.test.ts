@@ -9,7 +9,7 @@ vi.mock('./api', () => ({ authApi: api, endpoints: {
   pronunciationTrend: '/pronunciation-attempts/stats/trend',
 } }));
 
-import { analyzeAudioSamples, assessPronunciation, fetchPronunciationHistory, fetchPronunciationStats, fetchPronunciationTrend, grantVoiceConsent, withdrawVoiceConsent } from './pronunciation';
+import { analyzeAudioSamples, assessPronunciation, fetchPronunciationHistory, fetchPronunciationStats, fetchPronunciationTrend, fetchPronunciationWords, grantVoiceConsent, withdrawVoiceConsent } from './pronunciation';
 
 describe('pronunciation transport boundary', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -44,6 +44,16 @@ describe('pronunciation transport boundary', () => {
 
     expect(api.get).toHaveBeenCalledWith('/pronunciation-attempts/vocabularies/12', {
       params: { page: 2, pageSize: 5, kind: 'TechnicalFailure' },
+    });
+  });
+
+  it('sends bounded practice pagination and preserves the opaque cursor', async () => {
+    api.get.mockResolvedValue({ data: { items: [], hasMore: false } });
+
+    await fetchPronunciationWords(10, 'opaque-cursor');
+
+    expect(api.get).toHaveBeenCalledWith('/pronunciation-attempts/practice-vocabularies', {
+      params: { pageSize: 10, cursor: 'opaque-cursor' },
     });
   });
 

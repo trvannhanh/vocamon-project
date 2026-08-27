@@ -1,6 +1,12 @@
 import { authApi, endpoints } from './api';
 
 export interface PronunciationWordDto { vocabularyId: number; word: string; meaning: string; ipaTranscription?: string; pronunciationUrl?: string; exampleSentence?: string; memoryState: string; pronunciationWrongCount: number; lastPronunciationAt?: string; eligibilityStatus: string; eligibilityPolicyVersion: string; practicePriorityScore: number; practiceQueueMode: 'STARTER' | 'ADAPTIVE_STARTER' | 'ADAPTIVE'; starterCatalogVersion?: string; starterPosition?: number; audioAttribution?: { creator: string; sourceUrl: string; license: string; licenseUrl: string; }; priorityExplanation: { policyVersion: string; errorScore: number; srsRecencyScore: number; hardPhonemeScore: number; cefrScore: number; cooldownApplied: boolean; }; }
+export type PracticeWordsEmptyState = 'NO_ELIGIBLE_WORDS' | 'ALL_PRACTICE_COMPLETED_TODAY' | 'NO_MORE_WORDS_AVAILABLE';
+export interface PracticeWordsPagedResponseDto {
+  contractVersion: string; pageSize: number; items: PronunciationWordDto[];
+  nextCursor: string | null; hasMore: boolean;
+  emptyState: PracticeWordsEmptyState | null; emptyMessage: string | null;
+}
 export interface PhonemeResultDto { phoneme: string; accuracyScore: number; resultLabel: string; highlightColor: string; charStartIndex: number | null; charLength: number | null; }
 export interface ActionPromptDto { actionType: 'LISTEN_MODEL' | 'RETRY' | 'NEXT_WORD' | 'SLOW_PLAYBACK'; buttonLabel: string; isPrimary: boolean; }
 export interface FriendlyFeedbackDto { headline: string; encouragementMessage: string; accentHighlightColor: string; suggestedActions: ActionPromptDto[]; }
@@ -69,8 +75,10 @@ export interface PronunciationTrendDto {
   segments: PronunciationTrendSegmentDto[]; boundaries: PronunciationTrendBoundaryDto[];
 }
 
-export const fetchPronunciationWords = async (limit = 20): Promise<PronunciationWordDto[]> =>
-  (await authApi.get<PronunciationWordDto[]>(endpoints.pronunciationWords, { params: { limit } })).data;
+export const fetchPronunciationWords = async (pageSize = 10, cursor?: string): Promise<PracticeWordsPagedResponseDto> =>
+  (await authApi.get<PracticeWordsPagedResponseDto>(endpoints.pronunciationWords, {
+    params: cursor ? { pageSize, cursor } : { pageSize },
+  })).data;
 
 const extensionFor = (mime: string) => mime.includes('ogg') ? 'ogg' : mime.includes('wav') ? 'wav' : 'webm';
 

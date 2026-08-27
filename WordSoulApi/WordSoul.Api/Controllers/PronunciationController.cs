@@ -27,19 +27,18 @@ namespace WordSoulApi.Controllers
         }
 
         /// <summary>
-        /// GET /api/pronunciation-attempts/practice-vocabularies?limit=10
+        /// GET /api/pronunciation-attempts/practice-vocabularies?pageSize=10&amp;cursor=...
         /// Lấy danh sách từ vựng đã học cần được luyện phát âm
         /// </summary>
         [HttpGet("practice-vocabularies")]
-        public async Task<ActionResult<List<PronunciationWordDto>>> GetPracticeVocabularies(
-            [FromQuery] [Range(1, 50)] int limit = 10,
+        public async Task<ActionResult<PracticeWordsPagedResponseDto>> GetPracticeVocabularies(
+            [FromQuery] GetPracticeWordsRequestDto request,
             CancellationToken ct = default)
         {
             var userId = User.GetUserId();
             if (userId == 0) return Unauthorized();
 
-            var wordsForPractice = await _pronunciationPracticeService.GetWordsForPracticeAsync(userId, limit, ct);
-            return Ok(wordsForPractice);
+            return Ok(await _pronunciationPracticeService.GetWordsForPracticePageAsync(userId, request, ct));
         }
 
         /// <summary>

@@ -12,6 +12,35 @@ namespace WordSoul.Tests.Controllers;
 public sealed class PronunciationControllerTests
 {
     [Fact]
+    public async Task Practice_words_use_authenticated_owner_and_forward_cursor_request()
+    {
+        var service = new Mock<IPronunciationPracticeService>();
+        var request = new GetPracticeWordsRequestDto { PageSize = 50, Cursor = "opaque" };
+        var expected = new PracticeWordsPagedResponseDto { PageSize = 20 };
+        service.Setup(x => x.GetWordsForPracticePageAsync(7, request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(expected);
+        var controller = CreateController(service.Object, userId: 7);
+
+        var result = await controller.GetPracticeVocabularies(request, CancellationToken.None);
+
+        Assert.Same(expected, Assert.IsType<OkObjectResult>(result.Result).Value);
+        service.VerifyAll();
+    }
+
+    [Fact]
+    public async Task Practice_words_without_authenticated_owner_are_unauthorized()
+    {
+        var service = new Mock<IPronunciationPracticeService>();
+        var controller = CreateController(service.Object, userId: null);
+
+        var result = await controller.GetPracticeVocabularies(
+            new GetPracticeWordsRequestDto(), CancellationToken.None);
+
+        Assert.IsType<UnauthorizedResult>(result.Result);
+        service.VerifyNoOtherCalls();
+    }
+
+    [Fact]
     public async Task History_uses_authenticated_owner_and_forwards_pagination()
     {
         var service = new Mock<IPronunciationPracticeService>();

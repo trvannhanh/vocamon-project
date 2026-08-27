@@ -97,6 +97,23 @@ public class PronunciationWordDto
     public PronunciationAudioAttributionDto? AudioAttribution { get; set; }
 }
 
+public sealed class GetPracticeWordsRequestDto
+{
+    public int? PageSize { get; set; }
+    public string? Cursor { get; set; }
+}
+
+public sealed class PracticeWordsPagedResponseDto
+{
+    public string ContractVersion { get; set; } = PronunciationPracticePagination.Version;
+    public int PageSize { get; set; }
+    public List<PronunciationWordDto> Items { get; set; } = [];
+    public string? NextCursor { get; set; }
+    public bool HasMore { get; set; }
+    public string? EmptyState { get; set; }
+    public string? EmptyMessage { get; set; }
+}
+
 public sealed class PronunciationAudioAttributionDto
 {
     public string Creator { get; set; } = "";
