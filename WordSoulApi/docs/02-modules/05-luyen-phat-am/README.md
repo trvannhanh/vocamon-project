@@ -24,6 +24,7 @@
 - [Bản đồ vòng đời dữ liệu giọng nói](LAP-BAN-DO-VONG-DOI-DU-LIEU-GIONG-NOI.md)
 - [Xóa và rút lại dữ liệu phát âm](THIET-KE-XOA-VA-RUT-LAI-DU-LIEU-PHAT-AM.md)
 - [Chỉ số chất lượng, độ trễ và chi phí](XAC-DINH-CHI-SO-CHAT-LUONG-DO-TRE-VA-CHI-PHI.md)
+- [Cảnh báo và suy giảm chức năng](THIET-KE-CANH-BAO-VA-SUY-GIAM-CHUC-NANG.md)
 
 ## Mô tả module
 

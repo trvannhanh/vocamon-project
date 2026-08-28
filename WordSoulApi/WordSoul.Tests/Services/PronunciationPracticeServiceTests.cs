@@ -69,6 +69,30 @@ public sealed class PronunciationPracticeServiceTests
     }
 
     [Fact]
+    public async Task Paused_assessment_still_allows_model_playback_without_fake_result()
+    {
+        var fixture = CreateFixture(assessmentEnabled: false);
+
+        await fixture.Service.RecordModelPlaybackAsync(7, new PronunciationModelPlaybackDto
+        {
+            PlaybackEventId = Guid.NewGuid(), VocabularyId = 9, PlaybackRate = 1,
+            CacheHit = true, StartLatencyMs = 5
+        });
+        var assess = () => fixture.Service.AssessPronunciationAsync(
+            7, Guid.NewGuid(), 9, "en-US", 1000, Wav(), "audio/wav", null);
+
+        await assess.Should().ThrowAsync<PronunciationUnavailableException>();
+        fixture.ActivityLog.Verify(x => x.CreateActivityLogAsync(It.IsAny<ActivityLog>(),
+            It.IsAny<CancellationToken>()), Times.Once);
+        fixture.Provider.Verify(x => x.AssessAsync(
+            It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        fixture.Attempts.Verify(x => x.TryReserveQuotaAsync(
+            It.IsAny<PronunciationAttempt>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(),
+            It.IsAny<DateTime>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task Model_playback_rejects_unsupported_rate_before_writing_telemetry()
     {
         var fixture = CreateFixture();
@@ -803,7 +827,8 @@ public sealed class PronunciationPracticeServiceTests
     private static Fixture CreateFixture(bool consented = true, bool providerFailure = false,
         PronunciationAssessmentOutput? output = null, bool quotaAvailable = true,
         bool eligibleVocabulary = true, bool blockProvider = false,
-        TaskCompletionSource? providerStarted = null, bool metricsFailure = false)
+        TaskCompletionSource? providerStarted = null, bool metricsFailure = false,
+        bool assessmentEnabled = true)
     {
         var uow = new Mock<IUnitOfWork>();
         var activityLog = new Mock<IActivityLogRepository>();
@@ -888,7 +913,8 @@ public sealed class PronunciationPracticeServiceTests
                 .Throws(new InvalidOperationException("metric sink unavailable"));
         }
         var service = new PronunciationPracticeService(provider.Object, uow.Object,
-            Options.Create(new PronunciationOptions()), operationRegistry, operationalMetrics.Object,
+            Options.Create(new PronunciationOptions { Enabled = assessmentEnabled }),
+            operationRegistry, operationalMetrics.Object,
             NullLogger<PronunciationPracticeService>.Instance);
         return new Fixture(service, provider, consentRepo, attempts, progressRepo, vocabRepo, activityLog,
             uow, operationalMetrics);
