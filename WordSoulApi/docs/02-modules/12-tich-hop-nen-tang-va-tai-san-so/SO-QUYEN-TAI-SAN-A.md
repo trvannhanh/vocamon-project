@@ -46,7 +46,7 @@ Tài liệu này đặc tả Sổ Quyền Tài sản Số Bất biến (`Asset R
 | `CC-BY-4.0` | Creative Commons Attribution | Có | Có (`attributionRequired = true`) | Vĩnh viễn | Âm thanh/Hình ảnh học liệu mở |
 | `RoyaltyFree` | Mua bản quyền thương mại | Có | Không | Theo hợp đồng | Hình ảnh/Âm thanh mua từ kho |
 | `InternalGenerated` | Nội bộ WordSoul tự sản xuất | Có | Không | Vĩnh viễn | Nội dung biên tập viên tự làm |
-| `UserUploaded` | Người dùng tự tải lên | Không (Nội bộ) | Không | 14 ngày (Xóa tự động) | Ghi âm phát âm người học M05 |
+| `UserUploaded` | Người dùng tự tải lên | Không (Nội bộ) | Không | 14 ngày (Xóa tự động) | Tài sản người dùng được phép khác; learner pronunciation audio bị loại khỏi asset pipeline theo D-381/D-393 |
 | `PublicDomain` | Miễn phí cộng đồng | Có | Không | Vĩnh viễn | Học liệu tác quyền tự do |
 
 ## 4. Dịch vụ Tự động Xác minh Bản quyền (Asset Rights Verification Service)

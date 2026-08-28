@@ -161,7 +161,7 @@ M05 giúp người học luyện phát âm một từ theo mẫu, nhận phản 
 
 Tất cả 24 quyết định M05 đã được chốt. Hệ thống hỗ trợ Anh–Mỹ và Anh–Anh; người học chọn mặc định và có thể đổi trước hoạt động. Tiến độ phát âm tách khỏi nhớ nghĩa. Chỉ kết quả đạt mới tính nhiệm vụ; thưởng chỉ cấp cho lần đạt hợp lệ đầu tiên của mỗi nghĩa trong ngày.
 
-Bản ghi âm và phản hồi thô của nhà cung cấp phải xóa ngay hoặc chậm nhất 24 giờ; kết quả chuẩn hóa giữ theo vòng đời tài khoản. Người dùng có thể tự xóa toàn bộ lịch sử phát âm chuẩn hóa sau xác nhận. Nhân sự hỗ trợ chỉ được truy cập dữ liệu thô theo từng vụ, sau khi người dùng đồng ý, có lý do và nhật ký.
+Không lưu bền vững bản ghi âm hoặc phản hồi thô của nhà cung cấp; raw bytes chỉ ở browser/process memory trong một request. Kết quả chuẩn hóa giữ theo vòng đời tài khoản. Người dùng có thể tự xóa toàn bộ lịch sử phát âm chuẩn hóa sau xác nhận. Hỗ trợ chỉ truy cập dữ liệu chuẩn hóa đã che theo từng vụ, sau khi người dùng đồng ý, có lý do và audit.
 
 Mỗi người tối đa 50 lượt chấm hợp lệ/ngày và 10 lượt cho mỗi nghĩa/ngày; lỗi kỹ thuật không bị tính. Lỗi tạm thời được thử lại tối đa hai lần trên cùng lượt. Khi dịch vụ ngừng hoạt động, vẫn cho nghe và tự luyện nhưng không tạo điểm, tiến độ, nhiệm vụ hay phần thưởng.
 

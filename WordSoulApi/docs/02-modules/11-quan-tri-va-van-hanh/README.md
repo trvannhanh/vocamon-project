@@ -36,6 +36,7 @@
 - [Xây dựng quy tắc che dữ liệu và bí mật M11](XAY-DUNG-QUY-TAC-CHE-DU-LIEU-VA-BI-MAT.md)
 - [Lập sổ sức khỏe năng lực và tích hợp M11](LAP-SO-SUC-KHOE-NANG-LUC-VA-TICH-HOP.md)
 - [Thiết kế cảnh báo và escalation M11](THIET-KE-CANH-BAO-VA-ESCALATION.md)
+- [Đầu vào vận hành phát âm từ M05](../05-luyen-phat-am/BAN-GIAO-M05.md)
 - [Thiết kế thu nhận log bền vững M11](THIET-KE-THU-NHAN-LOG-BEN-VUNG.md)
 - [Chốt tìm kiếm, truy cập và lưu giữ log M11](CHOT-TIM-KIEM-TRUY-CAP-VA-LUU-GIU-LOG.md)
 - [Lập sổ đăng ký công việc nền M11](LAP-SO-DANG-KY-CONG-VIEC-NEN.md)

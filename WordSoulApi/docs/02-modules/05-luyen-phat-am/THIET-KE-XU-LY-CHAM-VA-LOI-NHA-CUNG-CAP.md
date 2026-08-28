@@ -2,12 +2,12 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Contract ID | `M05-PROVIDER-LATENCY-FAILURE-HANDLER-1.0` |
+| Contract ID | `M05-PROVIDER-LATENCY-FAILURE-HANDLER-1.1` |
 | Task | `M05-T019` |
 | Đầu vào | `C0-T002`, `M05-T017`, `M05-T018`, `M12` |
 | Phạm vi | Chiến lược xử lý timeout, độ trễ cao và lỗi kết nối từ nhà cung cấp dịch vụ nhận dạng giọng nói STT (Speech Provider Failure Handler) |
 | Tự kiểm | 2 regression gates, 3 test cases |
-| Phiên bản | 1.0 — 2026-08-24 |
+| Phiên bản | 1.1 — 2026-08-28 |
 
 ---
 
@@ -15,9 +15,9 @@
 
 1. **Timeout & Circuit Breaker Limits**:
    - **Timeout gọi Provider**: Giới hạn tối đa $3.0\text{s}$. Nếu sau 3 giây STT Provider không phản hồi, hủy kết nối HTTP và kích hoạt kịch bản suy giảm.
-   - **Circuit Breaker**: Nếu tỷ lệ lỗi $> 25\%$ trong 30 giây gần nhất, ngắt mạch (Open Circuit) trong 60 giây và chuyển sang chế độ Local Fallback.
+   - **Circuit Breaker**: Nếu tỷ lệ lỗi $> 25\%$ trong 30 giây gần nhất, ngắt mạch (Open Circuit) trong 60 giây và tạm dừng chấm điểm; nghe mẫu/tự luyện vẫn hoạt động.
 2. **Never Record Low Score on Technical Failure**: Khi xảy ra lỗi mạng, lỗi timeout, hoặc lỗi 5xx từ nhà cung cấp, hệ thống tuyệt đối không được ghi nhận điểm thấp (0 điểm) cho người học; thay vào đó, hệ thống trả về mã lỗi kỹ thuật `STT_SERVICE_UNAVAILABLE` và bảo toàn chuỗi học tập.
-3. **No Unbounded Retries**: Không thực hiện retry tự động vô hạn gây nghẽn hàng đợi; tối đa 1 lần retry với độ trễ 200ms trước khi báo lỗi cho người dùng.
+3. **No Hidden Provider Retry**: Lát local không retry provider ngầm. Retry do lỗi truyền request giữ nguyên `AudioAttemptId`; technical failure đã chốt cần một lượt mới do người dùng chủ động, không tự nhân provider usage.
 
 ---
 
@@ -65,4 +65,10 @@ flowchart TD
 |---|---|---|
 | Cấu trúc 6 phần | Đạt | Đầy đủ bảng metadata, Flowchart, Invariant, gates, findings |
 | Regression gates | Đạt | 2 gates, 3 test cases |
-| Quyết định kiến trúc | `D-413` | Ghi nhận timeout 3.0s, Circuit Breaker và bảo toàn điểm khi lỗi hạ tầng |
+| Quyết định kiến trúc | `D-413`, `D-445` | Timeout 3.0s, pause an toàn và bảo toàn kết quả học khi lỗi hạ tầng |
+
+## 6. Lịch sử
+
+| Ngày | Phiên bản | Thay đổi |
+|---|---|---|
+| 2026-08-28 | 1.1 | Bỏ diễn đạt local fallback/retry ngầm; suy giảm chỉ cho nghe mẫu/tự luyện và không tạo điểm giả |

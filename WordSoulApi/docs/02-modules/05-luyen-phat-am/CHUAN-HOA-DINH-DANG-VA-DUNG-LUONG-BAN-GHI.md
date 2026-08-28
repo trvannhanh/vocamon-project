@@ -2,12 +2,12 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Contract ID | `M05-RECORDING-FORMAT-PAYLOAD-1.0` |
+| Contract ID | `M05-RECORDING-FORMAT-PAYLOAD-1.1` |
 | Task | `M05-T013` |
-| Đầu vào | `C0-T002`, `M05-T012`, `M12` (`M12-AUDIO-BUFFER-SECURITY-1.0`) |
+| Đầu vào | `C0-T003`, `M05-T012`, `M12` (`M12-AUDIO-BUFFER-SECURITY-1.1`); release phụ thuộc `C0-T002` |
 | Phạm vi | Chuẩn hóa định dạng nén âm thanh, tần số lấy mẫu (Sample Rate), số kênh (Channels), dung lượng tối đa và kiểm tra magic byte |
 | Tự kiểm | 2 regression gates, 3 test cases |
-| Phiên bản | 1.0 — 2026-08-24 |
+| Phiên bản | 1.1 — 2026-08-28 |
 
 ---
 
@@ -15,8 +15,8 @@
 
 1. **Approved Audio Encodings**: Hệ thống hỗ trợ 3 định dạng nén chuẩn trình duyệt:
    - `audio/webm;codecs=opus` (Ưu tiên số 1 cho Web Chrome/Firefox/Edge).
-   - `audio/mp4;codecs=opus` hoặc `audio/aac` (Ưu tiên cho Safari / iOS WebKit).
-   - `audio/wav` (PCM 16-bit 16kHz mono, dùng cho native mobile client).
+   - `audio/ogg;codecs=opus` (container thay thế khi browser hỗ trợ).
+   - `audio/wav` (fallback PCM; provider adapter có thể yêu cầu chuẩn hẹp hơn trước khi egress).
 2. **Payload Size Cap**: Dung lượng tối đa của một tệp âm thanh gửi lên API không được vượt quá `MaxPayloadSizeBytes = 2,097,152` (2.0 MB).
 3. **Magic Byte & MIME Enforcement**: Mọi tệp tải lên bắt buộc phải được kiểm tra tính hợp lệ của Header Magic Byte tại backend để loại bỏ giả mạo định dạng (Content-Type spoofing).
 
@@ -42,7 +42,8 @@ flowchart TD
     CheckMime -- Có --> ServerCheck[Gửi lên API Gateway]
     ServerCheck --> MagicByteCheck{Header Magic Byte khớp?}
     MagicByteCheck -- Không --> RejectMagic[HTTP 400: INVALID_AUDIO_SIGNATURE]
-    MagicByteCheck -- Có --> StageBuffer[Lưu vào S3 Encrypted Staging]
+    MagicByteCheck -- Có --> MemoryBuffer[Giữ trong process memory cho một request]
+    MemoryBuffer --> Purge[Thả buffer khi hoàn tất, timeout, hủy hoặc rút consent]
 ```
 
 ---
@@ -62,7 +63,7 @@ flowchart TD
 
 ## 4. Đối chiếu Hiện trạng và Findings
 
-- Hoàn toàn ăn khớp với cơ chế kiểm tra `M12-AUDIO-BUFFER-SECURITY-1.0` (`M12-T019` / `D-381`).
+- Ăn khớp với `M12-AUDIO-BUFFER-SECURITY-1.1` (`M12-T019` / `D-381`): zero durable raw-audio persistence, không object key hoặc presigned URL.
 
 ---
 
@@ -72,4 +73,10 @@ flowchart TD
 |---|---|---|
 | Cấu trúc 6 phần | Đạt | Đầy đủ bảng metadata, Bảng thông số, Mermaid, gates, findings |
 | Regression gates | Đạt | 2 gates, 3 test cases |
-| Quyết định kiến trúc | `D-407` | Ghi nhận chuẩn mã hóa WebM/Opus, AAC, WAV 16kHz mono <= 2MB |
+| Quyết định kiến trúc | `D-407` | WebM/Opus, Ogg/Opus hoặc WAV; MIME/magic khớp, <= 2 MB và memory-only |
+
+## 6. Lịch sử
+
+| Ngày | Phiên bản | Thay đổi |
+|---|---|---|
+| 2026-08-28 | 1.1 | Đồng bộ implementation: bỏ AAC/S3 staging, thêm Ogg và zero durable raw-audio persistence |

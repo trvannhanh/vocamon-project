@@ -50,6 +50,7 @@
 - [Đặc tả hợp đồng chấm phát âm](DAC-TA-HOP-DONG-CHAM-PHAT-AM.md)
 - [Thiết kế kiểm tra và buffer audio](THIET-KE-KIEM-TRA-VA-LUU-TAM-AUDIO.md)
 - [Thiết kế suy giảm và quota speech](THIET-KE-SUY-GIAM-VA-QUOTA-SPEECH.md)
+- [Gói bàn giao phát âm từ M05](../05-luyen-phat-am/BAN-GIAO-M05.md)
 - [Đặc tả hợp đồng email](DAC-TA-HOP-DONG-EMAIL.md)
 - [Đặc tả hợp đồng push đa thiết bị](DAC-TA-HOP-DONG-PUSH-DA-THIET-BI.md)
 - [Đặc tả kết nối thời gian thực](DAC-TA-KET-NOI-THOI-GIAN-THUC.md)

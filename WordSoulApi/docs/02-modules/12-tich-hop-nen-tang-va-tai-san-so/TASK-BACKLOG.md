@@ -80,5 +80,5 @@
 ## Điều kiện chặn
 
 - Tích hợp chưa có chủ, dữ liệu tối thiểu, hạn mức, suy giảm và kế hoạch thay thế thì chưa được đưa vào vận hành.
-- Dữ liệu giọng nói chưa bảo đảm xóa thô trong tối đa 24 giờ hoặc chưa có điều kiện đồng ý phù hợp thì không được gửi ra ngoài.
+- Learner voice chưa bảo đảm zero durable persistence, consent phù hợp và vendor no-training/retention-delete thì không được gửi ra ngoài.
 - Bí mật chưa có inventory, chủ sở hữu và vòng xoay thì tích hợp liên quan chưa sẵn sàng phát hành.

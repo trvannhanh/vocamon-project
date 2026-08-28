@@ -125,7 +125,7 @@ M12 là ranh giới chống phụ thuộc nhà cung cấp cho toàn hệ thống
 
 ### SF04 — Giọng nói và phát âm
 
-**Business flow:** module gọi gửi văn bản hoặc audio tối thiểu, ngôn ngữ/giọng và mục đích; M12 kiểm tra loại/kích thước/thời lượng/đồng ý/quota; gọi dịch vụ; chuẩn hóa âm thanh hoặc chỉ số phát âm, độ chắc chắn, cảnh báo chất lượng và phiên bản; lưu tài sản nếu cần; M02/M05 quyết định dùng/chấm; audio tạm được xóa theo hạn.
+**Business flow:** module gọi gửi văn bản hoặc audio tối thiểu, ngôn ngữ/giọng và mục đích; M12 kiểm tra loại/kích thước/thời lượng/đồng ý/quota; gọi dịch vụ; chuẩn hóa chỉ số phát âm, độ chắc chắn, cảnh báo chất lượng và phiên bản; M02/M05 quyết định dùng/chấm. Learner audio không là asset và chỉ ở memory trong một request.
 
 **Edge case:** audio rỗng/hỏng/quá dài; tiếng ồn; sai ngôn ngữ; trẻ em; nhà cung cấp trả điểm thiếu; timeout sau đã xử lý; cùng audio gửi lại; tên file trùng; TTS nội dung không phù hợp; giọng bị ngừng; khu vực dịch vụ lỗi.
 
@@ -200,9 +200,9 @@ M12 là ranh giới chống phụ thuộc nhà cung cấp cho toàn hệ thống
 
 ## 9. Cơ sở quyết định đã chốt
 
-M12 có 28/28 quyết định đã chốt. Các nguyên tắc yêu cầu giảm thiểu dữ liệu gửi ra ngoài, quản lý bí mật tập trung, giới hạn chi phí và phương án suy giảm theo mức quan trọng. Lõi học với nội dung đã có phải tiếp tục hoạt động khi AI, ảnh ngoài, thông báo đẩy hoặc chấm giọng nói lỗi; module nghiệp vụ không phụ thuộc tên nhà cung cấp. Danh tính ngoài không được bỏ qua kiểm soát hay tự liên kết chỉ bằng email. Nội dung AI được xuất bản sau kiểm tra tự động tối thiểu theo quyết định cấp hệ thống, có hậu kiểm, báo cáo và gỡ nhanh. Nguồn/giấy phép ảnh được lưu khi có nhưng không bắt buộc; quản trị viên chịu trách nhiệm và hệ thống phải cảnh báo rủi ro bản quyền. Âm thanh thô được xóa sớm và không quá 24 giờ, không được nhà cung cấp dùng để huấn luyện. Tài sản có phân loại truy cập, phiên bản và vòng đời; tài sản mồ côi có thời gian chờ mặc định 30 ngày trước khi xóa có kiểm soát. Các luồng gửi chống hiệu ứng lặp, PvP suy giảm công bằng, giới hạn truy cập xử lý theo mức rủi ro, ngân sách được quản lý theo năng lực và mọi thay đổi nhà cung cấp phải kiểm chứng chất lượng, chi phí cùng khả năng quay lui.
+M12 có 28/28 quyết định đã chốt. Các nguyên tắc yêu cầu giảm thiểu dữ liệu gửi ra ngoài, quản lý bí mật tập trung, giới hạn chi phí và phương án suy giảm theo mức quan trọng. Lõi học với nội dung đã có phải tiếp tục hoạt động khi AI, ảnh ngoài, thông báo đẩy hoặc chấm giọng nói lỗi; module nghiệp vụ không phụ thuộc tên nhà cung cấp. Danh tính ngoài không được bỏ qua kiểm soát hay tự liên kết chỉ bằng email. Nội dung AI được xuất bản sau kiểm tra tự động tối thiểu theo quyết định cấp hệ thống, có hậu kiểm, báo cáo và gỡ nhanh. Nguồn/giấy phép ảnh được lưu khi có nhưng không bắt buộc; quản trị viên chịu trách nhiệm và hệ thống phải cảnh báo rủi ro bản quyền. Learner voice audio không được lưu bền vững và không được nhà cung cấp dùng để huấn luyện. Tài sản có phân loại truy cập, phiên bản và vòng đời; tài sản mồ côi có thời gian chờ mặc định 30 ngày trước khi xóa có kiểm soát. Các luồng gửi chống hiệu ứng lặp, PvP suy giảm công bằng, giới hạn truy cập xử lý theo mức rủi ro, ngân sách được quản lý theo năng lực và mọi thay đổi nhà cung cấp phải kiểm chứng chất lượng, chi phí cùng khả năng quay lui.
 
-Lỗi tạm thời chỉ được thử lại có giới hạn trên cùng định danh hoạt động; lỗi kỹ thuật không được biến thành kết quả nghiệp vụ hợp lệ. Tích hợp trọng yếu cần phương án dự phòng hoặc chế độ suy giảm đã công bố. Tài sản số phải có phân loại quyền truy cập, vòng đời và khả năng xóa; dữ liệu giọng nói thô tuân thủ giới hạn tối đa 24 giờ của M05.
+Lỗi tạm thời chỉ được thử lại có giới hạn trên cùng định danh hoạt động; lỗi kỹ thuật không được biến thành kết quả nghiệp vụ hợp lệ. Tích hợp trọng yếu cần phương án dự phòng hoặc chế độ suy giảm đã công bố. Tài sản số phải có phân loại quyền truy cập, vòng đời và khả năng xóa; learner voice audio không được lưu bền vững theo M05.
 
 ## 10. Rủi ro còn hiệu lực
 

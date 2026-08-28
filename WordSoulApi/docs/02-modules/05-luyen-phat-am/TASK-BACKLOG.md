@@ -63,12 +63,12 @@
 | Nhóm quyết định | Task chính | Điều kiện nghiệm thu bổ sung |
 |---|---|---|
 | M05-D001–M05-D004 | M05-T001–M05-T008 | Hai biến thể giọng có nhãn; người dùng đổi trước lượt; danh sách luyện giải thích được; từ chưa học không tạo tiến độ nhớ nghĩa |
-| M05-D005–M05-D012 | M05-T009–M05-T025 | Dữ liệu thô xóa trong 24 giờ; phát hiện bản phát lại; ngưỡng có phiên bản; phản hồi tối đa ba lỗi quan trọng và không che lỗi đổi nghĩa |
+| M05-D005–M05-D012 | M05-T009–M05-T025 | Không lưu raw audio/provider payload; phát hiện bản phát lại; ngưỡng có phiên bản; phản hồi tối đa hai âm quan trọng và không che lỗi đổi nghĩa |
 | M05-D013–M05-D017 | M05-T026–M05-T037 | Tiến độ phát âm tách riêng; chỉ đạt mới tính nhiệm vụ; thưởng lần đạt đầu/ngày; chuỗi hoàn hảo không bị ảnh hưởng bởi lỗi kỹ thuật |
-| M05-D018–M05-D024 | M05-T019, M05-T027–M05-T041 | Thử lại tối đa hai lần; suy giảm không tạo kết quả giả; quyền truy cập theo vụ; giới hạn 50/ngày và 10/nghĩa; tự xóa lịch sử chuẩn hóa |
+| M05-D018–M05-D024 | M05-T019, M05-T027–M05-T041 | Retry mạng giữ cùng attempt ID, technical failure cần lượt mới; suy giảm không tạo kết quả giả; quyền truy cập normalized theo vụ; giới hạn 50/ngày và 10/nghĩa; tự xóa lịch sử chuẩn hóa |
 
 ## Điều kiện chặn
 
 - **Người chưa thành niên:** Chưa có bằng chứng đồng ý người giám hộ từ M01 thì chỉ cho nghe mẫu và tự luyện không chấm bên ngoài.
-- **Riêng tư:** Chưa chứng minh xóa dữ liệu thô trong tối đa 24 giờ và quyền hỗ trợ theo từng vụ thì chưa mở thu âm thực tế.
+- **Riêng tư:** Chưa chứng minh zero durable raw-audio persistence, vendor no-training/retention-delete và quyền hỗ trợ theo từng vụ thì chưa mở provider thật.
 - **Chi phí/công bằng:** Chưa áp dụng hạn mức, chống gửi lặp, phiên bản ngưỡng và tách giai đoạn thống kê thì chưa mở thưởng hoặc nhiệm vụ phát âm.
