@@ -212,6 +212,10 @@ public sealed class PronunciationPracticeServiceTests
         result.ConsecutiveMasteredCount.Should().BeNull();
         fixture.Attempts.Verify(x => x.CompleteWithStreakAsync(It.IsAny<PronunciationAttempt>(),
             It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
+        fixture.OperationalMetrics.Verify(x => x.RecordProviderCall(
+            "test", "1", It.Is<double>(value => value >= 0), 1, "failure"), Times.Once);
+        fixture.OperationalMetrics.Verify(x => x.RecordAttemptOutcome(
+            "test", "1", "pronunciation-score-v1", "technical_failure", "system"), Times.Once);
     }
 
     [Fact]
@@ -242,6 +246,28 @@ public sealed class PronunciationPracticeServiceTests
     }
 
     [Fact]
+    public async Task Low_confidence_result_is_policy_rejected_not_a_system_or_academic_failure()
+    {
+        var fixture = CreateFixture(output: new PronunciationAssessmentOutput
+        {
+            AccuracyScore = 90, FluencyScore = 90, CompletenessScore = 100,
+            PronunciationScore = 92, Confidence = .59
+        });
+
+        var result = await fixture.Service.AssessPronunciationAsync(
+            7, Guid.NewGuid(), 9, "en-US", 1000, Wav(), "audio/wav", null);
+
+        result.Status.Should().Be("TechnicalFailure");
+        result.FailureCode.Should().Be("UNRELIABLE_RESULT");
+        result.QualityFlags.Should().Contain("LOW_CONFIDENCE");
+        result.PronunciationScore.Should().BeNull();
+        fixture.OperationalMetrics.Verify(x => x.RecordAttemptOutcome(
+            "test", "1", "pronunciation-score-v1", "technical_failure", "policy_rejected"), Times.Once);
+        fixture.Attempts.Verify(x => x.CompleteWithStreakAsync(
+            It.IsAny<PronunciationAttempt>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task Mastered_result_returns_versioned_streak_without_awarding_rewards()
     {
         var fixture = CreateFixture(output: Output(95, 92, 96, 94));
@@ -255,6 +281,19 @@ public sealed class PronunciationPracticeServiceTests
         fixture.Attempts.Verify(x => x.CompleteWithStreakAsync(
             It.Is<PronunciationAttempt>(attempt => attempt.XpAwarded == 0), true,
             It.IsAny<CancellationToken>()), Times.Once);
+        fixture.OperationalMetrics.Verify(x => x.RecordAttemptOutcome(
+            "test", "1", "pronunciation-score-v1", "completed", "valid"), Times.Once);
+    }
+
+    [Fact]
+    public async Task Metric_emission_failure_does_not_block_a_valid_assessment()
+    {
+        var fixture = CreateFixture(metricsFailure: true);
+
+        var result = await fixture.Service.AssessPronunciationAsync(
+            7, Guid.NewGuid(), 9, "en-US", 1000, Wav(), "audio/wav", null);
+
+        result.Status.Should().Be("Completed");
     }
 
     [Fact]
@@ -764,7 +803,7 @@ public sealed class PronunciationPracticeServiceTests
     private static Fixture CreateFixture(bool consented = true, bool providerFailure = false,
         PronunciationAssessmentOutput? output = null, bool quotaAvailable = true,
         bool eligibleVocabulary = true, bool blockProvider = false,
-        TaskCompletionSource? providerStarted = null)
+        TaskCompletionSource? providerStarted = null, bool metricsFailure = false)
     {
         var uow = new Mock<IUnitOfWork>();
         var activityLog = new Mock<IActivityLogRepository>();
@@ -836,10 +875,23 @@ public sealed class PronunciationPracticeServiceTests
         else if (providerFailure) call.ThrowsAsync(new TimeoutException());
         else call.ReturnsAsync(output ?? Output(90, 88, 100, 91));
         var operationRegistry = new PronunciationOperationRegistry();
+        var operationalMetrics = new Mock<IPronunciationOperationalMetrics>();
+        if (metricsFailure)
+        {
+            operationalMetrics.Setup(x => x.RecordProviderCall(
+                    It.IsAny<string>(), It.IsAny<string>(), It.IsAny<double>(),
+                    It.IsAny<double>(), It.IsAny<string>()))
+                .Throws(new InvalidOperationException("metric sink unavailable"));
+            operationalMetrics.Setup(x => x.RecordAttemptOutcome(
+                    It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                    It.IsAny<string>(), It.IsAny<string>()))
+                .Throws(new InvalidOperationException("metric sink unavailable"));
+        }
         var service = new PronunciationPracticeService(provider.Object, uow.Object,
-            Options.Create(new PronunciationOptions()), operationRegistry,
+            Options.Create(new PronunciationOptions()), operationRegistry, operationalMetrics.Object,
             NullLogger<PronunciationPracticeService>.Instance);
-        return new Fixture(service, provider, consentRepo, attempts, progressRepo, vocabRepo, activityLog, uow);
+        return new Fixture(service, provider, consentRepo, attempts, progressRepo, vocabRepo, activityLog,
+            uow, operationalMetrics);
     }
 
     private static Vocabulary Vocabulary(bool eligible, string? meaning = null)
@@ -922,5 +974,6 @@ public sealed class PronunciationPracticeServiceTests
         Mock<IVoiceConsentRepository> Consent, Mock<IPronunciationAttemptRepository> Attempts,
         Mock<IUserVocabularyProgressRepository> Progress, Mock<IVocabularyRepository> Vocab,
         Mock<IActivityLogRepository> ActivityLog,
-        Mock<IUnitOfWork> UnitOfWork);
+        Mock<IUnitOfWork> UnitOfWork,
+        Mock<IPronunciationOperationalMetrics> OperationalMetrics);
 }

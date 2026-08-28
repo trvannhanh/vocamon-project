@@ -23,6 +23,7 @@
 - [Thông báo đồng ý xử lý giọng nói](XAY-DUNG-THONG-BAO-DONG-Y-XU-LY-GIONG-NOI.md)
 - [Bản đồ vòng đời dữ liệu giọng nói](LAP-BAN-DO-VONG-DOI-DU-LIEU-GIONG-NOI.md)
 - [Xóa và rút lại dữ liệu phát âm](THIET-KE-XOA-VA-RUT-LAI-DU-LIEU-PHAT-AM.md)
+- [Chỉ số chất lượng, độ trễ và chi phí](XAC-DINH-CHI-SO-CHAT-LUONG-DO-TRE-VA-CHI-PHI.md)
 
 ## Mô tả module
 

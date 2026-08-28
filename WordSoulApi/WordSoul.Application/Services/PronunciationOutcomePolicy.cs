@@ -5,6 +5,7 @@ namespace WordSoul.Application.Services;
 public static class PronunciationOutcomePolicy
 {
     public const string AudioQualityFailureCode = "AUDIO_QUALITY_INSUFFICIENT";
+    public const string UnreliableResultFailureCode = "UNRELIABLE_RESULT";
 
     private static readonly HashSet<string> BlockingAudioQualityFlags = new(
         StringComparer.OrdinalIgnoreCase)

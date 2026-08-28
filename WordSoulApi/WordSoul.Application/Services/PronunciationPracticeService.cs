@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -19,6 +20,7 @@ public sealed class PronunciationPracticeService(
     IUnitOfWork uow,
     IOptions<PronunciationOptions> options,
     IPronunciationOperationRegistry operationRegistry,
+    IPronunciationOperationalMetrics operationalMetrics,
     ILogger<PronunciationPracticeService> logger) : IPronunciationPracticeService
 {
     private const int MaxAudioBytes = 2 * 1024 * 1024;
@@ -341,7 +343,35 @@ public sealed class PronunciationPracticeService(
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(_options.ProviderTimeoutSeconds, 1, 60)));
-            var result = await provider.AssessAsync(audio, NormalizeContentType(contentType), referenceText, targetAccent, timeout.Token);
+            var providerStartedAt = Stopwatch.GetTimestamp();
+            var providerOutcome = "response";
+            PronunciationAssessmentOutput result;
+            try
+            {
+                result = await provider.AssessAsync(audio, NormalizeContentType(contentType), referenceText,
+                    targetAccent, timeout.Token);
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested && timeout.IsCancellationRequested)
+            {
+                providerOutcome = "timeout";
+                throw;
+            }
+            catch (OperationCanceledException)
+            {
+                providerOutcome = "cancelled";
+                throw;
+            }
+            catch
+            {
+                providerOutcome = "failure";
+                throw;
+            }
+            finally
+            {
+                RecordProviderMetrics(
+                    Stopwatch.GetElapsedTime(providerStartedAt).TotalMilliseconds,
+                    durationMs / 1000d, providerOutcome);
+            }
             ct.ThrowIfCancellationRequested();
             attempt.QualityFlagsJson = JsonSerializer.Serialize(result.QualityFlags);
             attempt.CompletedAt = DateTime.UtcNow;
@@ -349,6 +379,13 @@ public sealed class PronunciationPracticeService(
             {
                 attempt.Status = PronunciationAttemptStatus.SubstandardAudio;
                 attempt.FailureCode = PronunciationOutcomePolicy.AudioQualityFailureCode;
+            }
+            else if (result.Confidence < .60)
+            {
+                attempt.Status = PronunciationAttemptStatus.TechnicalFailure;
+                attempt.FailureCode = PronunciationOutcomePolicy.UnreliableResultFailureCode;
+                attempt.QualityFlagsJson = JsonSerializer.Serialize(
+                    result.QualityFlags.Append("LOW_CONFIDENCE").Distinct(StringComparer.OrdinalIgnoreCase));
             }
             else
             {
@@ -381,6 +418,7 @@ public sealed class PronunciationPracticeService(
                     attempt.Classification == PronunciationFeedbackPolicy.Mastered, ct);
             else
                 await uow.SaveChangesAsync(CancellationToken.None);
+            RecordAttemptMetrics(attempt);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -413,6 +451,7 @@ public sealed class PronunciationPracticeService(
         try
         {
             await uow.SaveChangesAsync(CancellationToken.None);
+            RecordAttemptMetrics(attempt);
         }
         catch (Exception persistenceException)
         {
@@ -426,6 +465,53 @@ public sealed class PronunciationPracticeService(
         if (operation.CancelledForConsentWithdrawal)
             throw new VoiceConsentRequiredException();
         throw new OperationCanceledException(operation.Token);
+    }
+
+    private static string AttemptMetricOutcome(PronunciationAttempt attempt) => attempt.Status switch
+    {
+        PronunciationAttemptStatus.Completed => "completed",
+        PronunciationAttemptStatus.SubstandardAudio => "substandard_audio",
+        PronunciationAttemptStatus.TechnicalFailure => "technical_failure",
+        _ => "non_terminal"
+    };
+
+    private static string AttemptCauseClass(PronunciationAttempt attempt)
+    {
+        if (attempt.Status == PronunciationAttemptStatus.Completed) return "valid";
+        if (attempt.Status == PronunciationAttemptStatus.SubstandardAudio) return "user_actionable_input";
+        if (attempt.FailureCode == PronunciationOutcomePolicy.UnreliableResultFailureCode)
+            return "policy_rejected";
+        return attempt.FailureCode is "REQUEST_CANCELLED" or "VOICE_CONSENT_WITHDRAWN"
+            ? "cancelled"
+            : "system";
+    }
+
+    private void RecordProviderMetrics(double elapsedMilliseconds, double submittedAudioSeconds, string outcome)
+    {
+        try
+        {
+            operationalMetrics.RecordProviderCall(provider.Name, provider.Version, elapsedMilliseconds,
+                submittedAudioSeconds, outcome);
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning("Pronunciation provider metric emission failed: {FailureType}",
+                exception.GetType().Name);
+        }
+    }
+
+    private void RecordAttemptMetrics(PronunciationAttempt attempt)
+    {
+        try
+        {
+            operationalMetrics.RecordAttemptOutcome(provider.Name, provider.Version, attempt.PolicyVersion,
+                AttemptMetricOutcome(attempt), AttemptCauseClass(attempt));
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning("Pronunciation attempt metric emission failed: {FailureType}",
+                exception.GetType().Name);
+        }
     }
 
     public async Task<PronunciationHistoryPageDto> GetHistoryAsync(int userId, int vocabularyId,
@@ -606,8 +692,8 @@ public sealed class PronunciationPracticeService(
     private static void ValidateProviderResult(PronunciationAssessmentOutput x)
     {
         var scores = new[] { x.AccuracyScore, x.FluencyScore, x.CompletenessScore, x.PronunciationScore };
-        if (x.Confidence < .5 || scores.Any(s => double.IsNaN(s) || s < 0 || s > 100))
-            throw new PronunciationUnavailableException("Provider result is malformed or low-confidence.");
+        if (scores.Any(s => double.IsNaN(s) || s < 0 || s > 100))
+            throw new PronunciationUnavailableException("Provider result is malformed.");
     }
     private static PronunciationAssessResponse Map(PronunciationAttempt a)
     {
