@@ -2,12 +2,12 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Contract ID | `M01-ANONYMIZATION-DELETION-MATRIX-1.0` |
+| Contract ID | `M01-ANONYMIZATION-DELETION-MATRIX-1.1` |
 | Task | M01-T036 |
-| Đầu vào | M01-ACCOUNT-DELETION-REQUEST-1.0 (D-148), M01-CROSS-MODULE-PII-MAP-1.0 (D-102), REL-01, REL-07 |
+| Đầu vào | M01-ACCOUNT-DELETION-REQUEST-1.0 (D-148), M01-CROSS-MODULE-PII-MAP-1.1 (D-102), M05-VOICE-DATA-ERASURE-WITHDRAWAL-1.1 (D-394), REL-01, REL-07 |
 | Phạm vi | Đặc tả Giao thức Ma trận Xóa Dữ liệu và Ẩn danh hóa (`Data Deletion & Anonymization Matrix Protocol`), quy tắc phân loại xử lý thực thể (Hard Delete, Anonymize, Preserve), thuật toán băm SHA-256 mã hóa vết kiểm toán và lưu vết M11 |
 | Tự kiểm | A-G01, A-G05; REL-07 |
-| Phiên bản | 1.0 — 2026-08-21 |
+| Phiên bản | 1.1 — 2026-08-28 |
 
 ## 1. Mục tiêu và invariant
 
@@ -17,7 +17,7 @@ Tài liệu này đặc tả Giao thức Ma trận Xóa Dữ liệu và Ẩn dan
   - `HARD_DELETE`: Tiêu hủy vĩnh viễn $100\%$ dữ liệu khỏi CSDL SQL và S3. Áp dụng cho: Mật khẩu băm, Tokens xác thực, External OAuth claims (`sub`, `provider`), Avatar Upload Files (M12-T025), Push Notification Tokens (M01-T027-A).
   - `ANONYMIZE`: Xóa thông tin định danh trực tiếp, thay thế bằng mã băm hoặc biệt danh ẩn danh. Áp dụng cho: Sổ kiểm toán Audit Logs (`UserId` $\to$ Salted SHA-256 `UserIdHash`), Bình luận công cộng (`DisplayName` $\to$ `"Learner #ANON"`), Lịch sử giao dịch M06 (Xóa địa chỉ thanh toán PII, giữ lại số tiền và mã hóa đơn tài chính theo REL-07).
   - `PRESERVE_AGGREGATE`: Giữ lại các chỉ số tổng hợp phi định danh. Áp dụng cho: Thống kê tổng số từ vựng đã học M04, Tổng điểm kinh nghiệm Exp/QualityScore (Không gắn với PII).
-- **Thuật toán Băm Ẩn danh Bất biến (`Salted SHA-256 Anonymization Hash`)**: Toàn bộ liên kết `UserId` trong các bảng kiểm toán lịch sử BẮT BUỘC được chuyển đổi bằng thuật toán `Salted SHA-256` với khóa Salt cố định của hệ thống (`UserIdHash = SHA256(UserId + SystemSalt)`). CẤM giữ lại con trỏ tham chiếu GUID trực tiếp.
+- **Giả danh không đồng nghĩa ẩn danh**: `Salted SHA-256` ổn định chỉ được dùng cho audit/retention có căn cứ và vẫn phải quản trị như dữ liệu giả danh. Dữ liệu nghiệp vụ không có nghĩa vụ giữ, gồm lịch sử phát âm M05 gắn user, phải `HARD_DELETE`; chỉ aggregate đã tách khả năng liên kết mới là `PRESERVE_AGGREGATE`.
 - **Ràng buộc Xóa Tài sản Media S3 M12-T025 (`S3 Asset RefCount Reduction`)**: Khi ẩn danh hóa tài khoản, tất cả các tệp media cá nhân (Ảnh đại diện avatar M01-T024) BẮT BUỘC giảm `ActiveRefCount -= 1` ở Module M12 để kích hoạt luồng dọn dẹp tệp mồ côi `OrphanAssetCleanupWorker`.
 - **Lưu vết Sổ Kiểm toán Ẩn danh M11 (`Anonymization Audit Trail`)**: $100\%$ các đợt chạy ẩn danh hóa dữ liệu cá nhân được ghi vết bất biến `ACT-M01-36-ANONYMIZE` trong Sổ Kiểm toán M11.
 
@@ -32,6 +32,8 @@ Tài liệu này đặc tả Giao thức Ma trận Xóa Dữ liệu và Ẩn dan
 | **Billing / Transactions** | M06 | `ANONYMIZE` | Redact PII Address, Keep Amount | 10 Năm (Luật Thuế) | `ACT-M01-36-BILLANON` |
 | **Public Comments** | M08 | `ANONYMIZE` | Sửa `DisplayName` $\to$ `"Learner #ANON"` | Bất biến | `ACT-M01-36-COMMANON` |
 | **SRS Learning Stats** | M04 | `PRESERVE_AGGREGATE` | Giữ tổng số lượt ôn tập phi định danh | Bất biến | `ACT-M01-36-STAT` |
+| **Pronunciation attempts, consent, access grants, skill rows** | M05 / M04 | `HARD_DELETE` | Xóa toàn bộ row gắn user; raw audio không được lưu; không thay `UserId` bằng hash ổn định | Hoàn tất trong 24h sau `ERASURE_READY` | `ACT-M01-36-M05DEL` |
+| **Pronunciation aggregate đã tách định danh** | M05 | `PRESERVE_AGGREGATE` | Chỉ giữ metric không còn user key, attempt ID, fingerprint hoặc tổ hợp có thể nối lại | Theo retention analytics đã phê duyệt | `ACT-M01-36-M05AGG` |
 
 ## 3. Kiến trúc Luồng Xử lý Ẩn danh hóa Dữ liệu M01 (Anonymization Pipeline)
 
@@ -39,7 +41,7 @@ Tài liệu này đặc tả Giao thức Ma trận Xóa Dữ liệu và Ẩn dan
 [AccountDeletionWorker (M11-T038) Triggers Anonymization Job (Day 31)]
                                    |
                                    v
-    [Query User PII Mapping Metadata from M01-CROSS-MODULE-PII-MAP-1.0]
+    [Query User PII Mapping Metadata from M01-CROSS-MODULE-PII-MAP-1.1]
                                    |
         +--------------------------+--------------------------+
         |                          |                          |
@@ -106,7 +108,7 @@ public async Task AnonymizeUserDataAsync(string userId)
 |---|---|
 | `AM-G01` | Ma trận ẩn danh hóa BẮT BUỘC phân loại rõ 3 nhóm xử lý (`HARD_DELETE`, `ANONYMIZE`, `PRESERVE_AGGREGATE`). |
 | `AM-G02` | Danh tính cá nhân, mật khẩu băm và Refresh Tokens BẮT BUỘC bị tiêu hủy vĩnh viễn (`HARD_DELETE`). |
-| `AM-G03` | Liên kết `UserId` trong Sổ Kiểm toán M11 BẮT BUỘC được chuyển đổi bằng thuật toán `Salted SHA-256`. |
+| `AM-G03` | Liên kết `UserId` trong Sổ Kiểm toán M11 chỉ được giả danh bằng keyed digest khi có retention basis; vẫn quản trị như dữ liệu cá nhân và không dùng thay hard-delete dữ liệu nghiệp vụ. |
 | `AM-G04` | Lịch sử giao dịch tài chính M06 BẮT BUỘC được làm sạch PII (Địa chỉ/Họ tên) nhưng giữ lại số tiền để phục vụ thuế (REL-07). |
 | `AM-G05` | Ảnh đại diện avatar BẮT BUỘC giảm `ActiveRefCount -= 1` ở Module M12 để kích hoạt dọn dẹp S3 (M12-T025). |
 | `AM-G06` | 100% các đợt thực thi ẩn danh hóa dữ liệu được ghi vết bất biến vào Sổ Kiểm toán M11 (`ACT-M01-36-ANONYMIZE`). |
@@ -138,7 +140,7 @@ public async Task AnonymizeUserDataAsync(string userId)
 | `AM36-17` | Phân tích tham chiếu các bản ghi `AnonymizationAuditLogs` trong CSDL | Quét schema `M11_AnonymizationAudits` (T020) |
 | `AM36-18` | Tiến trình ẩn danh hóa bị sập giữa chừng khi đang sửa M06 | Rollback SQL Transaction 100%, giữ nguyên PENDING_DELETION |
 | `AM36-19` | Tra cứu danh sách các tài khoản đã được ẩn danh hóa thành công | Trả về DTO danh sách AnonymizedUserHashes |
-| `AM36-20` | Kiểm thử hoàn tất luồng ma trận xóa và ẩn danh hóa M01-ANONYMIZATION-DELETION-MATRIX-1.0 | Đạt 100% tiêu chí nghiệm thu |
+| `AM36-20` | Kiểm thử hoàn tất luồng ma trận xóa và ẩn danh hóa M01-ANONYMIZATION-DELETION-MATRIX-1.1 | Đạt 100% tiêu chí nghiệm thu |
 
 ## 7. Đối chiếu hiện trạng và finding
 
@@ -158,9 +160,9 @@ public async Task AnonymizeUserDataAsync(string userId)
 
 ## 8. Tự kiểm M01-T036
 
-- Đã thiết kế hoàn chỉnh `M01-ANONYMIZATION-DELETION-MATRIX-1.0` với Ma trận Xóa và Ẩn danh hóa Dữ liệu Hệ thống.
+- Đã thiết kế hoàn chỉnh `M01-ANONYMIZATION-DELETION-MATRIX-1.1` với Ma trận Xóa và Ẩn danh hóa Dữ liệu Hệ thống.
 - Đã chốt Ràng buộc Quy tắc Phân loại 3 Nhóm Xử lý Thực thể (`HARD_DELETE`, `ANONYMIZE`, `PRESERVE_AGGREGATE`).
-- Đã chốt Ràng buộc Thuật toán Băm Ẩn danh Bất biến (`Salted SHA-256 Anonymization Hash`).
+- Đã phân biệt pseudonymization dùng cho retention có căn cứ với anonymization thật sự; dữ liệu nghiệp vụ M05 gắn user phải hard-delete.
 - Đã lồng ghép Ràng buộc Xóa Tài sản Media S3 M12-T025 (`S3 Asset RefCount Reduction`), Làm sạch PII Giao dịch M06 (REL-07) và Audit Log M11 (`ACT-M01-36-ANONYMIZE`).
 - Đã xác lập 10 Regression Gates (`AM-G01`–`AM-G10`) và 20 Test Cases tự kiểm (`AM36-01`–`AM36-20`).
 - Đã ghi nhận 5 sai lệch tĩnh từ codebase hiện tại và 5 finding tiếp nhận cho các task triển khai sau.
@@ -170,3 +172,4 @@ public async Task AnonymizeUserDataAsync(string userId)
 | Ngày | Phiên bản | Thay đổi | Người tự kiểm |
 |---|---|---|---|
 | 2026-08-21 | 1.0 | Khởi tạo đặc tả ma trận xóa và ẩn danh hóa M01-T036 | WSA-7K2 |
+| 2026-08-28 | 1.1 | Đồng bộ PII map 1.1; thêm M05 hard-delete/aggregate rule và phân biệt pseudonymization với anonymization | WSA-7K2 |

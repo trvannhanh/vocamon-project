@@ -258,6 +258,40 @@ public sealed class PronunciationPracticeServiceTests
     }
 
     [Fact]
+    public async Task Consent_withdrawal_cancels_active_assessment_without_persisting_provider_result()
+    {
+        var providerStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var fixture = CreateFixture(blockProvider: true, providerStarted: providerStarted);
+
+        var assessment = fixture.Service.AssessPronunciationAsync(
+            7, Guid.NewGuid(), 9, "en-US", 1000, Wav(), "audio/wav", null);
+        await providerStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        var queuedAssessment = fixture.Service.AssessPronunciationAsync(
+            7, Guid.NewGuid(), 9, "en-US", 1000, Wav(), "audio/wav", null);
+
+        var withdrawal = await fixture.Service.RecordConsentAsync(7, false);
+
+        withdrawal.Granted.Should().BeFalse();
+        Func<Task> awaitAssessment = async () => await assessment;
+        await awaitAssessment.Should().ThrowAsync<VoiceConsentRequiredException>();
+        Func<Task> awaitQueuedAssessment = async () => await queuedAssessment;
+        await awaitQueuedAssessment.Should().ThrowAsync<VoiceConsentRequiredException>();
+        fixture.Attempts.Verify(x => x.TryReserveQuotaAsync(
+            It.Is<PronunciationAttempt>(attempt =>
+                attempt.Status == PronunciationAttemptStatus.TechnicalFailure &&
+                attempt.FailureCode == "VOICE_CONSENT_WITHDRAWN" &&
+                attempt.PronunciationScore == null && attempt.Classification == null &&
+                attempt.PhonemeFeedbackJson == null && attempt.QualityFlagsJson == null),
+            It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(),
+            It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Once);
+        fixture.Attempts.Verify(x => x.CompleteWithStreakAsync(
+            It.IsAny<PronunciationAttempt>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
+        fixture.Provider.Verify(x => x.AssessAsync(
+            It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
     public async Task Quota_exhaustion_is_reported_before_calling_provider()
     {
         var fixture = CreateFixture(quotaAvailable: false);
@@ -729,7 +763,8 @@ public sealed class PronunciationPracticeServiceTests
 
     private static Fixture CreateFixture(bool consented = true, bool providerFailure = false,
         PronunciationAssessmentOutput? output = null, bool quotaAvailable = true,
-        bool eligibleVocabulary = true)
+        bool eligibleVocabulary = true, bool blockProvider = false,
+        TaskCompletionSource? providerStarted = null)
     {
         var uow = new Mock<IUnitOfWork>();
         var activityLog = new Mock<IActivityLogRepository>();
@@ -791,10 +826,19 @@ public sealed class PronunciationPracticeServiceTests
         var provider = new Mock<IPronunciationAssessmentProvider>();
         provider.SetupGet(x => x.Name).Returns("test"); provider.SetupGet(x => x.Version).Returns("1");
         var call = provider.Setup(x => x.AssessAsync(It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()));
-        if (providerFailure) call.ThrowsAsync(new TimeoutException());
+        if (blockProvider)
+            call.Returns(async (ReadOnlyMemory<byte> _, string _, string _, string _, CancellationToken token) =>
+            {
+                providerStarted?.TrySetResult();
+                await Task.Delay(Timeout.InfiniteTimeSpan, token);
+                return output ?? Output(90, 88, 100, 91);
+            });
+        else if (providerFailure) call.ThrowsAsync(new TimeoutException());
         else call.ReturnsAsync(output ?? Output(90, 88, 100, 91));
+        var operationRegistry = new PronunciationOperationRegistry();
         var service = new PronunciationPracticeService(provider.Object, uow.Object,
-            Options.Create(new PronunciationOptions()), NullLogger<PronunciationPracticeService>.Instance);
+            Options.Create(new PronunciationOptions()), operationRegistry,
+            NullLogger<PronunciationPracticeService>.Instance);
         return new Fixture(service, provider, consentRepo, attempts, progressRepo, vocabRepo, activityLog, uow);
     }
 

@@ -306,6 +306,7 @@ builder.Services.AddSingleton<IPronunciationAssessmentProvider>(sp =>
 builder.Services.AddScoped<IPronunciationAttemptRepository, PronunciationAttemptRepository>();
 builder.Services.AddScoped<IVoiceConsentRepository, VoiceConsentRepository>();
 builder.Services.AddScoped<IPronunciationSkillProfileRepository, PronunciationSkillProfileRepository>();
+builder.Services.AddSingleton<IPronunciationOperationRegistry, PronunciationOperationRegistry>();
 
 // Gym Leader Progression
 builder.Services.AddScoped<IGymLeaderService, GymLeaderService>();

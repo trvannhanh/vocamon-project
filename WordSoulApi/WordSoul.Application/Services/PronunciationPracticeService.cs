@@ -18,6 +18,7 @@ public sealed class PronunciationPracticeService(
     IPronunciationAssessmentProvider provider,
     IUnitOfWork uow,
     IOptions<PronunciationOptions> options,
+    IPronunciationOperationRegistry operationRegistry,
     ILogger<PronunciationPracticeService> logger) : IPronunciationPracticeService
 {
     private const int MaxAudioBytes = 2 * 1024 * 1024;
@@ -223,6 +224,13 @@ public sealed class PronunciationPracticeService(
             Decision = granted ? VoiceConsentDecision.Granted : VoiceConsentDecision.Withdrawn };
         await uow.VoiceConsent.AddAsync(record, ct);
         await uow.SaveChangesAsync(ct);
+        if (!granted)
+        {
+            operationRegistry.CancelActiveForConsentWithdrawal(userId);
+            var attemptLock = UserLocks[(int)((uint)userId % UserLocks.Length)];
+            await attemptLock.WaitAsync(ct);
+            attemptLock.Release();
+        }
         return new VoiceConsentStatusDto { Granted = granted, PolicyVersion = record.PolicyVersion, DecidedAt = record.DecidedAt };
     }
 
@@ -259,17 +267,28 @@ public sealed class PronunciationPracticeService(
         int vocabularyId, string targetAccent, int durationMs, Stream audioStream, string contentType,
         int? petId, CancellationToken ct = default)
     {
+        using var operation = operationRegistry.Register(userId, ct);
         var lockIndex = (int)((uint)userId % UserLocks.Length);
         var attemptLock = UserLocks[lockIndex];
-        await attemptLock.WaitAsync(ct);
-        try { return await AssessCoreAsync(userId, audioAttemptId, vocabularyId, targetAccent, durationMs, audioStream, contentType, petId, ct); }
+        try
+        {
+            await attemptLock.WaitAsync(operation.Token);
+        }
+        catch (OperationCanceledException) when (operation.Token.IsCancellationRequested)
+        {
+            ThrowCancellation(operation);
+            throw;
+        }
+        try { return await AssessCoreAsync(userId, audioAttemptId, vocabularyId, targetAccent, durationMs,
+            audioStream, contentType, petId, operation); }
         finally { attemptLock.Release(); }
     }
 
     private async Task<PronunciationAssessResponse> AssessCoreAsync(int userId, Guid audioAttemptId,
         int vocabularyId, string targetAccent, int durationMs, Stream audioStream, string contentType,
-        int? petId, CancellationToken ct)
+        int? petId, IPronunciationOperationLease operation)
     {
+        var ct = operation.Token;
         if (!_options.Enabled) throw new PronunciationUnavailableException("Pronunciation assessment is disabled.");
         if (audioAttemptId == Guid.Empty) throw new BadRequestException("AudioAttemptId must be a non-empty GUID.");
         var consent = await GetConsentAsync(userId, ct);
@@ -323,6 +342,7 @@ public sealed class PronunciationPracticeService(
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(_options.ProviderTimeoutSeconds, 1, 60)));
             var result = await provider.AssessAsync(audio, NormalizeContentType(contentType), referenceText, targetAccent, timeout.Token);
+            ct.ThrowIfCancellationRequested();
             attempt.QualityFlagsJson = JsonSerializer.Serialize(result.QualityFlags);
             attempt.CompletedAt = DateTime.UtcNow;
             if (PronunciationOutcomePolicy.HasBlockingAudioQualityFlag(result.QualityFlags))
@@ -350,26 +370,62 @@ public sealed class PronunciationPracticeService(
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            attempt.Status = PronunciationAttemptStatus.TechnicalFailure;
-            attempt.FailureCode = "REQUEST_CANCELLED";
-            attempt.CompletedAt = DateTime.UtcNow;
-            try
-            {
-                await uow.SaveChangesAsync(CancellationToken.None);
-            }
-            catch (Exception persistenceException)
-            {
-                logger.LogError(persistenceException,
-                    "Could not release pronunciation quota reservation for cancelled attempt {AudioAttemptId}", audioAttemptId);
-            }
-            throw;
+            await PersistCancelledAttemptAsync(attempt, operation, audioAttemptId);
+            ThrowCancellation(operation);
         }
-        if (attempt.Status == PronunciationAttemptStatus.Completed)
-            await uow.PronunciationAttempt.CompleteWithStreakAsync(attempt,
-                attempt.Classification == PronunciationFeedbackPolicy.Mastered, ct);
-        else
-            await uow.SaveChangesAsync(CancellationToken.None);
+        try
+        {
+            ct.ThrowIfCancellationRequested();
+            if (attempt.Status == PronunciationAttemptStatus.Completed)
+                await uow.PronunciationAttempt.CompleteWithStreakAsync(attempt,
+                    attempt.Classification == PronunciationFeedbackPolicy.Mastered, ct);
+            else
+                await uow.SaveChangesAsync(CancellationToken.None);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            await PersistCancelledAttemptAsync(attempt, operation, audioAttemptId);
+            ThrowCancellation(operation);
+        }
         return Map(attempt);
+    }
+
+    private async Task PersistCancelledAttemptAsync(PronunciationAttempt attempt,
+        IPronunciationOperationLease operation, Guid audioAttemptId)
+    {
+        attempt.Status = PronunciationAttemptStatus.TechnicalFailure;
+        attempt.FailureCode = operation.CancelledForConsentWithdrawal
+            ? "VOICE_CONSENT_WITHDRAWN"
+            : "REQUEST_CANCELLED";
+        attempt.CompletedAt = DateTime.UtcNow;
+        attempt.AccuracyScore = null;
+        attempt.FluencyScore = null;
+        attempt.CompletenessScore = null;
+        attempt.PronunciationScore = null;
+        attempt.Result = null;
+        attempt.Classification = null;
+        attempt.ScoreCapReason = null;
+        attempt.StreakDisposition = null;
+        attempt.QualityFlagsJson = null;
+        attempt.PhonemeFeedbackJson = null;
+        attempt.ConsecutivePerfectCount = 0;
+        attempt.XpAwarded = 0;
+        try
+        {
+            await uow.SaveChangesAsync(CancellationToken.None);
+        }
+        catch (Exception persistenceException)
+        {
+            logger.LogError(persistenceException,
+                "Could not release pronunciation quota reservation for cancelled attempt {AudioAttemptId}", audioAttemptId);
+        }
+    }
+
+    private static void ThrowCancellation(IPronunciationOperationLease operation)
+    {
+        if (operation.CancelledForConsentWithdrawal)
+            throw new VoiceConsentRequiredException();
+        throw new OperationCanceledException(operation.Token);
     }
 
     public async Task<PronunciationHistoryPageDto> GetHistoryAsync(int userId, int vocabularyId,
