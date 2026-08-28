@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { classifyRecorderFailure, scheduleRecordingAutoStop, selectRecordingMimeType } from './audioRecorderPolicy';
 
 export type RecorderState = 'idle' | 'requesting' | 'recording' | 'processing' | 'done' | 'error';
 export type RecorderError = 'permission-denied' | 'permission-blocked' | 'missing-device' | 'recording-failed' | null;
@@ -31,8 +32,7 @@ export function useAudioRecorder(maxDurationMs = 6000) {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
-      const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/wav']
-        .find(type => MediaRecorder.isTypeSupported(type)) ?? '';
+      const mimeType = selectRecordingMimeType(type => MediaRecorder.isTypeSupported(type));
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : {});
       recorderRef.current = recorder;
       recorder.ondataavailable = event => { if (event.data.size) chunksRef.current.push(event.data); };
@@ -43,11 +43,9 @@ export function useAudioRecorder(maxDurationMs = 6000) {
         stream.getTracks().forEach(track => track.stop()); streamRef.current = null; setState('done');
       };
       recorder.start(100); startedRef.current = Date.now(); setState('recording');
-      timerRef.current = setTimeout(stopRecording, maxDurationMs);
+      timerRef.current = scheduleRecordingAutoStop(stopRecording, maxDurationMs);
     } catch (cause) {
-      const name = cause instanceof DOMException ? cause.name : '';
-      setError(name === 'NotFoundError' ? 'missing-device' : name === 'NotReadableError' ? 'permission-blocked'
-        : name === 'NotAllowedError' ? 'permission-denied' : 'recording-failed');
+      setError(classifyRecorderFailure(cause));
       setState('error'); stopAll();
     }
   }, [maxDurationMs, stopAll, stopRecording]);

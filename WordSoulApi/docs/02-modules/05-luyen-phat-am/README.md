@@ -25,6 +25,7 @@
 - [Xóa và rút lại dữ liệu phát âm](THIET-KE-XOA-VA-RUT-LAI-DU-LIEU-PHAT-AM.md)
 - [Chỉ số chất lượng, độ trễ và chi phí](XAC-DINH-CHI-SO-CHAT-LUONG-DO-TRE-VA-CHI-PHI.md)
 - [Cảnh báo và suy giảm chức năng](THIET-KE-CANH-BAO-VA-SUY-GIAM-CHUC-NANG.md)
+- [Bộ nghiệm thu xuyên chức năng M05](BO-NGHIEM-THU-XUYEN-CHUC-NANG-M05.md)
 
 ## Mô tả module
 
