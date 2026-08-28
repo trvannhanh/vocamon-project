@@ -37,6 +37,12 @@ namespace WordSoul.Application.Interfaces.Repositories
             CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// Loads the complete catalog for cross-entry integrity validation.
+        /// </summary>
+        Task<IReadOnlyList<Pet>> GetPetCatalogAsync(
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Lấy danh sách Pet ngẫu nhiên theo độ hiếm (rarity),
         /// ưu tiên các PetType phù hợp với Theme của bộ từ vựng.
         /// Nếu không đủ pet theo type ưu tiên, tự động fallback về rarity bất kỳ type.

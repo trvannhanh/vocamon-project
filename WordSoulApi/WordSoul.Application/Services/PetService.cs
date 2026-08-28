@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using WordSoul.Application.DTOs.Pet;
+using WordSoul.Application.Exceptions;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Services;
 using WordSoul.Domain.Entities;
@@ -44,32 +45,48 @@ namespace WordSoul.Application.Services
                 ImageUrl = imageUrl,
                 Rarity = petDto.Rarity,
                 Type = petDto.Type,
-                SecondaryType = petDto.SecondaryType
+                SecondaryType = petDto.SecondaryType,
+                BaseFormId = petDto.BaseFormId,
+                NextEvolutionId = petDto.NextEvolutionId,
+                RequiredLevel = petDto.RequiredLevel
             };
+
+            var currentCatalog = await _uow.Pet.GetPetCatalogAsync();
+            var candidate = Clone(pet);
+            candidate.Id = NextTemporaryId(currentCatalog);
+            var integrity = EnsureCatalogIntegrity(currentCatalog, [.. currentCatalog.Select(Clone), candidate]);
 
             await _uow.Pet.CreatePetAsync(pet);
             await _uow.SaveChangesAsync();
 
-            return new AdminPetDto
-            {
-                Id = pet.Id,
-                Name = pet.Name,
-                Description = pet.Description,
-                ImageUrl = pet.ImageUrl,
-                Rarity = pet.Rarity.ToString(),
-                Type = pet.Type.ToString(),
-                SecondaryType = pet.SecondaryType?.ToString(),
-                CreatedAt = pet.CreatedAt,
-                IsActive = pet.IsActive
-            };
+            return ToAdminDto(pet, ImpactCodes(integrity, candidate.Id));
         }
 
         public async Task<List<PetDto>> CreatePetsBulkAsync(BulkCreatePetDto bulkDto)
         {
-            var createdPets = new List<PetDto>();
-
-            foreach (var dto in bulkDto.Pets)
+            var currentCatalog = await _uow.Pet.GetPetCatalogAsync();
+            var temporaryId = NextTemporaryId(currentCatalog);
+            var candidates = bulkDto.Pets.Select(dto => new Pet
             {
+                Id = temporaryId--,
+                Name = dto.Name,
+                Description = dto.Description,
+                Rarity = dto.Rarity,
+                Type = dto.Type,
+                SecondaryType = dto.SecondaryType,
+                BaseFormId = dto.BaseFormId,
+                NextEvolutionId = dto.NextEvolutionId,
+                RequiredLevel = dto.RequiredLevel,
+                IsActive = true
+            }).ToList();
+            var integrity = EnsureCatalogIntegrity(
+                currentCatalog,
+                [.. currentCatalog.Select(Clone), .. candidates]);
+            var createdPets = new List<(Pet Pet, int TemporaryId)>();
+
+            for (var index = 0; index < bulkDto.Pets.Count; index++)
+            {
+                var dto = bulkDto.Pets[index];
                 string? imageUrl = null;
                 if (dto.ImageFile != null && dto.ImageFile.Length > 0)
                 {
@@ -91,26 +108,13 @@ namespace WordSoul.Application.Services
                 };
 
                 await _uow.Pet.CreatePetAsync(pet);
-
-                createdPets.Add(new AdminPetDto
-                {
-                    Id = pet.Id,
-                    Name = pet.Name,
-                    Description = pet.Description,
-                    ImageUrl = pet.ImageUrl,
-                    Rarity = pet.Rarity.ToString(),
-                    Type = pet.Type.ToString(),
-                    SecondaryType = pet.SecondaryType?.ToString(),
-                    BaseFormId = pet.BaseFormId,
-                    NextEvolutionId = pet.NextEvolutionId,
-                    RequiredLevel = pet.RequiredLevel,
-                    CreatedAt = pet.CreatedAt,
-                    IsActive = pet.IsActive
-                });
+                createdPets.Add((pet, candidates[index].Id));
             }
 
             await _uow.SaveChangesAsync();
-            return createdPets;
+            return createdPets
+                .Select(x => (PetDto)ToAdminDto(x.Pet, ImpactCodes(integrity, x.TemporaryId)))
+                .ToList();
         }
 
         // ============================================================================
@@ -186,18 +190,7 @@ namespace WordSoul.Application.Services
             var pet = await _uow.Pet.GetPetByIdAsync(id);
             if (pet == null) return null;
 
-            return new AdminPetDto
-            {
-                Id = pet.Id,
-                Name = pet.Name,
-                Description = pet.Description,
-                ImageUrl = pet.ImageUrl,
-                Rarity = pet.Rarity.ToString(),
-                Type = pet.Type.ToString(),
-                SecondaryType = pet.SecondaryType?.ToString(),
-                CreatedAt = pet.CreatedAt,
-                IsActive = pet.IsActive
-            };
+            return ToAdminDto(pet);
         }
 
         // ============================================================================
@@ -210,46 +203,44 @@ namespace WordSoul.Application.Services
             if (pet == null)
                 throw new KeyNotFoundException($"Pet with ID {id} not found.");
 
-            pet.Name = dto.Name;
-            pet.Description = dto.Description;
-            pet.ImageUrl = imageUrl ?? pet.ImageUrl;
-            pet.Rarity = dto.Rarity;
-            pet.Type = dto.Type;
-            pet.SecondaryType = dto.SecondaryType;
-            pet.IsActive = dto.IsActive;
-            pet.CreatedAt = dto.CreatedAt;
-            pet.RequiredLevel = dto.RequiredLevel;
-            pet.BaseFormId = dto.BaseFormId;
-            pet.NextEvolutionId = dto.NextEvolutionId;
+            var currentCatalog = await _uow.Pet.GetPetCatalogAsync();
+            var candidateCatalog = currentCatalog.Select(Clone).ToList();
+            var candidate = candidateCatalog.SingleOrDefault(p => p.Id == id)
+                ?? throw new KeyNotFoundException($"Pet with ID {id} not found in the catalog.");
+            Apply(candidate, dto, imageUrl ?? candidate.ImageUrl);
+            var integrity = EnsureCatalogIntegrity(currentCatalog, candidateCatalog);
+
+            Apply(pet, dto, imageUrl ?? pet.ImageUrl);
 
             await _uow.Pet.UpdatePetAsync(pet);
             await _uow.SaveChangesAsync();
 
-            return new AdminPetDto
-            {
-                Id = pet.Id,
-                Name = pet.Name,
-                Description = pet.Description,
-                ImageUrl = pet.ImageUrl,
-                Rarity = pet.Rarity.ToString(),
-                Type = pet.Type.ToString(),
-                SecondaryType = pet.SecondaryType?.ToString(),
-                RequiredLevel = pet.RequiredLevel,
-                BaseFormId = pet.BaseFormId,
-                NextEvolutionId = pet.NextEvolutionId,
-                CreatedAt = pet.CreatedAt,
-                IsActive = pet.IsActive
-            };
+            return ToAdminDto(pet, ImpactCodes(integrity, id));
         }
 
         public async Task<List<PetDto>> UpdatePetsBulkAsync(List<UpdatePetDto> pets)
         {
+            var duplicateIds = pets.GroupBy(p => p.Id).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+            if (duplicateIds.Count > 0)
+                throw new PetCatalogConflictException(["DUPLICATE_UPDATE_ID"]);
+
+            var currentCatalog = await _uow.Pet.GetPetCatalogAsync();
+            var currentIds = currentCatalog.Select(p => p.Id).ToHashSet();
+            if (pets.Any(dto => !currentIds.Contains(dto.Id)))
+                throw new PetCatalogConflictException(["MISSING_CATALOG_ENTRY"]);
+
+            var candidateCatalog = currentCatalog.Select(Clone).ToList();
+            var candidates = candidateCatalog.ToDictionary(p => p.Id);
+            foreach (var dto in pets)
+                Apply(candidates[dto.Id], dto, candidates[dto.Id].ImageUrl);
+            var integrity = EnsureCatalogIntegrity(currentCatalog, candidateCatalog);
             var updatedList = new List<PetDto>();
 
             foreach (var dto in pets)
             {
                 var pet = await _uow.Pet.GetPetByIdAsync(dto.Id);
-                if (pet == null) continue;
+                if (pet == null)
+                    throw new PetCatalogConflictException(["CATALOG_CHANGED_DURING_UPDATE"]);
 
                 if (dto.ImageFile != null && dto.ImageFile.Length > 0)
                 {
@@ -257,33 +248,10 @@ namespace WordSoul.Application.Services
                     pet.ImageUrl = url;
                 }
 
-                pet.Name = dto.Name;
-                pet.Description = dto.Description;
-                pet.Rarity = dto.Rarity;
-                pet.Type = dto.Type;
-                pet.SecondaryType = dto.SecondaryType;
-                pet.BaseFormId = dto.BaseFormId;
-                pet.NextEvolutionId = dto.NextEvolutionId;
-                pet.RequiredLevel = dto.RequiredLevel;
-                pet.IsActive = dto.IsActive;
+                Apply(pet, dto, pet.ImageUrl);
 
                 await _uow.Pet.UpdatePetAsync(pet);
-
-                updatedList.Add(new AdminPetDto
-                {
-                    Id = pet.Id,
-                    Name = pet.Name,
-                    Description = pet.Description,
-                    ImageUrl = pet.ImageUrl,
-                    Rarity = pet.Rarity.ToString(),
-                    Type = pet.Type.ToString(),
-                    SecondaryType = pet.SecondaryType?.ToString(),
-                    BaseFormId = pet.BaseFormId,
-                    NextEvolutionId = pet.NextEvolutionId,
-                    RequiredLevel = pet.RequiredLevel,
-                    CreatedAt = pet.CreatedAt,
-                    IsActive = pet.IsActive
-                });
+                updatedList.Add(ToAdminDto(pet, ImpactCodes(integrity, pet.Id)));
             }
 
             await _uow.SaveChangesAsync();
@@ -311,6 +279,72 @@ namespace WordSoul.Application.Services
             await _uow.SaveChangesAsync();
             return true;
         }
+
+        private static PetCatalogIntegrityResult EnsureCatalogIntegrity(
+            IReadOnlyCollection<Pet> currentCatalog,
+            IReadOnlyCollection<Pet> proposedCatalog)
+        {
+            var result = PetCatalogIntegrityPolicy.Evaluate(currentCatalog, proposedCatalog);
+            if (!result.IsValid)
+                throw new PetCatalogConflictException(result.Issues.Select(i => i.Code));
+            return result;
+        }
+
+        private static IReadOnlyList<string> ImpactCodes(PetCatalogIntegrityResult result, int petId) =>
+            result.Impacts.Where(i => i.PetId == petId).Select(i => i.Code).ToList();
+
+        private static int NextTemporaryId(IReadOnlyCollection<Pet> catalog) =>
+            Math.Min(-1, catalog.Select(p => p.Id).DefaultIfEmpty(0).Min() - 1);
+
+        private static Pet Clone(Pet pet) => new()
+        {
+            Id = pet.Id,
+            Name = pet.Name,
+            Description = pet.Description,
+            ImageUrl = pet.ImageUrl,
+            Rarity = pet.Rarity,
+            Type = pet.Type,
+            SecondaryType = pet.SecondaryType,
+            Order = pet.Order,
+            BaseFormId = pet.BaseFormId,
+            NextEvolutionId = pet.NextEvolutionId,
+            RequiredLevel = pet.RequiredLevel,
+            CreatedAt = pet.CreatedAt,
+            IsActive = pet.IsActive
+        };
+
+        private static void Apply(Pet pet, UpdatePetDto dto, string? imageUrl)
+        {
+            pet.Name = dto.Name;
+            pet.Description = dto.Description;
+            pet.ImageUrl = imageUrl;
+            pet.Rarity = dto.Rarity;
+            pet.Type = dto.Type;
+            pet.SecondaryType = dto.SecondaryType;
+            pet.BaseFormId = dto.BaseFormId;
+            pet.NextEvolutionId = dto.NextEvolutionId;
+            pet.RequiredLevel = dto.RequiredLevel;
+            pet.IsActive = dto.IsActive;
+        }
+
+        private static AdminPetDto ToAdminDto(Pet pet, IReadOnlyList<string>? impacts = null) => new()
+        {
+            Id = pet.Id,
+            Name = pet.Name,
+            Description = pet.Description ?? string.Empty,
+            ImageUrl = pet.ImageUrl ?? string.Empty,
+            Rarity = pet.Rarity.ToString(),
+            Type = pet.Type.ToString(),
+            SecondaryType = pet.SecondaryType?.ToString(),
+            BaseFormId = pet.BaseFormId,
+            NextEvolutionId = pet.NextEvolutionId,
+            RequiredLevel = pet.RequiredLevel,
+            Order = pet.Order,
+            CreatedAt = pet.CreatedAt,
+            IsActive = pet.IsActive,
+            CatalogPolicyVersion = PetCatalogIntegrityPolicy.Version,
+            CatalogImpacts = impacts ?? []
+        };
 
 
     }

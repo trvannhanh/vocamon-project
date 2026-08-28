@@ -111,6 +111,10 @@ public static class ApiErrorCatalog
         $"{ProblemTypeBaseUri}/pronunciation-accent-variant-not-available",
         "Pronunciation Accent Variant Not Available",
         "The selected pronunciation accent has no verified reference variant for this vocabulary.");
+    public static readonly ApiErrorDescriptor PetCatalogConflict = new(
+        StatusCodes.Status409Conflict, ErrorCodes.PetCatalogConflict,
+        $"{ProblemTypeBaseUri}/pet-catalog-conflict", "Pet Catalog Conflict",
+        "The requested change violates pet catalog integrity rules.");
 
     public static readonly ApiErrorDescriptor InternalServerError = new(
         StatusCodes.Status500InternalServerError,
@@ -144,6 +148,7 @@ public static class ApiErrorCatalog
             ,[PronunciationQuotaExceeded.Code] = PronunciationQuotaExceeded
             ,[PronunciationWordNotEligible.Code] = PronunciationWordNotEligible
             ,[PronunciationAccentVariantNotAvailable.Code] = PronunciationAccentVariantNotAvailable
+            ,[PetCatalogConflict.Code] = PetCatalogConflict
         };
 
     public static ApiErrorDescriptor ForApplicationCode(string code) =>

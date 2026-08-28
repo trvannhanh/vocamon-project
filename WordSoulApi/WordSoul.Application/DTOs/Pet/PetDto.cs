@@ -38,6 +38,8 @@ namespace WordSoul.Application.DTOs.Pet
     {
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public bool IsActive { get; set; } = true;
+        public string CatalogPolicyVersion { get; set; } = string.Empty;
+        public IReadOnlyList<string> CatalogImpacts { get; set; } = [];
     }
 
     public class UpgradePetDto

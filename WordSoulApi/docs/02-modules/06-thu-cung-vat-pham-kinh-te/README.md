@@ -5,6 +5,7 @@
 - [Prompt phân tích chuyên sâu](../../90-luu-tru/PROMPT-PHAN-TICH-MODULE-MAU.md)
 - [Kết quả phân tích chuyên sâu](PHAN-TICH-CHUYEN-SAU.md)
 - [Backlog task](TASK-BACKLOG.md)
+- [Kiểm tra quan hệ tiến hóa và trùng danh mục](KIEM-TRA-QUAN-HE-TIEN-HOA-VA-TRUNG-DANH-MUC.md)
 - [Quyết định mở](QUYET-DINH-MO.md)
 - [Hợp đồng sự kiện thưởng](CHUAN-HOA-HOP-DONG-SU-KIEN-THUONG.md)
 - [Chống cấp thưởng lặp](THIET-KE-CHONG-CAP-THUONG-LAP.md)

@@ -5,6 +5,7 @@ using WordSoul.Api.Extensions;
 using WordSoul.Application.DTOs.Pet;
 using WordSoul.Application.Interfaces.Services;
 using WordSoul.Application.Services;
+using WordSoul.Application.Exceptions;
 using WordSoul.Domain.Enums;
 
 namespace WordSoul.Api.Controllers
@@ -63,6 +64,10 @@ namespace WordSoul.Api.Controllers
             catch (KeyNotFoundException ex)
             {
                 return BadRequest(ex.Message);
+            }
+            catch (WordSoulException)
+            {
+                throw;
             }
             catch (Exception ex)
             {
@@ -210,6 +215,10 @@ namespace WordSoul.Api.Controllers
             catch (KeyNotFoundException ex)
             {
                 return BadRequest(ex.Message);
+            }
+            catch (WordSoulException)
+            {
+                throw;
             }
             catch (Exception ex)
             {

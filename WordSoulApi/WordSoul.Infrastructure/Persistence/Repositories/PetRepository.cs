@@ -103,6 +103,15 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
             return await _context.Pets.FindAsync([id], cancellationToken);
         }
 
+        public async Task<IReadOnlyList<Pet>> GetPetCatalogAsync(
+            CancellationToken cancellationToken = default)
+        {
+            return await _context.Pets
+                .AsNoTracking()
+                .OrderBy(p => p.Id)
+                .ToListAsync(cancellationToken);
+        }
+
         // Lấy ngẫu nhiên một số pet theo rarity, ưu tiên theo type của Theme (có fallback)
         public async Task<List<Pet>> GetRandomPetsByRarityAsync(
             PetRarity rarity,
