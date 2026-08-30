@@ -1,5 +1,5 @@
 
-import type { PetActiveSelectionResultDto, PetDetailDto, PetDto, UpgradePetResponseDto } from "../types/PetDto";
+import type { PetActiveSelectionResultDto, PetCollectionDto, PetDetailDto, PetDto, UpgradePetResponseDto } from "../types/PetDto";
 import { authApi, endpoints } from "./api";
 
 export const fetchPets = async (filters: { name?: string; rarity?: string; type?: string; isOwned?: boolean; vocabularySetId?: number }): Promise<PetDto[]> => {
@@ -68,6 +68,34 @@ export const activePet = async (
   const response = await authApi.put<PetActiveSelectionResultDto>(
     endpoints.petActive(userOwnedPetId),
     { selectionOperationId },
+  );
+  return response.data;
+};
+
+export const fetchPetCollection = async (): Promise<PetCollectionDto> => {
+  const response = await authApi.get<PetCollectionDto>(endpoints.petCollection);
+  return response.data;
+};
+
+export const setPetFavorite = async (
+  userOwnedPetId: number,
+  isFavorite: boolean,
+  expectedRevision: number,
+): Promise<PetCollectionDto> => {
+  const response = await authApi.put<PetCollectionDto>(
+    endpoints.petFavorite(userOwnedPetId),
+    { isFavorite, expectedRevision },
+  );
+  return response.data;
+};
+
+export const reorderPetCollection = async (
+  orderedUserOwnedPetIds: number[],
+  expectedRevision: number,
+): Promise<PetCollectionDto> => {
+  const response = await authApi.put<PetCollectionDto>(
+    endpoints.petCollectionOrder,
+    { orderedUserOwnedPetIds, expectedRevision },
   );
   return response.data;
 };

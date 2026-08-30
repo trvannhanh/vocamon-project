@@ -161,6 +161,16 @@ public static class ApiErrorCatalog
         $"{ProblemTypeBaseUri}/pet-active-selection-state-invalid",
         "Pet Active Selection State Invalid",
         "The active-pet state cannot be changed safely.");
+    public static readonly ApiErrorDescriptor PetCollectionRevisionConflict = new(
+        StatusCodes.Status409Conflict, ErrorCodes.PetCollectionRevisionConflict,
+        $"{ProblemTypeBaseUri}/pet-collection-revision-conflict",
+        "Pet Collection Revision Conflict",
+        "The collection changed on another device. Reload it before retrying.");
+    public static readonly ApiErrorDescriptor PetCollectionOrderInvalid = new(
+        StatusCodes.Status422UnprocessableEntity, ErrorCodes.PetCollectionOrderInvalid,
+        $"{ProblemTypeBaseUri}/pet-collection-order-invalid",
+        "Pet Collection Order Invalid",
+        "The submitted order must contain every currently owned pet exactly once.");
 
     public static readonly ApiErrorDescriptor InternalServerError = new(
         StatusCodes.Status500InternalServerError,
@@ -205,6 +215,8 @@ public static class ApiErrorCatalog
             ,[PetEvolutionNotEligible.Code] = PetEvolutionNotEligible
             ,[PetActiveSelectionIdempotencyConflict.Code] = PetActiveSelectionIdempotencyConflict
             ,[PetActiveSelectionStateInvalid.Code] = PetActiveSelectionStateInvalid
+            ,[PetCollectionRevisionConflict.Code] = PetCollectionRevisionConflict
+            ,[PetCollectionOrderInvalid.Code] = PetCollectionOrderInvalid
         };
 
     public static ApiErrorDescriptor ForApplicationCode(string code) =>

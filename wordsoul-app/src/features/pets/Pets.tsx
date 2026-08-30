@@ -1,9 +1,11 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useDebounce } from 'use-debounce';
 import { useTranslation } from 'react-i18next';
-import { fetchPets } from '../../services/pet';
+import { fetchPetCollection, fetchPets, reorderPetCollection, setPetFavorite } from '../../services/pet';
 import PetCard from '../../shared/components/PetCard/PetCard';
 import type { PetDto } from '../../types/PetDto';
+import type { PetCollectionDto } from '../../types/PetDto';
+import { extractApiError } from '../../shared/errors';
 
 const rarityOptions = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
 const typeOptions = ['Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'];
@@ -22,7 +24,29 @@ const Pets: React.FC = () => {
   const [pageNumber, setPageNumber] = useState<number>(1);
   const [hasMore, setHasMore] = useState<boolean>(true);
   const [showBackToTop, setShowBackToTop] = useState<boolean>(false);
+  const [collectionRevision, setCollectionRevision] = useState<number>(0);
+  const [collectionNotice, setCollectionNotice] = useState<string | null>(null);
+  const [isCollectionSaving, setIsCollectionSaving] = useState<boolean>(false);
   const observer = useRef<IntersectionObserver | null>(null);
+
+  const applyCollection = useCallback((collection: PetCollectionDto) => {
+    setCollectionRevision(collection.revision);
+    setPets(collection.items.map((item) => ({
+      id: item.petId,
+      userOwnedPetId: item.userOwnedPetId,
+      name: item.name,
+      description: '',
+      imageUrl: item.imageUrl,
+      rarity: item.rarity,
+      type: item.type,
+      order: item.collectionPosition + 1,
+      isOwned: true,
+      isFavorite: item.isFavorite,
+      isActive: item.isActive,
+      collectionPosition: item.collectionPosition,
+    })));
+    setHasMore(false);
+  }, []);
 
   const lastPetElementRef = useCallback(
     (node: HTMLDivElement) => {
@@ -40,7 +64,13 @@ const Pets: React.FC = () => {
 
   const loadPets = useCallback(async (targetPageNumber: number, reset: boolean = false) => {
     setIsSearching(true);
+    setCollectionNotice(null);
     try {
+      if (ownedOnly) {
+        if (targetPageNumber > 1) return;
+        applyCollection(await fetchPetCollection());
+        return;
+      }
       const filters = {
         name: debouncedSearchName || undefined,
         rarity: rarityFilter || undefined,
@@ -58,9 +88,50 @@ const Pets: React.FC = () => {
       setIsSearching(false);
       setLoading(false);
     }
-  }, [debouncedSearchName, rarityFilter, typeFilter, ownedOnly, t]);
+  }, [applyCollection, debouncedSearchName, rarityFilter, typeFilter, ownedOnly, t]);
+
+  const mutateFavorite = async (pet: PetDto) => {
+    if (!pet.userOwnedPetId || isCollectionSaving) return;
+    setIsCollectionSaving(true);
+    setCollectionNotice(null);
+    try {
+      applyCollection(await setPetFavorite(
+        pet.userOwnedPetId,
+        !pet.isFavorite,
+        collectionRevision,
+      ));
+    } catch (err: unknown) {
+      setCollectionNotice(extractApiError(err).message);
+      applyCollection(await fetchPetCollection());
+    } finally {
+      setIsCollectionSaving(false);
+    }
+  };
+
+  const movePet = async (index: number, offset: number) => {
+    const target = index + offset;
+    if (target < 0 || target >= pets.length || isCollectionSaving) return;
+    const reordered = [...pets];
+    [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
+    const ownershipIds = reordered.map((pet) => pet.userOwnedPetId).filter((id): id is number => id != null);
+    setIsCollectionSaving(true);
+    setCollectionNotice(null);
+    try {
+      applyCollection(await reorderPetCollection(ownershipIds, collectionRevision));
+    } catch (err: unknown) {
+      setCollectionNotice(extractApiError(err).message);
+      applyCollection(await fetchPetCollection());
+    } finally {
+      setIsCollectionSaving(false);
+    }
+  };
 
   useEffect(() => {
+    if (ownedOnly) {
+      setSearchName('');
+      setRarityFilter('');
+      setTypeFilter('');
+    }
     setPets([]);
     setPageNumber(1);
     setHasMore(true);
@@ -176,12 +247,43 @@ const Pets: React.FC = () => {
             <div
               key={pet.id}
               ref={index === pets.length - 1 ? lastPetElementRef : null}
-              className="pet-card-container custom-cursor"
+              className="pet-card-container custom-cursor relative"
             >
               <PetCard pet={pet} />
+              {ownedOnly && (
+                <div className="mt-2 flex items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    disabled={isCollectionSaving}
+                    aria-label={pet.isFavorite ? 'Bỏ yêu thích' : 'Yêu thích'}
+                    onClick={() => void mutateFavorite(pet)}
+                    className="rounded bg-slate-800 px-2 py-1 text-yellow-300 disabled:opacity-50"
+                  >
+                    {pet.isFavorite ? '★' : '☆'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={index === 0 || isCollectionSaving}
+                    aria-label="Di chuyển lên"
+                    onClick={() => void movePet(index, -1)}
+                    className="rounded bg-slate-800 px-2 py-1 disabled:opacity-30"
+                  >↑</button>
+                  <button
+                    type="button"
+                    disabled={index === pets.length - 1 || isCollectionSaving}
+                    aria-label="Di chuyển xuống"
+                    onClick={() => void movePet(index, 1)}
+                    className="rounded bg-slate-800 px-2 py-1 disabled:opacity-30"
+                  >↓</button>
+                </div>
+              )}
             </div>
           ))}
         </div>
+
+        {collectionNotice && (
+          <div role="status" className="mt-4 text-center text-amber-300">{collectionNotice}</div>
+        )}
 
         {isSearching && pageNumber > 1 && (
           <div className="text-center py-4">

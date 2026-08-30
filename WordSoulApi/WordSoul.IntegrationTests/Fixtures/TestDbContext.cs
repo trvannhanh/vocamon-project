@@ -39,6 +39,9 @@ namespace WordSoul.IntegrationTests.Fixtures
                 modelBuilder.Entity<WordSoul.Domain.Entities.UserItem>()
                     .Property(x => x.RowVersion)
                     .ValueGeneratedNever();
+                modelBuilder.Entity<WordSoul.Domain.Entities.PetCollectionState>()
+                    .Property(x => x.RowVersion)
+                    .ValueGeneratedNever();
             }
         }
     }

@@ -105,6 +105,14 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
             PetActiveSelectionOperation operation, CancellationToken cancellationToken = default) =>
             await _context.PetActiveSelectionOperations.AddAsync(operation, cancellationToken);
 
+        public Task<PetCollectionState?> GetCollectionStateAsync(
+            int userId, CancellationToken cancellationToken = default) =>
+            _context.PetCollectionStates.FirstOrDefaultAsync(x => x.UserId == userId, cancellationToken);
+
+        public async Task AddCollectionStateAsync(
+            PetCollectionState state, CancellationToken cancellationToken = default) =>
+            await _context.PetCollectionStates.AddAsync(state, cancellationToken);
+
         //-------------------------------------READ-------------------------------------------
 
         // Lấy sự sở hữu pet của người dùng
@@ -119,6 +127,7 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
         public async Task<IEnumerable<UserOwnedPet>> GetAllUserOwnedPetByUserIdAsync(int userId, CancellationToken cancellationToken = default)
         {
             return await _context.UserOwnedPets
+                .Include(uop => uop.Pet)
                 .Where(uop => uop.UserId == userId)
                 .ToListAsync(cancellationToken);
         }

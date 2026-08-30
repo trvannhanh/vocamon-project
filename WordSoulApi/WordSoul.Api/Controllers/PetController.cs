@@ -210,6 +210,15 @@ namespace WordSoul.Api.Controllers
             return Ok(buff);
         }
 
+        [Authorize(Roles = "User")]
+        [HttpGet("collection")]
+        public async Task<IActionResult> GetCollection(CancellationToken cancellationToken = default)
+        {
+            var userId = User.GetUserId();
+            if (userId == 0) return Unauthorized();
+            return Ok(await _userOwnedPetService.GetCollectionAsync(userId, cancellationToken));
+        }
+
 
         //------------------------------ PUT -----------------------------------
 
@@ -269,6 +278,31 @@ namespace WordSoul.Api.Controllers
             var result = await _userOwnedPetService.SelectActivePetAsync(
                 userId, id, request, cancellationToken);
             return Ok(result);
+        }
+
+        [Authorize(Roles = "User")]
+        [HttpPut("owned/{id:int}/favorite")]
+        public async Task<IActionResult> SetFavorite(
+            int id,
+            [FromBody] SetPetFavoriteRequestDto request,
+            CancellationToken cancellationToken = default)
+        {
+            var userId = User.GetUserId();
+            if (userId == 0) return Unauthorized();
+            return Ok(await _userOwnedPetService.SetFavoriteAsync(
+                userId, id, request, cancellationToken));
+        }
+
+        [Authorize(Roles = "User")]
+        [HttpPut("collection/order")]
+        public async Task<IActionResult> ReorderCollection(
+            [FromBody] ReorderPetCollectionRequestDto request,
+            CancellationToken cancellationToken = default)
+        {
+            var userId = User.GetUserId();
+            if (userId == 0) return Unauthorized();
+            return Ok(await _userOwnedPetService.ReorderCollectionAsync(
+                userId, request, cancellationToken));
         }
 
         //------------------------------ DELETE -----------------------------------

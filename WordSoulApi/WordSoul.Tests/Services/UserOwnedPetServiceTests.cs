@@ -987,6 +987,180 @@ public class UserOwnedPetServiceTests
         deps.Uow.Verify(x => x.SaveChangesAsync(default), Times.Never);
     }
 
+    // Pet collection preferences
+
+    [Fact]
+    public async Task GetCollection_ReturnsStableManualOrderAndRevision()
+    {
+        var (service, deps) = CreateService();
+        var first = MakeOwnedPet(userId: 1, petId: 3);
+        first.Id = 13;
+        first.CollectionPosition = 1;
+        first.IsActive = true;
+        var second = MakeOwnedPet(userId: 1, petId: 5);
+        second.Id = 15;
+        second.CollectionPosition = 0;
+        second.IsFavorite = true;
+        deps.UserOwnedPetRepo.Setup(r => r.GetCollectionStateAsync(1, default))
+            .ReturnsAsync(new PetCollectionState { UserId = 1, Revision = 7 });
+        deps.UserOwnedPetRepo.Setup(r => r.GetAllUserOwnedPetByUserIdAsync(1, default))
+            .ReturnsAsync([first, second]);
+
+        var result = await service.GetCollectionAsync(1);
+
+        result.Revision.Should().Be(7);
+        result.PolicyVersion.Should().Be("M06-PET-COLLECTION-PREFERENCES-1.0");
+        result.Items.Select(x => x.UserOwnedPetId).Should().Equal(15, 13);
+        result.Items[0].IsFavorite.Should().BeTrue();
+        result.Items[1].IsActive.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task SetFavorite_StaleDeviceRevision_IsRejectedBeforeMutation()
+    {
+        var (service, deps) = CreateService();
+        deps.UserOwnedPetRepo.Setup(r => r.GetCollectionStateAsync(1, default))
+            .ReturnsAsync(new PetCollectionState { UserId = 1, Revision = 4 });
+
+        var act = () => service.SetFavoriteAsync(1, 15, new SetPetFavoriteRequestDto
+        {
+            ExpectedRevision = 3,
+            IsFavorite = true
+        });
+
+        await act.Should().ThrowAsync<PetCollectionRevisionException>();
+        deps.UserOwnedPetRepo.Verify(
+            r => r.GetUserOwnedPetByIdAsync(It.IsAny<int>(), It.IsAny<int>(), default), Times.Never);
+        deps.Uow.Verify(x => x.SaveChangesAsync(default), Times.Never);
+    }
+
+    [Fact]
+    public async Task SetFavorite_NotOwner_IsRejectedAndRolledBack()
+    {
+        var (service, deps) = CreateService();
+        deps.UserOwnedPetRepo.Setup(r => r.GetUserOwnedPetByIdAsync(1, 15, default))
+            .ReturnsAsync((UserOwnedPet?)null);
+
+        var act = () => service.SetFavoriteAsync(1, 15, new SetPetFavoriteRequestDto
+        {
+            ExpectedRevision = 0,
+            IsFavorite = true
+        });
+
+        await act.Should().ThrowAsync<KeyNotFoundException>();
+        deps.Transaction.Verify(x => x.RollbackAsync(default), Times.Once);
+    }
+
+    [Fact]
+    public async Task SetFavorite_Success_IncrementsRevisionWithoutChangingActiveOrOrder()
+    {
+        var (service, deps) = CreateService();
+        var target = MakeOwnedPet(userId: 1, petId: 5);
+        target.Id = 15;
+        target.IsActive = true;
+        target.CollectionPosition = 6;
+        deps.UserOwnedPetRepo.Setup(r => r.GetUserOwnedPetByIdAsync(1, 15, default)).ReturnsAsync(target);
+        deps.UserOwnedPetRepo.Setup(r => r.GetAllUserOwnedPetByUserIdAsync(1, default))
+            .ReturnsAsync([target]);
+        PetCollectionState? addedState = null;
+        deps.UserOwnedPetRepo.Setup(r => r.AddCollectionStateAsync(
+                It.IsAny<PetCollectionState>(), default))
+            .Callback<PetCollectionState, CancellationToken>((state, _) => addedState = state)
+            .Returns(Task.CompletedTask);
+
+        var result = await service.SetFavoriteAsync(1, 15, new SetPetFavoriteRequestDto
+        {
+            ExpectedRevision = 0,
+            IsFavorite = true
+        });
+
+        result.Revision.Should().Be(1);
+        target.IsFavorite.Should().BeTrue();
+        target.IsActive.Should().BeTrue();
+        target.CollectionPosition.Should().Be(6);
+        addedState.Should().NotBeNull();
+        deps.Uow.Verify(x => x.SaveChangesAsync(default), Times.Once);
+        deps.Transaction.Verify(x => x.CommitAsync(default), Times.Once);
+    }
+
+    [Fact]
+    public async Task SetFavorite_SameValue_IsNoOpWithoutRevisionChange()
+    {
+        var (service, deps) = CreateService();
+        var target = MakeOwnedPet(userId: 1, petId: 5);
+        target.Id = 15;
+        target.IsFavorite = true;
+        var state = new PetCollectionState { UserId = 1, Revision = 2 };
+        deps.UserOwnedPetRepo.Setup(r => r.GetCollectionStateAsync(1, default)).ReturnsAsync(state);
+        deps.UserOwnedPetRepo.Setup(r => r.GetUserOwnedPetByIdAsync(1, 15, default)).ReturnsAsync(target);
+        deps.UserOwnedPetRepo.Setup(r => r.GetAllUserOwnedPetByUserIdAsync(1, default))
+            .ReturnsAsync([target]);
+
+        var result = await service.SetFavoriteAsync(1, 15, new SetPetFavoriteRequestDto
+        {
+            ExpectedRevision = 2,
+            IsFavorite = true
+        });
+
+        result.Revision.Should().Be(2);
+        deps.Uow.Verify(x => x.SaveChangesAsync(default), Times.Never);
+    }
+
+    [Fact]
+    public async Task Reorder_MissingOrForeignOwnership_IsRejectedWithoutPartialChange()
+    {
+        var (service, deps) = CreateService();
+        var first = MakeOwnedPet(userId: 1, petId: 3);
+        first.Id = 13;
+        var second = MakeOwnedPet(userId: 1, petId: 5);
+        second.Id = 15;
+        deps.UserOwnedPetRepo.Setup(r => r.GetAllUserOwnedPetByUserIdAsync(1, default))
+            .ReturnsAsync([first, second]);
+
+        var act = () => service.ReorderCollectionAsync(1, new ReorderPetCollectionRequestDto
+        {
+            ExpectedRevision = 0,
+            OrderedUserOwnedPetIds = [15, 999]
+        });
+
+        await act.Should().ThrowAsync<PetCollectionOrderException>();
+        first.CollectionPosition.Should().Be(0);
+        second.CollectionPosition.Should().Be(0);
+        deps.Uow.Verify(x => x.SaveChangesAsync(default), Times.Never);
+    }
+
+    [Fact]
+    public async Task Reorder_Success_ChangesOnlyPositionsAndAdvancesRevision()
+    {
+        var (service, deps) = CreateService();
+        var first = MakeOwnedPet(userId: 1, petId: 3);
+        first.Id = 13;
+        first.CollectionPosition = 0;
+        first.IsFavorite = true;
+        first.IsActive = true;
+        var second = MakeOwnedPet(userId: 1, petId: 5);
+        second.Id = 15;
+        second.CollectionPosition = 1;
+        var state = new PetCollectionState { UserId = 1, Revision = 8 };
+        deps.UserOwnedPetRepo.Setup(r => r.GetCollectionStateAsync(1, default)).ReturnsAsync(state);
+        deps.UserOwnedPetRepo.Setup(r => r.GetAllUserOwnedPetByUserIdAsync(1, default))
+            .ReturnsAsync([first, second]);
+
+        var result = await service.ReorderCollectionAsync(1, new ReorderPetCollectionRequestDto
+        {
+            ExpectedRevision = 8,
+            OrderedUserOwnedPetIds = [15, 13]
+        });
+
+        result.Revision.Should().Be(9);
+        result.Items.Select(x => x.UserOwnedPetId).Should().Equal(15, 13);
+        second.CollectionPosition.Should().Be(0);
+        first.CollectionPosition.Should().Be(1);
+        first.IsFavorite.Should().BeTrue();
+        first.IsActive.Should().BeTrue();
+        deps.Uow.Verify(x => x.SaveChangesAsync(default), Times.Once);
+    }
+
     // ──────────────────────────────────────────────────────────────────────────
     // RemovePetFromUserAsync
     // ──────────────────────────────────────────────────────────────────────────

@@ -112,6 +112,21 @@ namespace WordSoul.Application.Interfaces.Services
             SelectActivePetRequestDto request,
             CancellationToken cancellationToken = default);
 
+        Task<PetCollectionDto> GetCollectionAsync(
+            int userId,
+            CancellationToken cancellationToken = default);
+
+        Task<PetCollectionDto> SetFavoriteAsync(
+            int userId,
+            int userOwnedPetId,
+            SetPetFavoriteRequestDto request,
+            CancellationToken cancellationToken = default);
+
+        Task<PetCollectionDto> ReorderCollectionAsync(
+            int userId,
+            ReorderPetCollectionRequestDto request,
+            CancellationToken cancellationToken = default);
+
         // ============================================================================
         // DELETE
         // ============================================================================

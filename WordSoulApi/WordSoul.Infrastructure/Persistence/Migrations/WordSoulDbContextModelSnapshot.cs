@@ -932,6 +932,28 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.ToTable("PetActiveSelectionOperations");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.PetCollectionState", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("PetCollectionStates");
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.PetDuplicateClaim", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2735,6 +2757,9 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<int>("CollectionPosition")
+                        .HasColumnType("int");
+
                     b.Property<int>("Experience")
                         .HasColumnType("int");
 
@@ -3326,6 +3351,15 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("UserOwnedPet");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.PetCollectionState", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.User", null)
+                        .WithOne()
+                        .HasForeignKey("WordSoul.Domain.Entities.PetCollectionState", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.PetDuplicateClaim", b =>

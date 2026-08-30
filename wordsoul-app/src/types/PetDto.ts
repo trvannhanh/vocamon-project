@@ -8,6 +8,29 @@ export interface PetDto {
   type: string;
   secondaryType?: string | null;
   order: number
+  userOwnedPetId?: number;
+  isFavorite?: boolean;
+  isActive?: boolean;
+  collectionPosition?: number;
+}
+
+export interface PetCollectionItemDto {
+  userOwnedPetId: number;
+  petId: number;
+  name: string;
+  imageUrl: string;
+  rarity: string;
+  type: string;
+  isFavorite: boolean;
+  isActive: boolean;
+  collectionPosition: number;
+  acquiredAt: string;
+}
+
+export interface PetCollectionDto {
+  revision: number;
+  policyVersion: string;
+  items: PetCollectionItemDto[];
 }
 
 export interface PetDetailDto {

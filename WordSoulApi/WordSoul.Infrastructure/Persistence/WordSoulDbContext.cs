@@ -26,6 +26,7 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<PetExperienceLedgerEntry> PetExperienceLedgerEntries { get; set; }
         public DbSet<PetEvolutionOperation> PetEvolutionOperations { get; set; }
         public DbSet<PetActiveSelectionOperation> PetActiveSelectionOperations { get; set; }
+        public DbSet<PetCollectionState> PetCollectionStates { get; set; }
         public DbSet<SetRewardPet> SetRewardPets { get; set; }
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<ActivityLog> ActivityLogs { get; set; }
@@ -193,6 +194,14 @@ namespace WordSoul.Infrastructure.Persistence
                 .Property(x => x.RequestFingerprint).HasMaxLength(64);
             modelBuilder.Entity<PetActiveSelectionOperation>()
                 .Property(x => x.PolicyVersion).HasMaxLength(50);
+
+            modelBuilder.Entity<PetCollectionState>()
+                .HasKey(x => x.UserId);
+            modelBuilder.Entity<PetCollectionState>()
+                .Property(x => x.UserId).ValueGeneratedNever();
+            modelBuilder.Entity<PetCollectionState>()
+                .HasOne<User>().WithOne().HasForeignKey<PetCollectionState>(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<PetAcquisitionOperation>()
                 .HasIndex(x => new { x.SourceModule, x.ReferenceEventId })

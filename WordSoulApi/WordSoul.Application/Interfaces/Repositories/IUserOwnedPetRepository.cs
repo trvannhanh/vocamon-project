@@ -47,6 +47,12 @@ namespace WordSoul.Application.Interfaces.Repositories
         Task AddActiveSelectionOperationAsync(
             PetActiveSelectionOperation operation,
             CancellationToken cancellationToken = default);
+        Task<PetCollectionState?> GetCollectionStateAsync(
+            int userId,
+            CancellationToken cancellationToken = default);
+        Task AddCollectionStateAsync(
+            PetCollectionState state,
+            CancellationToken cancellationToken = default);
 
         // ----------------------------- READ -------------------------------
         /// <summary>

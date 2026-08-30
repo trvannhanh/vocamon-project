@@ -17,6 +17,7 @@ namespace WordSoul.Application.Services
     {
         private const string DuplicatePolicyVersion = "M06-PET-DUPLICATE-POLICY-1.0";
         private const string ActiveSelectionPolicyVersion = "M06-ACTIVE-PET-SELECTION-1.0";
+        private const string CollectionPolicyVersion = "M06-PET-COLLECTION-PREFERENCES-1.0";
         private static readonly string[] DuplicateActions = ["STAR_PROGRESS", "KEEP_VARIANT", "GROWTH_MATERIAL"];
         private readonly IUnitOfWork _uow;
         private readonly IActivityLogService _activityLogService;
@@ -66,6 +67,8 @@ namespace WordSoul.Application.Services
                 throw new PetActiveSelectionStateException(
                     "User already has an active pet. Grant the ownership as inactive, then use the selection endpoint.");
             }
+            var collectionPosition = await GetNextCollectionPositionAsync(
+                assignDto.UserId, cancellationToken);
 
             var userOwnedPet = new UserOwnedPet
             {
@@ -77,6 +80,7 @@ namespace WordSoul.Application.Services
                 InitialLevel = assignDto.InitialLevel,
                 InitialExperience = assignDto.InitialExperience,
                 IsFavorite = assignDto.IsFavorite,
+                CollectionPosition = collectionPosition,
                 IsActive = assignDto.IsActive,
                 AcquiredAt = DateTime.UtcNow,
                 AcquisitionSource = assignDto.AcquisitionSource.Trim().ToUpperInvariant(),
@@ -179,6 +183,7 @@ namespace WordSoul.Application.Services
 
             // Thành công → tạo pet mới
             bool shouldBeActive = await _uow.UserOwnedPet.GetActivePetByUserIdAsync(userId, cancellationToken) == null;
+            var collectionPosition = await GetNextCollectionPositionAsync(userId, cancellationToken);
 
             var newOwnedPet = new UserOwnedPet
             {
@@ -188,6 +193,7 @@ namespace WordSoul.Application.Services
                 Experience = 0,
                 IsActive = shouldBeActive,
                 IsFavorite = false,
+                CollectionPosition = collectionPosition,
                 AcquiredAt = DateTime.UtcNow,
                 InitialLevel = 1,
                 InitialExperience = 0,
@@ -884,6 +890,172 @@ namespace WordSoul.Application.Services
             Changed = operation.Changed,
             PolicyVersion = operation.PolicyVersion,
             CompletedAtUtc = operation.CompletedAtUtc
+        };
+
+        public async Task<PetCollectionDto> GetCollectionAsync(
+            int userId,
+            CancellationToken cancellationToken = default)
+        {
+            if (userId <= 0) throw new ArgumentOutOfRangeException(nameof(userId));
+            var state = await _uow.UserOwnedPet.GetCollectionStateAsync(userId, cancellationToken);
+            var pets = await _uow.UserOwnedPet.GetAllUserOwnedPetByUserIdAsync(userId, cancellationToken);
+            return ToCollection(state?.Revision ?? 0, pets);
+        }
+
+        public async Task<PetCollectionDto> SetFavoriteAsync(
+            int userId,
+            int userOwnedPetId,
+            SetPetFavoriteRequestDto request,
+            CancellationToken cancellationToken = default)
+        {
+            if (userId <= 0 || userOwnedPetId <= 0)
+                throw new ArgumentOutOfRangeException(nameof(userOwnedPetId));
+
+            await using var transaction = await _uow.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
+            try
+            {
+                var state = await _uow.UserOwnedPet.GetCollectionStateAsync(userId, cancellationToken);
+                EnsureCollectionRevision(state, request.ExpectedRevision);
+                var target = await _uow.UserOwnedPet.GetUserOwnedPetByIdAsync(
+                    userId, userOwnedPetId, cancellationToken)
+                    ?? throw new KeyNotFoundException("Pet ownership was not found.");
+                var pets = (await _uow.UserOwnedPet.GetAllUserOwnedPetByUserIdAsync(
+                    userId, cancellationToken)).ToList();
+
+                if (target.IsFavorite == request.IsFavorite)
+                {
+                    await transaction.CommitAsync(cancellationToken);
+                    return ToCollection(state?.Revision ?? 0, pets);
+                }
+
+                target.IsFavorite = request.IsFavorite;
+                await _uow.UserOwnedPet.UpdateUserOwnedPetAsync(target, cancellationToken);
+                state = await AdvanceCollectionRevisionAsync(userId, state, cancellationToken);
+                await _uow.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return ToCollection(state.Revision, pets);
+            }
+            catch
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                _uow.ClearTrackedChanges();
+                throw;
+            }
+        }
+
+        public async Task<PetCollectionDto> ReorderCollectionAsync(
+            int userId,
+            ReorderPetCollectionRequestDto request,
+            CancellationToken cancellationToken = default)
+        {
+            if (userId <= 0) throw new ArgumentOutOfRangeException(nameof(userId));
+            if (request.OrderedUserOwnedPetIds.Count > 500)
+                throw new PetCollectionOrderException("A collection reorder is limited to 500 pets.");
+
+            await using var transaction = await _uow.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
+            try
+            {
+                var state = await _uow.UserOwnedPet.GetCollectionStateAsync(userId, cancellationToken);
+                EnsureCollectionRevision(state, request.ExpectedRevision);
+                var pets = (await _uow.UserOwnedPet.GetAllUserOwnedPetByUserIdAsync(
+                    userId, cancellationToken)).ToList();
+                var submitted = request.OrderedUserOwnedPetIds;
+                var byId = pets.ToDictionary(x => x.Id);
+
+                if (submitted.Count != pets.Count ||
+                    submitted.Distinct().Count() != submitted.Count ||
+                    submitted.Any(id => !byId.ContainsKey(id)))
+                {
+                    throw new PetCollectionOrderException(
+                        "The order must contain every currently owned pet exactly once.");
+                }
+
+                var current = OrderCollection(pets).Select(x => x.Id).ToArray();
+                if (current.SequenceEqual(submitted))
+                {
+                    await transaction.CommitAsync(cancellationToken);
+                    return ToCollection(state?.Revision ?? 0, pets);
+                }
+
+                for (var position = 0; position < submitted.Count; position++)
+                {
+                    var pet = byId[submitted[position]];
+                    if (pet.CollectionPosition == position) continue;
+                    pet.CollectionPosition = position;
+                    await _uow.UserOwnedPet.UpdateUserOwnedPetAsync(pet, cancellationToken);
+                }
+
+                state = await AdvanceCollectionRevisionAsync(userId, state, cancellationToken);
+                await _uow.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return ToCollection(state.Revision, pets);
+            }
+            catch
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                _uow.ClearTrackedChanges();
+                throw;
+            }
+        }
+
+        private static void EnsureCollectionRevision(PetCollectionState? state, long expectedRevision)
+        {
+            var currentRevision = state?.Revision ?? 0;
+            if (expectedRevision != currentRevision)
+                throw new PetCollectionRevisionException(
+                    $"Expected collection revision {expectedRevision}, but current revision is {currentRevision}.");
+        }
+
+        private async Task<PetCollectionState> AdvanceCollectionRevisionAsync(
+            int userId,
+            PetCollectionState? state,
+            CancellationToken cancellationToken)
+        {
+            if (state is null)
+            {
+                state = new PetCollectionState { UserId = userId };
+                await _uow.UserOwnedPet.AddCollectionStateAsync(state, cancellationToken);
+            }
+
+            state.Revision++;
+            state.UpdatedAtUtc = DateTime.UtcNow;
+            return state;
+        }
+
+        private static IOrderedEnumerable<UserOwnedPet> OrderCollection(IEnumerable<UserOwnedPet> pets) =>
+            pets.OrderBy(x => x.CollectionPosition)
+                .ThenBy(x => x.AcquiredAt)
+                .ThenBy(x => x.Id);
+
+        private async Task<int> GetNextCollectionPositionAsync(
+            int userId,
+            CancellationToken cancellationToken)
+        {
+            var owned = await _uow.UserOwnedPet.GetAllUserOwnedPetByUserIdAsync(userId, cancellationToken);
+            return (owned ?? []).Select(x => x.CollectionPosition).DefaultIfEmpty(-1).Max() + 1;
+        }
+
+        private static PetCollectionDto ToCollection(long revision, IEnumerable<UserOwnedPet> pets) => new()
+        {
+            Revision = revision,
+            PolicyVersion = CollectionPolicyVersion,
+            Items = OrderCollection(pets).Select((owned, position) => new PetCollectionItemDto
+            {
+                UserOwnedPetId = owned.Id,
+                PetId = owned.PetId,
+                Name = owned.Pet?.Name ?? "Unknown",
+                ImageUrl = owned.Pet?.ImageRightsCleared == true
+                    ? owned.Pet.ImageUrl ?? PetService.DefaultPetImageUrl
+                    : PetService.DefaultPetImageUrl,
+                Rarity = owned.Pet?.Rarity.ToString() ?? string.Empty,
+                Type = owned.Pet?.Type.ToString() ?? string.Empty,
+                IsFavorite = owned.IsFavorite,
+                IsActive = owned.IsActive,
+                CollectionPosition = position,
+                AcquiredAt = owned.AcquiredAt
+            }).ToArray()
         };
 
         // ============================================================================

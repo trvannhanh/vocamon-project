@@ -14,6 +14,7 @@
         [System.ComponentModel.DataAnnotations.Timestamp]
         public byte[] RowVersion { get; set; } = [];
         public bool IsFavorite { get; set; } = false; // Indicates if the pet is marked as a favorite by the user
+        public int CollectionPosition { get; set; }
         public bool IsActive { get; set; } = false; // At most one active ownership is enforced by the database.
         public DateTime AcquiredAt { get; set; } = DateTime.UtcNow;
         public int InitialLevel { get; set; } = 1;

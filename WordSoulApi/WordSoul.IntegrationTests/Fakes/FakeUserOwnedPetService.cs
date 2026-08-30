@@ -88,6 +88,24 @@ namespace WordSoul.IntegrationTests.Fakes
             });
         }
 
+        public Task<PetCollectionDto> GetCollectionAsync(
+            int userId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PetCollectionDto());
+
+        public Task<PetCollectionDto> SetFavoriteAsync(
+            int userId,
+            int userOwnedPetId,
+            SetPetFavoriteRequestDto request,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PetCollectionDto { Revision = request.ExpectedRevision + 1 });
+
+        public Task<PetCollectionDto> ReorderCollectionAsync(
+            int userId,
+            ReorderPetCollectionRequestDto request,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PetCollectionDto { Revision = request.ExpectedRevision + 1 });
+
         public Task<bool> RemovePetFromUserAsync(
             int userId,
             int petId,
