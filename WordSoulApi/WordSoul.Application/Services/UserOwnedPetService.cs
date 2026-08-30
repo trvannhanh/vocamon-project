@@ -16,6 +16,7 @@ namespace WordSoul.Application.Services
     public class UserOwnedPetService : IUserOwnedPetService
     {
         private const string DuplicatePolicyVersion = "M06-PET-DUPLICATE-POLICY-1.0";
+        private const string ActiveSelectionPolicyVersion = "M06-ACTIVE-PET-SELECTION-1.0";
         private static readonly string[] DuplicateActions = ["STAR_PROGRESS", "KEEP_VARIANT", "GROWTH_MATERIAL"];
         private readonly IUnitOfWork _uow;
         private readonly IActivityLogService _activityLogService;
@@ -58,6 +59,13 @@ namespace WordSoul.Application.Services
             var alreadyOwned = await _uow.UserOwnedPet.CheckPetOwnedByUserAsync(assignDto.UserId, assignDto.PetId, cancellationToken);
             if (alreadyOwned)
                 throw new ArgumentException("Pet đã được gán cho người dùng này rồi.");
+
+            if (assignDto.IsActive &&
+                await _uow.UserOwnedPet.GetActiveOwnedPetByUserIdAsync(assignDto.UserId, cancellationToken) is not null)
+            {
+                throw new PetActiveSelectionStateException(
+                    "User already has an active pet. Grant the ownership as inactive, then use the selection endpoint.");
+            }
 
             var userOwnedPet = new UserOwnedPet
             {
@@ -766,49 +774,117 @@ namespace WordSoul.Application.Services
         // ============================================================================
 
         /// <summary>
-        /// Đặt một pet làm pet đang active (chỉ có 1 pet active tại một thời điểm).
+        /// Chọn một ownership làm pet active trong một transaction Serializable.
         /// </summary>
-        public async Task<UserPetDetailDto?> ActivePetAsync(
+        public async Task<PetActiveSelectionResultDto> SelectActivePetAsync(
             int userId,
-            int petId,
+            int userOwnedPetId,
+            SelectActivePetRequestDto request,
             CancellationToken cancellationToken = default)
         {
-            var targetPet = await _uow.UserOwnedPet.GetUserOwnedPetByUserAndPetIdAsync(userId, petId, cancellationToken)
-                ?? throw new InvalidOperationException("Người dùng không sở hữu pet này.");
+            if (request.SelectionOperationId == Guid.Empty)
+                throw new ArgumentException("SelectionOperationId must be a non-empty GUID.");
 
-            // Tắt tất cả pet khác
-            var allPets = await _uow.UserOwnedPet.GetAllUserOwnedPetByUserIdAsync(userId, cancellationToken);
-            foreach (var pet in allPets)
+            var fingerprint = ComputeActiveSelectionFingerprint(userId, userOwnedPetId);
+            await using var transaction = await _uow.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
+
+            try
             {
-                if (pet.IsActive)
+                var existing = await _uow.UserOwnedPet.GetActiveSelectionOperationAsync(
+                    request.SelectionOperationId, cancellationToken);
+                if (existing is not null)
                 {
-                    pet.IsActive = false;
-                    await _uow.UserOwnedPet.UpdateUserOwnedPetAsync(pet, cancellationToken);
+                    if (existing.UserId != userId ||
+                        !CryptographicOperations.FixedTimeEquals(
+                            Convert.FromHexString(existing.RequestFingerprint),
+                            Convert.FromHexString(fingerprint)))
+                    {
+                        throw new PetActiveSelectionIdempotencyException(
+                            "Selection operation was reused for a different user or ownership.");
+                    }
+
+                    await transaction.CommitAsync(cancellationToken);
+                    return ToActiveSelectionResult(existing);
                 }
+
+                var target = await _uow.UserOwnedPet.GetUserOwnedPetByIdAsync(
+                    userId, userOwnedPetId, cancellationToken)
+                    ?? throw new KeyNotFoundException("Pet ownership was not found.");
+                if (target.Pet?.IsActive != true)
+                    throw new PetActiveSelectionStateException(
+                        "An inactive or missing catalog pet cannot be selected.");
+
+                var ownedPets = (await _uow.UserOwnedPet
+                    .GetAllUserOwnedPetByUserIdAsync(userId, cancellationToken)).ToList();
+                var activePets = ownedPets.Where(x => x.IsActive).ToList();
+                if (activePets.Count > 1)
+                    throw new PetActiveSelectionStateException(
+                        "Multiple active pets were detected; reconcile the legacy state before selecting another pet.");
+
+                var previous = activePets.SingleOrDefault();
+                var changed = previous?.Id != target.Id;
+                if (changed)
+                {
+                    if (previous is not null)
+                    {
+                        previous.IsActive = false;
+                        await _uow.UserOwnedPet.UpdateUserOwnedPetAsync(previous, cancellationToken);
+                        // Flush the deactivation first so the filtered unique index cannot
+                        // observe two active rows due to provider-dependent command ordering.
+                        // The surrounding transaction still makes the whole swap atomic.
+                        await _uow.SaveChangesAsync(cancellationToken);
+                    }
+
+                    target.IsActive = true;
+                    await _uow.UserOwnedPet.UpdateUserOwnedPetAsync(target, cancellationToken);
+                }
+
+                var operation = new PetActiveSelectionOperation
+                {
+                    Id = request.SelectionOperationId,
+                    UserId = userId,
+                    UserOwnedPetId = target.Id,
+                    PetIdSnapshot = target.PetId,
+                    PreviousUserOwnedPetId = previous?.Id,
+                    PreviousPetIdSnapshot = previous?.PetId,
+                    Changed = changed,
+                    RequestFingerprint = fingerprint,
+                    PolicyVersion = ActiveSelectionPolicyVersion,
+                    CompletedAtUtc = DateTime.UtcNow
+                };
+                await _uow.UserOwnedPet.AddActiveSelectionOperationAsync(operation, cancellationToken);
+                await _uow.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return ToActiveSelectionResult(operation);
             }
-
-            // Bật pet được chọn
-            targetPet.IsActive = true;
-            await _uow.UserOwnedPet.UpdateUserOwnedPetAsync(targetPet, cancellationToken);
-            await _uow.SaveChangesAsync(cancellationToken);
-
-            var petEntity = await _uow.Pet.GetPetByIdAsync(targetPet.PetId, cancellationToken);
-
-            return new UserPetDetailDto
+            catch
             {
-                Id = targetPet.PetId,
-                Name = petEntity?.Name ?? "Unknown",
-                Description = petEntity?.Description,
-                ImageUrl = petEntity?.ImageRightsCleared == true
-                    ? petEntity.ImageUrl ?? PetService.DefaultPetImageUrl
-                    : PetService.DefaultPetImageUrl,
-                Level = targetPet.Level,
-                Experience = targetPet.Experience,
-                IsFavorite = targetPet.IsFavorite,
-                IsActive = true,
-                AcquiredAt = targetPet.AcquiredAt
-            };
+                await transaction.RollbackAsync(cancellationToken);
+                _uow.ClearTrackedChanges();
+                throw;
+            }
         }
+
+        private static string ComputeActiveSelectionFingerprint(int userId, int userOwnedPetId)
+        {
+            var canonical = FormattableString.Invariant(
+                $"user={userId}|ownership={userOwnedPetId}|policy={ActiveSelectionPolicyVersion}");
+            return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
+        }
+
+        private static PetActiveSelectionResultDto ToActiveSelectionResult(
+            PetActiveSelectionOperation operation) => new()
+        {
+            SelectionOperationId = operation.Id,
+            UserOwnedPetId = operation.UserOwnedPetId,
+            PetId = operation.PetIdSnapshot,
+            PreviousUserOwnedPetId = operation.PreviousUserOwnedPetId,
+            PreviousPetId = operation.PreviousPetIdSnapshot,
+            Changed = operation.Changed,
+            PolicyVersion = operation.PolicyVersion,
+            CompletedAtUtc = operation.CompletedAtUtc
+        };
 
         // ============================================================================
         // DELETE

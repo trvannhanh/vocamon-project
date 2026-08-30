@@ -99,6 +99,7 @@ const PetDetailPage: React.FC = () => {
   const [eatBurst, setEatBurst] = useState<boolean>(false);
   const [isEating, setIsEating] = useState<boolean>(false);
   const berryIdRef = useRef<number>(0);
+  const activeSelectionOperationRef = useRef<{ ownershipId: number; operationId: string } | null>(null);
 
   // Chọn background dựa trên pet.type, mặc định là pet-background
   const backgroundClass = pet?.type ? typeBackgrounds[pet.type] || "pet-background" : "pet-background";
@@ -130,6 +131,7 @@ const PetDetailPage: React.FC = () => {
       }
     };
     if (id) {
+      activeSelectionOperationRef.current = null;
       loadPet();
     }
   }, [id]);
@@ -192,10 +194,19 @@ const PetDetailPage: React.FC = () => {
   };
 
   const handleActive = async () => {
-    if (!pet) return;
+    if (!pet?.userOwnedPetId) return;
     setIsActive(true);
     try {
-      await activePet(pet.id);
+      const pending = activeSelectionOperationRef.current?.ownershipId === pet.userOwnedPetId
+        ? activeSelectionOperationRef.current
+        : {
+            ownershipId: pet.userOwnedPetId,
+            operationId: crypto.randomUUID(),
+          };
+      activeSelectionOperationRef.current = pending;
+      await activePet(pending.ownershipId, pending.operationId);
+      activeSelectionOperationRef.current = null;
+      setPet((current) => current ? { ...current, isActive: true } : current);
       setUser({ ...user, petActiveId: pet.id } as UserDto);
       toast.success('Đã chọn thú cưng đồng hành.');
     } catch (err: unknown) {

@@ -26,10 +26,11 @@ namespace WordSoul.Application.DTOs.Pet
 
     public class UserPetDetailDto : PetDto
     {
+        public int? UserOwnedPetId { get; set; }
         public int? Level { get; set; }
         public int? Experience { get; set; }
         public bool? IsFavorite { get; set; } = false;
-        public bool? IsActive { get; set; } = true;
+        public bool? IsActive { get; set; }
         public DateTime? AcquiredAt { get; set; }
     }
 
@@ -113,6 +114,23 @@ namespace WordSoul.Application.DTOs.Pet
         public int Level { get; set; }
         public int Experience { get; set; }
         public long LifetimeExperience { get; set; }
+        public string PolicyVersion { get; set; } = string.Empty;
+        public DateTime CompletedAtUtc { get; set; }
+    }
+
+    public sealed class SelectActivePetRequestDto
+    {
+        public Guid SelectionOperationId { get; set; }
+    }
+
+    public sealed class PetActiveSelectionResultDto
+    {
+        public Guid SelectionOperationId { get; set; }
+        public int UserOwnedPetId { get; set; }
+        public int PetId { get; set; }
+        public int? PreviousUserOwnedPetId { get; set; }
+        public int? PreviousPetId { get; set; }
+        public bool Changed { get; set; }
         public string PolicyVersion { get; set; } = string.Empty;
         public DateTime CompletedAtUtc { get; set; }
     }

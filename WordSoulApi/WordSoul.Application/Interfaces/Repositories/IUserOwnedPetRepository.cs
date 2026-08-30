@@ -41,6 +41,12 @@ namespace WordSoul.Application.Interfaces.Repositories
         Task AddEvolutionOperationAsync(
             PetEvolutionOperation operation,
             CancellationToken cancellationToken = default);
+        Task<PetActiveSelectionOperation?> GetActiveSelectionOperationAsync(
+            Guid operationId,
+            CancellationToken cancellationToken = default);
+        Task AddActiveSelectionOperationAsync(
+            PetActiveSelectionOperation operation,
+            CancellationToken cancellationToken = default);
 
         // ----------------------------- READ -------------------------------
         /// <summary>

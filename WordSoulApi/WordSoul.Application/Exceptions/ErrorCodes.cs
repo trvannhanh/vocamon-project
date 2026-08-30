@@ -30,4 +30,6 @@ public static class ErrorCodes
     public const string PetExperienceIdempotencyConflict = "PET_EXPERIENCE_IDEMPOTENCY_CONFLICT";
     public const string PetEvolutionIdempotencyConflict = "PET_EVOLUTION_IDEMPOTENCY_CONFLICT";
     public const string PetEvolutionNotEligible = "PET_EVOLUTION_NOT_ELIGIBLE";
+    public const string PetActiveSelectionIdempotencyConflict = "PET_ACTIVE_SELECTION_IDEMPOTENCY_CONFLICT";
+    public const string PetActiveSelectionStateInvalid = "PET_ACTIVE_SELECTION_STATE_INVALID";
 }

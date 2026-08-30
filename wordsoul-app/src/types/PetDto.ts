@@ -12,6 +12,7 @@ export interface PetDto {
 
 export interface PetDetailDto {
   id: number;
+  userOwnedPetId: number | null;
   name: string;
   description: string;
   imageUrl: string;
@@ -21,11 +22,22 @@ export interface PetDetailDto {
   level: number | null;
   experience: number | null;
   isFavorite: boolean | null;
-  isActive: boolean;
+  isActive: boolean | null;
   acquiredAt: string | null;
   baseFormId: number | null;
   nextEvolutionId: number | null;
   requiredLevel: number | null;
+}
+
+export interface PetActiveSelectionResultDto {
+  selectionOperationId: string;
+  userOwnedPetId: number;
+  petId: number;
+  previousUserOwnedPetId: number | null;
+  previousPetId: number | null;
+  changed: boolean;
+  policyVersion: string;
+  completedAtUtc: string;
 }
 
 export interface UpgradePetResponseDto {

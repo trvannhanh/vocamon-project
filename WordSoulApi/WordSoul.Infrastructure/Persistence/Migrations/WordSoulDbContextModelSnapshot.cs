@@ -888,6 +888,50 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.ToTable("PetAcquisitionOperations");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.PetActiveSelectionOperation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Changed")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PetIdSnapshot")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int?>("PreviousPetIdSnapshot")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PreviousUserOwnedPetId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RequestFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserOwnedPetId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CompletedAtUtc");
+
+                    b.ToTable("PetActiveSelectionOperations");
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.PetDuplicateClaim", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2738,6 +2782,10 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("PetId");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasFilter("[IsActive] = 1");
 
                     b.HasIndex("UserId", "PetId")
                         .IsUnique();

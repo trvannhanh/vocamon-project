@@ -151,6 +151,16 @@ public static class ApiErrorCatalog
         $"{ProblemTypeBaseUri}/pet-evolution-not-eligible",
         "Pet Evolution Not Eligible",
         "The pet no longer satisfies the evolution requirements.");
+    public static readonly ApiErrorDescriptor PetActiveSelectionIdempotencyConflict = new(
+        StatusCodes.Status409Conflict, ErrorCodes.PetActiveSelectionIdempotencyConflict,
+        $"{ProblemTypeBaseUri}/pet-active-selection-idempotency-conflict",
+        "Pet Active Selection Idempotency Conflict",
+        "The active-pet selection operation conflicts with an existing request.");
+    public static readonly ApiErrorDescriptor PetActiveSelectionStateInvalid = new(
+        StatusCodes.Status409Conflict, ErrorCodes.PetActiveSelectionStateInvalid,
+        $"{ProblemTypeBaseUri}/pet-active-selection-state-invalid",
+        "Pet Active Selection State Invalid",
+        "The active-pet state cannot be changed safely.");
 
     public static readonly ApiErrorDescriptor InternalServerError = new(
         StatusCodes.Status500InternalServerError,
@@ -193,6 +203,8 @@ public static class ApiErrorCatalog
             ,[PetExperienceIdempotencyConflict.Code] = PetExperienceIdempotencyConflict
             ,[PetEvolutionIdempotencyConflict.Code] = PetEvolutionIdempotencyConflict
             ,[PetEvolutionNotEligible.Code] = PetEvolutionNotEligible
+            ,[PetActiveSelectionIdempotencyConflict.Code] = PetActiveSelectionIdempotencyConflict
+            ,[PetActiveSelectionStateInvalid.Code] = PetActiveSelectionStateInvalid
         };
 
     public static ApiErrorDescriptor ForApplicationCode(string code) =>

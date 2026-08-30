@@ -25,6 +25,7 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<PetGrowthMaterialBalance> PetGrowthMaterialBalances { get; set; }
         public DbSet<PetExperienceLedgerEntry> PetExperienceLedgerEntries { get; set; }
         public DbSet<PetEvolutionOperation> PetEvolutionOperations { get; set; }
+        public DbSet<PetActiveSelectionOperation> PetActiveSelectionOperations { get; set; }
         public DbSet<SetRewardPet> SetRewardPets { get; set; }
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<ActivityLog> ActivityLogs { get; set; }
@@ -158,6 +159,10 @@ namespace WordSoul.Infrastructure.Persistence
                 .HasIndex(uop => new { uop.UserId, uop.PetId })
                 .IsUnique();
             modelBuilder.Entity<UserOwnedPet>()
+                .HasIndex(uop => uop.UserId)
+                .IsUnique()
+                .HasFilter("[IsActive] = 1");
+            modelBuilder.Entity<UserOwnedPet>()
                 .Property(uop => uop.AcquisitionSource)
                 .HasMaxLength(30);
             modelBuilder.Entity<UserOwnedPet>()
@@ -181,6 +186,13 @@ namespace WordSoul.Infrastructure.Persistence
                 .HasForeignKey(x => x.UserOwnedPetId).OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<PetEvolutionOperation>()
                 .HasIndex(x => new { x.UserOwnedPetId, x.CompletedAtUtc });
+
+            modelBuilder.Entity<PetActiveSelectionOperation>()
+                .HasIndex(x => new { x.UserId, x.CompletedAtUtc });
+            modelBuilder.Entity<PetActiveSelectionOperation>()
+                .Property(x => x.RequestFingerprint).HasMaxLength(64);
+            modelBuilder.Entity<PetActiveSelectionOperation>()
+                .Property(x => x.PolicyVersion).HasMaxLength(50);
 
             modelBuilder.Entity<PetAcquisitionOperation>()
                 .HasIndex(x => new { x.SourceModule, x.ReferenceEventId })

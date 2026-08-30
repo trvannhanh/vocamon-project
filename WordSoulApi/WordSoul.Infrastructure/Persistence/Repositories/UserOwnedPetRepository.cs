@@ -96,6 +96,15 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
             PetEvolutionOperation operation, CancellationToken cancellationToken = default) =>
             await _context.PetEvolutionOperations.AddAsync(operation, cancellationToken);
 
+        public Task<PetActiveSelectionOperation?> GetActiveSelectionOperationAsync(
+            Guid operationId, CancellationToken cancellationToken = default) =>
+            _context.PetActiveSelectionOperations.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == operationId, cancellationToken);
+
+        public async Task AddActiveSelectionOperationAsync(
+            PetActiveSelectionOperation operation, CancellationToken cancellationToken = default) =>
+            await _context.PetActiveSelectionOperations.AddAsync(operation, cancellationToken);
+
         //-------------------------------------READ-------------------------------------------
 
         // Lấy sự sở hữu pet của người dùng

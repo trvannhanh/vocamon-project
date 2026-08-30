@@ -201,6 +201,7 @@ namespace WordSoul.Application.Services
             return new UserPetDetailDto
             {
                 Id = pet.Id,
+                UserOwnedPetId = owned?.Id,
                 Name = pet.Name,
                 Description = pet.Description ?? "No description available",
                 ImageUrl = pet.ImageRightsCleared
@@ -212,6 +213,7 @@ namespace WordSoul.Application.Services
                 Level = owned?.Level,
                 Experience = owned?.Experience,
                 IsFavorite = owned?.IsFavorite,
+                IsActive = owned?.IsActive,
                 AcquiredAt = owned?.AcquiredAt
             };
         }

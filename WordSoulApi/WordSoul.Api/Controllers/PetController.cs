@@ -255,19 +255,20 @@ namespace WordSoul.Api.Controllers
             return Ok(updatedPets);
         }
 
-        // PUT: api/pets/{id}/active: Active pet
+        // PUT: api/pets/owned/{id}/active: select an owned pet with retry-safe operation identity
         [Authorize(Roles = "User")]
-        [HttpPut("{id}/active")]
-        public async Task<IActionResult> ActivePet(int id)
+        [HttpPut("owned/{id}/active")]
+        public async Task<IActionResult> SelectActivePet(
+            int id,
+            [FromBody] SelectActivePetRequestDto request,
+            CancellationToken cancellationToken = default)
         {
-            // Lấy userId từ token
             var userId = User.GetUserId();
-            // Nếu userId không hợp lệ, trả về lỗi Unauthorized
             if (userId == 0) return Unauthorized();
 
-            var activePet = await _userOwnedPetService.ActivePetAsync(userId, id);
-            if (activePet == null) return NotFound();
-            return Ok(activePet);
+            var result = await _userOwnedPetService.SelectActivePetAsync(
+                userId, id, request, cancellationToken);
+            return Ok(result);
         }
 
         //------------------------------ DELETE -----------------------------------

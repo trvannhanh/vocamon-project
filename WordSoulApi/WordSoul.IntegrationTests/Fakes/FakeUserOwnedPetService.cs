@@ -75,12 +75,17 @@ namespace WordSoul.IntegrationTests.Fakes
                 UserOwnedPetId = userOwnedPetId
             });
 
-        public Task<UserPetDetailDto?> ActivePetAsync(
+        public Task<PetActiveSelectionResultDto> SelectActivePetAsync(
             int userId,
-            int petId,
+            int userOwnedPetId,
+            SelectActivePetRequestDto request,
             CancellationToken cancellationToken = default)
         {
-            return Task.FromResult<UserPetDetailDto?>(null);
+            return Task.FromResult(new PetActiveSelectionResultDto
+            {
+                SelectionOperationId = request.SelectionOperationId,
+                UserOwnedPetId = userOwnedPetId
+            });
         }
 
         public Task<bool> RemovePetFromUserAsync(

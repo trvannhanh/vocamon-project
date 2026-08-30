@@ -1,5 +1,5 @@
 
-import type { PetDetailDto, PetDto, UpgradePetResponseDto } from "../types/PetDto";
+import type { PetActiveSelectionResultDto, PetDetailDto, PetDto, UpgradePetResponseDto } from "../types/PetDto";
 import { authApi, endpoints } from "./api";
 
 export const fetchPets = async (filters: { name?: string; rarity?: string; type?: string; isOwned?: boolean; vocabularySetId?: number }): Promise<PetDto[]> => {
@@ -61,7 +61,13 @@ export const upgradePet = async (petId: number): Promise<UpgradePetResponseDto> 
   return response.data;
 };
 
-export const activePet = async (petId: number): Promise<PetDetailDto> => {
-  const response = await authApi.put<PetDetailDto>(endpoints.petActive(petId));
+export const activePet = async (
+  userOwnedPetId: number,
+  selectionOperationId: string,
+): Promise<PetActiveSelectionResultDto> => {
+  const response = await authApi.put<PetActiveSelectionResultDto>(
+    endpoints.petActive(userOwnedPetId),
+    { selectionOperationId },
+  );
   return response.data;
 };

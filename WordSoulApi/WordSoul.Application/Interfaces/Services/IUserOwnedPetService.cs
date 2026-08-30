@@ -99,16 +99,17 @@ namespace WordSoul.Application.Interfaces.Services
         // ============================================================================
 
         /// <summary>
-        /// Đặt pet làm pet đang active của người dùng.
-        /// Chỉ có 1 pet active tại một thời điểm.
+        /// Chọn một ownership làm pet active của người dùng bằng operation key ổn định.
         /// </summary>
         /// <param name="userId">ID người dùng.</param>
-        /// <param name="petId">ID pet cần kích hoạt.</param>
+        /// <param name="userOwnedPetId">ID ownership cần kích hoạt.</param>
+        /// <param name="request">Operation ID dùng lại qua retry.</param>
         /// <param name="cancellationToken">Token hủy thao tác.</param>
-        /// <returns>Thông tin chi tiết pet sau khi kích hoạt.</returns>
-        Task<UserPetDetailDto?> ActivePetAsync(
+        /// <returns>Kết quả bất biến của lần chọn.</returns>
+        Task<PetActiveSelectionResultDto> SelectActivePetAsync(
             int userId,
-            int petId,
+            int userOwnedPetId,
+            SelectActivePetRequestDto request,
             CancellationToken cancellationToken = default);
 
         // ============================================================================

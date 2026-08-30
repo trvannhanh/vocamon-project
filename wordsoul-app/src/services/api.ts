@@ -64,7 +64,7 @@ export const endpoints = {
   pets: '/pets', // Tất cả pet
   pet: (petId: number) => `/pets/${petId}`, // Pet chỉ định
   petDetail: (petId: number) => `/pets/${petId}/details`, // Chi tiết pet
-  petActive: (petId: number) => `/pets/${petId}/active`, // Pet Active
+  petActive: (userOwnedPetId: number) => `/pets/owned/${userOwnedPetId}/active`, // Active owned pet
   petBulk: '/pets/bulk', // Xử lý hàng loạt pet
   upgradePet: (petId: number) => `/pets/${petId}/upgrade`, // Nâng cấp pet
 

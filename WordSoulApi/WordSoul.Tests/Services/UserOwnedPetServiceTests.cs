@@ -813,32 +813,39 @@ public class UserOwnedPetServiceTests
     }
 
     // ──────────────────────────────────────────────────────────────────────────
-    // ActivePetAsync
+    // SelectActivePetAsync
     // ──────────────────────────────────────────────────────────────────────────
 
     [Fact]
-    public async Task Active_PetNotOwned_ThrowsInvalidOperationException()
+    public async Task SelectActive_PetNotOwned_RollsBack()
     {
         var (service, deps) = CreateService();
         deps.UserOwnedPetRepo
-            .Setup(r => r.GetUserOwnedPetByUserAndPetIdAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetUserOwnedPetByIdAsync(1, 10, It.IsAny<CancellationToken>()))
             .ReturnsAsync((UserOwnedPet?)null);
 
-        var act = () => service.ActivePetAsync(1, 10);
+        var act = () => service.SelectActivePetAsync(1, 10, new SelectActivePetRequestDto
+        {
+            SelectionOperationId = Guid.NewGuid()
+        });
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<KeyNotFoundException>();
+        deps.Transaction.Verify(x => x.RollbackAsync(default), Times.Once);
+        deps.Uow.Verify(x => x.ClearTrackedChanges(), Times.Once);
     }
 
     [Fact]
-    public async Task Active_Success_DeactivatesOthers_ActivatesTarget()
+    public async Task SelectActive_Success_SwapsPetsAndWritesHistoryAtomically()
     {
         var (service, deps) = CreateService();
         var target    = MakeOwnedPet(userId: 1, petId: 5);
         var otherPet  = MakeOwnedPet(userId: 1, petId: 3);
+        target.Id = 15;
+        otherPet.Id = 13;
         otherPet.IsActive = true;
 
         deps.UserOwnedPetRepo
-            .Setup(r => r.GetUserOwnedPetByUserAndPetIdAsync(1, 5, It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetUserOwnedPetByIdAsync(1, 15, It.IsAny<CancellationToken>()))
             .ReturnsAsync(target);
         deps.UserOwnedPetRepo
             .Setup(r => r.GetAllUserOwnedPetByUserIdAsync(1, It.IsAny<CancellationToken>()))
@@ -846,17 +853,138 @@ public class UserOwnedPetServiceTests
         deps.UserOwnedPetRepo
             .Setup(r => r.UpdateUserOwnedPetAsync(It.IsAny<UserOwnedPet>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
-        deps.PetRepo
-            .Setup(r => r.GetPetByIdAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(MakePet(id: 5, name: "Eevee"));
+        PetActiveSelectionOperation? history = null;
+        deps.UserOwnedPetRepo
+            .Setup(r => r.AddActiveSelectionOperationAsync(
+                It.IsAny<PetActiveSelectionOperation>(), It.IsAny<CancellationToken>()))
+            .Callback<PetActiveSelectionOperation, CancellationToken>((x, _) => history = x)
+            .Returns(Task.CompletedTask);
 
-        var result = await service.ActivePetAsync(1, 5);
+        var operationId = Guid.NewGuid();
+        var result = await service.SelectActivePetAsync(1, 15, new SelectActivePetRequestDto
+        {
+            SelectionOperationId = operationId
+        });
 
-        result.Should().NotBeNull();
-        result!.IsActive.Should().BeTrue();
-        result.Name.Should().Be("Eevee");
-        otherPet.IsActive.Should().BeFalse();   // deactivated by service
-        target.IsActive.Should().BeTrue();       // activated by service
+        result.SelectionOperationId.Should().Be(operationId);
+        result.UserOwnedPetId.Should().Be(15);
+        result.PetId.Should().Be(5);
+        result.PreviousUserOwnedPetId.Should().Be(13);
+        result.PreviousPetId.Should().Be(3);
+        result.Changed.Should().BeTrue();
+        result.PolicyVersion.Should().Be("M06-ACTIVE-PET-SELECTION-1.0");
+        otherPet.IsActive.Should().BeFalse();
+        target.IsActive.Should().BeTrue();
+        history.Should().NotBeNull();
+        deps.Uow.Verify(x => x.SaveChangesAsync(default), Times.Exactly(2));
+        deps.Transaction.Verify(x => x.CommitAsync(default), Times.Once);
+    }
+
+    [Fact]
+    public async Task SelectActive_SamePet_RecordsAuditableNoOpWithoutUpdatingProjection()
+    {
+        var (service, deps) = CreateService();
+        var target = MakeOwnedPet(userId: 1, petId: 5);
+        target.Id = 15;
+        target.IsActive = true;
+        deps.UserOwnedPetRepo.Setup(r => r.GetUserOwnedPetByIdAsync(1, 15, default)).ReturnsAsync(target);
+        deps.UserOwnedPetRepo.Setup(r => r.GetAllUserOwnedPetByUserIdAsync(1, default))
+            .ReturnsAsync([target]);
+
+        var result = await service.SelectActivePetAsync(1, 15, new SelectActivePetRequestDto
+        {
+            SelectionOperationId = Guid.NewGuid()
+        });
+
+        result.Changed.Should().BeFalse();
+        result.PreviousUserOwnedPetId.Should().Be(15);
+        deps.UserOwnedPetRepo.Verify(
+            r => r.UpdateUserOwnedPetAsync(It.IsAny<UserOwnedPet>(), default), Times.Never);
+        deps.UserOwnedPetRepo.Verify(
+            r => r.AddActiveSelectionOperationAsync(It.IsAny<PetActiveSelectionOperation>(), default), Times.Once);
+    }
+
+    [Fact]
+    public async Task SelectActive_ExactReplay_ReturnsStoredResultWithoutMutation()
+    {
+        var (service, deps) = CreateService();
+        var operationId = Guid.NewGuid();
+        var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+            "user=1|ownership=15|policy=M06-ACTIVE-PET-SELECTION-1.0")));
+        deps.UserOwnedPetRepo.Setup(r => r.GetActiveSelectionOperationAsync(operationId, default))
+            .ReturnsAsync(new PetActiveSelectionOperation
+            {
+                Id = operationId,
+                UserId = 1,
+                UserOwnedPetId = 15,
+                PetIdSnapshot = 5,
+                PreviousUserOwnedPetId = 13,
+                PreviousPetIdSnapshot = 3,
+                Changed = true,
+                RequestFingerprint = fingerprint,
+                PolicyVersion = "M06-ACTIVE-PET-SELECTION-1.0"
+            });
+
+        var result = await service.SelectActivePetAsync(1, 15, new SelectActivePetRequestDto
+        {
+            SelectionOperationId = operationId
+        });
+
+        result.PetId.Should().Be(5);
+        result.PreviousPetId.Should().Be(3);
+        deps.Uow.Verify(x => x.SaveChangesAsync(default), Times.Never);
+        deps.UserOwnedPetRepo.Verify(
+            r => r.GetUserOwnedPetByIdAsync(It.IsAny<int>(), It.IsAny<int>(), default), Times.Never);
+    }
+
+    [Fact]
+    public async Task SelectActive_OperationReusedForDifferentOwnership_ThrowsConflict()
+    {
+        var (service, deps) = CreateService();
+        var operationId = Guid.NewGuid();
+        deps.UserOwnedPetRepo.Setup(r => r.GetActiveSelectionOperationAsync(operationId, default))
+            .ReturnsAsync(new PetActiveSelectionOperation
+            {
+                Id = operationId,
+                UserId = 1,
+                UserOwnedPetId = 14,
+                PetIdSnapshot = 4,
+                RequestFingerprint = new string('0', 64),
+                PolicyVersion = "M06-ACTIVE-PET-SELECTION-1.0"
+            });
+
+        var act = () => service.SelectActivePetAsync(1, 15, new SelectActivePetRequestDto
+        {
+            SelectionOperationId = operationId
+        });
+
+        await act.Should().ThrowAsync<PetActiveSelectionIdempotencyException>();
+        deps.Transaction.Verify(x => x.RollbackAsync(default), Times.Once);
+    }
+
+    [Fact]
+    public async Task SelectActive_MultipleLegacyActivePets_FailsClosedWithoutRepairingSilently()
+    {
+        var (service, deps) = CreateService();
+        var target = MakeOwnedPet(userId: 1, petId: 5);
+        target.Id = 15;
+        target.IsActive = true;
+        var other = MakeOwnedPet(userId: 1, petId: 3);
+        other.Id = 13;
+        other.IsActive = true;
+        deps.UserOwnedPetRepo.Setup(r => r.GetUserOwnedPetByIdAsync(1, 15, default)).ReturnsAsync(target);
+        deps.UserOwnedPetRepo.Setup(r => r.GetAllUserOwnedPetByUserIdAsync(1, default))
+            .ReturnsAsync([target, other]);
+
+        var act = () => service.SelectActivePetAsync(1, 15, new SelectActivePetRequestDto
+        {
+            SelectionOperationId = Guid.NewGuid()
+        });
+
+        await act.Should().ThrowAsync<PetActiveSelectionStateException>();
+        target.IsActive.Should().BeTrue();
+        other.IsActive.Should().BeTrue();
+        deps.Uow.Verify(x => x.SaveChangesAsync(default), Times.Never);
     }
 
     // ──────────────────────────────────────────────────────────────────────────
