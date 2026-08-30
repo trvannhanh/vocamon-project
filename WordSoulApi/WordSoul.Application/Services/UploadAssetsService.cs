@@ -3,6 +3,7 @@ using CloudinaryDotNet.Actions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using WordSoul.Application.Interfaces.Services;
+using WordSoul.Application.Exceptions;
 
 namespace WordSoul.Application.Services
 {
@@ -53,6 +54,69 @@ namespace WordSoul.Application.Services
                 _logger.LogError(ex, "Error uploading image to Cloudinary.");
                 throw;
             }
+        }
+
+        public async Task<ManagedImageUploadResult> UploadManagedImageAsync(
+            IFormFile file,
+            string folder,
+            CancellationToken cancellationToken = default)
+        {
+            var validated = await ImageUploadValidationPolicy.ValidateAsync(file, cancellationToken);
+            try
+            {
+                await using var stream = file.OpenReadStream();
+                var uploadParams = new ImageUploadParams
+                {
+                    File = new FileDescription($"{Guid.NewGuid():N}{Path.GetExtension(file.FileName).ToLowerInvariant()}", stream),
+                    Folder = folder,
+                    UseFilename = false,
+                    UniqueFilename = true,
+                    Overwrite = false
+                };
+                var result = await _cloudinary.UploadAsync(uploadParams);
+                if (result.StatusCode != System.Net.HttpStatusCode.OK || result.SecureUrl is null ||
+                    string.IsNullOrWhiteSpace(result.PublicId))
+                {
+                    _logger.LogError("Managed image upload failed with status {StatusCode}.", result.StatusCode);
+                    throw new PetImageException(ErrorCodes.PetImageUploadFailed, "The image provider rejected the upload.");
+                }
+
+                return new ManagedImageUploadResult(
+                    result.SecureUrl.ToString(), result.PublicId, validated.ContentType,
+                    validated.SizeBytes, validated.Sha256);
+            }
+            catch (PetImageException)
+            {
+                throw;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    "Managed image upload failed due to {ExceptionType}.",
+                    ex.GetType().Name);
+                throw new PetImageException(
+                    ErrorCodes.PetImageUploadFailed,
+                    "The image provider could not complete the upload.");
+            }
+        }
+
+        public async Task DeleteImageAsync(string publicId, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var result = await _cloudinary.DestroyAsync(new DeletionParams(publicId)
+            {
+                ResourceType = ResourceType.Image,
+                Invalidate = true
+            });
+            if (!string.Equals(result.Result, "ok", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(result.Result, "not found", StringComparison.OrdinalIgnoreCase))
+                throw new PetImageException(
+                    ErrorCodes.PetImageUploadFailed,
+                    "The uploaded image could not be cleaned up.");
         }
     }
 }

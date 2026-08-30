@@ -42,6 +42,14 @@ namespace WordSoul.Application.Interfaces.Repositories
         Task<IReadOnlyList<Pet>> GetPetCatalogAsync(
             CancellationToken cancellationToken = default);
 
+        Task<PetImageAsset?> GetCurrentPetImageAsync(
+            int petId,
+            CancellationToken cancellationToken = default);
+
+        Task AddPetImageAsync(
+            PetImageAsset image,
+            CancellationToken cancellationToken = default);
+
         /// <summary>
         /// Lấy danh sách Pet ngẫu nhiên theo độ hiếm (rarity),
         /// ưu tiên các PetType phù hợp với Theme của bộ từ vựng.

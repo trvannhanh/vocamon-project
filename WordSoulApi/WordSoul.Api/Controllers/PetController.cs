@@ -17,12 +17,10 @@ namespace WordSoul.Api.Controllers
     {
         private readonly IPetService _petService;
         private readonly IUserOwnedPetService _userOwnedPetService;
-        private readonly IUploadAssetsService _uploadAssetsService;
         private readonly IPetBuffService _petBuffService;
-        public PetController(IPetService petService , IUploadAssetsService uploadAssetsService, IUserOwnedPetService userOwnedPetService, IPetBuffService petBuffService)
+        public PetController(IPetService petService, IUserOwnedPetService userOwnedPetService, IPetBuffService petBuffService)
         {
             _petService = petService;
-            _uploadAssetsService = uploadAssetsService;
             _userOwnedPetService = userOwnedPetService;
             _petBuffService = petBuffService;
         }
@@ -43,17 +41,8 @@ namespace WordSoul.Api.Controllers
 
             try
             {
-                string? imageUrl = null;
-                string? publicId = null;
-
-                Console.WriteLine($"ImageFile: {petDto.ImageFile?.FileName}, Length: {petDto.ImageFile?.Length}");
-                if (petDto.ImageFile != null && petDto.ImageFile.Length > 0)
-                {
-                    (imageUrl, publicId) = await _uploadAssetsService.UploadImageAsync(petDto.ImageFile, "pets");
-                }
-
                 // Gọi service để tạo Pet
-                var createdPet = await _petService.CreatePetAsync(petDto, imageUrl);
+                var createdPet = await _petService.CreatePetAsync(petDto);
 
                 return CreatedAtAction(nameof(GetPetById), new { id = createdPet.Id }, createdPet);
             }
@@ -194,17 +183,8 @@ namespace WordSoul.Api.Controllers
 
             try
             {
-                string? imageUrl = null;
-                string? publicId = null;
-
-                Console.WriteLine($"ImageFile: {petDto.ImageFile?.FileName}, Length: {petDto.ImageFile?.Length}");
-                if (petDto.ImageFile != null && petDto.ImageFile.Length > 0)
-                {
-                    (imageUrl, publicId) = await _uploadAssetsService.UploadImageAsync(petDto.ImageFile, "pets");
-                }
-
                 // Gọi service để cập nhật Pet
-                var updatedPet = await _petService.UpdatePetAsync(id, petDto, imageUrl);
+                var updatedPet = await _petService.UpdatePetAsync(id, petDto);
                 if (updatedPet == null) return NotFound();
                 return Ok(updatedPet);
             }

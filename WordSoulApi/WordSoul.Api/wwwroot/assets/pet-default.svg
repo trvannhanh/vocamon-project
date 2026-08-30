@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">WordSoul pet placeholder</title>
+  <desc id="desc">A neutral paw-print placeholder for a pet without an approved image.</desc>
+  <rect width="256" height="256" rx="40" fill="#eef2ff"/>
+  <circle cx="82" cy="86" r="24" fill="#818cf8"/>
+  <circle cx="128" cy="66" r="24" fill="#818cf8"/>
+  <circle cx="174" cy="86" r="24" fill="#818cf8"/>
+  <path d="M128 105c-42 0-72 34-72 70 0 25 20 39 44 27 18-9 38-9 56 0 24 12 44-2 44-27 0-36-30-70-72-70Z" fill="#4f46e5"/>
+</svg>

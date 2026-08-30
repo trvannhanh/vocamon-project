@@ -112,6 +112,19 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
                 .ToListAsync(cancellationToken);
         }
 
+        public Task<PetImageAsset?> GetCurrentPetImageAsync(
+            int petId,
+            CancellationToken cancellationToken = default) =>
+            _context.PetImageAssets
+                .SingleOrDefaultAsync(x => x.PetId == petId && x.Status == "ACTIVE", cancellationToken);
+
+        public async Task AddPetImageAsync(
+            PetImageAsset image,
+            CancellationToken cancellationToken = default)
+        {
+            await _context.PetImageAssets.AddAsync(image, cancellationToken);
+        }
+
         // Lấy ngẫu nhiên một số pet theo rarity, ưu tiên theo type của Theme (có fallback)
         public async Task<List<Pet>> GetRandomPetsByRarityAsync(
             PetRarity rarity,

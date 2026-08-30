@@ -6,5 +6,17 @@ namespace WordSoul.Application.Interfaces.Services
     {
         // Tải lên hình ảnh và trả về URL và PublicId của hình ảnh đã tải lên
         Task<(string? Url, string? PublicId)> UploadImageAsync(IFormFile file, string folder);
+        Task<ManagedImageUploadResult> UploadManagedImageAsync(
+            IFormFile file,
+            string folder,
+            CancellationToken cancellationToken = default);
+        Task DeleteImageAsync(string publicId, CancellationToken cancellationToken = default);
     }
+
+    public sealed record ManagedImageUploadResult(
+        string Url,
+        string PublicId,
+        string ContentType,
+        long SizeBytes,
+        string Sha256);
 }

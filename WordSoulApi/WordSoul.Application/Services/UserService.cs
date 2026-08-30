@@ -71,6 +71,11 @@ namespace WordSoul.Application.Services
             int streakDays = CalculateStreak(sessionDates);
 
             var activePet = user.UserOwnedPets?.FirstOrDefault(p => p.IsActive);
+            var activePetImageUrl = activePet?.Pet is { } activePetEntity
+                ? activePetEntity.ImageRightsCleared
+                    ? activePetEntity.ImageUrl ?? PetService.DefaultPetImageUrl
+                    : PetService.DefaultPetImageUrl
+                : null;
 
             return new UserDetailDto
             {
@@ -86,7 +91,7 @@ namespace WordSoul.Application.Services
                 Level = user.XP / 100, // 100 XP = 1 level
                 StreakDays = streakDays,
                 PetCount = user.UserOwnedPets?.Count ?? 0,
-                AvatarUrl = user.AvatarUrl ?? activePet?.Pet.ImageUrl,
+                AvatarUrl = user.AvatarUrl ?? activePetImageUrl,
                 PetActiveId = activePet?.PetId,
                 PvpRating = user.PvpRating,
                 PvpWins = user.PvpWins,

@@ -40,6 +40,12 @@ namespace WordSoul.Application.DTOs.Pet
         public bool IsActive { get; set; } = true;
         public string CatalogPolicyVersion { get; set; } = string.Empty;
         public IReadOnlyList<string> CatalogImpacts { get; set; } = [];
+        public int ImageAssetVersion { get; set; }
+        public string? ImageSource { get; set; }
+        public string? ImageLicense { get; set; }
+        public string? ImageAttribution { get; set; }
+        public bool ImageRightsCleared { get; set; }
+        public DateTime? ImageUpdatedAtUtc { get; set; }
     }
 
     public class UpgradePetDto

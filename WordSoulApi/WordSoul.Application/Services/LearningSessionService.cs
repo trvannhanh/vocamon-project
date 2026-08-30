@@ -542,7 +542,9 @@ namespace WordSoul.Application.Services
                     petId = pet.Id;
                     petName = pet.Name;
                     petDescription = pet.Description;
-                    petImageUrl = pet.ImageUrl;
+                    petImageUrl = pet.ImageRightsCleared
+                        ? pet.ImageUrl ?? PetService.DefaultPetImageUrl
+                        : PetService.DefaultPetImageUrl;
                     petRarity = pet.Rarity.ToString();
                     petType = pet.Type.ToString();
                 }

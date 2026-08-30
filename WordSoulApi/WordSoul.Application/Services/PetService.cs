@@ -10,6 +10,7 @@ namespace WordSoul.Application.Services
 {
     public class PetService : IPetService
     {
+        public const string DefaultPetImageUrl = "/assets/pet-default.svg";
         private readonly IUnitOfWork _uow;
         private readonly ILogger<PetService> _logger;
         private readonly IUploadAssetsService _uploadAssetsService;
@@ -31,7 +32,7 @@ namespace WordSoul.Application.Services
         // CREATE
         // ============================================================================
 
-        public async Task<PetDto> CreatePetAsync(CreatePetDto petDto, string? imageUrl)
+        public async Task<PetDto> CreatePetAsync(CreatePetDto petDto)
         {
             _logger.LogInformation("Creating pet: {Name}", petDto.Name);
 
@@ -42,7 +43,7 @@ namespace WordSoul.Application.Services
             {
                 Name = petDto.Name,
                 Description = petDto.Description,
-                ImageUrl = imageUrl,
+                ImageUrl = DefaultPetImageUrl,
                 Rarity = petDto.Rarity,
                 Type = petDto.Type,
                 SecondaryType = petDto.SecondaryType,
@@ -55,9 +56,23 @@ namespace WordSoul.Application.Services
             var candidate = Clone(pet);
             candidate.Id = NextTemporaryId(currentCatalog);
             var integrity = EnsureCatalogIntegrity(currentCatalog, [.. currentCatalog.Select(Clone), candidate]);
+            ValidateImageRights(petDto.ImageFile, petDto.ImageLicense, petDto.ImageAttribution, petDto.ImageRightsCleared);
 
-            await _uow.Pet.CreatePetAsync(pet);
-            await _uow.SaveChangesAsync();
+            ManagedImageUploadResult? uploaded = null;
+            try
+            {
+                if (petDto.ImageFile is { Length: > 0 })
+                    uploaded = await _uploadAssetsService.UploadManagedImageAsync(petDto.ImageFile, "pets");
+                ApplyInitialImage(pet, uploaded, petDto.ImageLicense, petDto.ImageAttribution);
+                await _uow.Pet.CreatePetAsync(pet);
+                await _uow.Pet.AddPetImageAsync(CreateImageRecord(pet, uploaded));
+                await _uow.SaveChangesAsync();
+            }
+            catch
+            {
+                await CleanupUploadAsync(uploaded);
+                throw;
+            }
 
             return ToAdminDto(pet, ImpactCodes(integrity, candidate.Id));
         }
@@ -82,36 +97,48 @@ namespace WordSoul.Application.Services
             var integrity = EnsureCatalogIntegrity(
                 currentCatalog,
                 [.. currentCatalog.Select(Clone), .. candidates]);
-            var createdPets = new List<(Pet Pet, int TemporaryId)>();
+            foreach (var dto in bulkDto.Pets)
+                ValidateImageRights(dto.ImageFile, dto.ImageLicense, dto.ImageAttribution, dto.ImageRightsCleared);
 
-            for (var index = 0; index < bulkDto.Pets.Count; index++)
+            var createdPets = new List<(Pet Pet, int TemporaryId)>();
+            var uploads = new List<ManagedImageUploadResult?>();
+            try
             {
-                var dto = bulkDto.Pets[index];
-                string? imageUrl = null;
-                if (dto.ImageFile != null && dto.ImageFile.Length > 0)
+                for (var index = 0; index < bulkDto.Pets.Count; index++)
                 {
-                    (imageUrl, _) = await _uploadAssetsService.UploadImageAsync(dto.ImageFile, "pets");
+                    var dto = bulkDto.Pets[index];
+                    ManagedImageUploadResult? uploaded = null;
+                    if (dto.ImageFile is { Length: > 0 })
+                        uploaded = await _uploadAssetsService.UploadManagedImageAsync(dto.ImageFile, "pets");
+                    uploads.Add(uploaded);
+
+                    var pet = new Pet
+                    {
+                        Name = dto.Name,
+                        Description = dto.Description,
+                        Rarity = dto.Rarity,
+                        Type = dto.Type,
+                        SecondaryType = dto.SecondaryType,
+                        BaseFormId = dto.BaseFormId,
+                        NextEvolutionId = dto.NextEvolutionId,
+                        RequiredLevel = dto.RequiredLevel,
+                        IsActive = true
+                    };
+
+                    ApplyInitialImage(pet, uploaded, dto.ImageLicense, dto.ImageAttribution);
+                    await _uow.Pet.CreatePetAsync(pet);
+                    await _uow.Pet.AddPetImageAsync(CreateImageRecord(pet, uploaded));
+                    createdPets.Add((pet, candidates[index].Id));
                 }
 
-                var pet = new Pet
-                {
-                    Name = dto.Name,
-                    Description = dto.Description,
-                    ImageUrl = imageUrl,
-                    Rarity = dto.Rarity,
-                    Type = dto.Type,
-                    SecondaryType = dto.SecondaryType,
-                    BaseFormId = dto.BaseFormId,
-                    NextEvolutionId = dto.NextEvolutionId,
-                    RequiredLevel = dto.RequiredLevel,
-                    IsActive = true
-                };
-
-                await _uow.Pet.CreatePetAsync(pet);
-                createdPets.Add((pet, candidates[index].Id));
+                await _uow.SaveChangesAsync();
             }
-
-            await _uow.SaveChangesAsync();
+            catch
+            {
+                foreach (var upload in uploads)
+                    await CleanupUploadAsync(upload);
+                throw;
+            }
             return createdPets
                 .Select(x => (PetDto)ToAdminDto(x.Pet, ImpactCodes(integrity, x.TemporaryId)))
                 .ToList();
@@ -148,7 +175,9 @@ namespace WordSoul.Application.Services
                 Id = x.Pet.Id,
                 Name = x.Pet.Name,
                 Description = x.Pet.Description ?? "",
-                ImageUrl = x.Pet.ImageUrl ?? "",
+                ImageUrl = x.Pet.ImageRightsCleared
+                    ? x.Pet.ImageUrl ?? DefaultPetImageUrl
+                    : DefaultPetImageUrl,
                 Rarity = x.Pet.Rarity.ToString(),
                 Type = x.Pet.Type.ToString(),
                 SecondaryType = x.Pet.SecondaryType?.ToString(),
@@ -174,7 +203,9 @@ namespace WordSoul.Application.Services
                 Id = pet.Id,
                 Name = pet.Name,
                 Description = pet.Description ?? "No description available",
-                ImageUrl = pet.ImageUrl ?? "",
+                ImageUrl = pet.ImageRightsCleared
+                    ? pet.ImageUrl ?? DefaultPetImageUrl
+                    : DefaultPetImageUrl,
                 Rarity = pet.Rarity.ToString(),
                 Type = pet.Type.ToString(),
                 SecondaryType = pet.SecondaryType?.ToString(),
@@ -197,7 +228,7 @@ namespace WordSoul.Application.Services
         // UPDATE
         // ============================================================================
 
-        public async Task<AdminPetDto> UpdatePetAsync(int id, UpdatePetDto dto, string? imageUrl)
+        public async Task<AdminPetDto> UpdatePetAsync(int id, UpdatePetDto dto)
         {
             var pet = await _uow.Pet.GetPetByIdAsync(id);
             if (pet == null)
@@ -207,15 +238,31 @@ namespace WordSoul.Application.Services
             var candidateCatalog = currentCatalog.Select(Clone).ToList();
             var candidate = candidateCatalog.SingleOrDefault(p => p.Id == id)
                 ?? throw new KeyNotFoundException($"Pet with ID {id} not found in the catalog.");
-            Apply(candidate, dto, imageUrl ?? candidate.ImageUrl);
+            Apply(candidate, dto);
             var integrity = EnsureCatalogIntegrity(currentCatalog, candidateCatalog);
+            ValidateImageRights(dto.ImageFile, dto.ImageLicense, dto.ImageAttribution, dto.ImageRightsCleared);
 
-            Apply(pet, dto, imageUrl ?? pet.ImageUrl);
+            ManagedImageUploadResult? uploaded = null;
+            try
+            {
+                if (dto.ImageFile is { Length: > 0 })
+                    uploaded = await _uploadAssetsService.UploadManagedImageAsync(dto.ImageFile, "pets");
+                Apply(pet, dto);
+                if (uploaded is not null)
+                    await RotateImageAsync(pet, uploaded, dto.ImageLicense!, dto.ImageAttribution!);
+                await _uow.Pet.UpdatePetAsync(pet);
+                await _uow.SaveChangesAsync();
+            }
+            catch
+            {
+                await CleanupUploadAsync(uploaded);
+                throw;
+            }
 
-            await _uow.Pet.UpdatePetAsync(pet);
-            await _uow.SaveChangesAsync();
-
-            return ToAdminDto(pet, ImpactCodes(integrity, id));
+            var impacts = ImpactCodes(integrity, id).ToList();
+            if (uploaded is not null && !impacts.Contains("CATALOG_PRESENTATION_CHANGED"))
+                impacts.Add("CATALOG_PRESENTATION_CHANGED");
+            return ToAdminDto(pet, impacts);
         }
 
         public async Task<List<PetDto>> UpdatePetsBulkAsync(List<UpdatePetDto> pets)
@@ -232,29 +279,42 @@ namespace WordSoul.Application.Services
             var candidateCatalog = currentCatalog.Select(Clone).ToList();
             var candidates = candidateCatalog.ToDictionary(p => p.Id);
             foreach (var dto in pets)
-                Apply(candidates[dto.Id], dto, candidates[dto.Id].ImageUrl);
+                Apply(candidates[dto.Id], dto);
             var integrity = EnsureCatalogIntegrity(currentCatalog, candidateCatalog);
-            var updatedList = new List<PetDto>();
-
             foreach (var dto in pets)
+                ValidateImageRights(dto.ImageFile, dto.ImageLicense, dto.ImageAttribution, dto.ImageRightsCleared);
+            var updatedList = new List<PetDto>();
+            var uploads = new Dictionary<int, ManagedImageUploadResult>();
+            try
             {
-                var pet = await _uow.Pet.GetPetByIdAsync(dto.Id);
-                if (pet == null)
-                    throw new PetCatalogConflictException(["CATALOG_CHANGED_DURING_UPDATE"]);
+                foreach (var dto in pets.Where(x => x.ImageFile is { Length: > 0 }))
+                    uploads[dto.Id] = await _uploadAssetsService.UploadManagedImageAsync(dto.ImageFile!, "pets");
 
-                if (dto.ImageFile != null && dto.ImageFile.Length > 0)
+                foreach (var dto in pets)
                 {
-                    (var url, _) = await _uploadAssetsService.UploadImageAsync(dto.ImageFile, "pets");
-                    pet.ImageUrl = url;
+                    var pet = await _uow.Pet.GetPetByIdAsync(dto.Id);
+                    if (pet == null)
+                        throw new PetCatalogConflictException(["CATALOG_CHANGED_DURING_UPDATE"]);
+
+                    Apply(pet, dto);
+                    if (uploads.TryGetValue(dto.Id, out var uploaded))
+                        await RotateImageAsync(pet, uploaded, dto.ImageLicense!, dto.ImageAttribution!);
+
+                    await _uow.Pet.UpdatePetAsync(pet);
+                    var impacts = ImpactCodes(integrity, pet.Id).ToList();
+                    if (uploads.ContainsKey(pet.Id) && !impacts.Contains("CATALOG_PRESENTATION_CHANGED"))
+                        impacts.Add("CATALOG_PRESENTATION_CHANGED");
+                    updatedList.Add(ToAdminDto(pet, impacts));
                 }
 
-                Apply(pet, dto, pet.ImageUrl);
-
-                await _uow.Pet.UpdatePetAsync(pet);
-                updatedList.Add(ToAdminDto(pet, ImpactCodes(integrity, pet.Id)));
+                await _uow.SaveChangesAsync();
             }
-
-            await _uow.SaveChangesAsync();
+            catch
+            {
+                foreach (var upload in uploads.Values)
+                    await CleanupUploadAsync(upload);
+                throw;
+            }
             return updatedList;
         }
 
@@ -310,14 +370,20 @@ namespace WordSoul.Application.Services
             NextEvolutionId = pet.NextEvolutionId,
             RequiredLevel = pet.RequiredLevel,
             CreatedAt = pet.CreatedAt,
-            IsActive = pet.IsActive
+            IsActive = pet.IsActive,
+            ImageAssetVersion = pet.ImageAssetVersion,
+            ImagePublicId = pet.ImagePublicId,
+            ImageSource = pet.ImageSource,
+            ImageLicense = pet.ImageLicense,
+            ImageAttribution = pet.ImageAttribution,
+            ImageRightsCleared = pet.ImageRightsCleared,
+            ImageUpdatedAtUtc = pet.ImageUpdatedAtUtc
         };
 
-        private static void Apply(Pet pet, UpdatePetDto dto, string? imageUrl)
+        private static void Apply(Pet pet, UpdatePetDto dto)
         {
             pet.Name = dto.Name;
             pet.Description = dto.Description;
-            pet.ImageUrl = imageUrl;
             pet.Rarity = dto.Rarity;
             pet.Type = dto.Type;
             pet.SecondaryType = dto.SecondaryType;
@@ -327,12 +393,133 @@ namespace WordSoul.Application.Services
             pet.IsActive = dto.IsActive;
         }
 
+        private static void ValidateImageRights(
+            Microsoft.AspNetCore.Http.IFormFile? file,
+            string? license,
+            string? attribution,
+            bool rightsCleared)
+        {
+            if (file is not { Length: > 0 })
+                return;
+
+            if (!rightsCleared || string.IsNullOrWhiteSpace(license) ||
+                string.IsNullOrWhiteSpace(attribution) || license.Length > 100 || attribution.Length > 300)
+                throw new PetImageException(
+                    ErrorCodes.PetImageRightsRequired,
+                    "A license, attribution, and explicit rights confirmation are required for a pet image.");
+        }
+
+        private static void ApplyInitialImage(
+            Pet pet,
+            ManagedImageUploadResult? uploaded,
+            string? license,
+            string? attribution)
+        {
+            pet.ImageAssetVersion = 1;
+            pet.ImageUpdatedAtUtc = DateTime.UtcNow;
+            if (uploaded is null)
+            {
+                pet.ImageUrl = DefaultPetImageUrl;
+                pet.ImageSource = "SYSTEM_DEFAULT";
+                pet.ImageLicense = "WORDSOUL_INTERNAL";
+                pet.ImageAttribution = "WordSoul";
+                pet.ImageRightsCleared = true;
+                return;
+            }
+
+            pet.ImageUrl = uploaded.Url;
+            pet.ImagePublicId = uploaded.PublicId;
+            pet.ImageSource = "ADMIN_UPLOAD";
+            pet.ImageLicense = license!.Trim();
+            pet.ImageAttribution = attribution!.Trim();
+            pet.ImageRightsCleared = true;
+        }
+
+        private async Task RotateImageAsync(
+            Pet pet,
+            ManagedImageUploadResult uploaded,
+            string license,
+            string attribution)
+        {
+            var now = DateTime.UtcNow;
+            var current = await _uow.Pet.GetCurrentPetImageAsync(pet.Id);
+            if (current is not null)
+            {
+                current.Status = "SUPERSEDED";
+                current.SupersededAtUtc = now;
+            }
+            else if (!string.IsNullOrWhiteSpace(pet.ImageUrl))
+            {
+                var legacyVersion = Math.Max(1, pet.ImageAssetVersion);
+                await _uow.Pet.AddPetImageAsync(new PetImageAsset
+                {
+                    PetId = pet.Id,
+                    Version = legacyVersion,
+                    Url = pet.ImageUrl,
+                    StoragePublicId = pet.ImagePublicId,
+                    Source = pet.ImageSource ?? "LEGACY_UNKNOWN",
+                    License = pet.ImageLicense ?? "UNKNOWN",
+                    Attribution = pet.ImageAttribution ?? "Unknown",
+                    RightsCleared = pet.ImageRightsCleared,
+                    Status = "SUPERSEDED",
+                    CreatedAtUtc = pet.ImageUpdatedAtUtc ?? pet.CreatedAt,
+                    SupersededAtUtc = now,
+                    Pet = pet
+                });
+                pet.ImageAssetVersion = legacyVersion;
+            }
+
+            pet.ImageAssetVersion++;
+            pet.ImageUrl = uploaded.Url;
+            pet.ImagePublicId = uploaded.PublicId;
+            pet.ImageSource = "ADMIN_UPLOAD";
+            pet.ImageLicense = license.Trim();
+            pet.ImageAttribution = attribution.Trim();
+            pet.ImageRightsCleared = true;
+            pet.ImageUpdatedAtUtc = now;
+            await _uow.Pet.AddPetImageAsync(CreateImageRecord(pet, uploaded));
+        }
+
+        private static PetImageAsset CreateImageRecord(Pet pet, ManagedImageUploadResult? uploaded) => new()
+        {
+            PetId = pet.Id,
+            Pet = pet,
+            Version = pet.ImageAssetVersion,
+            Url = pet.ImageUrl ?? DefaultPetImageUrl,
+            StoragePublicId = pet.ImagePublicId,
+            Source = pet.ImageSource ?? "SYSTEM_DEFAULT",
+            License = pet.ImageLicense ?? "WORDSOUL_INTERNAL",
+            Attribution = pet.ImageAttribution ?? "WordSoul",
+            RightsCleared = pet.ImageRightsCleared,
+            ContentType = uploaded?.ContentType,
+            SizeBytes = uploaded?.SizeBytes,
+            Sha256 = uploaded?.Sha256,
+            Status = "ACTIVE",
+            CreatedAtUtc = pet.ImageUpdatedAtUtc ?? DateTime.UtcNow
+        };
+
+        private async Task CleanupUploadAsync(ManagedImageUploadResult? uploaded)
+        {
+            if (uploaded is null)
+                return;
+            try
+            {
+                await _uploadAssetsService.DeleteImageAsync(uploaded.PublicId);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(
+                    "Failed to compensate uncommitted pet image upload due to {ExceptionType}.",
+                    ex.GetType().Name);
+            }
+        }
+
         private static AdminPetDto ToAdminDto(Pet pet, IReadOnlyList<string>? impacts = null) => new()
         {
             Id = pet.Id,
             Name = pet.Name,
             Description = pet.Description ?? string.Empty,
-            ImageUrl = pet.ImageUrl ?? string.Empty,
+            ImageUrl = pet.ImageUrl ?? DefaultPetImageUrl,
             Rarity = pet.Rarity.ToString(),
             Type = pet.Type.ToString(),
             SecondaryType = pet.SecondaryType?.ToString(),
@@ -343,7 +530,13 @@ namespace WordSoul.Application.Services
             CreatedAt = pet.CreatedAt,
             IsActive = pet.IsActive,
             CatalogPolicyVersion = PetCatalogIntegrityPolicy.Version,
-            CatalogImpacts = impacts ?? []
+            CatalogImpacts = impacts ?? [],
+            ImageAssetVersion = pet.ImageAssetVersion,
+            ImageSource = pet.ImageSource,
+            ImageLicense = pet.ImageLicense,
+            ImageAttribution = pet.ImageAttribution,
+            ImageRightsCleared = pet.ImageRightsCleared,
+            ImageUpdatedAtUtc = pet.ImageUpdatedAtUtc
         };
 
 

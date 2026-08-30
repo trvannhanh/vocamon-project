@@ -115,6 +115,18 @@ public static class ApiErrorCatalog
         StatusCodes.Status409Conflict, ErrorCodes.PetCatalogConflict,
         $"{ProblemTypeBaseUri}/pet-catalog-conflict", "Pet Catalog Conflict",
         "The requested change violates pet catalog integrity rules.");
+    public static readonly ApiErrorDescriptor PetImageInvalid = new(
+        StatusCodes.Status422UnprocessableEntity, ErrorCodes.PetImageInvalid,
+        $"{ProblemTypeBaseUri}/pet-image-invalid", "Pet Image Invalid",
+        "The pet image does not meet upload requirements.");
+    public static readonly ApiErrorDescriptor PetImageRightsRequired = new(
+        StatusCodes.Status422UnprocessableEntity, ErrorCodes.PetImageRightsRequired,
+        $"{ProblemTypeBaseUri}/pet-image-rights-required", "Pet Image Rights Required",
+        "Image source and usage rights must be confirmed before upload.");
+    public static readonly ApiErrorDescriptor PetImageUploadFailed = new(
+        StatusCodes.Status502BadGateway, ErrorCodes.PetImageUploadFailed,
+        $"{ProblemTypeBaseUri}/pet-image-upload-failed", "Pet Image Upload Failed",
+        "The image provider could not complete the upload.");
 
     public static readonly ApiErrorDescriptor InternalServerError = new(
         StatusCodes.Status500InternalServerError,
@@ -149,6 +161,9 @@ public static class ApiErrorCatalog
             ,[PronunciationWordNotEligible.Code] = PronunciationWordNotEligible
             ,[PronunciationAccentVariantNotAvailable.Code] = PronunciationAccentVariantNotAvailable
             ,[PetCatalogConflict.Code] = PetCatalogConflict
+            ,[PetImageInvalid.Code] = PetImageInvalid
+            ,[PetImageRightsRequired.Code] = PetImageRightsRequired
+            ,[PetImageUploadFailed.Code] = PetImageUploadFailed
         };
 
     public static ApiErrorDescriptor ForApplicationCode(string code) =>

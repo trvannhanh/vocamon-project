@@ -439,6 +439,8 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+app.UseStaticFiles();
+
 // 8. Rate Limiting — placed AFTER exception middleware (so 429 responses are
 //    properly logged) and BEFORE authentication (so IP-based auth endpoint
 //    protection works without requiring a valid JWT first).

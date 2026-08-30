@@ -256,7 +256,9 @@ namespace WordSoul.Application.Services
                 Id = targetPet.PetId,
                 Name = petEntity?.Name ?? "Unknown",
                 Description = petEntity?.Description,
-                ImageUrl = petEntity?.ImageUrl,
+                ImageUrl = petEntity?.ImageRightsCleared == true
+                    ? petEntity.ImageUrl ?? PetService.DefaultPetImageUrl
+                    : PetService.DefaultPetImageUrl,
                 Level = targetPet.Level,
                 Experience = targetPet.Experience,
                 IsFavorite = targetPet.IsFavorite,

@@ -15,4 +15,16 @@ public sealed class PetCatalogErrorTests
         descriptor.Status.Should().Be(StatusCodes.Status409Conflict);
         descriptor.Code.Should().Be("PET_CATALOG_CONFLICT");
     }
+
+    [Theory]
+    [InlineData(ErrorCodes.PetImageInvalid, StatusCodes.Status422UnprocessableEntity)]
+    [InlineData(ErrorCodes.PetImageRightsRequired, StatusCodes.Status422UnprocessableEntity)]
+    [InlineData(ErrorCodes.PetImageUploadFailed, StatusCodes.Status502BadGateway)]
+    public void PetImageErrors_MapToStableResponses(string code, int status)
+    {
+        var descriptor = ApiErrorCatalog.ForApplicationCode(code);
+
+        descriptor.Code.Should().Be(code);
+        descriptor.Status.Should().Be(status);
+    }
 }

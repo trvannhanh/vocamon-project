@@ -15,7 +15,7 @@ namespace WordSoul.Application.Interfaces.Services
         /// <summary>
         /// Tạo một Pet mới.
         /// </summary>
-        Task<PetDto> CreatePetAsync(CreatePetDto petDto, string? imageUrl);
+        Task<PetDto> CreatePetAsync(CreatePetDto petDto);
 
         /// <summary>
         /// Tạo nhiều Pet cùng lúc.
@@ -51,7 +51,7 @@ namespace WordSoul.Application.Interfaces.Services
         /// <summary>
         /// Cập nhật thông tin Pet.
         /// </summary>
-        Task<AdminPetDto> UpdatePetAsync(int id, UpdatePetDto dto, string? imageUrl);
+        Task<AdminPetDto> UpdatePetAsync(int id, UpdatePetDto dto);
 
         /// <summary>
         /// Cập nhật nhiều Pet cùng lúc.

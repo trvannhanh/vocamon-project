@@ -19,5 +19,8 @@ namespace WordSoul.Application.DTOs.Pet
         public int? RequiredLevel { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public bool IsActive { get; set; } = true;
+        public string? ImageLicense { get; set; }
+        public string? ImageAttribution { get; set; }
+        public bool ImageRightsCleared { get; set; }
     }
 }

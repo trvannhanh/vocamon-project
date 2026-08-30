@@ -688,6 +688,31 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<int>("ImageAssetVersion")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ImageAttribution")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("ImageLicense")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ImagePublicId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("ImageRightsCleared")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ImageSource")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ImageUpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("ImageUrl")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -721,6 +746,79 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Pets");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.PetImageAsset", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Attribution")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("ContentType")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("License")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("PetId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("RightsCleared")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Sha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<long?>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("StoragePublicId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("SupersededAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PetId")
+                        .IsUnique()
+                        .HasFilter("[Status] = 'ACTIVE'");
+
+                    b.HasIndex("PetId", "Version")
+                        .IsUnique();
+
+                    b.ToTable("PetImageAssets");
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.PronunciationAttempt", b =>
@@ -2677,6 +2775,17 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.PetImageAsset", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.Pet", "Pet")
+                        .WithMany("ImageAssets")
+                        .HasForeignKey("PetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Pet");
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.PronunciationAttempt", b =>
                 {
                     b.HasOne("WordSoul.Domain.Entities.User", "User")
@@ -3044,6 +3153,8 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("WordSoul.Domain.Entities.Pet", b =>
                 {
+                    b.Navigation("ImageAssets");
+
                     b.Navigation("SetRewardPets");
 
                     b.Navigation("UserOwnedPets");

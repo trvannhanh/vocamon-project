@@ -22,4 +22,7 @@ public static class ErrorCodes
     public const string PronunciationWordNotEligible = "PRONUNCIATION_WORD_NOT_ELIGIBLE";
     public const string PronunciationAccentVariantNotAvailable = "PRONUNCIATION_ACCENT_VARIANT_NOT_AVAILABLE";
     public const string PetCatalogConflict = "PET_CATALOG_CONFLICT";
+    public const string PetImageInvalid = "PET_IMAGE_INVALID";
+    public const string PetImageRightsRequired = "PET_IMAGE_RIGHTS_REQUIRED";
+    public const string PetImageUploadFailed = "PET_IMAGE_UPLOAD_FAILED";
 }

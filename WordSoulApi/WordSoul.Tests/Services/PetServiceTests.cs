@@ -18,11 +18,11 @@ public class PetServiceTests
     {
         var root = Pet(1, "Root", next: 2);
         var target = Pet(2, "Target", baseForm: 1);
-        var (service, uow, repo) = CreateService([root, target]);
+        var (service, uow, repo, _) = CreateService([root, target]);
         repo.Setup(r => r.GetPetByIdAsync(2, It.IsAny<CancellationToken>())).ReturnsAsync(target);
         var dto = Update(target, next: 1);
 
-        var act = () => service.UpdatePetAsync(2, dto, null);
+        var act = () => service.UpdatePetAsync(2, dto);
 
         var error = await act.Should().ThrowAsync<PetCatalogConflictException>();
         error.Which.Code.Should().Be(ErrorCodes.PetCatalogConflict);
@@ -38,12 +38,12 @@ public class PetServiceTests
         var root = Pet(1, "Root");
         root.CreatedAt = createdAt;
         var target = Pet(2, "Target", baseForm: 1);
-        var (service, uow, repo) = CreateService([root, target]);
+        var (service, uow, repo, _) = CreateService([root, target]);
         repo.Setup(r => r.GetPetByIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(root);
         var dto = Update(root, next: 2);
         dto.CreatedAt = DateTime.UtcNow.AddYears(10);
 
-        var result = await service.UpdatePetAsync(1, dto, null);
+        var result = await service.UpdatePetAsync(1, dto);
 
         result.CreatedAt.Should().Be(createdAt);
         result.CatalogPolicyVersion.Should().Be(PetCatalogIntegrityPolicy.Version);
@@ -55,7 +55,7 @@ public class PetServiceTests
     public async Task UpdatePetsBulk_MissingId_IsReportedInsteadOfSkipped()
     {
         var root = Pet(1, "Root");
-        var (service, uow, _) = CreateService([root]);
+        var (service, uow, _, _) = CreateService([root]);
 
         var act = () => service.UpdatePetsBulkAsync([Update(Pet(99, "Missing"))]);
 
@@ -68,10 +68,10 @@ public class PetServiceTests
     public async Task CreatePet_DuplicateNormalizedName_IsRejectedBeforeWrite()
     {
         var existing = Pet(1, "Fire Fox");
-        var (service, uow, repo) = CreateService([existing]);
+        var (service, uow, repo, _) = CreateService([existing]);
         var dto = new CreatePetDto { Name = " fire   fox ", Description = "duplicate" };
 
-        var act = () => service.CreatePetAsync(dto, null);
+        var act = () => service.CreatePetAsync(dto);
 
         var error = await act.Should().ThrowAsync<PetCatalogConflictException>();
         error.Which.IssueCodes.Should().Contain("DUPLICATE_CATALOG_NAME");
@@ -79,11 +79,138 @@ public class PetServiceTests
         uow.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    private static (PetService Service, Mock<IUnitOfWork> Uow, Mock<IPetRepository> Repo) CreateService(
+    [Fact]
+    public async Task UpdatePet_ImageUploadFails_KeepsCurrentImageAndDoesNotSave()
+    {
+        var pet = Pet(1, "Root");
+        pet.ImageUrl = "https://cdn/old.png";
+        var (service, uow, repo, upload) = CreateService([pet]);
+        repo.Setup(r => r.GetPetByIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(pet);
+        upload.Setup(x => x.UploadManagedImageAsync(It.IsAny<Microsoft.AspNetCore.Http.IFormFile>(), "pets", It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new PetImageException(ErrorCodes.PetImageUploadFailed, "provider unavailable"));
+        var dto = Update(pet);
+        dto.ImageFile = PngFile();
+        dto.ImageLicense = "CC-BY-4.0";
+        dto.ImageAttribution = "Artist";
+        dto.ImageRightsCleared = true;
+
+        var act = () => service.UpdatePetAsync(1, dto);
+
+        await act.Should().ThrowAsync<PetImageException>();
+        pet.ImageUrl.Should().Be("https://cdn/old.png");
+        uow.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UpdatePet_SaveFails_DeletesOnlyNewUpload()
+    {
+        var pet = Pet(1, "Root");
+        pet.ImageUrl = "https://cdn/old.png";
+        var (service, uow, repo, upload) = CreateService([pet]);
+        repo.Setup(r => r.GetPetByIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(pet);
+        upload.Setup(x => x.UploadManagedImageAsync(It.IsAny<Microsoft.AspNetCore.Http.IFormFile>(), "pets", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ManagedImageUploadResult("https://cdn/new.png", "pets/new", "image/png", 12, new string('a', 64)));
+        uow.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("db"));
+        var dto = Update(pet);
+        dto.ImageFile = PngFile();
+        dto.ImageLicense = "CC-BY-4.0";
+        dto.ImageAttribution = "Artist";
+        dto.ImageRightsCleared = true;
+
+        var act = () => service.UpdatePetAsync(1, dto);
+
+        await act.Should().ThrowAsync<InvalidOperationException>();
+        upload.Verify(x => x.DeleteImageAsync("pets/new", It.IsAny<CancellationToken>()), Times.Once);
+        upload.Verify(x => x.DeleteImageAsync("pets/old", It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UpdatePet_Success_VersionsImageAndKeepsOldObject()
+    {
+        var pet = Pet(1, "Root");
+        pet.ImageUrl = "https://cdn/old.png";
+        pet.ImageAssetVersion = 1;
+        pet.ImageSource = "ADMIN_UPLOAD";
+        pet.ImageLicense = "CC-BY-4.0";
+        pet.ImageAttribution = "Old Artist";
+        pet.ImageRightsCleared = true;
+        var current = new PetImageAsset
+        {
+            PetId = 1, Pet = pet, Version = 1, Url = pet.ImageUrl,
+            Source = "ADMIN_UPLOAD", License = "CC-BY-4.0", Attribution = "Old Artist",
+            RightsCleared = true, Status = "ACTIVE"
+        };
+        var (service, _, repo, upload) = CreateService([pet]);
+        repo.Setup(r => r.GetPetByIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(pet);
+        repo.Setup(r => r.GetCurrentPetImageAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(current);
+        upload.Setup(x => x.UploadManagedImageAsync(It.IsAny<Microsoft.AspNetCore.Http.IFormFile>(), "pets", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ManagedImageUploadResult("https://cdn/new.png", "pets/new", "image/png", 12, new string('b', 64)));
+        PetImageAsset? next = null;
+        repo.Setup(r => r.AddPetImageAsync(It.IsAny<PetImageAsset>(), It.IsAny<CancellationToken>()))
+            .Callback<PetImageAsset, CancellationToken>((image, _) => next = image)
+            .Returns(Task.CompletedTask);
+        var dto = Update(pet);
+        dto.ImageFile = PngFile();
+        dto.ImageLicense = "CC-BY-SA-4.0";
+        dto.ImageAttribution = "New Artist";
+        dto.ImageRightsCleared = true;
+
+        var result = await service.UpdatePetAsync(1, dto);
+
+        current.Status.Should().Be("SUPERSEDED");
+        current.SupersededAtUtc.Should().NotBeNull();
+        pet.ImageAssetVersion.Should().Be(2);
+        pet.ImageUrl.Should().Be("https://cdn/new.png");
+        next.Should().NotBeNull();
+        next!.Version.Should().Be(2);
+        next.Status.Should().Be("ACTIVE");
+        result.CatalogImpacts.Should().Contain("CATALOG_PRESENTATION_CHANGED");
+        upload.Verify(x => x.DeleteImageAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UpdatePet_MissingRights_IsRejectedBeforeProvider()
+    {
+        var pet = Pet(1, "Root");
+        var (service, uow, repo, upload) = CreateService([pet]);
+        repo.Setup(r => r.GetPetByIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(pet);
+        var dto = Update(pet);
+        dto.ImageFile = PngFile();
+
+        var act = () => service.UpdatePetAsync(1, dto);
+
+        var error = await act.Should().ThrowAsync<PetImageException>();
+        error.Which.Code.Should().Be(ErrorCodes.PetImageRightsRequired);
+        upload.Verify(x => x.UploadManagedImageAsync(It.IsAny<Microsoft.AspNetCore.Http.IFormFile>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        uow.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task CreatePet_WithoutImage_UsesVersionedSystemPlaceholder()
+    {
+        var (service, _, repo, upload) = CreateService([]);
+        PetImageAsset? recorded = null;
+        repo.Setup(r => r.AddPetImageAsync(It.IsAny<PetImageAsset>(), It.IsAny<CancellationToken>()))
+            .Callback<PetImageAsset, CancellationToken>((image, _) => recorded = image)
+            .Returns(Task.CompletedTask);
+
+        var result = await service.CreatePetAsync(new CreatePetDto { Name = "Pet", Description = "D" });
+
+        result.ImageUrl.Should().Be(PetService.DefaultPetImageUrl);
+        var adminResult = result.Should().BeOfType<AdminPetDto>().Subject;
+        adminResult.ImageSource.Should().Be("SYSTEM_DEFAULT");
+        adminResult.ImageRightsCleared.Should().BeTrue();
+        recorded.Should().NotBeNull();
+        recorded!.Version.Should().Be(1);
+        upload.Verify(x => x.UploadManagedImageAsync(It.IsAny<Microsoft.AspNetCore.Http.IFormFile>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private static (PetService Service, Mock<IUnitOfWork> Uow, Mock<IPetRepository> Repo, Mock<IUploadAssetsService> Upload) CreateService(
         IReadOnlyList<Pet> catalog)
     {
         var uow = new Mock<IUnitOfWork>();
         var repo = new Mock<IPetRepository>();
+        var upload = new Mock<IUploadAssetsService>();
         uow.SetupGet(x => x.Pet).Returns(repo.Object);
         uow.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
         repo.Setup(r => r.GetPetCatalogAsync(It.IsAny<CancellationToken>())).ReturnsAsync(catalog);
@@ -93,9 +220,9 @@ public class PetServiceTests
         var service = new PetService(
             uow.Object,
             new Mock<ILogger<PetService>>().Object,
-            new Mock<IUploadAssetsService>().Object,
+            upload.Object,
             new Mock<IActivityLogService>().Object);
-        return (service, uow, repo);
+        return (service, uow, repo, upload);
     }
 
     private static Pet Pet(int id, string name, int? baseForm = null, int? next = null) => new()
@@ -119,4 +246,14 @@ public class PetServiceTests
         RequiredLevel = pet.RequiredLevel,
         IsActive = pet.IsActive
     };
+
+    private static Microsoft.AspNetCore.Http.IFormFile PngFile()
+    {
+        var bytes = new byte[] { 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0 };
+        return new Microsoft.AspNetCore.Http.FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "pet.png")
+        {
+            Headers = new Microsoft.AspNetCore.Http.HeaderDictionary(),
+            ContentType = "image/png"
+        };
+    }
 }

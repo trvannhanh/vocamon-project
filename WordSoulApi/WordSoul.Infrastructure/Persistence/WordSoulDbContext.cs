@@ -11,6 +11,7 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<Vocabulary> Vocabularies { get; set; }
         public DbSet<AnswerRecord> AnswerRecords { get; set; }
         public DbSet<Pet> Pets { get; set; }
+        public DbSet<PetImageAsset> PetImageAssets { get; set; }
         public DbSet<LearningSession> LearningSessions { get; set; }
         public DbSet<UserVocabularySet> UserVocabularySets { get; set; }
         public DbSet<SetVocabulary> SetVocabularies { get; set; }
@@ -157,6 +158,19 @@ namespace WordSoul.Infrastructure.Persistence
                 .WithMany(p => p.UserOwnedPets)
                 .HasForeignKey(uop => uop.PetId)
                 .OnDelete(DeleteBehavior.Restrict); // Không xóa Pet nếu UserOwnedPet bị xóa
+
+            modelBuilder.Entity<PetImageAsset>()
+                .HasOne(x => x.Pet)
+                .WithMany(x => x.ImageAssets)
+                .HasForeignKey(x => x.PetId)
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<PetImageAsset>()
+                .HasIndex(x => new { x.PetId, x.Version })
+                .IsUnique();
+            modelBuilder.Entity<PetImageAsset>()
+                .HasIndex(x => x.PetId)
+                .IsUnique()
+                .HasFilter("[Status] = 'ACTIVE'");
 
             // Pet N - N VocabularySet relationship (SetRewardPet)
             modelBuilder.Entity<SetRewardPet>()
