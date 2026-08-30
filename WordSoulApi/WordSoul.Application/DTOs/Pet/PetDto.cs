@@ -63,4 +63,33 @@ namespace WordSoul.Application.DTOs.Pet
         public Guid? LedgerEntryId { get; set; }
 
     }
+
+    public sealed class PetEvolutionPreviewDto
+    {
+        public int UserOwnedPetId { get; set; }
+        public int CurrentPetId { get; set; }
+        public string CurrentPetName { get; set; } = string.Empty;
+        public int? TargetPetId { get; set; }
+        public string? TargetPetName { get; set; }
+        public int CurrentLevel { get; set; }
+        public int? RequiredLevel { get; set; }
+        public int ExperienceAfter { get; set; }
+        public long LifetimeExperienceAfter { get; set; }
+        public bool PreservesLevelAndExperience { get; set; } = true;
+        public EvolutionCostPreviewDto Cost { get; set; } = new();
+        public bool CanEvolve { get; set; }
+        public IReadOnlyList<string> Blockers { get; set; } = [];
+        public string PolicyVersion { get; set; } = string.Empty;
+        public string PreviewDigest { get; set; } = string.Empty;
+        public DateTime PreviewedAtUtc { get; set; }
+    }
+
+    public sealed class EvolutionCostPreviewDto
+    {
+        public int? ItemId { get; set; }
+        public string? ItemName { get; set; }
+        public int RequiredQuantity { get; set; }
+        public int AvailableQuantity { get; set; }
+        public bool WillDebitOnCommit { get; set; }
+    }
 }

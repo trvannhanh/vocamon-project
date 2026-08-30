@@ -11,6 +11,7 @@
 - [Thiết kế quyền sở hữu thú cưng duy nhất](THIET-KE-QUYEN-SO-HUU-THU-CUNG-DUY-NHAT.md)
 - [Chính sách thú cưng trùng](CHINH-SACH-THU-CUNG-TRUNG.md)
 - [Chuẩn hóa kinh nghiệm và cấp thú cưng](CHUAN-HOA-KINH-NGHIEM-VA-CAP-THU-CUNG.md)
+- [Thiết kế điều kiện tiến hóa](THIET-KE-DIEU-KIEN-TIEN-HOA.md)
 - [Quyết định mở](QUYET-DINH-MO.md)
 - [Hợp đồng sự kiện thưởng](CHUAN-HOA-HOP-DONG-SU-KIEN-THUONG.md)
 - [Chống cấp thưởng lặp](THIET-KE-CHONG-CAP-THUONG-LAP.md)

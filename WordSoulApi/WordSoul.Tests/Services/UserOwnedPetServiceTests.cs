@@ -21,6 +21,8 @@ public class UserOwnedPetServiceTests
     private record Deps(
         Mock<IUnitOfWork>             Uow,
         Mock<IPetRepository>          PetRepo,
+        Mock<IItemRepository>         ItemRepo,
+        Mock<IUserItemRepository>     UserItemRepo,
         Mock<IUserRepository>         UserRepo,
         Mock<IUserOwnedPetRepository> UserOwnedPetRepo,
         Mock<IActivityLogService>     ActivityLog);
@@ -30,11 +32,15 @@ public class UserOwnedPetServiceTests
     {
         var uow              = new Mock<IUnitOfWork>();
         var petRepo          = new Mock<IPetRepository>();
+        var itemRepo         = new Mock<IItemRepository>();
+        var userItemRepo     = new Mock<IUserItemRepository>();
         var userRepo         = new Mock<IUserRepository>();
         var userOwnedPetRepo = new Mock<IUserOwnedPetRepository>();
         var activityLog      = new Mock<IActivityLogService>();
 
         uow.Setup(u => u.Pet).Returns(petRepo.Object);
+        uow.Setup(u => u.Item).Returns(itemRepo.Object);
+        uow.Setup(u => u.UserItem).Returns(userItemRepo.Object);
         uow.Setup(u => u.User).Returns(userRepo.Object);
         uow.Setup(u => u.UserOwnedPet).Returns(userOwnedPetRepo.Object);
         uow.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()))
@@ -49,7 +55,8 @@ public class UserOwnedPetServiceTests
             uow.Object, activityLog.Object,
             new Mock<ILogger<UserOwnedPetService>>().Object);
 
-        return (service, new Deps(uow, petRepo, userRepo, userOwnedPetRepo, activityLog));
+        return (service, new Deps(
+            uow, petRepo, itemRepo, userItemRepo, userRepo, userOwnedPetRepo, activityLog));
     }
 
     // ─── Helpers ───────────────────────────────────────────────────────────────
@@ -519,6 +526,136 @@ public class UserOwnedPetServiceTests
         result.Experience.Should().Be(525);
         result.LifetimeExperience.Should().Be(10_500);
         result.NextLevelExperienceRequired.Should().BeNull();
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // PreviewPetEvolutionAsync
+    // ──────────────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task PreviewEvolution_NotOwner_ReturnsNotFoundWithoutReadingInventory()
+    {
+        var (service, deps) = CreateService();
+        deps.UserOwnedPetRepo.Setup(r => r.GetUserOwnedPetByIdAsync(1, 9, default))
+            .ReturnsAsync((UserOwnedPet?)null);
+
+        var act = () => service.PreviewPetEvolutionAsync(1, 9);
+
+        await act.Should().ThrowAsync<KeyNotFoundException>();
+        deps.ItemRepo.Verify(r => r.GetItemAsync(default), Times.Never);
+        deps.Uow.Verify(r => r.SaveChangesAsync(default), Times.Never);
+    }
+
+    [Fact]
+    public async Task PreviewEvolution_Eligible_ReturnsTargetCostAndPreservedProgressWithoutMutation()
+    {
+        var (service, deps) = CreateService();
+        var owned = MakeOwnedPet(level: 12, xp: 45);
+        owned.LifetimeExperience = 2_500;
+        owned.Pet!.NextEvolutionId = 2;
+        owned.Pet.RequiredLevel = 10;
+        var target = MakePet(2, "Raichu");
+        target.BaseFormId = 1;
+        target.Rarity = PetRarity.Rare;
+        var material = new Item { Id = 7, Name = "Evolution Stone", Type = ItemType.Evolution };
+        deps.UserOwnedPetRepo.Setup(r => r.GetUserOwnedPetByIdAsync(1, owned.Id, default)).ReturnsAsync(owned);
+        deps.PetRepo.Setup(r => r.GetPetByIdAsync(2, default)).ReturnsAsync(target);
+        deps.UserOwnedPetRepo.Setup(r => r.CheckPetOwnedByUserAsync(1, 2, default)).ReturnsAsync(false);
+        deps.ItemRepo.Setup(r => r.GetItemAsync(default)).ReturnsAsync([material]);
+        deps.UserItemRepo.Setup(r => r.GetUserItemAsync(1, 7, default))
+            .ReturnsAsync(new UserItem { UserId = 1, ItemId = 7, Quantity = 4 });
+
+        var result = await service.PreviewPetEvolutionAsync(1, owned.Id);
+
+        result.CanEvolve.Should().BeTrue();
+        result.Blockers.Should().BeEmpty();
+        result.TargetPetId.Should().Be(2);
+        result.Cost.RequiredQuantity.Should().Be(3);
+        result.Cost.AvailableQuantity.Should().Be(4);
+        result.Cost.WillDebitOnCommit.Should().BeFalse();
+        result.CurrentLevel.Should().Be(12);
+        result.ExperienceAfter.Should().Be(45);
+        result.LifetimeExperienceAfter.Should().Be(2_500);
+        result.PreviewDigest.Should().HaveLength(64);
+        result.PolicyVersion.Should().Be(PetEvolutionPolicy.Version);
+        deps.Uow.Verify(r => r.SaveChangesAsync(default), Times.Never);
+        deps.UserItemRepo.Verify(r => r.UpdateUserItemAsync(It.IsAny<UserItem>(), default), Times.Never);
+        deps.UserOwnedPetRepo.Verify(r => r.UpdateUserOwnedPetAsync(It.IsAny<UserOwnedPet>(), default), Times.Never);
+    }
+
+    [Fact]
+    public async Task PreviewEvolution_LowLevelAndInsufficientMaterial_ReturnsBothBlockers()
+    {
+        var (service, deps) = CreateService();
+        var owned = MakeOwnedPet(level: 4);
+        owned.Pet!.NextEvolutionId = 2;
+        owned.Pet.RequiredLevel = 10;
+        var target = MakePet(2, "Raichu");
+        target.BaseFormId = 1;
+        target.Rarity = PetRarity.Epic;
+        deps.UserOwnedPetRepo.Setup(r => r.GetUserOwnedPetByIdAsync(1, owned.Id, default)).ReturnsAsync(owned);
+        deps.PetRepo.Setup(r => r.GetPetByIdAsync(2, default)).ReturnsAsync(target);
+        deps.ItemRepo.Setup(r => r.GetItemAsync(default)).ReturnsAsync(
+            [new Item { Id = 7, Name = "Evolution Stone", Type = ItemType.Evolution }]);
+        deps.UserItemRepo.Setup(r => r.GetUserItemAsync(1, 7, default))
+            .ReturnsAsync(new UserItem { UserId = 1, ItemId = 7, Quantity = 2 });
+
+        var result = await service.PreviewPetEvolutionAsync(1, owned.Id);
+
+        result.CanEvolve.Should().BeFalse();
+        result.Blockers.Should().Contain(["EVOLUTION_LEVEL_TOO_LOW", "INSUFFICIENT_EVOLUTION_MATERIAL"]);
+        result.Cost.RequiredQuantity.Should().Be(5);
+    }
+
+    [Fact]
+    public async Task PreviewEvolution_InvalidTargetAndExistingOwnership_FailsClosed()
+    {
+        var (service, deps) = CreateService();
+        var owned = MakeOwnedPet(level: 20);
+        owned.Pet!.NextEvolutionId = 2;
+        owned.Pet.RequiredLevel = 10;
+        var target = MakePet(2, "Other Family");
+        target.BaseFormId = 99;
+        target.IsActive = false;
+        deps.UserOwnedPetRepo.Setup(r => r.GetUserOwnedPetByIdAsync(1, owned.Id, default)).ReturnsAsync(owned);
+        deps.PetRepo.Setup(r => r.GetPetByIdAsync(2, default)).ReturnsAsync(target);
+        deps.UserOwnedPetRepo.Setup(r => r.CheckPetOwnedByUserAsync(1, 2, default)).ReturnsAsync(true);
+        deps.ItemRepo.Setup(r => r.GetItemAsync(default)).ReturnsAsync(
+            [new Item { Id = 7, Name = "Evolution Stone", Type = ItemType.Evolution }]);
+        deps.UserItemRepo.Setup(r => r.GetUserItemAsync(1, 7, default))
+            .ReturnsAsync(new UserItem { UserId = 1, ItemId = 7, Quantity = 99 });
+
+        var result = await service.PreviewPetEvolutionAsync(1, owned.Id);
+
+        result.CanEvolve.Should().BeFalse();
+        result.Blockers.Should().Contain([
+            "EVOLUTION_TARGET_INACTIVE",
+            "EVOLUTION_FAMILY_MISMATCH",
+            "EVOLUTION_TARGET_ALREADY_OWNED"]);
+    }
+
+    [Fact]
+    public async Task PreviewEvolution_AmbiguousEvolutionItemConfiguration_FailsClosed()
+    {
+        var (service, deps) = CreateService();
+        var owned = MakeOwnedPet(level: 10);
+        owned.Pet!.NextEvolutionId = 2;
+        owned.Pet.RequiredLevel = 10;
+        var target = MakePet(2, "Raichu");
+        target.BaseFormId = 1;
+        deps.UserOwnedPetRepo.Setup(r => r.GetUserOwnedPetByIdAsync(1, owned.Id, default)).ReturnsAsync(owned);
+        deps.PetRepo.Setup(r => r.GetPetByIdAsync(2, default)).ReturnsAsync(target);
+        deps.ItemRepo.Setup(r => r.GetItemAsync(default)).ReturnsAsync([
+            new Item { Id = 7, Name = "Stone A", Type = ItemType.Evolution },
+            new Item { Id = 8, Name = "Stone B", Type = ItemType.Evolution }
+        ]);
+
+        var result = await service.PreviewPetEvolutionAsync(1, owned.Id);
+
+        result.CanEvolve.Should().BeFalse();
+        result.Blockers.Should().Contain("EVOLUTION_ITEM_CONFIG_AMBIGUOUS");
+        result.Cost.ItemId.Should().BeNull();
+        deps.UserItemRepo.Verify(r => r.GetUserItemAsync(It.IsAny<int>(), It.IsAny<int>(), default), Times.Never);
     }
 
     // ──────────────────────────────────────────────────────────────────────────

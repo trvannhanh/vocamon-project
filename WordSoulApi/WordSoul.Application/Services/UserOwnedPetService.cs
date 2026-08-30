@@ -533,6 +533,118 @@ namespace WordSoul.Application.Services
             AP = ap
         };
 
+        public async Task<PetEvolutionPreviewDto> PreviewPetEvolutionAsync(
+            int userId,
+            int userOwnedPetId,
+            CancellationToken cancellationToken = default)
+        {
+            var ownedPet = await _uow.UserOwnedPet.GetUserOwnedPetByIdAsync(
+                userId, userOwnedPetId, cancellationToken)
+                ?? throw new KeyNotFoundException(
+                    $"Pet ownership {userOwnedPetId} was not found for user {userId}.");
+            var currentPet = ownedPet.Pet
+                ?? throw new InvalidOperationException("Current pet catalog data is unavailable.");
+            var blockers = new List<string>();
+
+            if (!currentPet.IsActive)
+                blockers.Add("CURRENT_PET_INACTIVE");
+
+            Pet? targetPet = null;
+            if (currentPet.NextEvolutionId is not int targetPetId)
+            {
+                blockers.Add("NO_EVOLUTION_TARGET");
+            }
+            else
+            {
+                targetPet = await _uow.Pet.GetPetByIdAsync(targetPetId, cancellationToken);
+                if (targetPet is null)
+                {
+                    blockers.Add("EVOLUTION_TARGET_NOT_FOUND");
+                }
+                else
+                {
+                    if (targetPet.Id == currentPet.Id)
+                        blockers.Add("EVOLUTION_TARGET_SELF_REFERENCE");
+                    if (!targetPet.IsActive)
+                        blockers.Add("EVOLUTION_TARGET_INACTIVE");
+
+                    var currentRootId = currentPet.BaseFormId ?? currentPet.Id;
+                    var targetRootId = targetPet.BaseFormId ?? targetPet.Id;
+                    if (currentRootId != targetRootId)
+                        blockers.Add("EVOLUTION_FAMILY_MISMATCH");
+
+                    if (await _uow.UserOwnedPet.CheckPetOwnedByUserAsync(
+                            userId, targetPet.Id, cancellationToken))
+                        blockers.Add("EVOLUTION_TARGET_ALREADY_OWNED");
+                }
+            }
+
+            if (currentPet.RequiredLevel is not int requiredLevel)
+                blockers.Add("EVOLUTION_REQUIRED_LEVEL_NOT_CONFIGURED");
+            else if (ownedPet.Level < requiredLevel)
+                blockers.Add("EVOLUTION_LEVEL_TOO_LOW");
+
+            var evolutionItems = (await _uow.Item.GetItemAsync(cancellationToken))
+                .Where(x => x.Type == ItemType.Evolution)
+                .OrderBy(x => x.Id)
+                .ToList();
+            Item? costItem = null;
+            if (evolutionItems.Count == 0)
+                blockers.Add("EVOLUTION_ITEM_NOT_CONFIGURED");
+            else if (evolutionItems.Count > 1)
+                blockers.Add("EVOLUTION_ITEM_CONFIG_AMBIGUOUS");
+            else
+                costItem = evolutionItems[0];
+
+            var requiredQuantity = targetPet is null
+                ? 0
+                : PetEvolutionPolicy.RequiredMaterial(targetPet.Rarity);
+            var availableQuantity = 0;
+            if (costItem is not null)
+            {
+                var userItem = await _uow.UserItem.GetUserItemAsync(
+                    userId, costItem.Id, cancellationToken);
+                availableQuantity = Math.Max(0, userItem?.Quantity ?? 0);
+                if (requiredQuantity > 0 && availableQuantity < requiredQuantity)
+                    blockers.Add("INSUFFICIENT_EVOLUTION_MATERIAL");
+            }
+
+            blockers = blockers.Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList();
+            var digestInput = string.Create(
+                CultureInfo.InvariantCulture,
+                $"{userId}|{ownedPet.Id}|{currentPet.Id}|{targetPet?.Id}|{ownedPet.Level}|" +
+                $"{ownedPet.Experience}|{ownedPet.LifetimeExperience}|{currentPet.RequiredLevel}|" +
+                $"{currentPet.IsActive}|{targetPet?.IsActive}|{targetPet?.Rarity}|{costItem?.Id}|" +
+                $"{requiredQuantity}|{availableQuantity}|{string.Join(',', blockers)}|{PetEvolutionPolicy.Version}");
+
+            return new PetEvolutionPreviewDto
+            {
+                UserOwnedPetId = ownedPet.Id,
+                CurrentPetId = currentPet.Id,
+                CurrentPetName = currentPet.Name,
+                TargetPetId = targetPet?.Id,
+                TargetPetName = targetPet?.Name,
+                CurrentLevel = ownedPet.Level,
+                RequiredLevel = currentPet.RequiredLevel,
+                ExperienceAfter = ownedPet.Experience,
+                LifetimeExperienceAfter = ownedPet.LifetimeExperience,
+                PreservesLevelAndExperience = true,
+                Cost = new EvolutionCostPreviewDto
+                {
+                    ItemId = costItem?.Id,
+                    ItemName = costItem?.Name,
+                    RequiredQuantity = requiredQuantity,
+                    AvailableQuantity = availableQuantity,
+                    WillDebitOnCommit = false
+                },
+                CanEvolve = blockers.Count == 0,
+                Blockers = blockers,
+                PolicyVersion = PetEvolutionPolicy.Version,
+                PreviewDigest = Hash(digestInput),
+                PreviewedAtUtc = DateTime.UtcNow
+            };
+        }
+
         // ============================================================================
         // UPDATE
         // ============================================================================

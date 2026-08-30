@@ -62,13 +62,13 @@ namespace WordSoul.Application.Interfaces.Services
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Tăng kinh nghiệm cho pet của người dùng, tự động xử lý lên cấp và tiến hóa nếu đủ điều kiện.
+        /// Tăng kinh nghiệm cho pet của người dùng và xử lý lên cấp; tiến hóa là luồng riêng.
         /// </summary>
         /// <param name="userId">ID người dùng.</param>
         /// <param name="petId">ID pet đang nâng cấp.</param>
         /// <param name="experience">XP cộng thêm (mặc định 10).</param>
         /// <param name="cancellationToken">Token hủy thao tác.</param>
-        /// <returns>Thông tin nâng cấp, bao gồm level mới, XP mới và trạng thái tiến hóa.</returns>
+        /// <returns>Thông tin level và XP mới; không tự tiến hóa.</returns>
         Task<UpgradePetDto?> UpgradePetForUserAsync(
             int userId,
             int petId,
@@ -81,6 +81,11 @@ namespace WordSoul.Application.Interfaces.Services
             int experience,
             string sourceModule,
             string referenceEventId,
+            CancellationToken cancellationToken = default);
+
+        Task<PetEvolutionPreviewDto> PreviewPetEvolutionAsync(
+            int userId,
+            int userOwnedPetId,
             CancellationToken cancellationToken = default);
 
         // ============================================================================

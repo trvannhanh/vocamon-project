@@ -58,6 +58,12 @@ namespace WordSoul.IntegrationTests.Fakes
             CancellationToken cancellationToken = default) =>
             Task.FromResult(new UpgradePetDto());
 
+        public Task<PetEvolutionPreviewDto> PreviewPetEvolutionAsync(
+            int userId,
+            int userOwnedPetId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PetEvolutionPreviewDto { UserOwnedPetId = userOwnedPetId });
+
         public Task<UserPetDetailDto?> ActivePetAsync(
             int userId,
             int petId,

@@ -89,7 +89,7 @@ namespace WordSoul.Api.Controllers
         }
 
 
-        // POST: api/pets/{petId}/evolve : Evolve pet cho user
+        // Compatibility endpoint: award a one-off pet XP amount; it does not evolve the pet.
         [Authorize(Roles = "User")]
         [HttpPost("{petId}/upgrade")]
         public async Task<IActionResult> UpgradePet(int petId)
@@ -108,6 +108,18 @@ namespace WordSoul.Api.Controllers
                 return StatusCode(500, new { Message = "An error occurred while upgrading the pet.", Error = ex.Message });
             }
 
+        }
+
+        [Authorize(Roles = "User")]
+        [HttpGet("owned/{userOwnedPetId:int}/evolution-preview")]
+        public async Task<IActionResult> PreviewEvolution(
+            int userOwnedPetId,
+            CancellationToken cancellationToken)
+        {
+            var userId = User.GetUserId();
+            if (userId == 0) return Unauthorized();
+            return Ok(await _userOwnedPetService.PreviewPetEvolutionAsync(
+                userId, userOwnedPetId, cancellationToken));
         }
 
         ////------------------------------ GET -----------------------------------
