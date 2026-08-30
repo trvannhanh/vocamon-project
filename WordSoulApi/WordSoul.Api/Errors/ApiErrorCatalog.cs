@@ -136,6 +136,11 @@ public static class ApiErrorCatalog
         $"{ProblemTypeBaseUri}/pet-acquisition-idempotency-conflict",
         "Pet Acquisition Idempotency Conflict",
         "The acquisition operation conflicts with an existing request.");
+    public static readonly ApiErrorDescriptor PetExperienceIdempotencyConflict = new(
+        StatusCodes.Status409Conflict, ErrorCodes.PetExperienceIdempotencyConflict,
+        $"{ProblemTypeBaseUri}/pet-experience-idempotency-conflict",
+        "Pet Experience Idempotency Conflict",
+        "The pet experience operation conflicts with an existing request.");
 
     public static readonly ApiErrorDescriptor InternalServerError = new(
         StatusCodes.Status500InternalServerError,
@@ -175,6 +180,7 @@ public static class ApiErrorCatalog
             ,[PetImageUploadFailed.Code] = PetImageUploadFailed
             ,[PetRewardConfigurationInvalid.Code] = PetRewardConfigurationInvalid
             ,[PetAcquisitionIdempotencyConflict.Code] = PetAcquisitionIdempotencyConflict
+            ,[PetExperienceIdempotencyConflict.Code] = PetExperienceIdempotencyConflict
         };
 
     public static ApiErrorDescriptor ForApplicationCode(string code) =>

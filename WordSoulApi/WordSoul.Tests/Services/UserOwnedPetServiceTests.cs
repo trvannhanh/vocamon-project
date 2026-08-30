@@ -8,6 +8,7 @@ using WordSoul.Application.Exceptions;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Repositories;
 using WordSoul.Application.Interfaces.Services;
+using WordSoul.Application.Policies;
 using WordSoul.Application.Services;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
@@ -59,7 +60,15 @@ public class UserOwnedPetServiceTests
         new User { Id = id, Email = $"u{id}@test.com" };
 
     private static UserOwnedPet MakeOwnedPet(int userId = 1, int petId = 1, int level = 1, int xp = 0) =>
-        new UserOwnedPet { UserId = userId, PetId = petId, Level = level, Experience = xp };
+        new UserOwnedPet
+        {
+            Id = 9,
+            UserId = userId,
+            PetId = petId,
+            Pet = MakePet(petId),
+            Level = level,
+            Experience = xp
+        };
 
     // ──────────────────────────────────────────────────────────────────────────
     // AssignPetToUserAsync
@@ -379,97 +388,137 @@ public class UserOwnedPetServiceTests
     };
 
     // ──────────────────────────────────────────────────────────────────────────
-    // UpgradePetForUserAsync
+    // AwardPetExperienceAsync
     // ──────────────────────────────────────────────────────────────────────────
 
     [Fact]
-    public async Task Upgrade_PetNotOwned_ThrowsKeyNotFoundException()
+    public async Task AwardExperience_PetNotOwned_ThrowsKeyNotFoundException()
     {
         var (service, deps) = CreateService();
         deps.UserOwnedPetRepo
-            .Setup(r => r.GetUserOwnedPetByUserAndPetIdAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetUserOwnedPetByIdAsync(1, 10, default))
             .ReturnsAsync((UserOwnedPet?)null);
 
-        var act = () => service.UpgradePetForUserAsync(1, 10);
+        var act = () => service.AwardPetExperienceAsync(1, 10, 50, "M03", "session:1");
 
         await act.Should().ThrowAsync<KeyNotFoundException>();
     }
 
     [Fact]
-    public async Task Upgrade_XPBelowThreshold_NoLevelUp()
+    public async Task AwardExperience_BelowThreshold_WritesLedgerWithoutLevelUp()
     {
         var (service, deps) = CreateService();
         var owned = MakeOwnedPet(xp: 0, level: 1);
         deps.UserOwnedPetRepo
-            .Setup(r => r.GetUserOwnedPetByUserAndPetIdAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetUserOwnedPetByIdAsync(1, owned.Id, default))
             .ReturnsAsync(owned);
-        deps.UserOwnedPetRepo
-            .Setup(r => r.UpdateUserOwnedPetAsync(It.IsAny<UserOwnedPet>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
 
-        var result = await service.UpgradePetForUserAsync(1, 1, experience: 50);
+        var result = await service.AwardPetExperienceAsync(1, owned.Id, 50, "M03", "session:1");
 
-        result.Should().NotBeNull();
-        result!.IsLevelUp.Should().BeFalse();
+        result.IsLevelUp.Should().BeFalse();
         result.IsEvolved.Should().BeFalse();
         result.Experience.Should().Be(50);
         result.Level.Should().Be(1);
+        result.LifetimeExperience.Should().Be(50);
+        result.PolicyVersion.Should().Be(PetLevelPolicy.Version);
+        deps.UserOwnedPetRepo.Verify(r => r.AddExperienceLedgerAsync(
+            It.Is<PetExperienceLedgerEntry>(x => x.ExperienceAwarded == 50 && x.ExperienceAfter == 50), default),
+            Times.Once);
     }
 
     [Fact]
-    public async Task Upgrade_XPReaches100_LevelUp_NoEvolution()
+    public async Task AwardExperience_MultipleLevels_PreservesRemainderAndDoesNotEvolve()
     {
         var (service, deps) = CreateService();
-        var owned = MakeOwnedPet(xp: 80, level: 1);   // 80+30=110 → level up, XP=10
-        deps.UserOwnedPetRepo
-            .Setup(r => r.GetUserOwnedPetByUserAndPetIdAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(owned);
-        deps.PetRepo
-            .Setup(r => r.GetPetByIdAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Pet { Id = 1, Name = "Pikachu", NextEvolutionId = null });   // no evolution
-        deps.UserOwnedPetRepo
-            .Setup(r => r.UpdateUserOwnedPetAsync(It.IsAny<UserOwnedPet>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-
-        var result = await service.UpgradePetForUserAsync(1, 1, experience: 30);
-
-        result.Should().NotBeNull();
-        result!.IsLevelUp.Should().BeTrue();
-        result.IsEvolved.Should().BeFalse();
-        result.Level.Should().Be(2);
-        result.Experience.Should().Be(10);
-    }
-
-    [Fact]
-    public async Task Upgrade_LevelUp_EvolutionTriggered()
-    {
-        var (service, deps) = CreateService();
-        // Pet at level=1, XP=90; add 20 → XP=110 → level up (level=2, XP=10)
-        // currentPet has NextEvolutionId=2, RequiredLevel=2 → evolves to pet 2
         var owned = MakeOwnedPet(xp: 90, level: 1);
-        var currentPet = new Pet { Id = 1, Name = "Bulbasaur", NextEvolutionId = 2, RequiredLevel = 2 };
-        var evolvedPet = new Pet { Id = 2, Name = "Ivysaur" };
-
+        owned.Pet!.NextEvolutionId = 2;
+        owned.Pet.RequiredLevel = 2;
         deps.UserOwnedPetRepo
-            .Setup(r => r.GetUserOwnedPetByUserAndPetIdAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetUserOwnedPetByIdAsync(1, owned.Id, default))
             .ReturnsAsync(owned);
-        // GetPetByIdAsync(1) → currentPet; GetPetByIdAsync(2) → evolvedPet
-        deps.PetRepo
-            .Setup(r => r.GetPetByIdAsync(1, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(currentPet);
-        deps.PetRepo
-            .Setup(r => r.GetPetByIdAsync(2, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(evolvedPet);
-        deps.UserOwnedPetRepo
-            .Setup(r => r.UpdateUserOwnedPetAsync(It.IsAny<UserOwnedPet>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
 
-        var result = await service.UpgradePetForUserAsync(1, 1, experience: 20);
+        var result = await service.AwardPetExperienceAsync(1, owned.Id, 260, "M03", "session:2");
 
         result.Should().NotBeNull();
-        result!.IsLevelUp.Should().BeTrue();
-        result.IsEvolved.Should().BeTrue();
-        result.PetId.Should().Be(2);   // evolved to Ivysaur
+        result.IsLevelUp.Should().BeTrue();
+        result.LevelsGained.Should().Be(2);
+        result.IsEvolved.Should().BeFalse();
+        result.PetId.Should().Be(1);
+        result.Level.Should().Be(3);
+        result.Experience.Should().Be(125);
+    }
+
+    [Fact]
+    public async Task AwardExperience_RarePetUsesVersionedRarityThreshold()
+    {
+        var (service, deps) = CreateService();
+        var owned = MakeOwnedPet();
+        owned.Pet!.Rarity = PetRarity.Rare;
+        deps.UserOwnedPetRepo
+            .Setup(r => r.GetUserOwnedPetByIdAsync(1, owned.Id, default))
+            .ReturnsAsync(owned);
+
+        var result = await service.AwardPetExperienceAsync(1, owned.Id, 124, "M03", "session:3");
+
+        result.Level.Should().Be(1);
+        result.Experience.Should().Be(124);
+        result.NextLevelExperienceRequired.Should().Be(125);
+    }
+
+    [Fact]
+    public async Task AwardExperience_Replay_ReturnsStoredResultWithoutMutation()
+    {
+        var (service, deps) = CreateService();
+        var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+            $"1|9|50|{PetLevelPolicy.Version}"))).ToLowerInvariant();
+        deps.UserOwnedPetRepo.Setup(r => r.GetExperienceLedgerAsync("M03", "session:4", default))
+            .ReturnsAsync(new PetExperienceLedgerEntry
+            {
+                UserId = 1, UserOwnedPetId = 9, PetIdSnapshot = 1, SourceModule = "M03",
+                ReferenceEventId = "session:4", RequestFingerprint = fingerprint,
+                PolicyVersion = PetLevelPolicy.Version, ExperienceAwarded = 50,
+                LevelBefore = 1, LevelAfter = 1, ExperienceBefore = 0, ExperienceAfter = 50,
+                LifetimeExperienceAfter = 50, NextLevelExperienceRequired = 100
+            });
+
+        var result = await service.AwardPetExperienceAsync(1, 9, 50, "m03", "session:4");
+
+        result.Experience.Should().Be(50);
+        deps.UserOwnedPetRepo.Verify(r => r.UpdateUserOwnedPetAsync(It.IsAny<UserOwnedPet>(), default), Times.Never);
+        deps.Uow.Verify(r => r.SaveChangesAsync(default), Times.Never);
+    }
+
+    [Fact]
+    public async Task AwardExperience_ReusedReferenceWithDifferentPayload_ThrowsConflict()
+    {
+        var (service, deps) = CreateService();
+        deps.UserOwnedPetRepo.Setup(r => r.GetExperienceLedgerAsync("M03", "session:5", default))
+            .ReturnsAsync(new PetExperienceLedgerEntry
+            {
+                UserId = 1, UserOwnedPetId = 9, PetIdSnapshot = 1, SourceModule = "M03",
+                ReferenceEventId = "session:5", RequestFingerprint = new string('a', 64),
+                PolicyVersion = PetLevelPolicy.Version
+            });
+
+        var act = () => service.AwardPetExperienceAsync(1, 9, 50, "M03", "session:5");
+
+        await act.Should().ThrowAsync<PetExperienceIdempotencyException>();
+    }
+
+    [Fact]
+    public async Task AwardExperience_AtMaximumLevel_PreservesAllExperience()
+    {
+        var (service, deps) = CreateService();
+        var owned = MakeOwnedPet(level: PetLevelPolicy.MaximumLevel, xp: 25);
+        owned.LifetimeExperience = 10_000;
+        deps.UserOwnedPetRepo.Setup(r => r.GetUserOwnedPetByIdAsync(1, owned.Id, default)).ReturnsAsync(owned);
+
+        var result = await service.AwardPetExperienceAsync(1, owned.Id, 500, "M03", "session:6");
+
+        result.Level.Should().Be(PetLevelPolicy.MaximumLevel);
+        result.Experience.Should().Be(525);
+        result.LifetimeExperience.Should().Be(10_500);
+        result.NextLevelExperienceRequired.Should().BeNull();
     }
 
     // ──────────────────────────────────────────────────────────────────────────

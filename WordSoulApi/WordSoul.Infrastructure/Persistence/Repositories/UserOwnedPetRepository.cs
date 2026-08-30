@@ -77,6 +77,16 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
             PetGrowthMaterialBalance balance, CancellationToken cancellationToken = default) =>
             await _context.PetGrowthMaterialBalances.AddAsync(balance, cancellationToken);
 
+        public Task<PetExperienceLedgerEntry?> GetExperienceLedgerAsync(
+            string sourceModule, string referenceEventId, CancellationToken cancellationToken = default) =>
+            _context.PetExperienceLedgerEntries.AsNoTracking().FirstOrDefaultAsync(
+                x => x.SourceModule == sourceModule && x.ReferenceEventId == referenceEventId,
+                cancellationToken);
+
+        public async Task AddExperienceLedgerAsync(
+            PetExperienceLedgerEntry entry, CancellationToken cancellationToken = default) =>
+            await _context.PetExperienceLedgerEntries.AddAsync(entry, cancellationToken);
+
         //-------------------------------------READ-------------------------------------------
 
         // Lấy sự sở hữu pet của người dùng
@@ -106,6 +116,16 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
             var activePet = userOwnedPets?.Pet;
             return activePet;
         }
+
+        public Task<UserOwnedPet?> GetUserOwnedPetByIdAsync(
+            int userId, int userOwnedPetId, CancellationToken cancellationToken = default) =>
+            _context.UserOwnedPets.Include(x => x.Pet)
+                .FirstOrDefaultAsync(x => x.UserId == userId && x.Id == userOwnedPetId, cancellationToken);
+
+        public Task<UserOwnedPet?> GetActiveOwnedPetByUserIdAsync(
+            int userId, CancellationToken cancellationToken = default) =>
+            _context.UserOwnedPets.Include(x => x.Pet)
+                .FirstOrDefaultAsync(x => x.UserId == userId && x.IsActive, cancellationToken);
 
         // Lấy pet ngẫu nhiên theo SetId dựa trên DropRate
         public async Task<Pet?> GetRandomPetBySetIdAsync(int vocabularySetId, CancellationToken cancellationToken = default)

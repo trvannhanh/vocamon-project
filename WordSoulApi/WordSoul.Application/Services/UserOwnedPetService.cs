@@ -6,6 +6,7 @@ using WordSoul.Application.Exceptions;
 using WordSoul.Application.DTOs.Pet;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Services;
+using WordSoul.Application.Policies;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
 
@@ -63,6 +64,7 @@ namespace WordSoul.Application.Services
                 PetId = assignDto.PetId,
                 Level = assignDto.InitialLevel,
                 Experience = assignDto.InitialExperience,
+                LifetimeExperience = assignDto.InitialExperience,
                 InitialLevel = assignDto.InitialLevel,
                 InitialExperience = assignDto.InitialExperience,
                 IsFavorite = assignDto.IsFavorite,
@@ -116,6 +118,10 @@ namespace WordSoul.Application.Services
         {
             if (userId <= 0 || petId <= 0 || !double.IsFinite(catchRate) || catchRate < 0 || catchRate > 1)
                 throw new ArgumentOutOfRangeException(nameof(catchRate));
+            if (string.IsNullOrWhiteSpace(sourceModule))
+                throw new ArgumentException("Source module is required.", nameof(sourceModule));
+            if (string.IsNullOrWhiteSpace(referenceEventId))
+                throw new ArgumentException("Reference event id is required.", nameof(referenceEventId));
             sourceModule = sourceModule.Trim().ToUpperInvariant();
             referenceEventId = referenceEventId.Trim();
             if (sourceModule.Length is < 1 or > 30 || referenceEventId.Length is < 1 or > 120)
@@ -411,9 +417,7 @@ namespace WordSoul.Application.Services
         private static string Hash(string value) =>
             Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant();
 
-        /// <summary>
-        /// Tăng kinh nghiệm cho pet của người dùng, xử lý lên cấp và tiến hóa.
-        /// </summary>
+        /// <summary>Compatibility entry point for a one-off pet XP award.</summary>
         public async Task<UpgradePetDto?> UpgradePetForUserAsync(
             int userId,
             int petId,
@@ -422,55 +426,112 @@ namespace WordSoul.Application.Services
         {
             var ownedPet = await _uow.UserOwnedPet.GetUserOwnedPetByUserAndPetIdAsync(userId, petId, cancellationToken)
                 ?? throw new KeyNotFoundException($"User {userId} does not own pet {petId}");
+            return await AwardPetExperienceAsync(
+                userId, ownedPet.Id, experience, "M06-MANUAL",
+                $"manual:{Guid.NewGuid():D}", cancellationToken);
+        }
 
-            ownedPet.Experience += experience;
+        public async Task<UpgradePetDto> AwardPetExperienceAsync(
+            int userId,
+            int userOwnedPetId,
+            int experience,
+            string sourceModule,
+            string referenceEventId,
+            CancellationToken cancellationToken = default)
+        {
+            if (experience <= 0 || experience > 1_000_000)
+                throw new ArgumentOutOfRangeException(nameof(experience), "Pet experience must be between 1 and 1,000,000.");
 
-            bool isLevelUp = false;
-            bool isEvolve = false;
-            int? evolvedToPetId = null;
+            if (string.IsNullOrWhiteSpace(sourceModule))
+                throw new ArgumentException("Source module is required.", nameof(sourceModule));
+            if (string.IsNullOrWhiteSpace(referenceEventId))
+                throw new ArgumentException("Reference event id is required.", nameof(referenceEventId));
+            sourceModule = sourceModule.Trim().ToUpperInvariant();
+            referenceEventId = referenceEventId.Trim();
+            if (sourceModule.Length is < 1 or > 30)
+                throw new ArgumentException("Source module must contain 1 to 30 characters.", nameof(sourceModule));
+            if (referenceEventId.Length is < 1 or > 120)
+                throw new ArgumentException("Reference event id must contain 1 to 120 characters.", nameof(referenceEventId));
 
-            while (ownedPet.Experience >= 100)
+            var fingerprint = Hash(string.Create(
+                CultureInfo.InvariantCulture,
+                $"{userId}|{userOwnedPetId}|{experience}|{PetLevelPolicy.Version}"));
+            var replay = await _uow.UserOwnedPet.GetExperienceLedgerAsync(
+                sourceModule, referenceEventId, cancellationToken);
+            if (replay is not null)
             {
-                ownedPet.Level++;
-                ownedPet.Experience -= 100;
-                isLevelUp = true;
+                if (!string.Equals(replay.RequestFingerprint, fingerprint, StringComparison.Ordinal))
+                    throw new PetExperienceIdempotencyException(
+                        $"Pet XP operation {sourceModule}/{referenceEventId} was reused with different input.");
 
-                // Lấy thông tin pet hiện tại để kiểm tra tiến hóa
-                var currentPet = await _uow.Pet.GetPetByIdAsync(ownedPet.PetId, cancellationToken);
-                if (currentPet?.NextEvolutionId == null ||
-                    currentPet.RequiredLevel == null ||
-                    ownedPet.Level < currentPet.RequiredLevel)
-                    continue;
-
-                // Có thể tiến hóa
-                var evolvedPet = await _uow.Pet.GetPetByIdAsync(currentPet.NextEvolutionId.Value, cancellationToken);
-                if (evolvedPet == null) continue;
-
-                ownedPet.PetId = evolvedPet.Id;
-                evolvedToPetId = evolvedPet.Id;
-                isEvolve = true;
-
-                await _activityLogService.CreateActivityLogAsync(
-                    userId, "PetEvolved", $"Pet evolved from {currentPet.Name} → {evolvedPet.Name}", cancellationToken);
-
-                break; // Chỉ tiến hóa 1 lần mỗi lần gọi
+                var replayUser = await _uow.User.GetUserByIdAsync(userId, cancellationToken);
+                return ToUpgradeDto(replay, replayUser?.AP ?? 0);
             }
 
-            var user = await _uow.User.GetUserByIdAsync(userId, cancellationToken);
+            var ownedPet = await _uow.UserOwnedPet.GetUserOwnedPetByIdAsync(
+                userId, userOwnedPetId, cancellationToken)
+                ?? throw new KeyNotFoundException($"User {userId} does not own pet ownership {userOwnedPetId}");
+            var rarity = ownedPet.Pet?.Rarity
+                ?? throw new InvalidOperationException("Pet catalog data is required to calculate experience.");
+
+            var levelBefore = ownedPet.Level;
+            var experienceBefore = ownedPet.Experience;
+            var lifetimeBefore = ownedPet.LifetimeExperience;
+            ownedPet.Experience = checked(ownedPet.Experience + experience);
+            ownedPet.LifetimeExperience = checked(ownedPet.LifetimeExperience + experience);
+
+            while (ownedPet.Level < PetLevelPolicy.MaximumLevel)
+            {
+                var required = PetLevelPolicy.ExperienceRequired(ownedPet.Level, rarity);
+                if (ownedPet.Experience < required) break;
+                ownedPet.Experience -= required;
+                ownedPet.Level++;
+            }
+
+            ownedPet.LevelPolicyVersion = PetLevelPolicy.Version;
+            var ledger = new PetExperienceLedgerEntry
+            {
+                UserId = userId,
+                UserOwnedPetId = ownedPet.Id,
+                PetIdSnapshot = ownedPet.PetId,
+                SourceModule = sourceModule,
+                ReferenceEventId = referenceEventId,
+                RequestFingerprint = fingerprint,
+                PolicyVersion = PetLevelPolicy.Version,
+                ExperienceAwarded = experience,
+                LevelBefore = levelBefore,
+                LevelAfter = ownedPet.Level,
+                ExperienceBefore = experienceBefore,
+                ExperienceAfter = ownedPet.Experience,
+                LifetimeExperienceBefore = lifetimeBefore,
+                LifetimeExperienceAfter = ownedPet.LifetimeExperience,
+                NextLevelExperienceRequired = ownedPet.Level < PetLevelPolicy.MaximumLevel
+                    ? PetLevelPolicy.ExperienceRequired(ownedPet.Level, rarity)
+                    : null
+            };
 
             await _uow.UserOwnedPet.UpdateUserOwnedPetAsync(ownedPet, cancellationToken);
+            await _uow.UserOwnedPet.AddExperienceLedgerAsync(ledger, cancellationToken);
             await _uow.SaveChangesAsync(cancellationToken);
 
-            return new UpgradePetDto
-            {
-                PetId = ownedPet.PetId,
-                Level = ownedPet.Level,
-                Experience = ownedPet.Experience,
-                IsLevelUp = isLevelUp,
-                IsEvolved = isEvolve,
-                AP = user?.AP ?? 0
-            };
+            var user = await _uow.User.GetUserByIdAsync(userId, cancellationToken);
+            return ToUpgradeDto(ledger, user?.AP ?? 0);
         }
+
+        private static UpgradePetDto ToUpgradeDto(PetExperienceLedgerEntry ledger, int ap) => new()
+        {
+            PetId = ledger.PetIdSnapshot,
+            Level = ledger.LevelAfter,
+            Experience = ledger.ExperienceAfter,
+            LifetimeExperience = ledger.LifetimeExperienceAfter,
+            IsLevelUp = ledger.LevelAfter > ledger.LevelBefore,
+            LevelsGained = ledger.LevelAfter - ledger.LevelBefore,
+            IsEvolved = false,
+            NextLevelExperienceRequired = ledger.NextLevelExperienceRequired,
+            PolicyVersion = ledger.PolicyVersion,
+            LedgerEntryId = ledger.Id,
+            AP = ap
+        };
 
         // ============================================================================
         // UPDATE

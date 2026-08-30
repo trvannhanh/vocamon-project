@@ -49,6 +49,15 @@ namespace WordSoul.IntegrationTests.Fakes
             return Task.FromResult<UpgradePetDto?>(null);
         }
 
+        public Task<UpgradePetDto> AwardPetExperienceAsync(
+            int userId,
+            int userOwnedPetId,
+            int experience,
+            string sourceModule,
+            string referenceEventId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new UpgradePetDto());
+
         public Task<UserPetDetailDto?> ActivePetAsync(
             int userId,
             int petId,

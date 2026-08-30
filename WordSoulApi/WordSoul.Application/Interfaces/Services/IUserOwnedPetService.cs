@@ -75,6 +75,14 @@ namespace WordSoul.Application.Interfaces.Services
             int experience = 10,
             CancellationToken cancellationToken = default);
 
+        Task<UpgradePetDto> AwardPetExperienceAsync(
+            int userId,
+            int userOwnedPetId,
+            int experience,
+            string sourceModule,
+            string referenceEventId,
+            CancellationToken cancellationToken = default);
+
         // ============================================================================
         // UPDATE
         // ============================================================================

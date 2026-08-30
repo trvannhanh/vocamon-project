@@ -56,6 +56,11 @@ namespace WordSoul.Application.DTOs.Pet
         public bool IsLevelUp { get; set; } 
         public bool IsEvolved { get; set; }
         public int AP { get; set; }
+        public long LifetimeExperience { get; set; }
+        public int? NextLevelExperienceRequired { get; set; }
+        public int LevelsGained { get; set; }
+        public string PolicyVersion { get; set; } = "M06-PET-LEVEL-1.0";
+        public Guid? LedgerEntryId { get; set; }
 
     }
 }

@@ -572,11 +572,17 @@ namespace WordSoul.Application.Services
             await _uow.User.UpdateUserXPAndAPAsync(userId, xpEarned, apEarned, ct);
 
             // Upgrade active pet (if any)
-            var activePet = await _uow.UserOwnedPet.GetActivePetByUserIdAsync(userId, ct);
+            var activePet = await _uow.UserOwnedPet.GetActiveOwnedPetByUserIdAsync(userId, ct);
             var petUpgraded = new UpgradePetDto();
             if (activePet != null)
             {
-                petUpgraded = await _userOwnedPetService.UpgradePetForUserAsync(userId, activePet.Id, 100, ct);
+                petUpgraded = await _userOwnedPetService.AwardPetExperienceAsync(
+                    userId,
+                    activePet.Id,
+                    100,
+                    "M03",
+                    $"learning-session:{session.Id}:active-pet-xp",
+                    ct);
             }
 
             // Commit all changes done so far

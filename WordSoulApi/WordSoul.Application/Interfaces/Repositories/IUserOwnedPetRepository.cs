@@ -28,6 +28,13 @@ namespace WordSoul.Application.Interfaces.Repositories
         Task<int> GetDailyGrowthMaterialIssuedAsync(int userId, DateTime dayStartUtc, CancellationToken cancellationToken = default);
         Task<PetGrowthMaterialBalance?> GetGrowthMaterialBalanceAsync(int userId, CancellationToken cancellationToken = default);
         Task AddGrowthMaterialBalanceAsync(PetGrowthMaterialBalance balance, CancellationToken cancellationToken = default);
+        Task<PetExperienceLedgerEntry?> GetExperienceLedgerAsync(
+            string sourceModule,
+            string referenceEventId,
+            CancellationToken cancellationToken = default);
+        Task AddExperienceLedgerAsync(
+            PetExperienceLedgerEntry entry,
+            CancellationToken cancellationToken = default);
 
         // ----------------------------- READ -------------------------------
         /// <summary>
@@ -36,6 +43,10 @@ namespace WordSoul.Application.Interfaces.Repositories
         Task<UserOwnedPet?> GetUserOwnedPetByUserAndPetIdAsync(
             int userId,
             int petId,
+            CancellationToken cancellationToken = default);
+        Task<UserOwnedPet?> GetUserOwnedPetByIdAsync(
+            int userId,
+            int userOwnedPetId,
             CancellationToken cancellationToken = default);
 
         /// <summary>
@@ -49,6 +60,9 @@ namespace WordSoul.Application.Interfaces.Repositories
         /// Lấy pet đang được kích hoạt (IsActive = true) của người dùng.
         /// </summary>
         Task<Pet?> GetActivePetByUserIdAsync(
+            int userId,
+            CancellationToken cancellationToken = default);
+        Task<UserOwnedPet?> GetActiveOwnedPetByUserIdAsync(
             int userId,
             CancellationToken cancellationToken = default);
 
