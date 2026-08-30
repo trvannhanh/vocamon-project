@@ -64,6 +64,17 @@ namespace WordSoul.IntegrationTests.Fakes
             CancellationToken cancellationToken = default) =>
             Task.FromResult(new PetEvolutionPreviewDto { UserOwnedPetId = userOwnedPetId });
 
+        public Task<PetEvolutionResultDto> EvolvePetAsync(
+            int userId,
+            int userOwnedPetId,
+            EvolvePetRequestDto request,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PetEvolutionResultDto
+            {
+                EvolutionOperationId = request.EvolutionOperationId,
+                UserOwnedPetId = userOwnedPetId
+            });
+
         public Task<UserPetDetailDto?> ActivePetAsync(
             int userId,
             int petId,

@@ -88,6 +88,12 @@ namespace WordSoul.Application.Interfaces.Services
             int userOwnedPetId,
             CancellationToken cancellationToken = default);
 
+        Task<PetEvolutionResultDto> EvolvePetAsync(
+            int userId,
+            int userOwnedPetId,
+            EvolvePetRequestDto request,
+            CancellationToken cancellationToken = default);
+
         // ============================================================================
         // UPDATE
         // ============================================================================

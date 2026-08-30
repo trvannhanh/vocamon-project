@@ -1,6 +1,8 @@
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
+using System.Data;
 using System.Security.Cryptography;
 using System.Text;
 using WordSoul.Application.DTOs.Pet;
@@ -25,7 +27,8 @@ public class UserOwnedPetServiceTests
         Mock<IUserItemRepository>     UserItemRepo,
         Mock<IUserRepository>         UserRepo,
         Mock<IUserOwnedPetRepository> UserOwnedPetRepo,
-        Mock<IActivityLogService>     ActivityLog);
+        Mock<IActivityLogService>     ActivityLog,
+        Mock<IDbContextTransaction>   Transaction);
 
     // ─── Factory ───────────────────────────────────────────────────────────────
     private static (UserOwnedPetService service, Deps deps) CreateService()
@@ -37,6 +40,7 @@ public class UserOwnedPetServiceTests
         var userRepo         = new Mock<IUserRepository>();
         var userOwnedPetRepo = new Mock<IUserOwnedPetRepository>();
         var activityLog      = new Mock<IActivityLogService>();
+        var transaction      = new Mock<IDbContextTransaction>();
 
         uow.Setup(u => u.Pet).Returns(petRepo.Object);
         uow.Setup(u => u.Item).Returns(itemRepo.Object);
@@ -45,6 +49,9 @@ public class UserOwnedPetServiceTests
         uow.Setup(u => u.UserOwnedPet).Returns(userOwnedPetRepo.Object);
         uow.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()))
            .ReturnsAsync(1);
+        uow.Setup(u => u.BeginTransactionAsync(
+                IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(transaction.Object);
 
         activityLog
             .Setup(s => s.CreateActivityLogAsync(
@@ -56,7 +63,7 @@ public class UserOwnedPetServiceTests
             new Mock<ILogger<UserOwnedPetService>>().Object);
 
         return (service, new Deps(
-            uow, petRepo, itemRepo, userItemRepo, userRepo, userOwnedPetRepo, activityLog));
+            uow, petRepo, itemRepo, userItemRepo, userRepo, userOwnedPetRepo, activityLog, transaction));
     }
 
     // ─── Helpers ───────────────────────────────────────────────────────────────
@@ -76,6 +83,25 @@ public class UserOwnedPetServiceTests
             Level = level,
             Experience = xp
         };
+
+    private static (UserOwnedPet OwnedPet, UserItem Inventory) SetupEligibleEvolution(Deps deps)
+    {
+        var owned = MakeOwnedPet(level: 12, xp: 45);
+        owned.LifetimeExperience = 2_500;
+        owned.Pet!.NextEvolutionId = 2;
+        owned.Pet.RequiredLevel = 10;
+        var target = MakePet(2, "Raichu");
+        target.BaseFormId = 1;
+        target.Rarity = PetRarity.Rare;
+        var material = new Item { Id = 7, Name = "Evolution Stone", Type = ItemType.Evolution };
+        var inventory = new UserItem { Id = 8, UserId = 1, ItemId = 7, Quantity = 4 };
+        deps.UserOwnedPetRepo.Setup(r => r.GetUserOwnedPetByIdAsync(1, owned.Id, default)).ReturnsAsync(owned);
+        deps.PetRepo.Setup(r => r.GetPetByIdAsync(2, default)).ReturnsAsync(target);
+        deps.UserOwnedPetRepo.Setup(r => r.CheckPetOwnedByUserAsync(1, 2, default)).ReturnsAsync(false);
+        deps.ItemRepo.Setup(r => r.GetItemAsync(default)).ReturnsAsync([material]);
+        deps.UserItemRepo.Setup(r => r.GetUserItemAsync(1, 7, default)).ReturnsAsync(inventory);
+        return (owned, inventory);
+    }
 
     // ──────────────────────────────────────────────────────────────────────────
     // AssignPetToUserAsync
@@ -656,6 +682,134 @@ public class UserOwnedPetServiceTests
         result.Blockers.Should().Contain("EVOLUTION_ITEM_CONFIG_AMBIGUOUS");
         result.Cost.ItemId.Should().BeNull();
         deps.UserItemRepo.Verify(r => r.GetUserItemAsync(It.IsAny<int>(), It.IsAny<int>(), default), Times.Never);
+    }
+
+    [Fact]
+    public async Task EvolvePet_Eligible_CommitsDebitFormChangeAndImmutableHistoryTogether()
+    {
+        var (service, deps) = CreateService();
+        var (owned, inventory) = SetupEligibleEvolution(deps);
+        var preview = await service.PreviewPetEvolutionAsync(1, owned.Id);
+        var operationId = Guid.NewGuid();
+
+        var result = await service.EvolvePetAsync(1, owned.Id, new EvolvePetRequestDto
+        {
+            EvolutionOperationId = operationId,
+            PreviewDigest = preview.PreviewDigest
+        });
+
+        result.EvolutionOperationId.Should().Be(operationId);
+        result.FromPetId.Should().Be(1);
+        result.ToPetId.Should().Be(2);
+        result.MaterialBefore.Should().Be(4);
+        result.MaterialAfter.Should().Be(1);
+        result.Level.Should().Be(12);
+        result.Experience.Should().Be(45);
+        result.LifetimeExperience.Should().Be(2_500);
+        owned.PetId.Should().Be(2);
+        inventory.Quantity.Should().Be(1);
+        deps.UserOwnedPetRepo.Verify(r => r.AddEvolutionOperationAsync(
+            It.Is<PetEvolutionOperation>(x =>
+                x.Id == operationId && x.FromPetId == 1 && x.ToPetId == 2 &&
+                x.MaterialBefore == 4 && x.MaterialAfter == 1 && x.LevelSnapshot == 12), default),
+            Times.Once);
+        deps.Uow.Verify(r => r.SaveChangesAsync(default), Times.Once);
+        deps.Transaction.Verify(r => r.CommitAsync(default), Times.Once);
+    }
+
+    [Fact]
+    public async Task EvolvePet_ExactReplay_ReturnsStoredResultWithoutDebitingAgain()
+    {
+        var (service, deps) = CreateService();
+        var operationId = Guid.NewGuid();
+        var digest = new string('a', 64);
+        var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+            $"1|9|{operationId:D}|{digest}|{PetEvolutionPolicy.Version}"))).ToLowerInvariant();
+        deps.UserOwnedPetRepo.Setup(r => r.GetEvolutionOperationAsync(operationId, default))
+            .ReturnsAsync(new PetEvolutionOperation
+            {
+                Id = operationId, UserId = 1, UserOwnedPetId = 9, FromPetId = 1, ToPetId = 2,
+                EvolutionItemId = 7, MaterialQuantity = 3, MaterialBefore = 4, MaterialAfter = 1,
+                LevelSnapshot = 12, ExperienceSnapshot = 45, LifetimeExperienceSnapshot = 2_500,
+                PreviewDigest = digest, RequestFingerprint = fingerprint,
+                PolicyVersion = PetEvolutionPolicy.Version
+            });
+
+        var result = await service.EvolvePetAsync(1, 9, new EvolvePetRequestDto
+        {
+            EvolutionOperationId = operationId,
+            PreviewDigest = digest
+        });
+
+        result.ToPetId.Should().Be(2);
+        result.MaterialAfter.Should().Be(1);
+        deps.UserItemRepo.Verify(r => r.UpdateUserItemAsync(It.IsAny<UserItem>(), default), Times.Never);
+        deps.UserOwnedPetRepo.Verify(r => r.UpdateUserOwnedPetAsync(It.IsAny<UserOwnedPet>(), default), Times.Never);
+        deps.Uow.Verify(r => r.SaveChangesAsync(default), Times.Never);
+        deps.Transaction.Verify(r => r.CommitAsync(default), Times.Once);
+    }
+
+    [Fact]
+    public async Task EvolvePet_ReusedOperationWithDifferentPayload_RollsBackConflict()
+    {
+        var (service, deps) = CreateService();
+        var operationId = Guid.NewGuid();
+        deps.UserOwnedPetRepo.Setup(r => r.GetEvolutionOperationAsync(operationId, default))
+            .ReturnsAsync(new PetEvolutionOperation
+            {
+                Id = operationId, UserId = 1, UserOwnedPetId = 9, FromPetId = 1, ToPetId = 2,
+                EvolutionItemId = 7, PreviewDigest = new string('a', 64),
+                RequestFingerprint = new string('b', 64), PolicyVersion = PetEvolutionPolicy.Version
+            });
+
+        var act = () => service.EvolvePetAsync(1, 9, new EvolvePetRequestDto
+        {
+            EvolutionOperationId = operationId,
+            PreviewDigest = new string('a', 64)
+        });
+
+        await act.Should().ThrowAsync<PetEvolutionIdempotencyException>();
+        deps.Transaction.Verify(r => r.RollbackAsync(default), Times.Once);
+        deps.Uow.Verify(r => r.ClearTrackedChanges(), Times.Once);
+    }
+
+    [Fact]
+    public async Task EvolvePet_StalePreview_DoesNotDebitOrChangeOwnership()
+    {
+        var (service, deps) = CreateService();
+        var (owned, inventory) = SetupEligibleEvolution(deps);
+
+        var act = () => service.EvolvePetAsync(1, owned.Id, new EvolvePetRequestDto
+        {
+            EvolutionOperationId = Guid.NewGuid(),
+            PreviewDigest = new string('f', 64)
+        });
+
+        await act.Should().ThrowAsync<PetEvolutionEligibilityException>();
+        owned.PetId.Should().Be(1);
+        inventory.Quantity.Should().Be(4);
+        deps.Uow.Verify(r => r.SaveChangesAsync(default), Times.Never);
+        deps.Transaction.Verify(r => r.RollbackAsync(default), Times.Once);
+    }
+
+    [Fact]
+    public async Task EvolvePet_SaveFailure_RollsBackAndClearsTrackedState()
+    {
+        var (service, deps) = CreateService();
+        var (owned, _) = SetupEligibleEvolution(deps);
+        var preview = await service.PreviewPetEvolutionAsync(1, owned.Id);
+        deps.Uow.Setup(r => r.SaveChangesAsync(default)).ThrowsAsync(new InvalidOperationException("write failed"));
+
+        var act = () => service.EvolvePetAsync(1, owned.Id, new EvolvePetRequestDto
+        {
+            EvolutionOperationId = Guid.NewGuid(),
+            PreviewDigest = preview.PreviewDigest
+        });
+
+        await act.Should().ThrowAsync<InvalidOperationException>();
+        deps.Transaction.Verify(r => r.RollbackAsync(default), Times.Once);
+        deps.Uow.Verify(r => r.ClearTrackedChanges(), Times.Once);
+        deps.Transaction.Verify(r => r.CommitAsync(default), Times.Never);
     }
 
     // ──────────────────────────────────────────────────────────────────────────

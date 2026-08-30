@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Data;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Logging;
@@ -644,6 +645,121 @@ namespace WordSoul.Application.Services
                 PreviewedAtUtc = DateTime.UtcNow
             };
         }
+
+        public async Task<PetEvolutionResultDto> EvolvePetAsync(
+            int userId,
+            int userOwnedPetId,
+            EvolvePetRequestDto request,
+            CancellationToken cancellationToken = default)
+        {
+            if (request.EvolutionOperationId == Guid.Empty)
+                throw new ArgumentException("Evolution operation id must be a non-empty GUID.", nameof(request));
+            var previewDigest = request.PreviewDigest.Trim().ToLowerInvariant();
+            if (previewDigest.Length != 64 || previewDigest.Any(c => !Uri.IsHexDigit(c)))
+                throw new ArgumentException("Preview digest must be a 64-character SHA-256 hex value.", nameof(request));
+
+            var fingerprint = Hash(string.Create(
+                CultureInfo.InvariantCulture,
+                $"{userId}|{userOwnedPetId}|{request.EvolutionOperationId:D}|{previewDigest}|{PetEvolutionPolicy.Version}"));
+
+            await using var transaction = await _uow.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
+            try
+            {
+                var replay = await _uow.UserOwnedPet.GetEvolutionOperationAsync(
+                    request.EvolutionOperationId, cancellationToken);
+                if (replay is not null)
+                {
+                    if (!string.Equals(replay.RequestFingerprint, fingerprint, StringComparison.Ordinal))
+                        throw new PetEvolutionIdempotencyException(
+                            $"Evolution operation {request.EvolutionOperationId:D} was reused with different input.");
+
+                    await transaction.CommitAsync(cancellationToken);
+                    return ToEvolutionResult(replay);
+                }
+
+                var preview = await PreviewPetEvolutionAsync(
+                    userId, userOwnedPetId, cancellationToken);
+                if (!string.Equals(preview.PreviewDigest, previewDigest, StringComparison.Ordinal))
+                    throw new PetEvolutionEligibilityException(
+                        "The evolution preview is stale. Refresh the preview before confirming.");
+                if (!preview.CanEvolve)
+                    throw new PetEvolutionEligibilityException(
+                        $"Pet evolution is not eligible: {string.Join(", ", preview.Blockers)}.");
+                if (preview.TargetPetId is not int targetPetId ||
+                    preview.Cost.ItemId is not int evolutionItemId ||
+                    preview.Cost.RequiredQuantity <= 0)
+                    throw new PetEvolutionEligibilityException(
+                        "The evolution preview does not contain a valid target and cost.");
+
+                var ownedPet = await _uow.UserOwnedPet.GetUserOwnedPetByIdAsync(
+                    userId, userOwnedPetId, cancellationToken)
+                    ?? throw new KeyNotFoundException(
+                        $"Pet ownership {userOwnedPetId} was not found for user {userId}.");
+                var userItem = await _uow.UserItem.GetUserItemAsync(
+                    userId, evolutionItemId, cancellationToken)
+                    ?? throw new PetEvolutionEligibilityException(
+                        "The evolution material is no longer available.");
+                if (userItem.Quantity < preview.Cost.RequiredQuantity)
+                    throw new PetEvolutionEligibilityException(
+                        "The evolution material balance changed. Refresh the preview before confirming.");
+
+                var fromPetId = ownedPet.PetId;
+                var materialBefore = userItem.Quantity;
+                userItem.Quantity -= preview.Cost.RequiredQuantity;
+                ownedPet.Pet = null;
+                ownedPet.PetId = targetPetId;
+
+                var operation = new PetEvolutionOperation
+                {
+                    Id = request.EvolutionOperationId,
+                    UserId = userId,
+                    UserOwnedPetId = ownedPet.Id,
+                    FromPetId = fromPetId,
+                    ToPetId = targetPetId,
+                    EvolutionItemId = evolutionItemId,
+                    MaterialQuantity = preview.Cost.RequiredQuantity,
+                    MaterialBefore = materialBefore,
+                    MaterialAfter = userItem.Quantity,
+                    LevelSnapshot = ownedPet.Level,
+                    ExperienceSnapshot = ownedPet.Experience,
+                    LifetimeExperienceSnapshot = ownedPet.LifetimeExperience,
+                    PreviewDigest = previewDigest,
+                    RequestFingerprint = fingerprint,
+                    PolicyVersion = PetEvolutionPolicy.Version
+                };
+
+                await _uow.UserItem.UpdateUserItemAsync(userItem, cancellationToken);
+                await _uow.UserOwnedPet.UpdateUserOwnedPetAsync(ownedPet, cancellationToken);
+                await _uow.UserOwnedPet.AddEvolutionOperationAsync(operation, cancellationToken);
+                await _uow.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return ToEvolutionResult(operation);
+            }
+            catch
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                _uow.ClearTrackedChanges();
+                throw;
+            }
+        }
+
+        private static PetEvolutionResultDto ToEvolutionResult(PetEvolutionOperation operation) => new()
+        {
+            EvolutionOperationId = operation.Id,
+            UserOwnedPetId = operation.UserOwnedPetId,
+            FromPetId = operation.FromPetId,
+            ToPetId = operation.ToPetId,
+            EvolutionItemId = operation.EvolutionItemId,
+            MaterialQuantity = operation.MaterialQuantity,
+            MaterialBefore = operation.MaterialBefore,
+            MaterialAfter = operation.MaterialAfter,
+            Level = operation.LevelSnapshot,
+            Experience = operation.ExperienceSnapshot,
+            LifetimeExperience = operation.LifetimeExperienceSnapshot,
+            PolicyVersion = operation.PolicyVersion,
+            CompletedAtUtc = operation.CompletedAtUtc
+        };
 
         // ============================================================================
         // UPDATE

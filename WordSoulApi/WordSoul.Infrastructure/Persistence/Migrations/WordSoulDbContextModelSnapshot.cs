@@ -994,6 +994,70 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.ToTable("PetDuplicateLedgerEntries");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.PetEvolutionOperation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("EvolutionItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ExperienceSnapshot")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FromPetId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LevelSnapshot")
+                        .HasColumnType("int");
+
+                    b.Property<long>("LifetimeExperienceSnapshot")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("MaterialAfter")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaterialBefore")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaterialQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("PreviewDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("RequestFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("ToPetId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserOwnedPetId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserOwnedPetId", "CompletedAtUtc");
+
+                    b.ToTable("PetEvolutionOperations");
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.PetExperienceLedgerEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2557,6 +2621,12 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<int>("UserId")
                         .HasColumnType("int");
 
@@ -2564,7 +2634,8 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ItemId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "ItemId")
+                        .IsUnique();
 
                     b.ToTable("UserItems");
                 });
@@ -3201,6 +3272,15 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.HasOne("WordSoul.Domain.Entities.PetDuplicateClaim", null)
                         .WithMany()
                         .HasForeignKey("ClaimId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.PetEvolutionOperation", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.UserOwnedPet", null)
+                        .WithMany()
+                        .HasForeignKey("UserOwnedPetId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

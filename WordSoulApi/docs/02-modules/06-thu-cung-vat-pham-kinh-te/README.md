@@ -12,6 +12,7 @@
 - [Chính sách thú cưng trùng](CHINH-SACH-THU-CUNG-TRUNG.md)
 - [Chuẩn hóa kinh nghiệm và cấp thú cưng](CHUAN-HOA-KINH-NGHIEM-VA-CAP-THU-CUNG.md)
 - [Thiết kế điều kiện tiến hóa](THIET-KE-DIEU-KIEN-TIEN-HOA.md)
+- [Thiết kế chốt tiến hóa đúng một lần](THIET-KE-CHOT-TIEN-HOA-DUNG-MOT-LAN.md)
 - [Quyết định mở](QUYET-DINH-MO.md)
 - [Hợp đồng sự kiện thưởng](CHUAN-HOA-HOP-DONG-SU-KIEN-THUONG.md)
 - [Chống cấp thưởng lặp](THIET-KE-CHONG-CAP-THUONG-LAP.md)

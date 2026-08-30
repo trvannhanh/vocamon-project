@@ -92,4 +92,28 @@ namespace WordSoul.Application.DTOs.Pet
         public int AvailableQuantity { get; set; }
         public bool WillDebitOnCommit { get; set; }
     }
+
+    public sealed class EvolvePetRequestDto
+    {
+        public Guid EvolutionOperationId { get; set; }
+        [Required, StringLength(64, MinimumLength = 64)]
+        public string PreviewDigest { get; set; } = string.Empty;
+    }
+
+    public sealed class PetEvolutionResultDto
+    {
+        public Guid EvolutionOperationId { get; set; }
+        public int UserOwnedPetId { get; set; }
+        public int FromPetId { get; set; }
+        public int ToPetId { get; set; }
+        public int EvolutionItemId { get; set; }
+        public int MaterialQuantity { get; set; }
+        public int MaterialBefore { get; set; }
+        public int MaterialAfter { get; set; }
+        public int Level { get; set; }
+        public int Experience { get; set; }
+        public long LifetimeExperience { get; set; }
+        public string PolicyVersion { get; set; } = string.Empty;
+        public DateTime CompletedAtUtc { get; set; }
+    }
 }

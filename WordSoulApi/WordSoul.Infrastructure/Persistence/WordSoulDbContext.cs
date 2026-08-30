@@ -24,6 +24,7 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<OwnedPetVariant> OwnedPetVariants { get; set; }
         public DbSet<PetGrowthMaterialBalance> PetGrowthMaterialBalances { get; set; }
         public DbSet<PetExperienceLedgerEntry> PetExperienceLedgerEntries { get; set; }
+        public DbSet<PetEvolutionOperation> PetEvolutionOperations { get; set; }
         public DbSet<SetRewardPet> SetRewardPets { get; set; }
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<ActivityLog> ActivityLogs { get; set; }
@@ -175,6 +176,12 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<PetExperienceLedgerEntry>()
                 .HasIndex(x => new { x.UserOwnedPetId, x.CreatedAtUtc });
 
+            modelBuilder.Entity<PetEvolutionOperation>()
+                .HasOne<UserOwnedPet>().WithMany()
+                .HasForeignKey(x => x.UserOwnedPetId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<PetEvolutionOperation>()
+                .HasIndex(x => new { x.UserOwnedPetId, x.CompletedAtUtc });
+
             modelBuilder.Entity<PetAcquisitionOperation>()
                 .HasIndex(x => new { x.SourceModule, x.ReferenceEventId })
                 .IsUnique();
@@ -275,6 +282,10 @@ namespace WordSoul.Infrastructure.Persistence
 
             modelBuilder.Entity<UserItem>()
                .HasKey(ui => ui.Id); // Đặt Id là khóa chính
+
+            modelBuilder.Entity<UserItem>()
+                .HasIndex(ui => new { ui.UserId, ui.ItemId })
+                .IsUnique();
 
 
             modelBuilder.Entity<UserItem>()

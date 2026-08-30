@@ -28,4 +28,6 @@ public static class ErrorCodes
     public const string PetRewardConfigurationInvalid = "PET_REWARD_CONFIG_INVALID";
     public const string PetAcquisitionIdempotencyConflict = "PET_ACQUISITION_IDEMPOTENCY_CONFLICT";
     public const string PetExperienceIdempotencyConflict = "PET_EXPERIENCE_IDEMPOTENCY_CONFLICT";
+    public const string PetEvolutionIdempotencyConflict = "PET_EVOLUTION_IDEMPOTENCY_CONFLICT";
+    public const string PetEvolutionNotEligible = "PET_EVOLUTION_NOT_ELIGIBLE";
 }

@@ -35,6 +35,12 @@ namespace WordSoul.Application.Interfaces.Repositories
         Task AddExperienceLedgerAsync(
             PetExperienceLedgerEntry entry,
             CancellationToken cancellationToken = default);
+        Task<PetEvolutionOperation?> GetEvolutionOperationAsync(
+            Guid operationId,
+            CancellationToken cancellationToken = default);
+        Task AddEvolutionOperationAsync(
+            PetEvolutionOperation operation,
+            CancellationToken cancellationToken = default);
 
         // ----------------------------- READ -------------------------------
         /// <summary>

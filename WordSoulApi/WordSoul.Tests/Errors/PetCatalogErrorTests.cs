@@ -23,6 +23,8 @@ public sealed class PetCatalogErrorTests
     [InlineData(ErrorCodes.PetRewardConfigurationInvalid, StatusCodes.Status422UnprocessableEntity)]
     [InlineData(ErrorCodes.PetAcquisitionIdempotencyConflict, StatusCodes.Status409Conflict)]
     [InlineData(ErrorCodes.PetExperienceIdempotencyConflict, StatusCodes.Status409Conflict)]
+    [InlineData(ErrorCodes.PetEvolutionIdempotencyConflict, StatusCodes.Status409Conflict)]
+    [InlineData(ErrorCodes.PetEvolutionNotEligible, StatusCodes.Status409Conflict)]
     public void PetImageErrors_MapToStableResponses(string code, int status)
     {
         var descriptor = ApiErrorCatalog.ForApplicationCode(code);

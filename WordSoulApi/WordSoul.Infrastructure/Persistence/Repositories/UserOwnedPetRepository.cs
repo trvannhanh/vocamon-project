@@ -87,6 +87,15 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
             PetExperienceLedgerEntry entry, CancellationToken cancellationToken = default) =>
             await _context.PetExperienceLedgerEntries.AddAsync(entry, cancellationToken);
 
+        public Task<PetEvolutionOperation?> GetEvolutionOperationAsync(
+            Guid operationId, CancellationToken cancellationToken = default) =>
+            _context.PetEvolutionOperations.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == operationId, cancellationToken);
+
+        public async Task AddEvolutionOperationAsync(
+            PetEvolutionOperation operation, CancellationToken cancellationToken = default) =>
+            await _context.PetEvolutionOperations.AddAsync(operation, cancellationToken);
+
         //-------------------------------------READ-------------------------------------------
 
         // Lấy sự sở hữu pet của người dùng

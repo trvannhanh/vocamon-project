@@ -122,6 +122,19 @@ namespace WordSoul.Api.Controllers
                 userId, userOwnedPetId, cancellationToken));
         }
 
+        [Authorize(Roles = "User")]
+        [HttpPost("owned/{userOwnedPetId:int}/evolve")]
+        public async Task<IActionResult> EvolvePet(
+            int userOwnedPetId,
+            [FromBody] EvolvePetRequestDto request,
+            CancellationToken cancellationToken)
+        {
+            var userId = User.GetUserId();
+            if (userId == 0) return Unauthorized();
+            return Ok(await _userOwnedPetService.EvolvePetAsync(
+                userId, userOwnedPetId, request, cancellationToken));
+        }
+
         ////------------------------------ GET -----------------------------------
         // GET: api/pets : Lấy tất cả pet theo người dùng
         [Authorize(Roles = "Admin,SuperAdmin,User")]

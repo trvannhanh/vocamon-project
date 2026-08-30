@@ -141,6 +141,16 @@ public static class ApiErrorCatalog
         $"{ProblemTypeBaseUri}/pet-experience-idempotency-conflict",
         "Pet Experience Idempotency Conflict",
         "The pet experience operation conflicts with an existing request.");
+    public static readonly ApiErrorDescriptor PetEvolutionIdempotencyConflict = new(
+        StatusCodes.Status409Conflict, ErrorCodes.PetEvolutionIdempotencyConflict,
+        $"{ProblemTypeBaseUri}/pet-evolution-idempotency-conflict",
+        "Pet Evolution Idempotency Conflict",
+        "The pet evolution operation conflicts with an existing request.");
+    public static readonly ApiErrorDescriptor PetEvolutionNotEligible = new(
+        StatusCodes.Status409Conflict, ErrorCodes.PetEvolutionNotEligible,
+        $"{ProblemTypeBaseUri}/pet-evolution-not-eligible",
+        "Pet Evolution Not Eligible",
+        "The pet no longer satisfies the evolution requirements.");
 
     public static readonly ApiErrorDescriptor InternalServerError = new(
         StatusCodes.Status500InternalServerError,
@@ -181,6 +191,8 @@ public static class ApiErrorCatalog
             ,[PetRewardConfigurationInvalid.Code] = PetRewardConfigurationInvalid
             ,[PetAcquisitionIdempotencyConflict.Code] = PetAcquisitionIdempotencyConflict
             ,[PetExperienceIdempotencyConflict.Code] = PetExperienceIdempotencyConflict
+            ,[PetEvolutionIdempotencyConflict.Code] = PetEvolutionIdempotencyConflict
+            ,[PetEvolutionNotEligible.Code] = PetEvolutionNotEligible
         };
 
     public static ApiErrorDescriptor ForApplicationCode(string code) =>
