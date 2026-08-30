@@ -127,6 +127,10 @@ public static class ApiErrorCatalog
         StatusCodes.Status502BadGateway, ErrorCodes.PetImageUploadFailed,
         $"{ProblemTypeBaseUri}/pet-image-upload-failed", "Pet Image Upload Failed",
         "The image provider could not complete the upload.");
+    public static readonly ApiErrorDescriptor PetRewardConfigurationInvalid = new(
+        StatusCodes.Status422UnprocessableEntity, ErrorCodes.PetRewardConfigurationInvalid,
+        $"{ProblemTypeBaseUri}/pet-reward-config-invalid", "Pet Reward Configuration Invalid",
+        "The pet reward configuration cannot be used safely.");
 
     public static readonly ApiErrorDescriptor InternalServerError = new(
         StatusCodes.Status500InternalServerError,
@@ -164,6 +168,7 @@ public static class ApiErrorCatalog
             ,[PetImageInvalid.Code] = PetImageInvalid
             ,[PetImageRightsRequired.Code] = PetImageRightsRequired
             ,[PetImageUploadFailed.Code] = PetImageUploadFailed
+            ,[PetRewardConfigurationInvalid.Code] = PetRewardConfigurationInvalid
         };
 
     public static ApiErrorDescriptor ForApplicationCode(string code) =>

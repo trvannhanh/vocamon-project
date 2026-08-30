@@ -25,5 +25,20 @@ namespace WordSoul.Application.Interfaces.Services
             int vocabularySetId,
             int milestone,
             CancellationToken cancellationToken = default);
+
+        Task<PetRewardSelection?> SelectRewardPetAsync(
+            int vocabularySetId,
+            int milestone,
+            CancellationToken cancellationToken = default);
     }
+
+    public sealed record PetRewardSelection(
+        Pet Pet,
+        int ConfigVersion,
+        string PolicyVersion,
+        string ConfigDigest,
+        string ConfigurationSnapshotJson,
+        double Roll,
+        double TotalWeight,
+        DateTime SelectedAtUtc);
 }

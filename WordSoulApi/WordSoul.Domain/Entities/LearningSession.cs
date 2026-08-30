@@ -18,6 +18,13 @@ namespace WordSoul.Domain.Entities
         public int? BuffPetId { get; set; }
         public Pet? Pet { get; set; } // Navigation property to Pet
         public double? CatchRate { get; set; }
+        public string? PetRewardPolicyVersion { get; set; }
+        public int? PetRewardConfigVersion { get; set; }
+        public string? PetRewardConfigDigest { get; set; }
+        public string? PetRewardConfigSnapshotJson { get; set; }
+        public double? PetRewardRoll { get; set; }
+        public double? PetRewardTotalWeight { get; set; }
+        public DateTime? PetRewardSelectedAtUtc { get; set; }
 
         public string? BuffName { get; set; }
         public string? BuffDescription { get; set; }

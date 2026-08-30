@@ -306,8 +306,8 @@ namespace WordSoul.Tests.Services
                 .Setup(r => r.GetUnlearnedVocabulariesFromSetAsync(1, 1, It.IsAny<int>(), default))
                 .ReturnsAsync(new[] { new Vocabulary { Id = 5, Word = "test" } });
             deps.RewardPetService
-                .Setup(s => s.GetRandomPetBySetIdAsync(1, It.IsAny<int>(), default))
-                .ReturnsAsync((Pet?)null);
+                .Setup(s => s.SelectRewardPetAsync(1, It.IsAny<int>(), default))
+                .ReturnsAsync((PetRewardSelection?)null);
 
             // ACT
             Func<Task> act = () => service.CreateLearningSessionAsync(userId: 1, setId: 1);
@@ -343,13 +343,21 @@ namespace WordSoul.Tests.Services
                     new Vocabulary { Id = 10, Word = "Ephemeral" }
                 });
             deps.RewardPetService
-                .Setup(s => s.GetRandomPetBySetIdAsync(1, 0, default))
-                .ReturnsAsync(new Pet
-                {
-                    Id = 7,
-                    Name = "FlowPet",
-                    Rarity = PetRarity.Common
-                });
+                .Setup(s => s.SelectRewardPetAsync(1, 0, default))
+                .ReturnsAsync(new PetRewardSelection(
+                    new Pet
+                    {
+                        Id = 7,
+                        Name = "FlowPet",
+                        Rarity = PetRarity.Common
+                    },
+                    4,
+                    SetRewardPetService.PolicyVersion,
+                    new string('a', 64),
+                    "[{\"petId\":7}]",
+                    0.2,
+                    1.0,
+                    new DateTime(2026, 8, 30, 10, 30, 0, DateTimeKind.Utc)));
             deps.SessionRepo
                 .Setup(r => r.CreateLearningSessionAsync(
                     It.IsAny<LearningSession>(),
@@ -366,6 +374,14 @@ namespace WordSoul.Tests.Services
             result.Id.Should().Be(42);
             createdSession.Should().NotBeNull();
             createdSession!.FlowVersion.Should().Be(QuestionFlowVersions.Current);
+            createdSession.PetRewardConfigVersion.Should().Be(4);
+            createdSession.PetRewardPolicyVersion.Should().Be(SetRewardPetService.PolicyVersion);
+            createdSession.PetRewardConfigDigest.Should().Be(new string('a', 64));
+            createdSession.PetRewardConfigSnapshotJson.Should().Be("[{\"petId\":7}]");
+            createdSession.PetRewardRoll.Should().Be(0.2);
+            createdSession.PetRewardTotalWeight.Should().Be(1.0);
+            createdSession.PetRewardSelectedAtUtc.Should().Be(
+                new DateTime(2026, 8, 30, 10, 30, 0, DateTimeKind.Utc));
             createdSession.SessionVocabularies.Should().ContainSingle()
                 .Which.CurrentStageIndex.Should().Be(0);
         }

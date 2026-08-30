@@ -1,110 +1,136 @@
-﻿using Microsoft.Extensions.Logging;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Microsoft.Extensions.Logging;
+using WordSoul.Application.Common;
+using WordSoul.Application.Exceptions;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Services;
 using WordSoul.Domain.Entities;
 
-namespace WordSoul.Application.Services
+namespace WordSoul.Application.Services;
+
+public class SetRewardPetService : ISetRewardPetService
 {
-    public class SetRewardPetService : ISetRewardPetService
+    public const string PolicyVersion = "M06-PET-ACQUISITION-ELIGIBILITY-1.0";
+    private const int RollPrecision = 1_000_000;
+    private readonly IUnitOfWork _uow;
+    private readonly ILogger<SetRewardPetService> _logger;
+    private readonly ITimeProvider _timeProvider;
+
+    public SetRewardPetService(
+        IUnitOfWork uow,
+        ILogger<SetRewardPetService> logger,
+        ITimeProvider timeProvider)
     {
-        private readonly IUnitOfWork _uow;
-        private readonly ILogger<SetRewardPetService> _logger;
-
-        public SetRewardPetService(
-            IUnitOfWork uow,
-            ILogger<SetRewardPetService> logger)
-        {
-            _uow = uow;
-            _logger = logger;
-        }
-
-        /// <summary>
-        /// Lấy ngẫu nhiên một Pet làm phần thưởng dựa trên VocabularySetId và milestone hiện tại của người dùng.
-        /// Pet hiếm (DropRate thấp) sẽ có cơ hội xuất hiện cao hơn khi milestone càng lớn.
-        /// </summary>
-        /// <param name="vocabularySetId">ID của bộ từ vựng.</param>
-        /// <param name="milestone">Cột mốc hoàn thành (số lần học thành công bộ này).</param>
-        /// <param name="cancellationToken">Token để hủy thao tác bất đồng bộ.</param>
-        /// <returns>Pet được chọn làm phần thưởng, hoặc null nếu không có pet nào trong bộ.</returns>
-        public async Task<Pet?> GetRandomPetBySetIdAsync(
-            int vocabularySetId,
-            int milestone,
-            CancellationToken cancellationToken = default)
-        {
-            _logger.LogInformation(
-                "Rolling reward pet for VocabularySetId {SetId} with milestone {Milestone}",
-                vocabularySetId, milestone);
-
-            // Lấy danh sách các pet được cấu hình làm phần thưởng cho bộ từ vựng
-            var setPets = await _uow.SetRewardPet.GetPetsByVocabularySetIdAsync(vocabularySetId, cancellationToken);
-
-            if (!setPets.Any())
-            {
-                _logger.LogWarning("No reward pets configured for VocabularySetId {SetId}", vocabularySetId);
-                return null;
-            }
-
-            // Tính hệ số nhân cho pet hiếm dựa trên milestone
-            double rarityMultiplier = GetRarityMultiplier(milestone);
-
-            // Tạo danh sách có trọng số: pet càng hiếm càng được boost khi milestone cao
-            var weightedPets = new List<(Pet Pet, double Weight)>();
-            foreach (var sp in setPets)
-            {
-                // Nếu DropRate ≤ 0.1 → coi là pet hiếm → tăng trọng số theo milestone
-                double adjustedWeight = sp.DropRate <= 0.1
-                    ? sp.DropRate * rarityMultiplier
-                    : sp.DropRate;
-
-                weightedPets.Add((sp.Pet, adjustedWeight));
-            }
-
-            // Tổng trọng số
-            double totalWeight = weightedPets.Sum(x => x.Weight);
-            if (totalWeight <= 0)
-            {
-                _logger.LogWarning("Total weight is zero or negative. Falling back to first pet.");
-                return weightedPets.FirstOrDefault().Pet;
-            }
-
-            // Random có seed từ Guid để tránh trùng lặp trong cùng request (nếu gọi nhiều lần)
-            var random = new Random(Guid.NewGuid().GetHashCode());
-            double roll = random.NextDouble() * totalWeight;
-
-            // Weighted random selection
-            double cumulative = 0;
-            foreach (var (pet, weight) in weightedPets)
-            {
-                cumulative += weight;
-                if (roll <= cumulative)
-                {
-                    _logger.LogInformation(
-                        "Reward pet selected: {PetName} (Rarity boost: x{Multiplier})",
-                        pet.Name, rarityMultiplier);
-
-                    return pet;
-                }
-            }
-
-            // Fallback cuối cùng (rất hiếm khi xảy ra do sai số float)
-            var fallbackPet = weightedPets.LastOrDefault().Pet;
-            _logger.LogWarning("Fallback pet selected: {PetName}", fallbackPet?.Name);
-            return fallbackPet;
-        }
-
-        /// <summary>
-        /// Trả về hệ số nhân cho pet hiếm dựa trên milestone của người dùng.
-        /// Milestone càng cao → pet hiếm càng dễ ra.
-        /// </summary>
-        /// <param name="milestone">Số lần hoàn thành bộ từ vựng.</param>
-        /// <returns>Hệ số nhân áp dụng cho DropRate của pet hiếm.</returns>
-        private static double GetRarityMultiplier(int milestone) => milestone switch
-        {
-            < 5 => 1.0,   // Không boost
-            < 10 => 5.0,   // Nhẹ
-            < 20 => 10.0,  // Trung bình
-            < 50 => 20.0,  // Cao
-            _ => 50.0   // Rất cao - gần như chắc chắn ra pet hiếm
-        };
+        _uow = uow;
+        _logger = logger;
+        _timeProvider = timeProvider;
     }
+
+    public async Task<Pet?> GetRandomPetBySetIdAsync(
+        int vocabularySetId,
+        int milestone,
+        CancellationToken cancellationToken = default) =>
+        (await SelectRewardPetAsync(vocabularySetId, milestone, cancellationToken))?.Pet;
+
+    public async Task<PetRewardSelection?> SelectRewardPetAsync(
+        int vocabularySetId,
+        int milestone,
+        CancellationToken cancellationToken = default)
+    {
+        if (vocabularySetId <= 0 || milestone < 0)
+            throw Invalid("INVALID_SELECTION_CONTEXT");
+
+        var configured = (await _uow.SetRewardPet
+            .GetPetsByVocabularySetIdAsync(vocabularySetId, cancellationToken))
+            .OrderBy(x => x.PetId)
+            .ToList();
+
+        if (configured.Count == 0)
+        {
+            _logger.LogWarning("No reward pets configured for VocabularySetId {SetId}", vocabularySetId);
+            return null;
+        }
+
+        ValidateConfiguration(configured);
+        var configVersion = configured[0].ConfigVersion;
+        var rarityMultiplier = GetRarityMultiplier(milestone);
+        var weighted = configured
+            .Select(entry => new WeightedPet(
+                entry.Pet!,
+                entry.DropRate,
+                entry.DropRate <= 0.1 ? entry.DropRate * rarityMultiplier : entry.DropRate))
+            .ToList();
+        var totalWeight = weighted.Sum(x => x.EffectiveWeight);
+        if (!double.IsFinite(totalWeight) || totalWeight <= 0)
+            throw Invalid("INVALID_TOTAL_WEIGHT");
+
+        var snapshot = JsonSerializer.Serialize(weighted.Select(x => new
+        {
+            petId = x.Pet.Id,
+            rarity = x.Pet.Rarity.ToString(),
+            configuredWeight = x.ConfiguredWeight,
+            effectiveWeight = x.EffectiveWeight
+        }));
+        var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(snapshot)))
+            .ToLowerInvariant();
+        var roll = RandomNumberGenerator.GetInt32(0, RollPrecision) / (double)RollPrecision * totalWeight;
+
+        var cumulative = 0d;
+        var selected = weighted[^1].Pet;
+        foreach (var candidate in weighted)
+        {
+            cumulative += candidate.EffectiveWeight;
+            if (roll < cumulative)
+            {
+                selected = candidate.Pet;
+                break;
+            }
+        }
+
+        _logger.LogInformation(
+            "Selected reward pet {PetId} from set {SetId}, config version {ConfigVersion}, policy {PolicyVersion}",
+            selected.Id, vocabularySetId, configVersion, PolicyVersion);
+
+        return new PetRewardSelection(
+            selected,
+            configVersion,
+            PolicyVersion,
+            digest,
+            snapshot,
+            roll,
+            totalWeight,
+            _timeProvider.UtcNow);
+    }
+
+    private static void ValidateConfiguration(IReadOnlyList<SetRewardPet> configured)
+    {
+        if (configured.Any(x => x.ConfigVersion <= 0) ||
+            configured.Select(x => x.ConfigVersion).Distinct().Count() != 1)
+            throw Invalid("CONFIG_VERSION_INCONSISTENT");
+        if (configured.Select(x => x.PetId).Distinct().Count() != configured.Count)
+            throw Invalid("DUPLICATE_PET");
+        if (configured.Any(x => x.VocabularySet is null || !x.VocabularySet.IsActive))
+            throw Invalid("VOCABULARY_SET_INACTIVE");
+        if (configured.Any(x => x.Pet is null))
+            throw Invalid("PET_MISSING");
+        if (configured.Any(x => !x.Pet!.IsActive))
+            throw Invalid("PET_INACTIVE");
+        if (configured.Any(x => !double.IsFinite(x.DropRate) || x.DropRate <= 0 || x.DropRate > 1))
+            throw Invalid("WEIGHT_OUT_OF_RANGE");
+    }
+
+    private static PetRewardConfigurationException Invalid(string issueCode) => new(issueCode);
+
+    private static double GetRarityMultiplier(int milestone) => milestone switch
+    {
+        < 5 => 1.0,
+        < 10 => 5.0,
+        < 20 => 10.0,
+        < 50 => 20.0,
+        _ => 50.0
+    };
+
+    private sealed record WeightedPet(Pet Pet, double ConfiguredWeight, double EffectiveWeight);
 }

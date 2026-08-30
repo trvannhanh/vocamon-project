@@ -20,6 +20,7 @@ public sealed class PetCatalogErrorTests
     [InlineData(ErrorCodes.PetImageInvalid, StatusCodes.Status422UnprocessableEntity)]
     [InlineData(ErrorCodes.PetImageRightsRequired, StatusCodes.Status422UnprocessableEntity)]
     [InlineData(ErrorCodes.PetImageUploadFailed, StatusCodes.Status502BadGateway)]
+    [InlineData(ErrorCodes.PetRewardConfigurationInvalid, StatusCodes.Status422UnprocessableEntity)]
     public void PetImageErrors_MapToStableResponses(string code, int status)
     {
         var descriptor = ApiErrorCatalog.ForApplicationCode(code);

@@ -1,6 +1,8 @@
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Moq;
+using WordSoul.Application.Common;
+using WordSoul.Application.Exceptions;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Repositories;
 using WordSoul.Application.Services;
@@ -36,10 +38,12 @@ namespace WordSoul.Tests.Services
             var uowMock = new Mock<IUnitOfWork>();
             var repoMock = new Mock<ISetRewardPetRepository>();
             var loggerMock = new Mock<ILogger<SetRewardPetService>>();
+            var timeProviderMock = new Mock<ITimeProvider>();
+            timeProviderMock.SetupGet(x => x.UtcNow).Returns(new DateTime(2026, 8, 30, 10, 30, 0, DateTimeKind.Utc));
 
             uowMock.SetupGet(x => x.SetRewardPet).Returns(repoMock.Object);
 
-            var service = new SetRewardPetService(uowMock.Object, loggerMock.Object);
+            var service = new SetRewardPetService(uowMock.Object, loggerMock.Object, timeProviderMock.Object);
             return (service, repoMock);
         }
 
@@ -50,6 +54,7 @@ namespace WordSoul.Tests.Services
                 PetId = petId,
                 DropRate = dropRate,
                 Pet = new Pet { Id = petId, Name = name ?? $"Pet_{petId}" },
+                VocabularySet = new VocabularySet { Id = 1, Title = "Reward Set", IsActive = true },
             };
 
         // ────────────────────────────────────────────────────────────────────────────
@@ -114,7 +119,7 @@ namespace WordSoul.Tests.Services
         // ────────────────────────────────────────────────────────────────────────────
 
         [Fact]
-        public async Task GetRandomPetBySetIdAsync_WhenOnlyOnePetHasPositiveWeight_ShouldReturnThatPet()
+        public async Task GetRandomPetBySetIdAsync_WhenAnyWeightIsZero_ShouldRejectConfiguration()
         {
             var (service, repoMock) = CreateService();
             var petWithWeight = MakeSetPet(petId: 1, dropRate: 0.50, name: "Bulbasaur");
@@ -123,14 +128,10 @@ namespace WordSoul.Tests.Services
                 .Setup(r => r.GetPetsByVocabularySetIdAsync(1, default))
                 .ReturnsAsync([petWithWeight, petZeroWeight]);
 
-            // Chạy 20 lần để đảm bảo tính deterministic
-            for (int i = 0; i < 20; i++)
-            {
-                var result = await service.GetRandomPetBySetIdAsync(vocabularySetId: 1, milestone: 0);
-                result.Should().NotBeNull();
-                result!.Id.Should().Be(1,
-                    because: "only Bulbasaur (DropRate=0.5) has positive weight; ZeroPet always has weight=0");
-            }
+            var act = () => service.GetRandomPetBySetIdAsync(vocabularySetId: 1, milestone: 0);
+
+            await act.Should().ThrowAsync<PetRewardConfigurationException>()
+                .WithMessage("*WEIGHT_OUT_OF_RANGE*");
         }
 
         // ────────────────────────────────────────────────────────────────────────────
@@ -138,7 +139,7 @@ namespace WordSoul.Tests.Services
         // ────────────────────────────────────────────────────────────────────────────
 
         [Fact]
-        public async Task GetRandomPetBySetIdAsync_WhenAllDropRatesAreZero_ShouldFallbackToFirstPet()
+        public async Task GetRandomPetBySetIdAsync_WhenAllDropRatesAreZero_ShouldRejectConfiguration()
         {
             var (service, repoMock) = CreateService();
             var firstPet  = MakeSetPet(petId: 1, dropRate: 0.0, name: "FirstPet");
@@ -147,11 +148,10 @@ namespace WordSoul.Tests.Services
                 .Setup(r => r.GetPetsByVocabularySetIdAsync(1, default))
                 .ReturnsAsync([firstPet, secondPet]);
 
-            var result = await service.GetRandomPetBySetIdAsync(vocabularySetId: 1, milestone: 0);
+            var act = () => service.GetRandomPetBySetIdAsync(vocabularySetId: 1, milestone: 0);
 
-            result.Should().NotBeNull();
-            result!.Id.Should().Be(1,
-                because: "totalWeight=0 triggers fallback to the first pet in the list");
+            await act.Should().ThrowAsync<PetRewardConfigurationException>()
+                .WithMessage("*WEIGHT_OUT_OF_RANGE*");
         }
 
         // ────────────────────────────────────────────────────────────────────────────
@@ -291,6 +291,59 @@ namespace WordSoul.Tests.Services
             // milestone=50 phải cho tỉ lệ cao hơn milestone=0 đáng kể
             rareCountHigh.Should().BeGreaterThan(rareCountLow * 3,
                 because: "milestone=50 should produce at least 3× more rare pet appearances than milestone=0");
+        }
+
+        [Fact]
+        public async Task SelectRewardPetAsync_ShouldReturnAuditableVersionedSnapshot()
+        {
+            var (service, repoMock) = CreateService();
+            var configured = MakeSetPet(7, 0.25, "AuditPet");
+            configured.ConfigVersion = 3;
+            repoMock.Setup(r => r.GetPetsByVocabularySetIdAsync(1, default))
+                .ReturnsAsync([configured]);
+
+            var result = await service.SelectRewardPetAsync(1, 5);
+
+            result.Should().NotBeNull();
+            result!.Pet.Id.Should().Be(7);
+            result.ConfigVersion.Should().Be(3);
+            result.PolicyVersion.Should().Be(SetRewardPetService.PolicyVersion);
+            result.ConfigDigest.Should().MatchRegex("^[0-9a-f]{64}$");
+            result.ConfigurationSnapshotJson.Should().Contain("\"petId\":7");
+            result.Roll.Should().BeGreaterThanOrEqualTo(0).And.BeLessThan(result.TotalWeight);
+            result.SelectedAtUtc.Should().Be(new DateTime(2026, 8, 30, 10, 30, 0, DateTimeKind.Utc));
+        }
+
+        [Fact]
+        public async Task SelectRewardPetAsync_WhenPetIsInactive_ShouldFailClosed()
+        {
+            var (service, repoMock) = CreateService();
+            var configured = MakeSetPet(7, 0.25);
+            configured.Pet!.IsActive = false;
+            repoMock.Setup(r => r.GetPetsByVocabularySetIdAsync(1, default))
+                .ReturnsAsync([configured]);
+
+            var act = () => service.SelectRewardPetAsync(1, 0);
+
+            await act.Should().ThrowAsync<PetRewardConfigurationException>()
+                .WithMessage("*PET_INACTIVE*");
+        }
+
+        [Fact]
+        public async Task SelectRewardPetAsync_WhenVersionsAreMixed_ShouldFailClosed()
+        {
+            var (service, repoMock) = CreateService();
+            var first = MakeSetPet(1, 0.5);
+            var second = MakeSetPet(2, 0.5);
+            first.ConfigVersion = 1;
+            second.ConfigVersion = 2;
+            repoMock.Setup(r => r.GetPetsByVocabularySetIdAsync(1, default))
+                .ReturnsAsync([first, second]);
+
+            var act = () => service.SelectRewardPetAsync(1, 0);
+
+            await act.Should().ThrowAsync<PetRewardConfigurationException>()
+                .WithMessage("*CONFIG_VERSION_INCONSISTENT*");
         }
     }
 }

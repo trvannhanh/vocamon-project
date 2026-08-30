@@ -25,4 +25,5 @@ public static class ErrorCodes
     public const string PetImageInvalid = "PET_IMAGE_INVALID";
     public const string PetImageRightsRequired = "PET_IMAGE_RIGHTS_REQUIRED";
     public const string PetImageUploadFailed = "PET_IMAGE_UPLOAD_FAILED";
+    public const string PetRewardConfigurationInvalid = "PET_REWARD_CONFIG_INVALID";
 }

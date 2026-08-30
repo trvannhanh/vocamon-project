@@ -177,6 +177,17 @@ namespace WordSoul.Infrastructure.Persistence
             .HasKey(ps => new { ps.PetId, ps.VocabularySetId }); // Khóa chính composite
 
             modelBuilder.Entity<SetRewardPet>()
+                .Property(x => x.ConfigVersion)
+                .HasDefaultValue(1);
+
+            modelBuilder.Entity<LearningSession>()
+                .Property(x => x.PetRewardPolicyVersion)
+                .HasMaxLength(100);
+            modelBuilder.Entity<LearningSession>()
+                .Property(x => x.PetRewardConfigDigest)
+                .HasMaxLength(64);
+
+            modelBuilder.Entity<SetRewardPet>()
                 .HasOne(srp => srp.Pet)
                 .WithMany(p => p.SetRewardPets)
                 .HasForeignKey(srp => srp.PetId)

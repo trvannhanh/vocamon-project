@@ -19,6 +19,7 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
             return await _context.SetRewardPets
                 .Where(sp => sp.VocabularySetId == vocabularySetId)
                 .Include(sp => sp.Pet)
+                .Include(sp => sp.VocabularySet)
                 .ToListAsync(cancellationToken);
         }
 

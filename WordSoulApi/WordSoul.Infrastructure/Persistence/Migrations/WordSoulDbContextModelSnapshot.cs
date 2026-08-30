@@ -606,6 +606,29 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<bool>("PetReducePenalty")
                         .HasColumnType("bit");
 
+                    b.Property<string>("PetRewardConfigDigest")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("PetRewardConfigSnapshotJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("PetRewardConfigVersion")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PetRewardPolicyVersion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<double?>("PetRewardRoll")
+                        .HasColumnType("float");
+
+                    b.Property<DateTime?>("PetRewardSelectedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<double?>("PetRewardTotalWeight")
+                        .HasColumnType("float");
+
                     b.Property<double>("PetXpMultiplier")
                         .HasColumnType("float");
 
@@ -1470,8 +1493,16 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<int>("VocabularySetId")
                         .HasColumnType("int");
 
+                    b.Property<int>("ConfigVersion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.Property<double>("DropRate")
                         .HasColumnType("float");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("PetId", "VocabularySetId");
 

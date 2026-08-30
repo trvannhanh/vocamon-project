@@ -13,5 +13,13 @@ namespace WordSoul.IntegrationTests.Fakes
         {
             return Task.FromResult<Pet?>(null);
         }
+
+        public Task<PetRewardSelection?> SelectRewardPetAsync(
+            int vocabularySetId,
+            int milestone,
+            CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult<PetRewardSelection?>(null);
+        }
     }
 }

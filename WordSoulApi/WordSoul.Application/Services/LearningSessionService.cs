@@ -144,17 +144,18 @@ namespace WordSoul.Application.Services
                 throw new InvalidOperationException("No unlearned vocabularies available in this set");
             }
 
-            var randomPet = await _setRewardPetService.GetRandomPetBySetIdAsync(setId, exists.TotalCompletedSession, ct);
-            if (randomPet == null)
+            var rewardSelection = await _setRewardPetService.SelectRewardPetAsync(setId, exists.TotalCompletedSession, ct);
+            if (rewardSelection == null)
             {
                 _logger.LogInformation("No pets in set {SetId}", setId);
                 throw new InvalidOperationException("No pets available in this set");
             }
 
-            var petCatchRate = GetPetCatchRate(randomPet.Rarity);
+            var petCatchRate = GetPetCatchRate(rewardSelection.Pet.Rarity);
 
-
-            return await CreateSessionAsync(userId, setId, SessionType.Learning, vocabularies, randomPet.Id, petCatchRate, ct);
+            return await CreateSessionAsync(
+                userId, setId, SessionType.Learning, vocabularies,
+                rewardSelection.Pet.Id, petCatchRate, rewardSelection, ct);
         }
 
         /// <summary>
@@ -208,7 +209,7 @@ namespace WordSoul.Application.Services
             var vocabularies = await _uow.Vocabulary
                 .GetVocabulariesByIdsAsync(vocabIds, ct);
 
-            return await CreateSessionAsync(userId, null, SessionType.Review, vocabularies, null, null, ct);
+            return await CreateSessionAsync(userId, null, SessionType.Review, vocabularies, null, null, null, ct);
         }
 
         /// <summary>
@@ -221,6 +222,7 @@ namespace WordSoul.Application.Services
             IEnumerable<Vocabulary> vocabularies, // Danh sách từ vựng trong session
             int? petId, // Id pet (nếu có)
             double? catchRate, // Tỷ lệ bắt pet (nếu có)
+            PetRewardSelection? rewardSelection,
             CancellationToken ct)
         {
             var petBuff = await _petBuffService.GetActivePetBuffAsync(userId, ct);
@@ -245,6 +247,13 @@ namespace WordSoul.Application.Services
                 PetId = petId,
                 BuffPetId = petBuff?.PetId,
                 CatchRate = catchRate,
+                PetRewardPolicyVersion = rewardSelection?.PolicyVersion,
+                PetRewardConfigVersion = rewardSelection?.ConfigVersion,
+                PetRewardConfigDigest = rewardSelection?.ConfigDigest,
+                PetRewardConfigSnapshotJson = rewardSelection?.ConfigurationSnapshotJson,
+                PetRewardRoll = rewardSelection?.Roll,
+                PetRewardTotalWeight = rewardSelection?.TotalWeight,
+                PetRewardSelectedAtUtc = rewardSelection?.SelectedAtUtc,
 
                 BuffName = petBuff?.BuffName,
                 BuffDescription = petBuff?.BuffDescription,
