@@ -22,6 +22,10 @@
         public string? ImageUrl { get; set; }
         public string? PetRarity { get; set; }
         public string? PetType { get; set; }
+        public string? PetRewardOutcome { get; set; }
+        public Guid? PetDuplicateClaimId { get; set; }
+        public string? PetDuplicatePolicyVersion { get; set; }
+        public IReadOnlyList<string> PetDuplicateActions { get; set; } = [];
     }
 
 
@@ -30,4 +34,3 @@
         public int ApEarned { get; set; }
     }
 }
-    

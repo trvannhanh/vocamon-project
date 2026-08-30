@@ -22,7 +22,14 @@ namespace WordSoul.IntegrationTests.Fakes
             return Task.FromResult((false, false, 0));
         }
 
-        public Task<(bool alreadyOwned, bool isSuccess, int bonusXp)> GrantPetAsync(
+        public Task<PetDuplicateResolutionResult> ResolveDuplicatePetAsync(
+            int userId,
+            Guid claimId,
+            ResolvePetDuplicateDto request,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<PetGrantResult> GrantPetAsync(
             int userId,
             int petId,
             double catchRate,
@@ -30,7 +37,7 @@ namespace WordSoul.IntegrationTests.Fakes
             string referenceEventId,
             CancellationToken cancellationToken = default)
         {
-            return Task.FromResult((false, false, 0));
+            return Task.FromResult(new PetGrantResult(false, false, "NOT_GRANTED", null, null, []));
         }
 
         public Task<UpgradePetDto?> UpgradePetForUserAsync(

@@ -520,6 +520,7 @@ namespace WordSoul.Application.Services
             string? petImageUrl = null;
             string? petRarity = null;
             string? petType = null;
+            PetGrantResult? petGrantResult = null;
 
             if (sessionType == SessionType.Learning && session.VocabularySetId.HasValue)
             {
@@ -540,16 +541,15 @@ namespace WordSoul.Application.Services
             {
                 if (!session.VocabularySetId.HasValue) throw new InvalidOperationException("VocabularySetId is required for learning session");
 
-                var (alreadyOwned, isSuccess, bonusXp) = await _userOwnedPetService.GrantPetAsync(
+                petGrantResult = await _userOwnedPetService.GrantPetAsync(
                     userId,
                     session.PetId.Value,
                     session.CatchRate.Value,
                     "M03",
                     $"learning-session:{session.Id}",
                     ct);
-                isPetRewardGranted = isSuccess;
-                isPetAlreadyOwned = alreadyOwned;
-                if (alreadyOwned) xpEarned += bonusXp;
+                isPetRewardGranted = petGrantResult.IsSuccess;
+                isPetAlreadyOwned = petGrantResult.AlreadyOwned;
 
                 var pet = await _uow.Pet.GetPetByIdAsync(session.PetId.Value, ct);
                 if (pet != null)
@@ -625,12 +625,20 @@ namespace WordSoul.Application.Services
                     ImageUrl = petImageUrl,
                     PetRarity = petRarity,
                     PetType = petType,
+                    PetRewardOutcome = petGrantResult?.OutcomeCode,
+                    PetDuplicateClaimId = petGrantResult?.DuplicateClaimId,
+                    PetDuplicatePolicyVersion = petGrantResult?.DuplicatePolicyVersion,
+                    PetDuplicateActions = petGrantResult?.DuplicateActions ?? [],
                     UserPetId = petUpgraded.PetId,
                     UserPetExperience = petUpgraded.Experience,
                     UserPetLevel = petUpgraded.Level,
                     UserPetIsLevelUp = petUpgraded.IsLevelUp,
                     UserPetIsEvolved = petUpgraded.IsEvolved,
-                    Message = isPetRewardGranted ? "Learning session completed! You caught a Pet!" : "Learning session completed! You earned XP!"
+                    Message = petGrantResult?.OutcomeCode == "DUPLICATE_PENDING"
+                        ? "Learning session completed! Choose how to use your duplicate Pet."
+                        : isPetRewardGranted
+                            ? "Learning session completed! You caught a Pet!"
+                            : "Learning session completed! You earned XP!"
                 };
             }
             else

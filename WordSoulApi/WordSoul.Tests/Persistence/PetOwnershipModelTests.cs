@@ -24,5 +24,15 @@ public sealed class PetOwnershipModelTests
         operation.GetIndexes().Should().Contain(index => index.IsUnique &&
             index.Properties.Select(p => p.Name).SequenceEqual(
                 new[] { nameof(PetAcquisitionOperation.SourceModule), nameof(PetAcquisitionOperation.ReferenceEventId) }));
+
+        context.Model.FindEntityType(typeof(PetDuplicateClaim))!.GetIndexes()
+            .Should().Contain(index => index.IsUnique &&
+                index.Properties.Single().Name == nameof(PetDuplicateClaim.AcquisitionOperationId));
+        context.Model.FindEntityType(typeof(PetDuplicateLedgerEntry))!.GetIndexes()
+            .Should().Contain(index => index.IsUnique &&
+                index.Properties.Single().Name == nameof(PetDuplicateLedgerEntry.ClaimId));
+        context.Model.FindEntityType(typeof(PetDuplicateLedgerEntry))!.GetIndexes()
+            .Should().Contain(index => index.IsUnique &&
+                index.Properties.Single().Name == nameof(PetDuplicateLedgerEntry.ResolutionOperationId));
     }
 }

@@ -13,6 +13,8 @@ namespace WordSoul.Application.Services
 {
     public class UserOwnedPetService : IUserOwnedPetService
     {
+        private const string DuplicatePolicyVersion = "M06-PET-DUPLICATE-POLICY-1.0";
+        private static readonly string[] DuplicateActions = ["STAR_PROGRESS", "KEEP_VARIANT", "GROWTH_MATERIAL"];
         private readonly IUnitOfWork _uow;
         private readonly IActivityLogService _activityLogService;
         private readonly ILogger<UserOwnedPetService> _logger;
@@ -93,14 +95,18 @@ namespace WordSoul.Application.Services
         /// Nếu đã sở hữu → tặng bonus XP. Nếu chưa → thử bắt theo tỷ lệ.
         /// </summary>
         /// <returns>(alreadyOwned, isSuccess, bonusXp)</returns>
-        public Task<(bool alreadyOwned, bool isSuccess, int bonusXp)> GrantPetAsync(
+        public async Task<(bool alreadyOwned, bool isSuccess, int bonusXp)> GrantPetAsync(
             int userId,
             int petId,
             double catchRate,
-            CancellationToken cancellationToken = default) =>
-            GrantPetAsync(userId, petId, catchRate, "LEGACY", Guid.NewGuid().ToString("N"), cancellationToken);
+            CancellationToken cancellationToken = default)
+        {
+            var result = await GrantPetAsync(
+                userId, petId, catchRate, "LEGACY", Guid.NewGuid().ToString("N"), cancellationToken);
+            return (result.AlreadyOwned, result.IsSuccess, 0);
+        }
 
-        public async Task<(bool alreadyOwned, bool isSuccess, int bonusXp)> GrantPetAsync(
+        public async Task<PetGrantResult> GrantPetAsync(
             int userId,
             int petId,
             double catchRate,
@@ -123,18 +129,26 @@ namespace WordSoul.Application.Services
                 if (replay.RequestFingerprint != fingerprint)
                     throw new PetAcquisitionIdempotencyException(
                         "The acquisition operation ID was reused with a different payload.");
-                return MapOutcome(replay.OutcomeCode);
+                return await MapOutcomeAsync(replay, cancellationToken);
             }
 
             _logger.LogInformation("Attempting to grant pet {PetId} to user {UserId} with catch rate {Rate:P1}", petId, userId, catchRate);
 
-            bool alreadyOwned = await _uow.UserOwnedPet.CheckPetOwnedByUserAsync(userId, petId, cancellationToken);
+            var existingOwnership = await _uow.UserOwnedPet.GetUserOwnedPetByUserAndPetIdAsync(
+                userId, petId, cancellationToken);
 
-            if (alreadyOwned)
+            if (existingOwnership is not null)
             {
-                await PersistOperationAsync(userId, petId, sourceModule, referenceEventId,
-                    fingerprint, "ALREADY_OWNED", null, false, cancellationToken);
-                return (true, false, 0);
+                var duplicatePet = existingOwnership.Pet
+                    ?? await _uow.Pet.GetPetByIdAsync(petId, cancellationToken)
+                    ?? throw new InvalidOperationException("Pet catalog entry was not found.");
+                var duplicateOperation = CreateOperation(userId, petId, sourceModule, referenceEventId,
+                    fingerprint, "ALREADY_OWNED", null, false);
+                var claim = CreateDuplicateClaim(duplicateOperation.Id, existingOwnership, duplicatePet.Rarity);
+                await _uow.UserOwnedPet.AddAcquisitionOperationAsync(duplicateOperation, cancellationToken);
+                await _uow.UserOwnedPet.AddDuplicateClaimAsync(claim, cancellationToken);
+                await _uow.SaveChangesAsync(cancellationToken);
+                return DuplicatePending(claim);
             }
 
             // Chưa sở hữu → thử bắt
@@ -145,7 +159,7 @@ namespace WordSoul.Application.Services
                 _logger.LogInformation("Pet catch failed for user {UserId}", userId);
                 await PersistOperationAsync(userId, petId, sourceModule, referenceEventId,
                     fingerprint, "NOT_GRANTED", null, false, cancellationToken);
-                return (false, false, 0);
+                return new PetGrantResult(false, false, "NOT_GRANTED", null, null, []);
             }
 
             // Thành công → tạo pet mới
@@ -177,7 +191,127 @@ namespace WordSoul.Application.Services
             await _activityLogService.CreateActivityLogAsync(
                 userId, "PetCaught", $"Caught pet {pet?.Name ?? petId.ToString()}", cancellationToken);
 
-            return (false, true, 0);
+            return new PetGrantResult(false, true, "GRANTED", null, null, []);
+        }
+
+        public async Task<PetDuplicateResolutionResult> ResolveDuplicatePetAsync(
+            int userId,
+            Guid claimId,
+            ResolvePetDuplicateDto request,
+            CancellationToken cancellationToken = default)
+        {
+            if (userId <= 0 || claimId == Guid.Empty || request.ResolutionOperationId == Guid.Empty)
+                throw new ArgumentException("User, claim and resolution operation are required.");
+            var action = request.Action.Trim().ToUpperInvariant();
+            if (!DuplicateActions.Contains(action, StringComparer.Ordinal))
+                throw new ArgumentException("Unsupported duplicate resolution action.");
+
+            var fingerprint = Hash($"{userId}|{claimId:D}|{action}|{DuplicatePolicyVersion}");
+            var replay = await _uow.UserOwnedPet.GetDuplicateLedgerByOperationAsync(
+                request.ResolutionOperationId, cancellationToken);
+            if (replay is not null)
+            {
+                if (replay.RequestFingerprint != fingerprint)
+                    throw new PetAcquisitionIdempotencyException("Resolution operation reused with different payload.");
+                return MapResolution(replay);
+            }
+
+            var claim = await _uow.UserOwnedPet.GetDuplicateClaimAsync(claimId, cancellationToken)
+                ?? throw new KeyNotFoundException("Duplicate pet claim was not found.");
+            if (claim.UserId != userId)
+                throw new UnauthorizedAccessException("Duplicate pet claim does not belong to this user.");
+            if (claim.State != "PENDING")
+                throw new PetAcquisitionIdempotencyException("Duplicate pet claim was already resolved.");
+
+            var ownership = await _uow.UserOwnedPet.GetUserOwnedPetByUserAndPetIdAsync(
+                userId, claim.PetId, cancellationToken)
+                ?? throw new PetAcquisitionIdempotencyException("Pet ownership no longer exists.");
+            int amount;
+            int before;
+            int after;
+            string unitCode;
+            int? starLevelBefore = null;
+            int? starLevelAfter = null;
+
+            if (action == "STAR_PROGRESS")
+            {
+                if (ownership.StarLevel >= 5)
+                    throw new PetAcquisitionIdempotencyException("Pet has reached the maximum star level.");
+                amount = claim.StarUnits;
+                starLevelBefore = ownership.StarLevel;
+                before = ownership.StarProgress;
+                ownership.StarProgress += amount;
+                var threshold = StarCostMultiplier(ownership.StarLevel) * claim.StarUnits;
+                if (ownership.StarProgress >= threshold)
+                {
+                    ownership.StarProgress -= threshold;
+                    ownership.StarLevel++;
+                }
+                after = ownership.StarProgress;
+                starLevelAfter = ownership.StarLevel;
+                unitCode = "PET_STAR_PROGRESS";
+            }
+            else if (action == "KEEP_VARIANT")
+            {
+                before = await _uow.UserOwnedPet.CountVariantsAsync(ownership.Id, cancellationToken);
+                if (before >= 5)
+                    throw new PetAcquisitionIdempotencyException("Pet variant limit reached.");
+                amount = 1;
+                after = before + 1;
+                unitCode = "PET_VARIANT";
+                await _uow.UserOwnedPet.AddVariantAsync(new OwnedPetVariant
+                {
+                    UserOwnedPetId = ownership.Id,
+                    ClaimId = claim.Id,
+                    VariantNumber = after
+                }, cancellationToken);
+            }
+            else
+            {
+                var dayStart = DateTime.UtcNow.Date;
+                var issuedToday = await _uow.UserOwnedPet.GetDailyGrowthMaterialIssuedAsync(
+                    userId, dayStart, cancellationToken);
+                amount = claim.GrowthMaterialAmount;
+                if (issuedToday + amount > 1000)
+                    throw new PetAcquisitionIdempotencyException("Daily growth material limit reached.");
+                var balance = await _uow.UserOwnedPet.GetGrowthMaterialBalanceAsync(userId, cancellationToken);
+                if (balance is null)
+                {
+                    balance = new PetGrowthMaterialBalance { UserId = userId };
+                    await _uow.UserOwnedPet.AddGrowthMaterialBalanceAsync(balance, cancellationToken);
+                }
+                before = balance.Quantity;
+                balance.Quantity += amount;
+                balance.UpdatedAtUtc = DateTime.UtcNow;
+                after = balance.Quantity;
+                unitCode = "PET_GROWTH_MATERIAL";
+            }
+
+            var now = DateTime.UtcNow;
+            var ledger = new PetDuplicateLedgerEntry
+            {
+                ClaimId = claim.Id,
+                ResolutionOperationId = request.ResolutionOperationId,
+                UserId = userId,
+                PetId = claim.PetId,
+                RequestFingerprint = fingerprint,
+                Action = action,
+                UnitCode = unitCode,
+                Amount = amount,
+                BeforeValue = before,
+                AfterValue = after,
+                StarLevelBefore = starLevelBefore,
+                StarLevelAfter = starLevelAfter,
+                PolicyVersion = claim.PolicyVersion,
+                CreatedAtUtc = now
+            };
+            claim.State = "RESOLVED";
+            claim.ResolutionOperationId = request.ResolutionOperationId;
+            claim.ResolutionAction = action;
+            claim.ResolvedAtUtc = now;
+            await _uow.UserOwnedPet.AddDuplicateLedgerEntryAsync(ledger, cancellationToken);
+            await _uow.SaveChangesAsync(cancellationToken);
+            return MapResolution(ledger);
         }
 
         private async Task PersistOperationAsync(
@@ -213,14 +347,69 @@ namespace WordSoul.Application.Services
             };
         }
 
-        private static (bool alreadyOwned, bool isSuccess, int bonusXp) MapOutcome(string outcomeCode) =>
-            outcomeCode switch
+        private async Task<PetGrantResult> MapOutcomeAsync(
+            PetAcquisitionOperation operation, CancellationToken cancellationToken)
+        {
+            if (operation.OutcomeCode == "GRANTED")
+                return new PetGrantResult(false, true, "GRANTED", null, null, []);
+            if (operation.OutcomeCode == "NOT_GRANTED")
+                return new PetGrantResult(false, false, "NOT_GRANTED", null, null, []);
+            if (operation.OutcomeCode == "ALREADY_OWNED")
             {
-                "GRANTED" => (false, true, 0),
-                "ALREADY_OWNED" => (true, false, 0),
-                "NOT_GRANTED" => (false, false, 0),
-                _ => throw new InvalidOperationException("Unknown persisted pet acquisition outcome.")
+                var claim = await _uow.UserOwnedPet.GetDuplicateClaimByAcquisitionAsync(
+                    operation.Id, cancellationToken)
+                    ?? throw new InvalidOperationException("Duplicate claim is missing for acquisition replay.");
+                return DuplicatePending(claim);
+            }
+            throw new InvalidOperationException("Unknown persisted pet acquisition outcome.");
+        }
+
+        private static PetDuplicateClaim CreateDuplicateClaim(
+            Guid acquisitionOperationId, UserOwnedPet ownership, PetRarity rarity)
+        {
+            var (starUnits, material) = rarity switch
+            {
+                PetRarity.Common => (1, 10),
+                PetRarity.Uncommon => (2, 20),
+                PetRarity.Rare => (3, 35),
+                PetRarity.Epic => (5, 60),
+                PetRarity.Legendary => (8, 100),
+                _ => throw new InvalidOperationException("Unsupported pet rarity.")
             };
+            return new PetDuplicateClaim
+            {
+                AcquisitionOperationId = acquisitionOperationId,
+                UserId = ownership.UserId,
+                PetId = ownership.PetId,
+                UserOwnedPetId = ownership.Id,
+                PolicyVersion = DuplicatePolicyVersion,
+                RaritySnapshot = rarity.ToString().ToUpperInvariant(),
+                StarLevelSnapshot = ownership.StarLevel,
+                StarUnits = starUnits,
+                GrowthMaterialAmount = material
+            };
+        }
+
+        private static PetGrantResult DuplicatePending(PetDuplicateClaim claim) =>
+            new(true, false, claim.State == "RESOLVED" ? "DUPLICATE_RESOLVED" : "DUPLICATE_PENDING",
+                claim.Id, claim.PolicyVersion, DuplicateActions);
+
+        private static PetDuplicateResolutionResult MapResolution(PetDuplicateLedgerEntry entry) =>
+            new(entry.ClaimId, entry.ResolutionOperationId, entry.Action, entry.UnitCode,
+                entry.Amount, entry.BeforeValue, entry.AfterValue, entry.StarLevelBefore,
+                entry.StarLevelAfter, entry.PolicyVersion, entry.CreatedAtUtc);
+
+        private static int StarCostMultiplier(int currentStar) => currentStar switch
+        {
+            1 => 2,
+            2 => 3,
+            3 => 5,
+            4 => 8,
+            _ => throw new InvalidOperationException("Pet has reached the maximum star level.")
+        };
+
+        private static string Hash(string value) =>
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant();
 
         /// <summary>
         /// Tăng kinh nghiệm cho pet của người dùng, xử lý lên cấp và tiến hóa.

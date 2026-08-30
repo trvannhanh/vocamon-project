@@ -37,6 +37,46 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
             CancellationToken cancellationToken = default) =>
             await _context.PetAcquisitionOperations.AddAsync(operation, cancellationToken);
 
+        public Task<PetDuplicateClaim?> GetDuplicateClaimAsync(Guid claimId, CancellationToken cancellationToken = default) =>
+            _context.PetDuplicateClaims.FirstOrDefaultAsync(x => x.Id == claimId, cancellationToken);
+
+        public Task<PetDuplicateClaim?> GetDuplicateClaimByAcquisitionAsync(
+            Guid acquisitionOperationId, CancellationToken cancellationToken = default) =>
+            _context.PetDuplicateClaims.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.AcquisitionOperationId == acquisitionOperationId, cancellationToken);
+
+        public Task<PetDuplicateLedgerEntry?> GetDuplicateLedgerByOperationAsync(
+            Guid operationId, CancellationToken cancellationToken = default) =>
+            _context.PetDuplicateLedgerEntries.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.ResolutionOperationId == operationId, cancellationToken);
+
+        public async Task AddDuplicateClaimAsync(PetDuplicateClaim claim, CancellationToken cancellationToken = default) =>
+            await _context.PetDuplicateClaims.AddAsync(claim, cancellationToken);
+
+        public async Task AddDuplicateLedgerEntryAsync(
+            PetDuplicateLedgerEntry entry, CancellationToken cancellationToken = default) =>
+            await _context.PetDuplicateLedgerEntries.AddAsync(entry, cancellationToken);
+
+        public Task<int> CountVariantsAsync(int userOwnedPetId, CancellationToken cancellationToken = default) =>
+            _context.OwnedPetVariants.CountAsync(x => x.UserOwnedPetId == userOwnedPetId, cancellationToken);
+
+        public async Task AddVariantAsync(OwnedPetVariant variant, CancellationToken cancellationToken = default) =>
+            await _context.OwnedPetVariants.AddAsync(variant, cancellationToken);
+
+        public async Task<int> GetDailyGrowthMaterialIssuedAsync(
+            int userId, DateTime dayStartUtc, CancellationToken cancellationToken = default) =>
+            await _context.PetDuplicateLedgerEntries
+                .Where(x => x.UserId == userId && x.Action == "GROWTH_MATERIAL" && x.CreatedAtUtc >= dayStartUtc)
+                .SumAsync(x => (int?)x.Amount, cancellationToken) ?? 0;
+
+        public Task<PetGrowthMaterialBalance?> GetGrowthMaterialBalanceAsync(
+            int userId, CancellationToken cancellationToken = default) =>
+            _context.PetGrowthMaterialBalances.FirstOrDefaultAsync(x => x.UserId == userId, cancellationToken);
+
+        public async Task AddGrowthMaterialBalanceAsync(
+            PetGrowthMaterialBalance balance, CancellationToken cancellationToken = default) =>
+            await _context.PetGrowthMaterialBalances.AddAsync(balance, cancellationToken);
+
         //-------------------------------------READ-------------------------------------------
 
         // Lấy sự sở hữu pet của người dùng

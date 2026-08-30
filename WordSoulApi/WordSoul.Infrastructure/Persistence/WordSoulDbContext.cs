@@ -19,6 +19,10 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<UserVocabularyProgress> UserVocabularyProgresses { get; set; }
         public DbSet<UserOwnedPet> UserOwnedPets { get; set; }
         public DbSet<PetAcquisitionOperation> PetAcquisitionOperations { get; set; }
+        public DbSet<PetDuplicateClaim> PetDuplicateClaims { get; set; }
+        public DbSet<PetDuplicateLedgerEntry> PetDuplicateLedgerEntries { get; set; }
+        public DbSet<OwnedPetVariant> OwnedPetVariants { get; set; }
+        public DbSet<PetGrowthMaterialBalance> PetGrowthMaterialBalances { get; set; }
         public DbSet<SetRewardPet> SetRewardPets { get; set; }
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<ActivityLog> ActivityLogs { get; set; }
@@ -166,6 +170,41 @@ namespace WordSoul.Infrastructure.Persistence
                 .WithMany()
                 .HasForeignKey(x => x.UserOwnedPetId)
                 .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<PetDuplicateClaim>()
+                .HasIndex(x => x.AcquisitionOperationId).IsUnique();
+            modelBuilder.Entity<PetDuplicateClaim>()
+                .HasOne<PetAcquisitionOperation>().WithMany()
+                .HasForeignKey(x => x.AcquisitionOperationId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<PetDuplicateClaim>()
+                .HasOne<UserOwnedPet>().WithMany()
+                .HasForeignKey(x => x.UserOwnedPetId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<PetDuplicateClaim>()
+                .HasIndex(x => new { x.UserId, x.State, x.CreatedAtUtc });
+            modelBuilder.Entity<PetDuplicateLedgerEntry>()
+                .HasIndex(x => x.ClaimId).IsUnique();
+            modelBuilder.Entity<PetDuplicateLedgerEntry>()
+                .HasOne<PetDuplicateClaim>().WithMany()
+                .HasForeignKey(x => x.ClaimId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<PetDuplicateLedgerEntry>()
+                .HasIndex(x => x.ResolutionOperationId).IsUnique();
+            modelBuilder.Entity<OwnedPetVariant>()
+                .HasIndex(x => x.ClaimId).IsUnique();
+            modelBuilder.Entity<OwnedPetVariant>()
+                .HasOne<PetDuplicateClaim>().WithMany()
+                .HasForeignKey(x => x.ClaimId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<OwnedPetVariant>()
+                .HasOne<UserOwnedPet>().WithMany()
+                .HasForeignKey(x => x.UserOwnedPetId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<OwnedPetVariant>()
+                .HasIndex(x => new { x.UserOwnedPetId, x.VariantNumber }).IsUnique();
+            modelBuilder.Entity<PetGrowthMaterialBalance>()
+                .HasKey(x => x.UserId);
+            modelBuilder.Entity<PetGrowthMaterialBalance>()
+                .Property(x => x.UserId).ValueGeneratedNever();
+            modelBuilder.Entity<PetGrowthMaterialBalance>()
+                .HasOne<User>().WithOne().HasForeignKey<PetGrowthMaterialBalance>(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<UserOwnedPet>()
                 .HasOne(uop => uop.User)

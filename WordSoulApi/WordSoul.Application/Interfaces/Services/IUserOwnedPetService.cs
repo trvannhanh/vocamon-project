@@ -26,7 +26,7 @@ namespace WordSoul.Application.Interfaces.Services
 
         /// <summary>
         /// Cấp/bắt pet ngẫu nhiên theo tỷ lệ catchRate.
-        /// Nếu người dùng đã sở hữu → thưởng XP.
+        /// Nếu người dùng đã sở hữu → tạo claim chờ xử lý theo policy pet trùng.
         /// Nếu chưa sở hữu → thử bắt theo xác suất.
         /// </summary>
         /// <param name="userId">ID người dùng.</param>
@@ -38,7 +38,7 @@ namespace WordSoul.Application.Interfaces.Services
         /// <list type="bullet">
         ///   <item><description><c>alreadyOwned</c>: Người dùng đã sở hữu pet.</description></item>
         ///   <item><description><c>isSuccess</c>: Bắt thành công hay không.</description></item>
-        ///   <item><description><c>bonusXp</c>: XP được tặng nếu đã sở hữu.</description></item>
+        ///   <item><description><c>bonusXp</c>: luôn bằng 0; giữ để tương thích overload cũ.</description></item>
         /// </list>
         /// </returns>
         Task<(bool alreadyOwned, bool isSuccess, int bonusXp)> GrantPetAsync(
@@ -47,12 +47,18 @@ namespace WordSoul.Application.Interfaces.Services
             double catchRate,
             CancellationToken cancellationToken = default);
 
-        Task<(bool alreadyOwned, bool isSuccess, int bonusXp)> GrantPetAsync(
+        Task<PetGrantResult> GrantPetAsync(
             int userId,
             int petId,
             double catchRate,
             string sourceModule,
             string referenceEventId,
+            CancellationToken cancellationToken = default);
+
+        Task<PetDuplicateResolutionResult> ResolveDuplicatePetAsync(
+            int userId,
+            Guid claimId,
+            ResolvePetDuplicateDto request,
             CancellationToken cancellationToken = default);
 
         /// <summary>

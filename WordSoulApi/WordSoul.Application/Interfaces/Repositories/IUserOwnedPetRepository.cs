@@ -18,6 +18,16 @@ namespace WordSoul.Application.Interfaces.Repositories
         Task AddAcquisitionOperationAsync(
             PetAcquisitionOperation operation,
             CancellationToken cancellationToken = default);
+        Task<PetDuplicateClaim?> GetDuplicateClaimAsync(Guid claimId, CancellationToken cancellationToken = default);
+        Task<PetDuplicateClaim?> GetDuplicateClaimByAcquisitionAsync(Guid acquisitionOperationId, CancellationToken cancellationToken = default);
+        Task<PetDuplicateLedgerEntry?> GetDuplicateLedgerByOperationAsync(Guid operationId, CancellationToken cancellationToken = default);
+        Task AddDuplicateClaimAsync(PetDuplicateClaim claim, CancellationToken cancellationToken = default);
+        Task AddDuplicateLedgerEntryAsync(PetDuplicateLedgerEntry entry, CancellationToken cancellationToken = default);
+        Task<int> CountVariantsAsync(int userOwnedPetId, CancellationToken cancellationToken = default);
+        Task AddVariantAsync(OwnedPetVariant variant, CancellationToken cancellationToken = default);
+        Task<int> GetDailyGrowthMaterialIssuedAsync(int userId, DateTime dayStartUtc, CancellationToken cancellationToken = default);
+        Task<PetGrowthMaterialBalance?> GetGrowthMaterialBalanceAsync(int userId, CancellationToken cancellationToken = default);
+        Task AddGrowthMaterialBalanceAsync(PetGrowthMaterialBalance balance, CancellationToken cancellationToken = default);
 
         // ----------------------------- READ -------------------------------
         /// <summary>

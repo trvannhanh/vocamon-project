@@ -17,6 +17,8 @@
         public string AcquisitionSource { get; set; } = "LEGACY";
         public string? AcquisitionReferenceId { get; set; }
         public Guid? AcquisitionOperationId { get; set; }
+        public int StarLevel { get; set; } = 1;
+        public int StarProgress { get; set; }
 
     }
 }

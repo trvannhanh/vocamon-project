@@ -693,6 +693,35 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.ToTable("Notifications");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.OwnedPetVariant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ClaimId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserOwnedPetId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("VariantNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClaimId")
+                        .IsUnique();
+
+                    b.HasIndex("UserOwnedPetId", "VariantNumber")
+                        .IsUnique();
+
+                    b.ToTable("OwnedPetVariants");
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.Pet", b =>
                 {
                     b.Property<int>("Id")
@@ -829,6 +858,156 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("PetAcquisitionOperations");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.PetDuplicateClaim", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AcquisitionOperationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("GrowthMaterialAmount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PetId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("RaritySnapshot")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ResolutionAction")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid?>("ResolutionOperationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ResolvedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("StarLevelSnapshot")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StarUnits")
+                        .HasColumnType("int");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserOwnedPetId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AcquisitionOperationId")
+                        .IsUnique();
+
+                    b.HasIndex("UserOwnedPetId");
+
+                    b.HasIndex("UserId", "State", "CreatedAtUtc");
+
+                    b.ToTable("PetDuplicateClaims");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.PetDuplicateLedgerEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("AfterValue")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Amount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BeforeValue")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ClaimId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PetId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("RequestFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid>("ResolutionOperationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("StarLevelAfter")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("StarLevelBefore")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UnitCode")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClaimId")
+                        .IsUnique();
+
+                    b.HasIndex("ResolutionOperationId")
+                        .IsUnique();
+
+                    b.ToTable("PetDuplicateLedgerEntries");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.PetGrowthMaterialBalance", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("PetGrowthMaterialBalances");
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.PetImageAsset", b =>
@@ -2362,6 +2541,12 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<int>("PetId")
                         .HasColumnType("int");
 
+                    b.Property<int>("StarLevel")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StarProgress")
+                        .HasColumnType("int");
+
                     b.Property<int>("UserId")
                         .HasColumnType("int");
 
@@ -2885,6 +3070,21 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.OwnedPetVariant", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.PetDuplicateClaim", null)
+                        .WithMany()
+                        .HasForeignKey("ClaimId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WordSoul.Domain.Entities.UserOwnedPet", null)
+                        .WithMany()
+                        .HasForeignKey("UserOwnedPetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.PetAcquisitionOperation", b =>
                 {
                     b.HasOne("WordSoul.Domain.Entities.UserOwnedPet", "UserOwnedPet")
@@ -2893,6 +3093,39 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("UserOwnedPet");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.PetDuplicateClaim", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.PetAcquisitionOperation", null)
+                        .WithMany()
+                        .HasForeignKey("AcquisitionOperationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WordSoul.Domain.Entities.UserOwnedPet", null)
+                        .WithMany()
+                        .HasForeignKey("UserOwnedPetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.PetDuplicateLedgerEntry", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.PetDuplicateClaim", null)
+                        .WithMany()
+                        .HasForeignKey("ClaimId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.PetGrowthMaterialBalance", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.User", null)
+                        .WithOne()
+                        .HasForeignKey("WordSoul.Domain.Entities.PetGrowthMaterialBalance", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.PetImageAsset", b =>

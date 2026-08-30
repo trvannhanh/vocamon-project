@@ -9,6 +9,7 @@
 - [Thiết kế vòng đời hình ảnh tài sản](THIET-KE-VONG-DOI-HINH-ANH-TAI-SAN.md)
 - [Chuẩn hóa điều kiện nhận thú cưng](CHUAN-HOA-DIEU-KIEN-NHAN-THU-CUNG.md)
 - [Thiết kế quyền sở hữu thú cưng duy nhất](THIET-KE-QUYEN-SO-HUU-THU-CUNG-DUY-NHAT.md)
+- [Chính sách thú cưng trùng](CHINH-SACH-THU-CUNG-TRUNG.md)
 - [Quyết định mở](QUYET-DINH-MO.md)
 - [Hợp đồng sự kiện thưởng](CHUAN-HOA-HOP-DONG-SU-KIEN-THUONG.md)
 - [Chống cấp thưởng lặp](THIET-KE-CHONG-CAP-THUONG-LAP.md)

@@ -150,22 +150,21 @@ public class UserOwnedPetServiceTests
     public async Task Grant_AlreadyOwned_DefersDuplicatePolicyWithoutBonus()
     {
         var (service, deps) = CreateService();
-        var user = MakeUser();
+        var owned = MakeOwnedPet(userId: 1, petId: 10);
+        owned.Id = 7;
+        owned.Pet = new Pet { Id = 10, Name = "Pikachu", Rarity = PetRarity.Rare };
         deps.UserOwnedPetRepo
-            .Setup(r => r.CheckPetOwnedByUserAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
-        deps.UserRepo
-            .Setup(r => r.GetUserByIdAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(user);
-        deps.UserRepo
-            .Setup(r => r.UpdateUserAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(user);
+            .Setup(r => r.GetUserOwnedPetByUserAndPetIdAsync(1, 10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(owned);
 
         var (alreadyOwned, isSuccess, bonusXp) = await service.GrantPetAsync(1, 10, 0.8);
 
         alreadyOwned.Should().BeTrue();
         isSuccess.Should().BeFalse();
         bonusXp.Should().Be(0);
+        deps.UserOwnedPetRepo.Verify(r => r.AddDuplicateClaimAsync(
+            It.Is<PetDuplicateClaim>(c => c.StarUnits == 3 && c.GrowthMaterialAmount == 35),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -255,7 +254,7 @@ public class UserOwnedPetServiceTests
 
         var result = await service.GrantPetAsync(1, 10, 1, "M03", "session:42");
 
-        result.isSuccess.Should().BeTrue();
+        result.IsSuccess.Should().BeTrue();
         deps.UserOwnedPetRepo.Verify(
             r => r.CreateUserOwnedPetAsync(It.IsAny<UserOwnedPet>(), It.IsAny<CancellationToken>()),
             Times.Never);
@@ -279,6 +278,105 @@ public class UserOwnedPetServiceTests
 
         await act.Should().ThrowAsync<PetAcquisitionIdempotencyException>();
     }
+
+    [Fact]
+    public async Task ResolveDuplicate_StarProgress_WritesLedgerAndResolvesClaim()
+    {
+        var (service, deps) = CreateService();
+        var claim = MakeClaim("UNCOMMON", 2, 20);
+        var owned = MakeOwnedPet();
+        owned.Id = claim.UserOwnedPetId;
+        deps.UserOwnedPetRepo.Setup(r => r.GetDuplicateClaimAsync(claim.Id, default)).ReturnsAsync(claim);
+        deps.UserOwnedPetRepo.Setup(r => r.GetUserOwnedPetByUserAndPetIdAsync(1, 1, default)).ReturnsAsync(owned);
+
+        var result = await service.ResolveDuplicatePetAsync(1, claim.Id,
+            new ResolvePetDuplicateDto { ResolutionOperationId = Guid.NewGuid(), Action = "star_progress" });
+
+        result.Action.Should().Be("STAR_PROGRESS");
+        result.Amount.Should().Be(2);
+        result.StarLevelBefore.Should().Be(1);
+        result.StarLevelAfter.Should().Be(1);
+        owned.StarProgress.Should().Be(2);
+        claim.State.Should().Be("RESOLVED");
+        deps.UserOwnedPetRepo.Verify(r => r.AddDuplicateLedgerEntryAsync(
+            It.Is<PetDuplicateLedgerEntry>(x => x.ClaimId == claim.Id && x.AfterValue == 2), default), Times.Once);
+    }
+
+    [Fact]
+    public async Task ResolveDuplicate_KeepVariant_CreatesCollectionIdentity()
+    {
+        var (service, deps) = CreateService();
+        var claim = MakeClaim("COMMON", 1, 10);
+        var owned = MakeOwnedPet();
+        owned.Id = claim.UserOwnedPetId;
+        deps.UserOwnedPetRepo.Setup(r => r.GetDuplicateClaimAsync(claim.Id, default)).ReturnsAsync(claim);
+        deps.UserOwnedPetRepo.Setup(r => r.GetUserOwnedPetByUserAndPetIdAsync(1, 1, default)).ReturnsAsync(owned);
+        deps.UserOwnedPetRepo.Setup(r => r.CountVariantsAsync(owned.Id, default)).ReturnsAsync(1);
+
+        var result = await service.ResolveDuplicatePetAsync(1, claim.Id,
+            new ResolvePetDuplicateDto { ResolutionOperationId = Guid.NewGuid(), Action = "KEEP_VARIANT" });
+
+        result.AfterValue.Should().Be(2);
+        deps.UserOwnedPetRepo.Verify(r => r.AddVariantAsync(
+            It.Is<OwnedPetVariant>(x => x.ClaimId == claim.Id && x.VariantNumber == 2), default), Times.Once);
+    }
+
+    [Fact]
+    public async Task ResolveDuplicate_GrowthMaterial_UpdatesBalance()
+    {
+        var (service, deps) = CreateService();
+        var claim = MakeClaim("RARE", 3, 35);
+        var owned = MakeOwnedPet();
+        owned.Id = claim.UserOwnedPetId;
+        var balance = new PetGrowthMaterialBalance { UserId = 1, Quantity = 5 };
+        deps.UserOwnedPetRepo.Setup(r => r.GetDuplicateClaimAsync(claim.Id, default)).ReturnsAsync(claim);
+        deps.UserOwnedPetRepo.Setup(r => r.GetUserOwnedPetByUserAndPetIdAsync(1, 1, default)).ReturnsAsync(owned);
+        deps.UserOwnedPetRepo.Setup(r => r.GetDailyGrowthMaterialIssuedAsync(1, It.IsAny<DateTime>(), default)).ReturnsAsync(100);
+        deps.UserOwnedPetRepo.Setup(r => r.GetGrowthMaterialBalanceAsync(1, default)).ReturnsAsync(balance);
+
+        var result = await service.ResolveDuplicatePetAsync(1, claim.Id,
+            new ResolvePetDuplicateDto { ResolutionOperationId = Guid.NewGuid(), Action = "GROWTH_MATERIAL" });
+
+        result.BeforeValue.Should().Be(5);
+        result.AfterValue.Should().Be(40);
+        balance.Quantity.Should().Be(40);
+    }
+
+    [Fact]
+    public async Task ResolveDuplicate_Replay_ReturnsStoredLedgerWithoutApplyingAgain()
+    {
+        var (service, deps) = CreateService();
+        var claimId = Guid.NewGuid();
+        var operationId = Guid.NewGuid();
+        var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+            $"1|{claimId:D}|KEEP_VARIANT|M06-PET-DUPLICATE-POLICY-1.0"))).ToLowerInvariant();
+        deps.UserOwnedPetRepo.Setup(r => r.GetDuplicateLedgerByOperationAsync(operationId, default))
+            .ReturnsAsync(new PetDuplicateLedgerEntry
+            {
+                ClaimId = claimId, ResolutionOperationId = operationId, UserId = 1, PetId = 1,
+                RequestFingerprint = fingerprint, Action = "KEEP_VARIANT", UnitCode = "PET_VARIANT",
+                Amount = 1, BeforeValue = 0, AfterValue = 1, PolicyVersion = "M06-PET-DUPLICATE-POLICY-1.0"
+            });
+
+        var result = await service.ResolveDuplicatePetAsync(1, claimId,
+            new ResolvePetDuplicateDto { ResolutionOperationId = operationId, Action = "KEEP_VARIANT" });
+
+        result.AfterValue.Should().Be(1);
+        deps.UserOwnedPetRepo.Verify(r => r.AddVariantAsync(It.IsAny<OwnedPetVariant>(), default), Times.Never);
+        deps.Uow.Verify(r => r.SaveChangesAsync(default), Times.Never);
+    }
+
+    private static PetDuplicateClaim MakeClaim(string rarity, int starUnits, int material) => new()
+    {
+        AcquisitionOperationId = Guid.NewGuid(),
+        UserId = 1,
+        PetId = 1,
+        UserOwnedPetId = 9,
+        RaritySnapshot = rarity,
+        StarLevelSnapshot = 1,
+        StarUnits = starUnits,
+        GrowthMaterialAmount = material
+    };
 
     // ──────────────────────────────────────────────────────────────────────────
     // UpgradePetForUserAsync

@@ -74,6 +74,20 @@ namespace WordSoul.Api.Controllers
             return Ok(createdPets);
         }
 
+        [Authorize(Roles = "User")]
+        [HttpPost("duplicate-claims/{claimId:guid}/resolve")]
+        public async Task<IActionResult> ResolveDuplicateClaim(
+            Guid claimId,
+            [FromBody] ResolvePetDuplicateDto request,
+            CancellationToken cancellationToken)
+        {
+            var userId = User.GetUserId();
+            if (userId == 0) return Unauthorized();
+            var result = await _userOwnedPetService.ResolveDuplicatePetAsync(
+                userId, claimId, request, cancellationToken);
+            return Ok(result);
+        }
+
 
         // POST: api/pets/{petId}/evolve : Evolve pet cho user
         [Authorize(Roles = "User")]
