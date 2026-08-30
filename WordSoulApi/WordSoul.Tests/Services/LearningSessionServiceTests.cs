@@ -13,6 +13,7 @@ using WordSoul.Application.Interfaces.Services;
 using WordSoul.Application.Learning.InitialRecall;
 using WordSoul.Application.Learning.QuestionFlow;
 using WordSoul.Application.Learning.ReviewOutcome;
+using WordSoul.Application.Policies;
 using WordSoul.Application.Services;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
@@ -225,6 +226,11 @@ namespace WordSoul.Tests.Services
                 PetId = 7,
                 CatchRate = 0.6,
                 PetXpMultiplier = 1.0,
+                BuffPetId = 7,
+                BuffName = "Blaze",
+                PetEffectPolicyVersion = PetContextSnapshotPolicy.Version,
+                PetEffectSnapshottedAtUtc = FakeNow.AddMinutes(-10),
+                PetEffectValidUntilUtc = FakeNow.AddMinutes(50),
                 SessionVocabularies =
                 [
                     new SessionVocabulary { VocabularyId = 10 },
@@ -246,6 +252,13 @@ namespace WordSoul.Tests.Services
             result.Id.Should().Be(42);
             result.VocabularyIds.Should().BeEquivalentTo(new[] { 10, 11 });
             result.CurrentCorrectAnswered.Should().Be(3);
+            result.BuffPetId.Should().Be(7);
+            result.BuffName.Should().Be("Blaze");
+            result.PetEffectPolicyVersion.Should().Be(PetContextSnapshotPolicy.Version);
+            result.PetEffectSnapshottedAtUtc.Should().Be(FakeNow.AddMinutes(-10));
+            deps.PetBuffService.Verify(
+                x => x.GetActivePetBuffAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()),
+                Times.Never);
         }
 
         [Fact]
@@ -358,6 +371,16 @@ namespace WordSoul.Tests.Services
                     0.2,
                     1.0,
                     new DateTime(2026, 8, 30, 10, 30, 0, DateTimeKind.Utc)));
+            deps.PetBuffService
+                .Setup(s => s.GetActivePetBuffAsync(1, default))
+                .ReturnsAsync(new PetBuffDto
+                {
+                    PetId = 3,
+                    BuffName = "Blaze",
+                    BuffDescription = "+10% XP",
+                    BuffIcon = "🔥",
+                    XpMultiplier = 1.1
+                });
             deps.SessionRepo
                 .Setup(r => r.CreateLearningSessionAsync(
                     It.IsAny<LearningSession>(),
@@ -382,6 +405,11 @@ namespace WordSoul.Tests.Services
             createdSession.PetRewardTotalWeight.Should().Be(1.0);
             createdSession.PetRewardSelectedAtUtc.Should().Be(
                 new DateTime(2026, 8, 30, 10, 30, 0, DateTimeKind.Utc));
+            createdSession.BuffPetId.Should().Be(3);
+            createdSession.PetEffectPolicyVersion.Should().Be(PetContextSnapshotPolicy.Version);
+            createdSession.PetEffectSnapshottedAtUtc.Should().Be(FakeNow);
+            createdSession.PetEffectValidUntilUtc.Should().Be(FakeNow.AddHours(1));
+            result.PetEffectPolicyVersion.Should().Be(PetContextSnapshotPolicy.Version);
             createdSession.SessionVocabularies.Should().ContainSingle()
                 .Which.CurrentStageIndex.Should().Be(0);
         }

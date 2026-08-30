@@ -29,6 +29,15 @@ namespace WordSoul.Domain.Entities
         public int? GymLeaderPetId { get; set; }
         public GymLeaderPet? GymLeaderPet { get; set; }
 
+        /// <summary>Catalog form captured when the player locks this battle context.</summary>
+        public int? PetIdSnapshot { get; set; }
+        public int? LevelSnapshot { get; set; }
+        [System.ComponentModel.DataAnnotations.MaxLength(20)]
+        public string? RaritySnapshot { get; set; }
+        [System.ComponentModel.DataAnnotations.MaxLength(50)]
+        public string? SnapshotPolicyVersion { get; set; }
+        public DateTime? SnapshottedAtUtc { get; set; }
+
         /// <summary>Tên hiển thị (lấy từ Pet.Name hoặc Nickname).</summary>
         public string DisplayName { get; set; } = "";
         public string? ImageUrl { get; set; }

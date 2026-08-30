@@ -66,6 +66,21 @@ namespace WordSoul.Tests.Services
             result.Should().BeNull();
         }
 
+        [Fact]
+        public async Task GetActivePetBuffAsync_WhenCatalogPetIsInactive_ShouldReturnNull()
+        {
+            var (service, repoMock) = CreateService();
+            var inactivePet = MakePet(PetType.Fire, PetRarity.Common);
+            inactivePet.IsActive = false;
+            repoMock
+                .Setup(r => r.GetActivePetByUserIdAsync(1, default))
+                .ReturnsAsync(inactivePet);
+
+            var result = await service.GetActivePetBuffAsync(userId: 1);
+
+            result.Should().BeNull();
+        }
+
         // ────────────────────────────────────────────────────────────────────────────
         // TEST 2: Fire type → XP multiplier
         // XpMultiplier = 1.0 + 0.10 × rarityMult

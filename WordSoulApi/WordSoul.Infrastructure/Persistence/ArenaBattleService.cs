@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using System.Text.Json;
 using WordSoul.Application.DTOs.Battle;
 using WordSoul.Application.Interfaces.Services;
+using WordSoul.Application.Policies;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
 
@@ -42,7 +43,9 @@ namespace WordSoul.Infrastructure.Persistence
             var ownedPets = await _db.UserOwnedPets
                 .AsNoTracking()
                 .Where(uop => uop.UserId == userId
-                              && dto.SelectedPetIds.Contains(uop.PetId))
+                              && dto.SelectedPetIds.Contains(uop.PetId)
+                              && uop.Pet != null
+                              && uop.Pet.IsActive)
                 .Include(uop => uop.Pet)
                 .ToListAsync(ct);
             
@@ -51,6 +54,9 @@ namespace WordSoul.Infrastructure.Persistence
 
             if (ownedPets.Count != 3)
                 throw new InvalidOperationException("Một hoặc nhiều Pokémon không hợp lệ hoặc không thuộc bạn.");
+            ownedPets = dto.SelectedPetIds
+                .Select(petId => ownedPets.Single(p => p.PetId == petId))
+                .ToList();
 
             // 3. Validate: user đã unlock Gym
             var gymProgress = await _db.UserGymProgresses
@@ -66,7 +72,8 @@ namespace WordSoul.Infrastructure.Persistence
                 .FirstOrDefaultAsync(gl => gl.Id == dto.GymLeaderId, ct)
                 ?? throw new KeyNotFoundException($"Gym {dto.GymLeaderId} không tồn tại.");
 
-            if (gym.GymLeaderPets.Count < 3)
+            if (gym.GymLeaderPets.Count < 3 ||
+                gym.GymLeaderPets.Any(x => x.Pet is null || !x.Pet.IsActive))
                 throw new InvalidOperationException("Gym Leader chưa có đủ 3 Pokémon trong hệ thống.");
 
             // 5. Chọn câu hỏi
@@ -74,33 +81,32 @@ namespace WordSoul.Infrastructure.Persistence
             if (vocabs.Count == 0)
                 throw new InvalidOperationException("Không đủ từ vựng để bắt đầu trận đấu.");
 
-            // 6. Tạo BattleSession
+            // 6. Tạo BattleSession cùng pet snapshot tại ranh giới chọn đội hình.
+            var snapshottedAtUtc = DateTime.UtcNow;
             var session = new BattleSession
             {
                 ChallengerUserId = userId,
                 GymLeaderId = gym.Id,
                 Type = BattleType.GymBattle,
                 Status = BattleStatus.InProgress,
-                StartedAt = DateTime.UtcNow,
+                StartedAt = snapshottedAtUtc,
                 TotalQuestions = vocabs.Count,
                 ChallengerPetIds = JsonSerializer.Serialize(ownedPets.Select(p => p.Id).ToList()),
-                OpponentPetIds = JsonSerializer.Serialize(gym.GymLeaderPets.OrderBy(p => p.SlotIndex).Select(p => p.Id).ToList())
+                OpponentPetIds = JsonSerializer.Serialize(gym.GymLeaderPets.OrderBy(p => p.SlotIndex).Select(p => p.Id).ToList()),
+                PetStates = ownedPets.Select((pet, index) =>
+                        CreateOwnedPetState(pet, 1, index, snapshottedAtUtc))
+                    .Concat(gym.GymLeaderPets.OrderBy(p => p.SlotIndex).Select((pet, index) =>
+                        CreateGymPetState(pet, index, snapshottedAtUtc)))
+                    .ToList(),
+                Rounds = vocabs.Select((vocabulary, index) => new BattleRound
+                {
+                    RoundIndex = index,
+                    VocabularyId = vocabulary.Id,
+                    StartedAt = snapshottedAtUtc
+                }).ToList()
             };
 
             _db.BattleSessions.Add(session);
-            await _db.SaveChangesAsync(ct);
-
-            // 7. Lưu vocab choices vào BattleRounds (chỉ VocabularyId, kết quả điền sau)
-            for (int i = 0; i < vocabs.Count; i++)
-            {
-                _db.BattleRounds.Add(new BattleRound
-                {
-                    BattleSessionId = session.Id,
-                    RoundIndex = i,
-                    VocabularyId = vocabs[i].Id,
-                    StartedAt = DateTime.UtcNow
-                });
-            }
             await _db.SaveChangesAsync(ct);
 
             _logger.LogInformation("ArenaBattle session {S} created for user {U} vs gym {G}", session.Id, userId, gym.Id);
@@ -138,38 +144,18 @@ namespace WordSoul.Infrastructure.Persistence
                 for (int i = 0; i < p1PetIds.Count; i++)
                 {
                     var pet = p1Pets.First(p => p.Id == p1PetIds[i]);
-                    int maxHp = CalculateMaxHp(pet.Pet!.Rarity, pet.Level);
-                    _db.BattlePetStates.Add(new BattlePetState
-                    {
-                        BattleSessionId = sessionId,
-                        PlayerIndex = 1,
-                        SlotIndex = i,
-                        UserOwnedPetId = pet.Id,
-                        DisplayName = pet.Pet?.Name ?? "?",
-                        ImageUrl = pet.Pet?.ImageUrl,
-                        PetType = pet.Pet!.Type,
-                        SecondaryPetType = pet.Pet.SecondaryType,
-                        MaxHp = maxHp, CurrentHp = maxHp
-                    });
+                    var state = CreateOwnedPetState(pet, 1, i, DateTime.UtcNow);
+                    state.BattleSessionId = sessionId;
+                    _db.BattlePetStates.Add(state);
                 }
 
                 // P2: bot (GymLeaderPets)
                 var gymPets = session.GymLeader!.GymLeaderPets.OrderBy(p => p.SlotIndex).ToList();
                 for (int i = 0; i < gymPets.Count; i++)
                 {
-                    int maxHp = CalculateMaxHp(gymPets[i].Pet!.Rarity, gymPets[i].Level);
-                    _db.BattlePetStates.Add(new BattlePetState
-                    {
-                        BattleSessionId = sessionId,
-                        PlayerIndex = 2,
-                        SlotIndex = i,
-                        GymLeaderPetId = gymPets[i].Id,
-                        DisplayName = gymPets[i].Nickname ?? gymPets[i].Pet?.Name ?? "?",
-                        ImageUrl = gymPets[i].Pet?.ImageUrl,
-                        PetType = gymPets[i].Pet!.Type,
-                        SecondaryPetType = gymPets[i].Pet?.SecondaryType,
-                        MaxHp = maxHp, CurrentHp = maxHp
-                    });
+                    var state = CreateGymPetState(gymPets[i], i, DateTime.UtcNow);
+                    state.BattleSessionId = sessionId;
+                    _db.BattlePetStates.Add(state);
                 }
                 await _db.SaveChangesAsync(ct);
             }
@@ -452,6 +438,61 @@ namespace WordSoul.Infrastructure.Persistence
             return baseHp + (level * multiplier);
         }
 
+        private static BattlePetState CreateOwnedPetState(
+            UserOwnedPet ownership,
+            int playerIndex,
+            int slotIndex,
+            DateTime snapshottedAtUtc)
+        {
+            var pet = ownership.Pet
+                ?? throw new InvalidOperationException("Pet catalog data is required to snapshot a battle formation.");
+            var maxHp = CalculateMaxHp(pet.Rarity, ownership.Level);
+            return new BattlePetState
+            {
+                PlayerIndex = playerIndex,
+                SlotIndex = slotIndex,
+                UserOwnedPetId = ownership.Id,
+                PetIdSnapshot = pet.Id,
+                LevelSnapshot = ownership.Level,
+                RaritySnapshot = pet.Rarity.ToString().ToUpperInvariant(),
+                SnapshotPolicyVersion = PetContextSnapshotPolicy.Version,
+                SnapshottedAtUtc = snapshottedAtUtc,
+                DisplayName = pet.Name,
+                ImageUrl = pet.ImageUrl,
+                PetType = pet.Type,
+                SecondaryPetType = pet.SecondaryType,
+                MaxHp = maxHp,
+                CurrentHp = maxHp
+            };
+        }
+
+        private static BattlePetState CreateGymPetState(
+            GymLeaderPet gymPet,
+            int slotIndex,
+            DateTime snapshottedAtUtc)
+        {
+            var pet = gymPet.Pet
+                ?? throw new InvalidOperationException("Pet catalog data is required to snapshot a gym formation.");
+            var maxHp = CalculateMaxHp(pet.Rarity, gymPet.Level);
+            return new BattlePetState
+            {
+                PlayerIndex = 2,
+                SlotIndex = slotIndex,
+                GymLeaderPetId = gymPet.Id,
+                PetIdSnapshot = pet.Id,
+                LevelSnapshot = gymPet.Level,
+                RaritySnapshot = pet.Rarity.ToString().ToUpperInvariant(),
+                SnapshotPolicyVersion = PetContextSnapshotPolicy.Version,
+                SnapshottedAtUtc = snapshottedAtUtc,
+                DisplayName = gymPet.Nickname ?? pet.Name,
+                ImageUrl = pet.ImageUrl,
+                PetType = pet.Type,
+                SecondaryPetType = pet.SecondaryType,
+                MaxHp = maxHp,
+                CurrentHp = maxHp
+            };
+        }
+
         private static int CalculateScore(int elapsedMs)
         {
             if (elapsedMs >= 10000) return 0;
@@ -486,6 +527,11 @@ namespace WordSoul.Infrastructure.Persistence
         private static PetStateDto MapPetState(BattlePetState bps) => new()
         {
             SlotIndex = bps.SlotIndex,
+            PetIdSnapshot = bps.PetIdSnapshot,
+            LevelSnapshot = bps.LevelSnapshot,
+            RaritySnapshot = bps.RaritySnapshot,
+            SnapshotPolicyVersion = bps.SnapshotPolicyVersion,
+            SnapshottedAtUtc = bps.SnapshottedAtUtc,
             DisplayName = bps.DisplayName,
             ImageUrl = bps.ImageUrl,
             PetType = bps.PetType.ToString(),
@@ -565,25 +611,32 @@ namespace WordSoul.Infrastructure.Persistence
 
             var ownedPets = await _db.UserOwnedPets
                 .AsNoTracking()
-                .Where(uop => uop.UserId == userId && dto.SelectedPetIds.Contains(uop.PetId))
+                .Where(uop => uop.UserId == userId && dto.SelectedPetIds.Contains(uop.PetId)
+                    && uop.Pet != null && uop.Pet.IsActive)
                 .Include(uop => uop.Pet)
                 .ToListAsync(ct);
 
             ownedPets = ownedPets.GroupBy(p => p.PetId).Select(g => g.First()).ToList();
             if (ownedPets.Count != 3)
                 throw new InvalidOperationException("Một hoặc nhiều Pokémon không hợp lệ.");
+            ownedPets = dto.SelectedPetIds
+                .Select(petId => ownedPets.Single(p => p.PetId == petId))
+                .ToList();
 
             // Sinh RoomCode 6 ký tự alphanumeric
             string roomCode = GenerateRoomCode();
 
+            var snapshottedAtUtc = DateTime.UtcNow;
             var session = new BattleSession
             {
                 ChallengerUserId = userId,
                 Type = BattleType.PvP,
                 Status = BattleStatus.Waiting,
-                StartedAt = DateTime.UtcNow,
+                StartedAt = snapshottedAtUtc,
                 RoomCode = roomCode,
-                ChallengerPetIds = JsonSerializer.Serialize(ownedPets.Select(p => p.Id).ToList())
+                ChallengerPetIds = JsonSerializer.Serialize(ownedPets.Select(p => p.Id).ToList()),
+                PetStates = ownedPets.Select((pet, index) =>
+                    CreateOwnedPetState(pet, 1, index, snapshottedAtUtc)).ToList()
             };
 
             _db.BattleSessions.Add(session);
@@ -615,13 +668,17 @@ namespace WordSoul.Infrastructure.Persistence
 
             var ownedPets = await _db.UserOwnedPets
                 .AsNoTracking()
-                .Where(uop => uop.UserId == userId && dto.SelectedPetIds.Contains(uop.PetId))
+                .Where(uop => uop.UserId == userId && dto.SelectedPetIds.Contains(uop.PetId)
+                    && uop.Pet != null && uop.Pet.IsActive)
                 .Include(uop => uop.Pet)
                 .ToListAsync(ct);
 
             ownedPets = ownedPets.GroupBy(p => p.PetId).Select(g => g.First()).ToList();
             if (ownedPets.Count != 3)
                 throw new InvalidOperationException("Một hoặc nhiều Pokémon không hợp lệ.");
+            ownedPets = dto.SelectedPetIds
+                .Select(petId => ownedPets.Single(p => p.PetId == petId))
+                .ToList();
 
             // Chọn vocab: 50% từ P1 + 50% từ P2
             var vocabs = await SelectPvpVocabsAsync(session.ChallengerUserId, userId, ct);
@@ -632,6 +689,14 @@ namespace WordSoul.Infrastructure.Persistence
             session.Status = BattleStatus.InProgress;
             session.TotalQuestions = vocabs.Count;
             session.OpponentPetIds = JsonSerializer.Serialize(ownedPets.Select(p => p.Id).ToList());
+            var snapshottedAtUtc = DateTime.UtcNow;
+
+            foreach (var state in ownedPets.Select((pet, index) =>
+                         CreateOwnedPetState(pet, 2, index, snapshottedAtUtc)))
+            {
+                state.BattleSessionId = session.Id;
+                _db.BattlePetStates.Add(state);
+            }
 
             // Tạo BattleRounds
             for (int i = 0; i < vocabs.Count; i++)
@@ -641,7 +706,7 @@ namespace WordSoul.Infrastructure.Persistence
                     BattleSessionId = session.Id,
                     RoundIndex = i,
                     VocabularyId = vocabs[i].Id,
-                    StartedAt = DateTime.UtcNow
+                    StartedAt = snapshottedAtUtc
                 });
             }
 
@@ -1099,30 +1164,21 @@ namespace WordSoul.Infrastructure.Persistence
                 .Where(uop => allPetIds.Contains(uop.Id))
                 .ToListAsync(ct);
 
+            var snapshottedAtUtc = DateTime.UtcNow;
             for (int i = 0; i < p1PetIds.Count; i++)
             {
                 var pet = pets.First(p => p.Id == p1PetIds[i]);
-                int maxHp = CalculateMaxHp(pet.Pet!.Rarity, pet.Level);
-                _db.BattlePetStates.Add(new BattlePetState
-                {
-                    BattleSessionId = sessionId, PlayerIndex = 1, SlotIndex = i,
-                    UserOwnedPetId = pet.Id, DisplayName = pet.Pet?.Name ?? "?",
-                    ImageUrl = pet.Pet?.ImageUrl, PetType = pet.Pet!.Type,
-                    SecondaryPetType = pet.Pet.SecondaryType, MaxHp = maxHp, CurrentHp = maxHp
-                });
+                var state = CreateOwnedPetState(pet, 1, i, snapshottedAtUtc);
+                state.BattleSessionId = sessionId;
+                _db.BattlePetStates.Add(state);
             }
 
             for (int i = 0; i < p2PetIds.Count; i++)
             {
                 var pet = pets.First(p => p.Id == p2PetIds[i]);
-                int maxHp = CalculateMaxHp(pet.Pet!.Rarity, pet.Level);
-                _db.BattlePetStates.Add(new BattlePetState
-                {
-                    BattleSessionId = sessionId, PlayerIndex = 2, SlotIndex = i,
-                    UserOwnedPetId = pet.Id, DisplayName = pet.Pet?.Name ?? "?",
-                    ImageUrl = pet.Pet?.ImageUrl, PetType = pet.Pet!.Type,
-                    SecondaryPetType = pet.Pet.SecondaryType, MaxHp = maxHp, CurrentHp = maxHp
-                });
+                var state = CreateOwnedPetState(pet, 2, i, snapshottedAtUtc);
+                state.BattleSessionId = sessionId;
+                _db.BattlePetStates.Add(state);
             }
 
             await _db.SaveChangesAsync(ct);

@@ -18,10 +18,28 @@ namespace WordSoul.IntegrationTests.Fixtures
                 .UseSqlite(connection, contextOwnsConnection: true)
                 .Options;
 
-            var context = new WordSoulDbContext(options);
+            var context = new SqliteWordSoulDbContext(options);
             context.Database.EnsureCreated();
 
             return context;
+        }
+
+        private sealed class SqliteWordSoulDbContext(DbContextOptions<WordSoulDbContext> options)
+            : WordSoulDbContext(options)
+        {
+            protected override void OnModelCreating(ModelBuilder modelBuilder)
+            {
+                base.OnModelCreating(modelBuilder);
+
+                // SQLite has no SQL Server rowversion generator. Keep concurrency semantics
+                // while allowing deterministic byte values in integration fixtures.
+                modelBuilder.Entity<WordSoul.Domain.Entities.UserOwnedPet>()
+                    .Property(x => x.RowVersion)
+                    .ValueGeneratedNever();
+                modelBuilder.Entity<WordSoul.Domain.Entities.UserItem>()
+                    .Property(x => x.RowVersion)
+                    .ValueGeneratedNever();
+            }
         }
     }
 }

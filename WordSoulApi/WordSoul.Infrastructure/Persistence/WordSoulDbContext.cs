@@ -556,6 +556,10 @@ namespace WordSoul.Infrastructure.Persistence
                 .OnDelete(DeleteBehavior.Restrict)
                 .IsRequired(false);
 
+            modelBuilder.Entity<BattlePetState>()
+                .HasIndex(bps => new { bps.BattleSessionId, bps.PlayerIndex, bps.SlotIndex })
+                .IsUnique();
+
             // ── GymLeaderPet ───────────────────────────────
             modelBuilder.Entity<GymLeaderPet>()
                 .HasOne(glp => glp.GymLeader)

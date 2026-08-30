@@ -1,0 +1,128 @@
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging.Abstractions;
+using WordSoul.Application.DTOs.Battle;
+using WordSoul.Application.Policies;
+using WordSoul.Domain.Entities;
+using WordSoul.Domain.Enums;
+using WordSoul.Infrastructure.Persistence;
+
+namespace WordSoul.IntegrationTests.Services;
+
+[Trait("Suite", "M06PetContextSnapshot")]
+public sealed class PetContextSnapshotTests : IntegrationTestBase
+{
+    [Fact]
+    public async Task PvpFormation_EvolutionAfterCreation_PreservesOldSnapshotAndNewContextUsesTarget()
+    {
+        var user = new User { Email = "snapshot@example.test", Username = "snapshot-user" };
+        var source = Pet(1, "Ember", PetType.Fire, PetRarity.Common);
+        var second = Pet(2, "Brook", PetType.Water, PetRarity.Uncommon);
+        var third = Pet(3, "Stone", PetType.Rock, PetRarity.Rare);
+        var target = Pet(4, "Inferno", PetType.Dragon, PetRarity.Epic);
+        _context.AddRange(user, source, second, third, target);
+        await _context.SaveChangesAsync();
+
+        var ownerships = new[]
+        {
+            new UserOwnedPet { UserId = user.Id, PetId = source.Id, Pet = source, Level = 12 },
+            new UserOwnedPet { UserId = user.Id, PetId = second.Id, Pet = second, Level = 8 },
+            new UserOwnedPet { UserId = user.Id, PetId = third.Id, Pet = third, Level = 6 }
+        };
+        _context.UserOwnedPets.AddRange(ownerships);
+        await _context.SaveChangesAsync();
+
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var service = new ArenaBattleService(
+            _context, NullLogger<ArenaBattleService>.Instance, cache);
+
+        var oldContext = await service.CreatePvpSessionAsync(
+            new CreatePvpSessionDto { SelectedPetIds = [source.Id, second.Id, third.Id] },
+            user.Id);
+        var oldStates = await _context.BattlePetStates.AsNoTracking()
+            .Where(x => x.BattleSessionId == oldContext.SessionId)
+            .OrderBy(x => x.SlotIndex)
+            .ToListAsync();
+
+        ownerships[0].PetId = target.Id;
+        ownerships[0].Pet = target;
+        await _context.SaveChangesAsync();
+
+        var newContext = await service.CreatePvpSessionAsync(
+            new CreatePvpSessionDto { SelectedPetIds = [target.Id, second.Id, third.Id] },
+            user.Id);
+        var newStates = await _context.BattlePetStates.AsNoTracking()
+            .Where(x => x.BattleSessionId == newContext.SessionId)
+            .OrderBy(x => x.SlotIndex)
+            .ToListAsync();
+
+        oldStates.Should().HaveCount(3);
+        oldStates.Select(x => x.SlotIndex).Should().Equal(0, 1, 2);
+        var oldEvolvedOwnershipSnapshot = oldStates.Single(x => x.PetIdSnapshot == source.Id);
+        oldEvolvedOwnershipSnapshot.DisplayName.Should().Be("Ember");
+        oldEvolvedOwnershipSnapshot.PetType.Should().Be(PetType.Fire);
+        oldEvolvedOwnershipSnapshot.LevelSnapshot.Should().Be(12);
+        oldEvolvedOwnershipSnapshot.RaritySnapshot.Should().Be("COMMON");
+        oldStates.Should().OnlyContain(x =>
+            x.SnapshotPolicyVersion == PetContextSnapshotPolicy.Version &&
+            x.SnapshottedAtUtc != null);
+
+        newStates.Should().HaveCount(3);
+        var newEvolvedOwnershipSnapshot = newStates.Single(x => x.PetIdSnapshot == target.Id);
+        newEvolvedOwnershipSnapshot.DisplayName.Should().Be("Inferno");
+        newEvolvedOwnershipSnapshot.PetType.Should().Be(PetType.Dragon);
+        newEvolvedOwnershipSnapshot.RaritySnapshot.Should().Be("EPIC");
+        oldEvolvedOwnershipSnapshot.UserOwnedPetId.Should().Be(
+            newEvolvedOwnershipSnapshot.UserOwnedPetId);
+    }
+
+    [Fact]
+    public async Task BattleFormation_DuplicateSlot_IsRejected()
+    {
+        var user = new User { Email = "slot@example.test" };
+        var pet = Pet(10, "Unique", PetType.Normal, PetRarity.Common);
+        _context.AddRange(user, pet);
+        await _context.SaveChangesAsync();
+        var ownership = new UserOwnedPet { UserId = user.Id, PetId = pet.Id, Pet = pet };
+        var session = new BattleSession
+        {
+            ChallengerUserId = user.Id,
+            Type = BattleType.PvP,
+            Status = BattleStatus.Waiting,
+            PetStates =
+            [
+                Snapshot(ownership, pet, 0),
+                Snapshot(ownership, pet, 0)
+            ]
+        };
+        _context.BattleSessions.Add(session);
+
+        Func<Task> act = () => _context.SaveChangesAsync();
+
+        await act.Should().ThrowAsync<DbUpdateException>();
+    }
+
+    private static Pet Pet(int id, string name, PetType type, PetRarity rarity) => new()
+    {
+        Id = id,
+        Name = name,
+        Type = type,
+        Rarity = rarity,
+        IsActive = true
+    };
+
+    private static BattlePetState Snapshot(UserOwnedPet ownership, Pet pet, int slot) => new()
+    {
+        UserOwnedPet = ownership,
+        PlayerIndex = 1,
+        SlotIndex = slot,
+        PetIdSnapshot = pet.Id,
+        LevelSnapshot = ownership.Level,
+        RaritySnapshot = pet.Rarity.ToString().ToUpperInvariant(),
+        SnapshotPolicyVersion = PetContextSnapshotPolicy.Version,
+        SnapshottedAtUtc = DateTime.UtcNow,
+        DisplayName = pet.Name,
+        PetType = pet.Type
+    };
+}

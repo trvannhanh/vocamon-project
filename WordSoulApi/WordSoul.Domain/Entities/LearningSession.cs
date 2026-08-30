@@ -34,6 +34,10 @@ namespace WordSoul.Domain.Entities
         public double PetCatchBonus { get; set; } = 0;
         public bool PetHintShield { get; set; } = false;
         public bool PetReducePenalty { get; set; } = false;
+        [System.ComponentModel.DataAnnotations.MaxLength(50)]
+        public string? PetEffectPolicyVersion { get; set; }
+        public DateTime? PetEffectSnapshottedAtUtc { get; set; }
+        public DateTime? PetEffectValidUntilUtc { get; set; }
 
 
         public List<SessionVocabulary> SessionVocabularies { get; set; } = [];

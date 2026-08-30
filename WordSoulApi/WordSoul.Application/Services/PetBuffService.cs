@@ -35,7 +35,7 @@ namespace WordSoul.Application.Services
         {
             // Lấy active pet của user (UserOwnedPet)
             var activedPet = await _uow.UserOwnedPet.GetActivePetByUserIdAsync(userId, ct);
-            if (activedPet == null) return null;
+            if (activedPet == null || !activedPet.IsActive) return null;
 
             // Tính buff
             var rarityMult = RarityMultiplier.GetValueOrDefault(activedPet.Rarity, 1.0);

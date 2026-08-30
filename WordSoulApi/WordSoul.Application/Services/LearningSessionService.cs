@@ -12,6 +12,7 @@ using WordSoul.Application.Interfaces.Services;
 using WordSoul.Application.Learning.InitialRecall;
 using WordSoul.Application.Learning.QuestionFlow;
 using WordSoul.Application.Learning.ReviewOutcome;
+using WordSoul.Application.Policies;
 using WordSoul.Application.Services.SRS;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
@@ -127,6 +128,9 @@ namespace WordSoul.Application.Services
                     PetCatchBonus = existingSession?.PetCatchBonus ?? 0,
                     PetHintShield = existingSession?.PetHintShield ?? false,
                     PetReducePenalty = existingSession?.PetReducePenalty ?? false,
+                    PetEffectPolicyVersion = existingSession?.PetEffectPolicyVersion,
+                    PetEffectSnapshottedAtUtc = existingSession?.PetEffectSnapshottedAtUtc,
+                    PetEffectValidUntilUtc = existingSession?.PetEffectValidUntilUtc,
                 };
             }
 
@@ -189,7 +193,18 @@ namespace WordSoul.Application.Services
                     VocabularyIds = existingSession.SessionVocabularies.Select(v => v.VocabularyId).ToList(),
                     PetId = existingSession.PetId,
                     CatchRate = existingSession.CatchRate,
-                    CurrentCorrectAnswered = correctAnswerNumber
+                    CurrentCorrectAnswered = correctAnswerNumber,
+                    BuffPetId = existingSession.BuffPetId,
+                    BuffName = existingSession.BuffName,
+                    BuffDescription = existingSession.BuffDescription,
+                    BuffIcon = existingSession.BuffIcon,
+                    PetXpMultiplier = existingSession.PetXpMultiplier,
+                    PetCatchBonus = existingSession.PetCatchBonus,
+                    PetHintShield = existingSession.PetHintShield,
+                    PetReducePenalty = existingSession.PetReducePenalty,
+                    PetEffectPolicyVersion = existingSession.PetEffectPolicyVersion,
+                    PetEffectSnapshottedAtUtc = existingSession.PetEffectSnapshottedAtUtc,
+                    PetEffectValidUntilUtc = existingSession.PetEffectValidUntilUtc
                 };
             }
 
@@ -226,7 +241,8 @@ namespace WordSoul.Application.Services
             CancellationToken ct)
         {
             var petBuff = await _petBuffService.GetActivePetBuffAsync(userId, ct);
-
+            var contextCreatedAtUtc = _timeProvider.UtcNow;
+            var contextExpiresAtUtc = contextCreatedAtUtc.AddHours(1);
 
             // Tạo đối tượng LearningSession mới
             var session = new LearningSession
@@ -235,7 +251,8 @@ namespace WordSoul.Application.Services
                 VocabularySetId = setId,
                 Type = type,
                 FlowVersion = QuestionFlowVersions.Current,
-                StartTime = _timeProvider.UtcNow,
+                StartTime = contextCreatedAtUtc,
+                EndTime = contextExpiresAtUtc,
                 IsCompleted = false,
                 SessionVocabularies = vocabularies.Select((v, index) => new SessionVocabulary
                 {
@@ -264,6 +281,9 @@ namespace WordSoul.Application.Services
                 PetCatchBonus = petBuff?.CatchRateBonus ?? 0,
                 PetHintShield = petBuff?.HasHintShield ?? false,
                 PetReducePenalty = petBuff?.ReducePenalty ?? false,
+                PetEffectPolicyVersion = petBuff is null ? null : PetContextSnapshotPolicy.Version,
+                PetEffectSnapshottedAtUtc = petBuff is null ? null : contextCreatedAtUtc,
+                PetEffectValidUntilUtc = petBuff is null ? null : contextExpiresAtUtc,
 
             };
 
@@ -291,6 +311,9 @@ namespace WordSoul.Application.Services
                 PetCatchBonus = savedSession.PetCatchBonus,
                 PetHintShield = savedSession.PetHintShield,
                 PetReducePenalty = savedSession.PetReducePenalty,
+                PetEffectPolicyVersion = savedSession.PetEffectPolicyVersion,
+                PetEffectSnapshottedAtUtc = savedSession.PetEffectSnapshottedAtUtc,
+                PetEffectValidUntilUtc = savedSession.PetEffectValidUntilUtc,
             };
         }
 

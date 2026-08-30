@@ -59,6 +59,11 @@ namespace WordSoul.Application.DTOs.Battle
     public class PetStateDto
     {
         public int SlotIndex { get; set; }
+        public int? PetIdSnapshot { get; set; }
+        public int? LevelSnapshot { get; set; }
+        public string? RaritySnapshot { get; set; }
+        public string? SnapshotPolicyVersion { get; set; }
+        public DateTime? SnapshottedAtUtc { get; set; }
         public string DisplayName { get; set; } = "";
         public string? ImageUrl { get; set; }
         public string PetType { get; set; } = "Normal";

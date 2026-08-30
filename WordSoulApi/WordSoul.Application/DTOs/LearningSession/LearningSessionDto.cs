@@ -18,5 +18,8 @@
         public double PetCatchBonus { get; set; } 
         public bool PetHintShield { get; set; } 
         public bool PetReducePenalty { get; set; } 
+        public string? PetEffectPolicyVersion { get; set; }
+        public DateTime? PetEffectSnapshottedAtUtc { get; set; }
+        public DateTime? PetEffectValidUntilUtc { get; set; }
     }
 }

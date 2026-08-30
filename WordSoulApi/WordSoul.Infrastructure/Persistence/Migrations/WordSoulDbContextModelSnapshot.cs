@@ -193,7 +193,13 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsFainted")
                         .HasColumnType("bit");
 
+                    b.Property<int?>("LevelSnapshot")
+                        .HasColumnType("int");
+
                     b.Property<int>("MaxHp")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PetIdSnapshot")
                         .HasColumnType("int");
 
                     b.Property<int>("PetType")
@@ -202,22 +208,34 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<int>("PlayerIndex")
                         .HasColumnType("int");
 
+                    b.Property<string>("RaritySnapshot")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<int?>("SecondaryPetType")
                         .HasColumnType("int");
 
                     b.Property<int>("SlotIndex")
                         .HasColumnType("int");
 
+                    b.Property<string>("SnapshotPolicyVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("SnapshottedAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<int?>("UserOwnedPetId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BattleSessionId");
-
                     b.HasIndex("GymLeaderPetId");
 
                     b.HasIndex("UserOwnedPetId");
+
+                    b.HasIndex("BattleSessionId", "PlayerIndex", "SlotIndex")
+                        .IsUnique();
 
                     b.ToTable("BattlePetStates");
                 });
@@ -596,6 +614,16 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.Property<double>("PetCatchBonus")
                         .HasColumnType("float");
+
+                    b.Property<string>("PetEffectPolicyVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("PetEffectSnapshottedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("PetEffectValidUntilUtc")
+                        .HasColumnType("datetime2");
 
                     b.Property<bool>("PetHintShield")
                         .HasColumnType("bit");
