@@ -11,6 +11,13 @@ namespace WordSoul.Application.Interfaces.Repositories
         Task CreateUserOwnedPetAsync(
             UserOwnedPet userOwnedPet,
             CancellationToken cancellationToken = default);
+        Task<PetAcquisitionOperation?> GetAcquisitionOperationAsync(
+            string sourceModule,
+            string referenceEventId,
+            CancellationToken cancellationToken = default);
+        Task AddAcquisitionOperationAsync(
+            PetAcquisitionOperation operation,
+            CancellationToken cancellationToken = default);
 
         // ----------------------------- READ -------------------------------
         /// <summary>

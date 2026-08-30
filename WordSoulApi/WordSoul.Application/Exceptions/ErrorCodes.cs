@@ -26,4 +26,5 @@ public static class ErrorCodes
     public const string PetImageRightsRequired = "PET_IMAGE_RIGHTS_REQUIRED";
     public const string PetImageUploadFailed = "PET_IMAGE_UPLOAD_FAILED";
     public const string PetRewardConfigurationInvalid = "PET_REWARD_CONFIG_INVALID";
+    public const string PetAcquisitionIdempotencyConflict = "PET_ACQUISITION_IDEMPOTENCY_CONFLICT";
 }

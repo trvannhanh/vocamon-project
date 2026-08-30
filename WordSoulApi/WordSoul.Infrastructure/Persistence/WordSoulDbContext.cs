@@ -18,6 +18,7 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<SessionVocabulary> SessionVocabularies { get; set; }
         public DbSet<UserVocabularyProgress> UserVocabularyProgresses { get; set; }
         public DbSet<UserOwnedPet> UserOwnedPets { get; set; }
+        public DbSet<PetAcquisitionOperation> PetAcquisitionOperations { get; set; }
         public DbSet<SetRewardPet> SetRewardPets { get; set; }
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<ActivityLog> ActivityLogs { get; set; }
@@ -146,6 +147,25 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<UserOwnedPet>()
                 .Property(uop => uop.Id)
                 .ValueGeneratedOnAdd(); // Tự động tăng
+
+            modelBuilder.Entity<UserOwnedPet>()
+                .HasIndex(uop => new { uop.UserId, uop.PetId })
+                .IsUnique();
+            modelBuilder.Entity<UserOwnedPet>()
+                .Property(uop => uop.AcquisitionSource)
+                .HasMaxLength(30);
+            modelBuilder.Entity<UserOwnedPet>()
+                .Property(uop => uop.AcquisitionReferenceId)
+                .HasMaxLength(120);
+
+            modelBuilder.Entity<PetAcquisitionOperation>()
+                .HasIndex(x => new { x.SourceModule, x.ReferenceEventId })
+                .IsUnique();
+            modelBuilder.Entity<PetAcquisitionOperation>()
+                .HasOne(x => x.UserOwnedPet)
+                .WithMany()
+                .HasForeignKey(x => x.UserOwnedPetId)
+                .OnDelete(DeleteBehavior.SetNull);
 
             modelBuilder.Entity<UserOwnedPet>()
                 .HasOne(uop => uop.User)

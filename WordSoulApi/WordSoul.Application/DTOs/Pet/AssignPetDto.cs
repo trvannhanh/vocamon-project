@@ -12,5 +12,9 @@ namespace WordSoul.Application.DTOs.Pet
         public int InitialExperience { get; set; } = 0;  // Experience ban đầu
         public bool IsFavorite { get; set; } = false;
         public bool IsActive { get; set; } = true;
+        [MaxLength(30)]
+        public string AcquisitionSource { get; set; } = "M11";
+        [MaxLength(120)]
+        public string AcquisitionReferenceId { get; set; } = $"admin-assignment:{Guid.NewGuid():N}";
     }
 }

@@ -540,7 +540,13 @@ namespace WordSoul.Application.Services
             {
                 if (!session.VocabularySetId.HasValue) throw new InvalidOperationException("VocabularySetId is required for learning session");
 
-                var (alreadyOwned, isSuccess, bonusXp) = await _userOwnedPetService.GrantPetAsync(userId, session.PetId.Value, session.CatchRate.Value, ct);
+                var (alreadyOwned, isSuccess, bonusXp) = await _userOwnedPetService.GrantPetAsync(
+                    userId,
+                    session.PetId.Value,
+                    session.CatchRate.Value,
+                    "M03",
+                    $"learning-session:{session.Id}",
+                    ct);
                 isPetRewardGranted = isSuccess;
                 isPetAlreadyOwned = alreadyOwned;
                 if (alreadyOwned) xpEarned += bonusXp;

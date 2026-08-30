@@ -12,6 +12,11 @@
         public bool IsFavorite { get; set; } = false; // Indicates if the pet is marked as a favorite by the user
         public bool IsActive { get; set; } = true; // Indicates if the pet is currently active for the user
         public DateTime AcquiredAt { get; set; } = DateTime.UtcNow;
+        public int InitialLevel { get; set; } = 1;
+        public int InitialExperience { get; set; }
+        public string AcquisitionSource { get; set; } = "LEGACY";
+        public string? AcquisitionReferenceId { get; set; }
+        public Guid? AcquisitionOperationId { get; set; }
 
     }
 }

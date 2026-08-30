@@ -771,6 +771,66 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.ToTable("Pets");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.PetAcquisitionOperation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("InitialActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("InitialExperience")
+                        .HasColumnType("int");
+
+                    b.Property<int>("InitialLevel")
+                        .HasColumnType("int");
+
+                    b.Property<string>("OutcomeCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("PetId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReferenceEventId")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("RequestFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("SourceModule")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("UserOwnedPetId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserOwnedPetId");
+
+                    b.HasIndex("SourceModule", "ReferenceEventId")
+                        .IsUnique();
+
+                    b.ToTable("PetAcquisitionOperations");
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.PetImageAsset", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2269,7 +2329,25 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("AcquiredAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("AcquisitionOperationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AcquisitionReferenceId")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("AcquisitionSource")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<int>("Experience")
+                        .HasColumnType("int");
+
+                    b.Property<int>("InitialExperience")
+                        .HasColumnType("int");
+
+                    b.Property<int>("InitialLevel")
                         .HasColumnType("int");
 
                     b.Property<bool>("IsActive")
@@ -2291,7 +2369,8 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PetId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "PetId")
+                        .IsUnique();
 
                     b.ToTable("UserOwnedPets");
                 });
@@ -2804,6 +2883,16 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade);
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.PetAcquisitionOperation", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.UserOwnedPet", "UserOwnedPet")
+                        .WithMany()
+                        .HasForeignKey("UserOwnedPetId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("UserOwnedPet");
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.PetImageAsset", b =>

@@ -1,7 +1,10 @@
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Moq;
+using System.Security.Cryptography;
+using System.Text;
 using WordSoul.Application.DTOs.Pet;
+using WordSoul.Application.Exceptions;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Repositories;
 using WordSoul.Application.Interfaces.Services;
@@ -19,8 +22,7 @@ public class UserOwnedPetServiceTests
         Mock<IPetRepository>          PetRepo,
         Mock<IUserRepository>         UserRepo,
         Mock<IUserOwnedPetRepository> UserOwnedPetRepo,
-        Mock<IActivityLogService>     ActivityLog,
-        Mock<IDailyQuestService>      DailyQuest);
+        Mock<IActivityLogService>     ActivityLog);
 
     // ─── Factory ───────────────────────────────────────────────────────────────
     private static (UserOwnedPetService service, Deps deps) CreateService()
@@ -30,7 +32,6 @@ public class UserOwnedPetServiceTests
         var userRepo         = new Mock<IUserRepository>();
         var userOwnedPetRepo = new Mock<IUserOwnedPetRepository>();
         var activityLog      = new Mock<IActivityLogService>();
-        var dailyQuest       = new Mock<IDailyQuestService>();
 
         uow.Setup(u => u.Pet).Returns(petRepo.Object);
         uow.Setup(u => u.User).Returns(userRepo.Object);
@@ -42,17 +43,12 @@ public class UserOwnedPetServiceTests
             .Setup(s => s.CreateActivityLogAsync(
                 It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
-        dailyQuest
-            .Setup(d => d.UpdateQuestProgressAsync(
-                It.IsAny<int>(), It.IsAny<QuestType>(), It.IsAny<int>(),
-                It.IsAny<double?>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
 
         var service = new UserOwnedPetService(
-            uow.Object, activityLog.Object, dailyQuest.Object,
+            uow.Object, activityLog.Object,
             new Mock<ILogger<UserOwnedPetService>>().Object);
 
-        return (service, new Deps(uow, petRepo, userRepo, userOwnedPetRepo, activityLog, dailyQuest));
+        return (service, new Deps(uow, petRepo, userRepo, userOwnedPetRepo, activityLog));
     }
 
     // ─── Helpers ───────────────────────────────────────────────────────────────
@@ -151,7 +147,7 @@ public class UserOwnedPetServiceTests
     // ──────────────────────────────────────────────────────────────────────────
 
     [Fact]
-    public async Task Grant_AlreadyOwned_ReturnsBonusXp50()
+    public async Task Grant_AlreadyOwned_DefersDuplicatePolicyWithoutBonus()
     {
         var (service, deps) = CreateService();
         var user = MakeUser();
@@ -169,7 +165,7 @@ public class UserOwnedPetServiceTests
 
         alreadyOwned.Should().BeTrue();
         isSuccess.Should().BeFalse();
-        bonusXp.Should().Be(50);
+        bonusXp.Should().Be(0);
     }
 
     [Fact]
@@ -180,8 +176,7 @@ public class UserOwnedPetServiceTests
             .Setup(r => r.CheckPetOwnedByUserAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
-        // catchRate=-1.0 → random.NextDouble() <= -1.0 is always false
-        var (alreadyOwned, isSuccess, bonusXp) = await service.GrantPetAsync(1, 10, catchRate: -1.0);
+        var (alreadyOwned, isSuccess, bonusXp) = await service.GrantPetAsync(1, 10, catchRate: 0.0);
 
         alreadyOwned.Should().BeFalse();
         isSuccess.Should().BeFalse();
@@ -205,8 +200,7 @@ public class UserOwnedPetServiceTests
             .Setup(r => r.GetPetByIdAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(MakePet());
 
-        // catchRate=2.0 → random.NextDouble() <= 2.0 is always true
-        var (alreadyOwned, isSuccess, bonusXp) = await service.GrantPetAsync(1, 10, catchRate: 2.0);
+        var (alreadyOwned, isSuccess, bonusXp) = await service.GrantPetAsync(1, 10, catchRate: 1.0);
 
         alreadyOwned.Should().BeFalse();
         isSuccess.Should().BeTrue();
@@ -234,13 +228,56 @@ public class UserOwnedPetServiceTests
             .Setup(r => r.GetPetByIdAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(MakePet());
 
-        var (_, isSuccess, _) = await service.GrantPetAsync(1, 10, catchRate: 2.0);
+        var (_, isSuccess, _) = await service.GrantPetAsync(1, 10, catchRate: 1.0);
 
         isSuccess.Should().BeTrue();
         deps.UserOwnedPetRepo.Verify(
             r => r.CreateUserOwnedPetAsync(
                 It.Is<UserOwnedPet>(p => p.IsActive == false), It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task Grant_ReplayWithSameFingerprint_ReturnsStoredOutcomeWithoutCreatingOwnership()
+    {
+        var (service, deps) = CreateService();
+        var fingerprint = Convert.ToHexString(
+            SHA256.HashData(Encoding.UTF8.GetBytes("1|10|1"))).ToLowerInvariant();
+        deps.UserOwnedPetRepo
+            .Setup(r => r.GetAcquisitionOperationAsync("M03", "session:42", default))
+            .ReturnsAsync(new PetAcquisitionOperation
+            {
+                SourceModule = "M03",
+                ReferenceEventId = "session:42",
+                RequestFingerprint = fingerprint,
+                OutcomeCode = "GRANTED"
+            });
+
+        var result = await service.GrantPetAsync(1, 10, 1, "M03", "session:42");
+
+        result.isSuccess.Should().BeTrue();
+        deps.UserOwnedPetRepo.Verify(
+            r => r.CreateUserOwnedPetAsync(It.IsAny<UserOwnedPet>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task Grant_ReusedOperationWithDifferentPayload_ThrowsConflict()
+    {
+        var (service, deps) = CreateService();
+        deps.UserOwnedPetRepo
+            .Setup(r => r.GetAcquisitionOperationAsync("M03", "session:42", default))
+            .ReturnsAsync(new PetAcquisitionOperation
+            {
+                SourceModule = "M03",
+                ReferenceEventId = "session:42",
+                RequestFingerprint = new string('a', 64),
+                OutcomeCode = "GRANTED"
+            });
+
+        var act = () => service.GrantPetAsync(1, 10, 1, "M03", "session:42");
+
+        await act.Should().ThrowAsync<PetAcquisitionIdempotencyException>();
     }
 
     // ──────────────────────────────────────────────────────────────────────────

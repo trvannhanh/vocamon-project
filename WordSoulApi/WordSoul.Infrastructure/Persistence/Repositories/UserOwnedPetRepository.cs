@@ -22,6 +22,21 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
             await _context.UserOwnedPets.AddAsync(userOwnedPet, cancellationToken);
         }
 
+        public Task<PetAcquisitionOperation?> GetAcquisitionOperationAsync(
+            string sourceModule,
+            string referenceEventId,
+            CancellationToken cancellationToken = default) =>
+            _context.PetAcquisitionOperations
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    x => x.SourceModule == sourceModule && x.ReferenceEventId == referenceEventId,
+                    cancellationToken);
+
+        public async Task AddAcquisitionOperationAsync(
+            PetAcquisitionOperation operation,
+            CancellationToken cancellationToken = default) =>
+            await _context.PetAcquisitionOperations.AddAsync(operation, cancellationToken);
+
         //-------------------------------------READ-------------------------------------------
 
         // Lấy sự sở hữu pet của người dùng

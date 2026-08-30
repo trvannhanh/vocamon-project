@@ -131,6 +131,11 @@ public static class ApiErrorCatalog
         StatusCodes.Status422UnprocessableEntity, ErrorCodes.PetRewardConfigurationInvalid,
         $"{ProblemTypeBaseUri}/pet-reward-config-invalid", "Pet Reward Configuration Invalid",
         "The pet reward configuration cannot be used safely.");
+    public static readonly ApiErrorDescriptor PetAcquisitionIdempotencyConflict = new(
+        StatusCodes.Status409Conflict, ErrorCodes.PetAcquisitionIdempotencyConflict,
+        $"{ProblemTypeBaseUri}/pet-acquisition-idempotency-conflict",
+        "Pet Acquisition Idempotency Conflict",
+        "The acquisition operation conflicts with an existing request.");
 
     public static readonly ApiErrorDescriptor InternalServerError = new(
         StatusCodes.Status500InternalServerError,
@@ -169,6 +174,7 @@ public static class ApiErrorCatalog
             ,[PetImageRightsRequired.Code] = PetImageRightsRequired
             ,[PetImageUploadFailed.Code] = PetImageUploadFailed
             ,[PetRewardConfigurationInvalid.Code] = PetRewardConfigurationInvalid
+            ,[PetAcquisitionIdempotencyConflict.Code] = PetAcquisitionIdempotencyConflict
         };
 
     public static ApiErrorDescriptor ForApplicationCode(string code) =>

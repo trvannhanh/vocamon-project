@@ -47,6 +47,14 @@ namespace WordSoul.Application.Interfaces.Services
             double catchRate,
             CancellationToken cancellationToken = default);
 
+        Task<(bool alreadyOwned, bool isSuccess, int bonusXp)> GrantPetAsync(
+            int userId,
+            int petId,
+            double catchRate,
+            string sourceModule,
+            string referenceEventId,
+            CancellationToken cancellationToken = default);
+
         /// <summary>
         /// Tăng kinh nghiệm cho pet của người dùng, tự động xử lý lên cấp và tiến hóa nếu đủ điều kiện.
         /// </summary>

@@ -22,6 +22,17 @@ namespace WordSoul.IntegrationTests.Fakes
             return Task.FromResult((false, false, 0));
         }
 
+        public Task<(bool alreadyOwned, bool isSuccess, int bonusXp)> GrantPetAsync(
+            int userId,
+            int petId,
+            double catchRate,
+            string sourceModule,
+            string referenceEventId,
+            CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult((false, false, 0));
+        }
+
         public Task<UpgradePetDto?> UpgradePetForUserAsync(
             int userId,
             int petId,
