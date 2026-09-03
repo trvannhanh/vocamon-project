@@ -4,6 +4,8 @@ namespace WordSoul.Application.Interfaces.Repositories;
 
 public interface IPetEffectRepository
 {
-    Task<IReadOnlyList<PetEffectDefinition>> GetCatalogAsync(CancellationToken ct = default);
-    Task AddAsync(PetEffectDefinition definition, CancellationToken ct = default);
+    Task<IReadOnlyList<PetEffectCatalogRelease>> GetReleasesAsync(CancellationToken ct = default);
+    Task<PetEffectCatalogRelease?> GetEffectiveCandidateAsync(DateTime atUtc, CancellationToken ct = default);
+    Task<PetEffectCatalogRelease?> GetReleaseByVersionAsync(string version, bool tracking, CancellationToken ct = default);
+    Task AddReleaseAsync(PetEffectCatalogRelease release, CancellationToken ct = default);
 }

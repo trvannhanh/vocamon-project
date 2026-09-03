@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WordSoul.Api.Extensions;
 using WordSoul.Application.DTOs.Pet;
 using WordSoul.Application.Interfaces.Services;
 
@@ -18,12 +19,27 @@ public sealed class PetEffectsController(IPetEffectCatalogService service) : Con
     public async Task<IActionResult> GetByCode(string code, CancellationToken ct) =>
         Ok(await service.GetByCodeAsync(code, ct));
 
-    [HttpPost]
+    [HttpGet("releases/{version}")]
     [Authorize(Roles = "Admin,SuperAdmin")]
-    public async Task<IActionResult> Create(UpsertPetEffectDefinitionDto request, CancellationToken ct)
+    public async Task<IActionResult> GetRelease(string version, CancellationToken ct) =>
+        Ok(await service.GetReleaseAsync(version, ct));
+
+    [HttpPost("releases")]
+    [Authorize(Roles = "Admin,SuperAdmin")]
+    public async Task<IActionResult> CreateRelease(CreatePetEffectReleaseRequestDto request, CancellationToken ct)
     {
-        var created = await service.CreateAsync(request, ct);
-        return CreatedAtAction(nameof(GetByCode), new { code = created.Code }, created);
+        var created = await service.CreateReleaseAsync(request, ct);
+        return CreatedAtAction(nameof(GetRelease), new { version = created.Version }, created);
+    }
+
+    [HttpPost("releases/{version}/emergency-disable")]
+    [Authorize(Roles = "Admin,SuperAdmin")]
+    public async Task<IActionResult> EmergencyDisable(
+        string version, EmergencyDisablePetEffectReleaseRequestDto request, CancellationToken ct)
+    {
+        var actorUserId = User.GetUserId();
+        if (actorUserId <= 0) return Unauthorized();
+        return Ok(await service.EmergencyDisableAsync(version, request, actorUserId, ct));
     }
 
     [HttpPost("compose-preview")]

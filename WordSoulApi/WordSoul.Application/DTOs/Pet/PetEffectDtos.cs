@@ -31,9 +31,36 @@ public class UpsertPetEffectDefinitionDto
     public decimal? MissingValue { get; set; }
 }
 
+public sealed class CreatePetEffectReleaseRequestDto
+{
+    [Required, MaxLength(30)] public string Version { get; set; } = string.Empty;
+    public DateTime EffectiveFromUtc { get; set; }
+    public DateTime? EffectiveUntilUtc { get; set; }
+    [Required, MinLength(1), MaxLength(100)]
+    public IReadOnlyList<UpsertPetEffectDefinitionDto> Definitions { get; set; } = [];
+}
+
+public sealed class EmergencyDisablePetEffectReleaseRequestDto
+{
+    [Required, MinLength(10), MaxLength(500)] public string Reason { get; set; } = string.Empty;
+}
+
+public sealed class PetEffectCatalogReleaseDto
+{
+    public string Version { get; set; } = string.Empty;
+    public DateTime EffectiveFromUtc { get; set; }
+    public DateTime? EffectiveUntilUtc { get; set; }
+    public bool IsEffective { get; set; }
+    public bool IsEmergencyDisabled { get; set; }
+    public DateTime? EmergencyDisabledAtUtc { get; set; }
+    public string? EmergencyDisableReason { get; set; }
+    public IReadOnlyList<PetEffectDefinitionDto> Definitions { get; set; } = [];
+}
+
 public sealed class ComposePetEffectsRequestDto
 {
     [Required, MaxLength(10)] public string ConsumerModule { get; set; } = string.Empty;
+    [MaxLength(30)] public string? PolicyVersion { get; set; }
     [MaxLength(100)] public IReadOnlyList<string> RequiredEffectCodes { get; set; } = [];
     [MaxLength(500)] public IReadOnlyList<PetEffectContributionDto> Contributions { get; set; } = [];
 }
@@ -48,6 +75,9 @@ public sealed class PetEffectContributionDto
 public sealed class PetEffectCompositionDto
 {
     public string ContractVersion { get; set; } = string.Empty;
+    public string PolicyVersion { get; set; } = string.Empty;
+    public DateTime ResolvedAtUtc { get; set; }
+    public bool IsEmergencyDisabled { get; set; }
     public string ConsumerModule { get; set; } = string.Empty;
     public IReadOnlyList<ComposedPetEffectDto> Effects { get; set; } = [];
 }

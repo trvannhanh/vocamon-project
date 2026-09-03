@@ -1088,6 +1088,67 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.ToTable("PetDuplicateLedgerEntries");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.PetEffectCatalogRelease", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("EffectiveFromUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("EffectiveUntilUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EmergencyDisableReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("EmergencyDisabledAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("EmergencyDisabledByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsEmergencyDisabled")
+                        .HasColumnType("bit");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EffectiveFromUtc")
+                        .IsUnique();
+
+                    b.HasIndex("Version")
+                        .IsUnique();
+
+                    b.ToTable("PetEffectCatalogReleases");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CreatedAtUtc = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            EffectiveFromUtc = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsEmergencyDisabled = false,
+                            Version = "PET-EFFECTS-1.0.0"
+                        });
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.PetEffectDefinition", b =>
                 {
                     b.Property<int>("Id")
@@ -1098,6 +1159,11 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("ApplicationOrder")
                         .HasColumnType("int");
+
+                    b.Property<int>("CatalogReleaseId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -1149,10 +1215,10 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Code")
+                    b.HasIndex("CatalogReleaseId", "Code")
                         .IsUnique();
 
-                    b.HasIndex("ConsumerModule", "ApplicationOrder")
+                    b.HasIndex("CatalogReleaseId", "ConsumerModule", "ApplicationOrder")
                         .IsUnique();
 
                     b.ToTable("PetEffectDefinitions");
@@ -1162,6 +1228,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         {
                             Id = 1,
                             ApplicationOrder = 100,
+                            CatalogReleaseId = 1,
                             Code = "LEARNING_XP_MULTIPLIER",
                             ConsumerModule = "M03",
                             CreatedAtUtc = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
@@ -1178,6 +1245,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         {
                             Id = 2,
                             ApplicationOrder = 200,
+                            CatalogReleaseId = 1,
                             Code = "CATCH_RATE_BONUS",
                             ConsumerModule = "M03",
                             CreatedAtUtc = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
@@ -1193,6 +1261,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         {
                             Id = 3,
                             ApplicationOrder = 300,
+                            CatalogReleaseId = 1,
                             Code = "SESSION_HINT_SHIELD",
                             ConsumerModule = "M03",
                             CreatedAtUtc = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
@@ -1208,6 +1277,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         {
                             Id = 4,
                             ApplicationOrder = 400,
+                            CatalogReleaseId = 1,
                             Code = "WRONG_ANSWER_PENALTY_SHIELD",
                             ConsumerModule = "M03",
                             CreatedAtUtc = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
@@ -3519,6 +3589,17 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.PetEffectDefinition", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.PetEffectCatalogRelease", "CatalogRelease")
+                        .WithMany("Definitions")
+                        .HasForeignKey("CatalogReleaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CatalogRelease");
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.PetEvolutionOperation", b =>
                 {
                     b.HasOne("WordSoul.Domain.Entities.UserOwnedPet", null)
@@ -3929,6 +4010,11 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Navigation("SetRewardPets");
 
                     b.Navigation("UserOwnedPets");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.PetEffectCatalogRelease", b =>
+                {
+                    b.Navigation("Definitions");
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.User", b =>

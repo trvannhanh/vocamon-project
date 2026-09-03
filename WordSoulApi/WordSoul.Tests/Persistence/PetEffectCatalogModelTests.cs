@@ -18,10 +18,17 @@ public sealed class PetEffectCatalogModelTests
         entity.Should().NotBeNull();
         var indexes = entity!.GetIndexes().ToList();
         indexes.Should().Contain(x => x.IsUnique &&
-            x.Properties.Select(p => p.Name).SequenceEqual(new[] { nameof(PetEffectDefinition.Code) }));
+            x.Properties.Select(p => p.Name).SequenceEqual(new[] {
+                nameof(PetEffectDefinition.CatalogReleaseId), nameof(PetEffectDefinition.Code) }));
         indexes.Should().Contain(x => x.IsUnique &&
             x.Properties.Select(p => p.Name).SequenceEqual(new[] {
-                nameof(PetEffectDefinition.ConsumerModule), nameof(PetEffectDefinition.ApplicationOrder) }));
+                nameof(PetEffectDefinition.CatalogReleaseId), nameof(PetEffectDefinition.ConsumerModule),
+                nameof(PetEffectDefinition.ApplicationOrder) }));
+
+        var release = context.Model.FindEntityType(typeof(PetEffectCatalogRelease));
+        release.Should().NotBeNull();
+        release!.GetIndexes().Should().Contain(x => x.IsUnique &&
+            x.Properties.Select(p => p.Name).SequenceEqual(new[] { nameof(PetEffectCatalogRelease.Version) }));
     }
 
     [Fact]
@@ -32,8 +39,11 @@ public sealed class PetEffectCatalogModelTests
         using var context = new WordSoulDbContext(options);
         context.Database.EnsureCreated();
         var seed = context.PetEffectDefinitions.AsNoTracking().ToList();
+        var release = context.PetEffectCatalogReleases.AsNoTracking().Single();
 
         seed.Should().HaveCount(4);
+        release.Version.Should().Be("PET-EFFECTS-1.0.0");
+        seed.Should().OnlyContain(x => x.CatalogReleaseId == release.Id);
         seed.Should().OnlyContain(x =>
             !string.IsNullOrWhiteSpace(x.ConsumerModule) &&
             !string.IsNullOrWhiteSpace(x.Unit) &&

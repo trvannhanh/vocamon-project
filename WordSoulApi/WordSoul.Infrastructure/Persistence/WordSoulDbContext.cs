@@ -28,6 +28,7 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<PetActiveSelectionOperation> PetActiveSelectionOperations { get; set; }
         public DbSet<PetCollectionState> PetCollectionStates { get; set; }
         public DbSet<PetEffectDefinition> PetEffectDefinitions { get; set; }
+        public DbSet<PetEffectCatalogRelease> PetEffectCatalogReleases { get; set; }
         public DbSet<SetRewardPet> SetRewardPets { get; set; }
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<ActivityLog> ActivityLogs { get; set; }
@@ -204,10 +205,28 @@ namespace WordSoul.Infrastructure.Persistence
                 .HasOne<User>().WithOne().HasForeignKey<PetCollectionState>(x => x.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            modelBuilder.Entity<PetEffectCatalogRelease>()
+                .HasIndex(x => x.Version).IsUnique();
+            modelBuilder.Entity<PetEffectCatalogRelease>()
+                .HasIndex(x => x.EffectiveFromUtc).IsUnique();
+            modelBuilder.Entity<PetEffectCatalogRelease>().Property(x => x.Version).HasMaxLength(30);
+            modelBuilder.Entity<PetEffectCatalogRelease>().Property(x => x.EmergencyDisableReason).HasMaxLength(500);
+            modelBuilder.Entity<PetEffectCatalogRelease>().HasData(new PetEffectCatalogRelease
+            {
+                Id = 1,
+                Version = "PET-EFFECTS-1.0.0",
+                EffectiveFromUtc = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                CreatedAtUtc = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            });
+
             modelBuilder.Entity<PetEffectDefinition>()
-                .HasIndex(x => x.Code).IsUnique();
+                .HasIndex(x => new { x.CatalogReleaseId, x.Code }).IsUnique();
             modelBuilder.Entity<PetEffectDefinition>()
-                .HasIndex(x => new { x.ConsumerModule, x.ApplicationOrder }).IsUnique();
+                .HasIndex(x => new { x.CatalogReleaseId, x.ConsumerModule, x.ApplicationOrder }).IsUnique();
+            modelBuilder.Entity<PetEffectDefinition>()
+                .HasOne(x => x.CatalogRelease).WithMany(x => x.Definitions)
+                .HasForeignKey(x => x.CatalogReleaseId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<PetEffectDefinition>().Property(x => x.CatalogReleaseId).HasDefaultValue(1);
             modelBuilder.Entity<PetEffectDefinition>().Property(x => x.Code).HasMaxLength(50);
             modelBuilder.Entity<PetEffectDefinition>().Property(x => x.DisplayName).HasMaxLength(100);
             modelBuilder.Entity<PetEffectDefinition>().Property(x => x.Description).HasMaxLength(500);
@@ -831,7 +850,7 @@ namespace WordSoul.Infrastructure.Persistence
             var seedTime = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
             return new PetEffectDefinition
             {
-                Id = id, Code = code, DisplayName = name,
+                Id = id, CatalogReleaseId = 1, Code = code, DisplayName = name,
                 Description = $"Canonical definition for {name.ToLowerInvariant()}.",
                 ConsumerModule = consumer, Unit = unit, MinimumValue = minimum,
                 MaximumValue = maximum, ApplicationOrder = order,

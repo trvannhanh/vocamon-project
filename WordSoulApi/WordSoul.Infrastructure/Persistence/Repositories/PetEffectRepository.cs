@@ -6,11 +6,25 @@ namespace WordSoul.Infrastructure.Persistence.Repositories;
 
 public sealed class PetEffectRepository(WordSoulDbContext context) : IPetEffectRepository
 {
-    public async Task<IReadOnlyList<PetEffectDefinition>> GetCatalogAsync(CancellationToken ct = default) =>
-        await context.PetEffectDefinitions.AsNoTracking()
-            .OrderBy(x => x.ConsumerModule).ThenBy(x => x.ApplicationOrder).ThenBy(x => x.Code)
-            .ToListAsync(ct);
+    public async Task<IReadOnlyList<PetEffectCatalogRelease>> GetReleasesAsync(CancellationToken ct = default) =>
+        await context.PetEffectCatalogReleases.AsNoTracking()
+            .OrderBy(x => x.EffectiveFromUtc).ThenBy(x => x.Version).ToListAsync(ct);
 
-    public async Task AddAsync(PetEffectDefinition definition, CancellationToken ct = default) =>
-        await context.PetEffectDefinitions.AddAsync(definition, ct);
+    public Task<PetEffectCatalogRelease?> GetEffectiveCandidateAsync(
+        DateTime atUtc, CancellationToken ct = default) =>
+        context.PetEffectCatalogReleases.AsNoTracking().Include(x => x.Definitions)
+            .Where(x => x.EffectiveFromUtc <= atUtc)
+            .OrderByDescending(x => x.EffectiveFromUtc).ThenByDescending(x => x.Version)
+            .FirstOrDefaultAsync(ct);
+
+    public Task<PetEffectCatalogRelease?> GetReleaseByVersionAsync(
+        string version, bool tracking, CancellationToken ct = default)
+    {
+        var query = context.PetEffectCatalogReleases.Include(x => x.Definitions).AsQueryable();
+        if (!tracking) query = query.AsNoTracking();
+        return query.SingleOrDefaultAsync(x => x.Version == version, ct);
+    }
+
+    public async Task AddReleaseAsync(PetEffectCatalogRelease release, CancellationToken ct = default) =>
+        await context.PetEffectCatalogReleases.AddAsync(release, ct);
 }

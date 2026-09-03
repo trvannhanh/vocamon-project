@@ -181,6 +181,16 @@ public static class ApiErrorCatalog
         $"{ProblemTypeBaseUri}/pet-effect-composition-invalid",
         "Pet Effect Composition Invalid",
         "The pet effect contributions cannot be combined safely.");
+    public static readonly ApiErrorDescriptor PetEffectReleaseInvalid = new(
+        StatusCodes.Status422UnprocessableEntity, ErrorCodes.PetEffectReleaseInvalid,
+        $"{ProblemTypeBaseUri}/pet-effect-release-invalid",
+        "Pet Effect Release Invalid",
+        "The pet effect release violates scheduling or immutability rules.");
+    public static readonly ApiErrorDescriptor PetEffectPolicyUnavailable = new(
+        StatusCodes.Status503ServiceUnavailable, ErrorCodes.PetEffectPolicyUnavailable,
+        $"{ProblemTypeBaseUri}/pet-effect-policy-unavailable",
+        "Pet Effect Policy Unavailable",
+        "No pet effect policy release is currently available.");
 
     public static readonly ApiErrorDescriptor InternalServerError = new(
         StatusCodes.Status500InternalServerError,
@@ -229,6 +239,8 @@ public static class ApiErrorCatalog
             ,[PetCollectionOrderInvalid.Code] = PetCollectionOrderInvalid
             ,[PetEffectCatalogInvalid.Code] = PetEffectCatalogInvalid
             ,[PetEffectCompositionInvalid.Code] = PetEffectCompositionInvalid
+            ,[PetEffectReleaseInvalid.Code] = PetEffectReleaseInvalid
+            ,[PetEffectPolicyUnavailable.Code] = PetEffectPolicyUnavailable
         };
 
     public static ApiErrorDescriptor ForApplicationCode(string code) =>
