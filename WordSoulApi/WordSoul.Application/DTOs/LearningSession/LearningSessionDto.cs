@@ -14,11 +14,14 @@
         public string? BuffDescription { get; set; }
         public string? BuffIcon { get; set; }
 
-        public double PetXpMultiplier { get; set; } 
-        public double PetCatchBonus { get; set; } 
-        public bool PetHintShield { get; set; } 
-        public bool PetReducePenalty { get; set; } 
+        public double PetXpMultiplier { get; set; }
+        public double PetCatchBonus { get; set; }
+        public bool PetHintShield { get; set; }
+        public bool PetReducePenalty { get; set; }
+        public string? PetSnapshotContractVersion { get; set; }
         public string? PetEffectPolicyVersion { get; set; }
+        public string? PetEffectCompositionVersion { get; set; }
+        public bool PetEffectsEmergencyDisabled { get; set; }
         public DateTime? PetEffectSnapshottedAtUtc { get; set; }
         public DateTime? PetEffectValidUntilUtc { get; set; }
     }

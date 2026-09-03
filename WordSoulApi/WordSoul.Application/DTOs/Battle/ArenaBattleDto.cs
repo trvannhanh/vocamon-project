@@ -63,9 +63,13 @@ namespace WordSoul.Application.DTOs.Battle
         public int? LevelSnapshot { get; set; }
         public string? RaritySnapshot { get; set; }
         public string? SnapshotPolicyVersion { get; set; }
+        public string? PetEffectPolicyVersion { get; set; }
+        public string? PetEffectCompositionVersion { get; set; }
+        public bool PetEffectsEmergencyDisabled { get; set; }
         public DateTime? SnapshottedAtUtc { get; set; }
         public string DisplayName { get; set; } = "";
         public string? ImageUrl { get; set; }
+        public int? ImageAssetVersionSnapshot { get; set; }
         public string PetType { get; set; } = "Normal";
         public string? SecondaryPetType { get; set; }
         public int MaxHp { get; set; } = 100;

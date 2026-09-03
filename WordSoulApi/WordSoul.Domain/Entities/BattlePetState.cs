@@ -36,11 +36,17 @@ namespace WordSoul.Domain.Entities
         public string? RaritySnapshot { get; set; }
         [System.ComponentModel.DataAnnotations.MaxLength(50)]
         public string? SnapshotPolicyVersion { get; set; }
+        [System.ComponentModel.DataAnnotations.MaxLength(30)]
+        public string? PetEffectPolicyVersion { get; set; }
+        [System.ComponentModel.DataAnnotations.MaxLength(50)]
+        public string? PetEffectCompositionVersion { get; set; }
+        public bool PetEffectsEmergencyDisabled { get; set; }
         public DateTime? SnapshottedAtUtc { get; set; }
 
         /// <summary>Tên hiển thị (lấy từ Pet.Name hoặc Nickname).</summary>
         public string DisplayName { get; set; } = "";
         public string? ImageUrl { get; set; }
+        public int? ImageAssetVersionSnapshot { get; set; }
 
         public WordSoul.Domain.Enums.PetType PetType { get; set; } = WordSoul.Domain.Enums.PetType.Normal;
         public WordSoul.Domain.Enums.PetType? SecondaryPetType { get; set; }

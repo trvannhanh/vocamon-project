@@ -4,9 +4,11 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using WordSoul.Application.DTOs.Battle;
 using WordSoul.Application.Policies;
+using WordSoul.Application.Services;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
 using WordSoul.Infrastructure.Persistence;
+using WordSoul.IntegrationTests.Fakes;
 
 namespace WordSoul.IntegrationTests.Services;
 
@@ -34,8 +36,17 @@ public sealed class PetContextSnapshotTests : IntegrationTestBase
         await _context.SaveChangesAsync();
 
         using var cache = new MemoryCache(new MemoryCacheOptions());
+        var timeProvider = new FakeTimeProvider
+        {
+            UtcNow = new DateTime(2026, 9, 3, 8, 0, 0, DateTimeKind.Utc)
+        };
+        var initialSnapshotAtUtc = timeProvider.UtcNow;
         var service = new ArenaBattleService(
-            _context, NullLogger<ArenaBattleService>.Instance, cache);
+            _context,
+            NullLogger<ArenaBattleService>.Instance,
+            cache,
+            new PetEffectCatalogService(_unitOfWork, timeProvider),
+            timeProvider);
 
         var oldContext = await service.CreatePvpSessionAsync(
             new CreatePvpSessionDto { SelectedPetIds = [source.Id, second.Id, third.Id] },
@@ -47,7 +58,16 @@ public sealed class PetContextSnapshotTests : IntegrationTestBase
 
         ownerships[0].PetId = target.Id;
         ownerships[0].Pet = target;
+        var currentDefinitions = await _context.PetEffectDefinitions.AsNoTracking().ToListAsync();
+        _context.PetEffectCatalogReleases.Add(new PetEffectCatalogRelease
+        {
+            Version = "PET-EFFECTS-1.1.0",
+            EffectiveFromUtc = timeProvider.UtcNow.AddHours(1),
+            CreatedAtUtc = timeProvider.UtcNow,
+            Definitions = currentDefinitions.Select(CloneDefinition).ToList()
+        });
         await _context.SaveChangesAsync();
+        timeProvider.UtcNow = timeProvider.UtcNow.AddHours(2);
 
         var newContext = await service.CreatePvpSessionAsync(
             new CreatePvpSessionDto { SelectedPetIds = [target.Id, second.Id, third.Id] },
@@ -66,13 +86,19 @@ public sealed class PetContextSnapshotTests : IntegrationTestBase
         oldEvolvedOwnershipSnapshot.RaritySnapshot.Should().Be("COMMON");
         oldStates.Should().OnlyContain(x =>
             x.SnapshotPolicyVersion == PetContextSnapshotPolicy.Version &&
-            x.SnapshottedAtUtc != null);
+            x.PetEffectPolicyVersion == "PET-EFFECTS-1.0.0" &&
+            x.ImageAssetVersionSnapshot == 1 &&
+            x.SnapshottedAtUtc == initialSnapshotAtUtc);
 
         newStates.Should().HaveCount(3);
         var newEvolvedOwnershipSnapshot = newStates.Single(x => x.PetIdSnapshot == target.Id);
         newEvolvedOwnershipSnapshot.DisplayName.Should().Be("Inferno");
         newEvolvedOwnershipSnapshot.PetType.Should().Be(PetType.Dragon);
         newEvolvedOwnershipSnapshot.RaritySnapshot.Should().Be("EPIC");
+        newStates.Should().OnlyContain(x =>
+            x.PetEffectPolicyVersion == "PET-EFFECTS-1.1.0" &&
+            x.SnapshottedAtUtc == timeProvider.UtcNow);
+        oldStates.Should().OnlyContain(x => x.PetEffectPolicyVersion == "PET-EFFECTS-1.0.0");
         oldEvolvedOwnershipSnapshot.UserOwnedPetId.Should().Be(
             newEvolvedOwnershipSnapshot.UserOwnedPetId);
     }
@@ -103,12 +129,51 @@ public sealed class PetContextSnapshotTests : IntegrationTestBase
         await act.Should().ThrowAsync<DbUpdateException>();
     }
 
+    [Fact]
+    public async Task StartBattle_MissingFormationSnapshot_FailsClosed()
+    {
+        var user = new User { Email = "missing-snapshot@example.test" };
+        var gym = new GymLeader
+        {
+            Name = "Snapshot Gym",
+            Title = "Snapshot keeper",
+            Description = "Test gym",
+            BadgeName = "Snapshot badge"
+        };
+        var session = new BattleSession
+        {
+            ChallengerUser = user,
+            GymLeader = gym,
+            Type = BattleType.GymBattle,
+            Status = BattleStatus.InProgress
+        };
+        _context.Add(session);
+        await _context.SaveChangesAsync();
+
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var timeProvider = new FakeTimeProvider { UtcNow = DateTime.UtcNow };
+        var service = new ArenaBattleService(
+            _context,
+            NullLogger<ArenaBattleService>.Instance,
+            cache,
+            new PetEffectCatalogService(_unitOfWork, timeProvider),
+            timeProvider);
+
+        var action = () => service.StartBattleAsync(session.Id, user.Id);
+
+        await action.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("*snapshot is missing or incomplete*");
+        (await _context.BattlePetStates.CountAsync(x => x.BattleSessionId == session.Id))
+            .Should().Be(0);
+    }
+
     private static Pet Pet(int id, string name, PetType type, PetRarity rarity) => new()
     {
         Id = id,
         Name = name,
         Type = type,
         Rarity = rarity,
+        ImageAssetVersion = 1,
         IsActive = true
     };
 
@@ -124,5 +189,21 @@ public sealed class PetContextSnapshotTests : IntegrationTestBase
         SnapshottedAtUtc = DateTime.UtcNow,
         DisplayName = pet.Name,
         PetType = pet.Type
+    };
+
+    private static PetEffectDefinition CloneDefinition(PetEffectDefinition source) => new()
+    {
+        Code = source.Code,
+        DisplayName = source.DisplayName,
+        Description = source.Description,
+        ConsumerModule = source.ConsumerModule,
+        Unit = source.Unit,
+        MinimumValue = source.MinimumValue,
+        MaximumValue = source.MaximumValue,
+        ApplicationOrder = source.ApplicationOrder,
+        MissingBehavior = source.MissingBehavior,
+        MissingValue = source.MissingValue,
+        CreatedAtUtc = source.CreatedAtUtc,
+        UpdatedAtUtc = source.UpdatedAtUtc
     };
 }

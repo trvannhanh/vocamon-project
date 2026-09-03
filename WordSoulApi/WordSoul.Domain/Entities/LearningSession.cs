@@ -8,7 +8,7 @@ namespace WordSoul.Domain.Entities
         public SessionType Type { get; set; }
         public int FlowVersion { get; set; } = 1;
         public DateTime StartTime { get; set; } = DateTime.UtcNow;
-        public DateTime EndTime { get; set; } = DateTime.UtcNow.AddHours(1); 
+        public DateTime EndTime { get; set; } = DateTime.UtcNow.AddHours(1);
         public bool IsCompleted { get; set; } = false;
         public int UserId { get; set; }
         public User? User { get; set; } // Navigation property to User
@@ -35,7 +35,12 @@ namespace WordSoul.Domain.Entities
         public bool PetHintShield { get; set; } = false;
         public bool PetReducePenalty { get; set; } = false;
         [System.ComponentModel.DataAnnotations.MaxLength(50)]
+        public string? PetSnapshotContractVersion { get; set; }
+        [System.ComponentModel.DataAnnotations.MaxLength(30)]
         public string? PetEffectPolicyVersion { get; set; }
+        [System.ComponentModel.DataAnnotations.MaxLength(50)]
+        public string? PetEffectCompositionVersion { get; set; }
+        public bool PetEffectsEmergencyDisabled { get; set; }
         public DateTime? PetEffectSnapshottedAtUtc { get; set; }
         public DateTime? PetEffectValidUntilUtc { get; set; }
 
@@ -43,5 +48,5 @@ namespace WordSoul.Domain.Entities
         public List<SessionVocabulary> SessionVocabularies { get; set; } = [];
         public List<AnswerRecord> AnswerRecords { get; set; } = [];
     }
-    
+
 }

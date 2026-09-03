@@ -187,6 +187,9 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<int?>("GymLeaderPetId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("ImageAssetVersionSnapshot")
+                        .HasColumnType("int");
+
                     b.Property<string>("ImageUrl")
                         .HasColumnType("nvarchar(max)");
 
@@ -198,6 +201,17 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("MaxHp")
                         .HasColumnType("int");
+
+                    b.Property<string>("PetEffectCompositionVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("PetEffectPolicyVersion")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<bool>("PetEffectsEmergencyDisabled")
+                        .HasColumnType("bit");
 
                     b.Property<int?>("PetIdSnapshot")
                         .HasColumnType("int");
@@ -615,15 +629,22 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<double>("PetCatchBonus")
                         .HasColumnType("float");
 
-                    b.Property<string>("PetEffectPolicyVersion")
+                    b.Property<string>("PetEffectCompositionVersion")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("PetEffectPolicyVersion")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<DateTime?>("PetEffectSnapshottedAtUtc")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("PetEffectValidUntilUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<bool>("PetEffectsEmergencyDisabled")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("PetHintShield")
                         .HasColumnType("bit");
@@ -656,6 +677,10 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.Property<double?>("PetRewardTotalWeight")
                         .HasColumnType("float");
+
+                    b.Property<string>("PetSnapshotContractVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<double>("PetXpMultiplier")
                         .HasColumnType("float");

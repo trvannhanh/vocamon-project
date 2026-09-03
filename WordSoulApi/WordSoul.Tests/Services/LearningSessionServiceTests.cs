@@ -77,6 +77,7 @@ namespace WordSoul.Tests.Services
             Mock<ISRSService> SrsService,
             Mock<ISetRewardPetService> RewardPetService,
             Mock<IPetBuffService> PetBuffService,
+            Mock<IPetEffectCatalogService> PetEffectCatalogService,
             Mock<IUserOwnedPetService> UserOwnedPetService,
             Mock<IDailyQuestService> DailyQuestService,
             Mock<IGymLeaderService> GymLeaderService,
@@ -110,6 +111,7 @@ namespace WordSoul.Tests.Services
             var srsService = new Mock<ISRSService>();
             var rewardPetService = new Mock<ISetRewardPetService>();
             var petBuffService = new Mock<IPetBuffService>();
+            var petEffectCatalogService = new Mock<IPetEffectCatalogService>();
             var userOwnedPetService = new Mock<IUserOwnedPetService>();
             var dailyQuestService = new Mock<IDailyQuestService>();
             var gymLeaderService = new Mock<IGymLeaderService>();
@@ -128,6 +130,20 @@ namespace WordSoul.Tests.Services
             petBuffService
                 .Setup(s => s.GetActivePetBuffAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync((PetBuffDto?)null);
+            petEffectCatalogService
+                .Setup(s => s.ComposeAsync(It.IsAny<ComposePetEffectsRequestDto>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((ComposePetEffectsRequestDto request, CancellationToken _) =>
+                    new PetEffectCompositionDto
+                    {
+                        ContractVersion = PetEffectCombinationPolicy.ContractVersion,
+                        PolicyVersion = "PET-EFFECTS-1.0.0",
+                        ConsumerModule = request.ConsumerModule,
+                        Effects = request.Contributions.Select(x => new ComposedPetEffectDto
+                        {
+                            EffectCode = x.EffectCode,
+                            Value = x.Value
+                        }).ToList()
+                    });
 
             // Default: activity log fire-and-forget, no throw
             activityLogService
@@ -153,6 +169,7 @@ namespace WordSoul.Tests.Services
                 srsService.Object,
                 dailyQuestService.Object,
                 petBuffService.Object,
+                petEffectCatalogService.Object,
                 new FixedTime(),
                 gymLeaderService.Object,
                 sysConfig.Object,
@@ -163,7 +180,7 @@ namespace WordSoul.Tests.Services
             var deps = new Deps(
                 uowMock, sessionRepo, sessionVocabRepo, answerRecordRepo,
                 userVocabSetRepo, setVocabRepo, progressRepo,
-                srsService, rewardPetService, petBuffService,
+                srsService, rewardPetService, petBuffService, petEffectCatalogService,
                 userOwnedPetService, dailyQuestService, gymLeaderService,
                 activityLogService, transaction);
 
@@ -228,7 +245,9 @@ namespace WordSoul.Tests.Services
                 PetXpMultiplier = 1.0,
                 BuffPetId = 7,
                 BuffName = "Blaze",
-                PetEffectPolicyVersion = PetContextSnapshotPolicy.Version,
+                PetSnapshotContractVersion = PetContextSnapshotPolicy.Version,
+                PetEffectPolicyVersion = "PET-EFFECTS-1.0.0",
+                PetEffectCompositionVersion = PetEffectCombinationPolicy.ContractVersion,
                 PetEffectSnapshottedAtUtc = FakeNow.AddMinutes(-10),
                 PetEffectValidUntilUtc = FakeNow.AddMinutes(50),
                 SessionVocabularies =
@@ -254,7 +273,8 @@ namespace WordSoul.Tests.Services
             result.CurrentCorrectAnswered.Should().Be(3);
             result.BuffPetId.Should().Be(7);
             result.BuffName.Should().Be("Blaze");
-            result.PetEffectPolicyVersion.Should().Be(PetContextSnapshotPolicy.Version);
+            result.PetSnapshotContractVersion.Should().Be(PetContextSnapshotPolicy.Version);
+            result.PetEffectPolicyVersion.Should().Be("PET-EFFECTS-1.0.0");
             result.PetEffectSnapshottedAtUtc.Should().Be(FakeNow.AddMinutes(-10));
             deps.PetBuffService.Verify(
                 x => x.GetActivePetBuffAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()),
@@ -406,10 +426,19 @@ namespace WordSoul.Tests.Services
             createdSession.PetRewardSelectedAtUtc.Should().Be(
                 new DateTime(2026, 8, 30, 10, 30, 0, DateTimeKind.Utc));
             createdSession.BuffPetId.Should().Be(3);
-            createdSession.PetEffectPolicyVersion.Should().Be(PetContextSnapshotPolicy.Version);
+            createdSession.PetSnapshotContractVersion.Should().Be(PetContextSnapshotPolicy.Version);
+            createdSession.PetEffectPolicyVersion.Should().Be("PET-EFFECTS-1.0.0");
+            createdSession.PetEffectCompositionVersion.Should().Be(PetEffectCombinationPolicy.ContractVersion);
             createdSession.PetEffectSnapshottedAtUtc.Should().Be(FakeNow);
             createdSession.PetEffectValidUntilUtc.Should().Be(FakeNow.AddHours(1));
-            result.PetEffectPolicyVersion.Should().Be(PetContextSnapshotPolicy.Version);
+            result.PetEffectPolicyVersion.Should().Be("PET-EFFECTS-1.0.0");
+            result.PetXpMultiplier.Should().BeApproximately(1.1, 0.0001);
+            deps.PetEffectCatalogService.Verify(service => service.ComposeAsync(
+                It.Is<ComposePetEffectsRequestDto>(request =>
+                    request.PolicyVersion == null &&
+                    request.RequiredEffectCodes.Count == 4 &&
+                    request.Contributions.All(item => item.SourceKey == "ACTIVE-PET:3")),
+                It.IsAny<CancellationToken>()), Times.Once);
             createdSession.SessionVocabularies.Should().ContainSingle()
                 .Which.CurrentStageIndex.Should().Be(0);
         }
@@ -902,13 +931,16 @@ namespace WordSoul.Tests.Services
             var vocab = new Vocabulary { Id = 10, Word = "ephemeral", Meaning = "tạm thời" };
             var sessionVocab = new SessionVocabulary
             {
-                LearningSessionId = 1, VocabularyId = 10,
-                CurrentStageIndex = 0, IsCompleted = false,
+                LearningSessionId = 1,
+                VocabularyId = 10,
+                CurrentStageIndex = 0,
+                IsCompleted = false,
                 Vocabulary = vocab
             };
             var session = new LearningSession
             {
-                Id = 1, UserId = 1,
+                Id = 1,
+                UserId = 1,
                 Type = SessionType.Learning,
                 IsCompleted = false,
                 CatchRate = 0.8,
@@ -916,8 +948,10 @@ namespace WordSoul.Tests.Services
             };
             var progress = new UserVocabularyProgress
             {
-                UserId = 1, VocabularyId = 10,
-                CorrectAttempt = 5, TotalAttempt = 8
+                UserId = 1,
+                VocabularyId = 10,
+                CorrectAttempt = 5,
+                TotalAttempt = 8
             };
 
             deps.SessionRepo
@@ -940,7 +974,6 @@ namespace WordSoul.Tests.Services
                 .Setup(r => r.UpdateSessionVocabularyAsync(
                     It.IsAny<SessionVocabulary>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(sessionVocab);
-
             var request = new SubmitAnswerRequestDto
             {
                 SubmissionId = Guid.NewGuid(),
@@ -966,22 +999,29 @@ namespace WordSoul.Tests.Services
             var vocab = new Vocabulary { Id = 10, Word = "ephemeral", Meaning = "tạm thời" };
             var sessionVocab = new SessionVocabulary
             {
-                LearningSessionId = 1, VocabularyId = 10,
-                CurrentStageIndex = 1, IsCompleted = false,
+                LearningSessionId = 1,
+                VocabularyId = 10,
+                CurrentStageIndex = 1,
+                IsCompleted = false,
                 Vocabulary = vocab
             };
             var session = new LearningSession
             {
-                Id = 1, UserId = 1,
+                Id = 1,
+                UserId = 1,
                 Type = SessionType.Learning,
                 IsCompleted = false,
                 CatchRate = 0.8,
-                PetReducePenalty = false
+                BuffPetId = 23,
+                PetEffectPolicyVersion = "PET-EFFECTS-1.0.0",
+                PetReducePenalty = true
             };
             var progress = new UserVocabularyProgress
             {
-                UserId = 1, VocabularyId = 10,
-                CorrectAttempt = 5, TotalAttempt = 8
+                UserId = 1,
+                VocabularyId = 10,
+                CorrectAttempt = 5,
+                TotalAttempt = 8
             };
 
             deps.SessionRepo
@@ -1004,6 +1044,22 @@ namespace WordSoul.Tests.Services
                 .Setup(r => r.UpdateSessionVocabularyAsync(
                     It.IsAny<SessionVocabulary>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(sessionVocab);
+            deps.PetEffectCatalogService
+                .Setup(service => service.ComposeAsync(
+                    It.Is<ComposePetEffectsRequestDto>(request =>
+                        request.PolicyVersion == "PET-EFFECTS-1.0.0" &&
+                        request.Contributions.Any(item =>
+                            item.EffectCode == PetContextSnapshotPolicy.WrongAnswerPenaltyShield &&
+                            item.SourceKey == "ACTIVE-PET:23")),
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new PetEffectCompositionDto
+                {
+                    ContractVersion = PetEffectCombinationPolicy.ContractVersion,
+                    PolicyVersion = "PET-EFFECTS-1.0.0",
+                    ConsumerModule = "M03",
+                    IsEmergencyDisabled = true,
+                    Effects = []
+                });
 
             var request = new SubmitAnswerRequestDto
             {
@@ -1022,6 +1078,7 @@ namespace WordSoul.Tests.Services
             // Level decreases: 2 → max(0, 2-1) = 1
             result.NewStageIndex.Should().Be(0);
             result.IsVocabularyCompleted.Should().BeFalse();
+            session.CatchRate.Should().BeApproximately(0.75, 0.0001);
         }
 
         [Fact]
@@ -1033,20 +1090,25 @@ namespace WordSoul.Tests.Services
             var vocab = new Vocabulary { Id = 10, Word = "ephemeral", Meaning = "tạm thời" };
             var sessionVocab = new SessionVocabulary
             {
-                LearningSessionId = 1, VocabularyId = 10,
-                CurrentStageIndex = 1, IsCompleted = false,
+                LearningSessionId = 1,
+                VocabularyId = 10,
+                CurrentStageIndex = 1,
+                IsCompleted = false,
                 Vocabulary = vocab
             };
             var session = new LearningSession
             {
-                Id = 1, UserId = 1,
+                Id = 1,
+                UserId = 1,
                 Type = SessionType.Learning,
                 IsCompleted = false
             };
             var progress = new UserVocabularyProgress
             {
-                UserId = 1, VocabularyId = 10,
-                CorrectAttempt = 5, TotalAttempt = 8
+                UserId = 1,
+                VocabularyId = 10,
+                CorrectAttempt = 5,
+                TotalAttempt = 8
             };
 
             deps.SessionRepo
@@ -1097,20 +1159,25 @@ namespace WordSoul.Tests.Services
             var vocab = new Vocabulary { Id = 10, Word = "perseverance", Meaning = "sự kiên trì" };
             var sessionVocab = new SessionVocabulary
             {
-                LearningSessionId = 1, VocabularyId = 10,
-                CurrentStageIndex = 3, IsCompleted = false,
+                LearningSessionId = 1,
+                VocabularyId = 10,
+                CurrentStageIndex = 3,
+                IsCompleted = false,
                 Vocabulary = vocab
             };
             var session = new LearningSession
             {
-                Id = 1, UserId = 1,
+                Id = 1,
+                UserId = 1,
                 Type = SessionType.Learning,
                 IsCompleted = false
             };
             var progress = new UserVocabularyProgress
             {
-                UserId = 1, VocabularyId = 10,
-                CorrectAttempt = 8, TotalAttempt = 10
+                UserId = 1,
+                VocabularyId = 10,
+                CorrectAttempt = 8,
+                TotalAttempt = 10
             };
 
             deps.SessionRepo

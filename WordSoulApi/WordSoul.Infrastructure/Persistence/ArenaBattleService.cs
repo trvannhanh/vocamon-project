@@ -2,7 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using System.Text.Json;
+using WordSoul.Application.Common;
 using WordSoul.Application.DTOs.Battle;
+using WordSoul.Application.DTOs.Pet;
 using WordSoul.Application.Interfaces.Services;
 using WordSoul.Application.Policies;
 using WordSoul.Domain.Entities;
@@ -19,13 +21,22 @@ namespace WordSoul.Infrastructure.Persistence
         private readonly WordSoulDbContext _db;
         private readonly ILogger<ArenaBattleService> _logger;
         private readonly IMemoryCache _cache;
+        private readonly IPetEffectCatalogService _petEffectCatalogService;
+        private readonly ITimeProvider _timeProvider;
         private static readonly Random _rng = new();
 
-        public ArenaBattleService(WordSoulDbContext db, ILogger<ArenaBattleService> logger, IMemoryCache cache)
+        public ArenaBattleService(
+            WordSoulDbContext db,
+            ILogger<ArenaBattleService> logger,
+            IMemoryCache cache,
+            IPetEffectCatalogService petEffectCatalogService,
+            ITimeProvider timeProvider)
         {
             _db = db;
             _logger = logger;
             _cache = cache;
+            _petEffectCatalogService = petEffectCatalogService;
+            _timeProvider = timeProvider;
         }
 
         // ═══════════════════════════════════════════════════════════
@@ -48,7 +59,7 @@ namespace WordSoul.Infrastructure.Persistence
                               && uop.Pet.IsActive)
                 .Include(uop => uop.Pet)
                 .ToListAsync(ct);
-            
+
             // Lấy 1 record UserOwnedPet đại diện cho mỗi PetId (nếu user có nhiều instance trùng PetId)
             ownedPets = ownedPets.GroupBy(p => p.PetId).Select(g => g.First()).ToList();
 
@@ -72,7 +83,7 @@ namespace WordSoul.Infrastructure.Persistence
                 .FirstOrDefaultAsync(gl => gl.Id == dto.GymLeaderId, ct)
                 ?? throw new KeyNotFoundException($"Gym {dto.GymLeaderId} không tồn tại.");
 
-            if (gym.GymLeaderPets.Count < 3 ||
+            if (gym.GymLeaderPets.Count != 3 ||
                 gym.GymLeaderPets.Any(x => x.Pet is null || !x.Pet.IsActive))
                 throw new InvalidOperationException("Gym Leader chưa có đủ 3 Pokémon trong hệ thống.");
 
@@ -82,7 +93,8 @@ namespace WordSoul.Infrastructure.Persistence
                 throw new InvalidOperationException("Không đủ từ vựng để bắt đầu trận đấu.");
 
             // 6. Tạo BattleSession cùng pet snapshot tại ranh giới chọn đội hình.
-            var snapshottedAtUtc = DateTime.UtcNow;
+            var snapshottedAtUtc = _timeProvider.UtcNow;
+            var effectSnapshot = await ResolveBattleEffectSnapshotAsync(ct);
             var session = new BattleSession
             {
                 ChallengerUserId = userId,
@@ -94,9 +106,9 @@ namespace WordSoul.Infrastructure.Persistence
                 ChallengerPetIds = JsonSerializer.Serialize(ownedPets.Select(p => p.Id).ToList()),
                 OpponentPetIds = JsonSerializer.Serialize(gym.GymLeaderPets.OrderBy(p => p.SlotIndex).Select(p => p.Id).ToList()),
                 PetStates = ownedPets.Select((pet, index) =>
-                        CreateOwnedPetState(pet, 1, index, snapshottedAtUtc))
+                        CreateOwnedPetState(pet, 1, index, snapshottedAtUtc, effectSnapshot))
                     .Concat(gym.GymLeaderPets.OrderBy(p => p.SlotIndex).Select((pet, index) =>
-                        CreateGymPetState(pet, index, snapshottedAtUtc)))
+                        CreateGymPetState(pet, index, snapshottedAtUtc, effectSnapshot)))
                     .ToList(),
                 Rounds = vocabs.Select((vocabulary, index) => new BattleRound
                 {
@@ -127,43 +139,12 @@ namespace WordSoul.Infrastructure.Persistence
 
             if (session == null || session.Status != BattleStatus.InProgress) return null;
 
-            // Tạo BattlePetStates nếu chưa có
             var existingStates = await _db.BattlePetStates
                 .Where(bps => bps.BattleSessionId == sessionId)
                 .ToListAsync(ct);
+            EnsureCompleteFormationSnapshot(existingStates);
 
-            if (existingStates.Count == 0)
-            {
-                // P1: người chơi
-                var p1PetIds = JsonSerializer.Deserialize<List<int>>(session.ChallengerPetIds ?? "[]")!;
-                var p1Pets = await _db.UserOwnedPets
-                    .Include(uop => uop.Pet)
-                    .Where(uop => p1PetIds.Contains(uop.Id))
-                    .ToListAsync(ct);
-
-                for (int i = 0; i < p1PetIds.Count; i++)
-                {
-                    var pet = p1Pets.First(p => p.Id == p1PetIds[i]);
-                    var state = CreateOwnedPetState(pet, 1, i, DateTime.UtcNow);
-                    state.BattleSessionId = sessionId;
-                    _db.BattlePetStates.Add(state);
-                }
-
-                // P2: bot (GymLeaderPets)
-                var gymPets = session.GymLeader!.GymLeaderPets.OrderBy(p => p.SlotIndex).ToList();
-                for (int i = 0; i < gymPets.Count; i++)
-                {
-                    var state = CreateGymPetState(gymPets[i], i, DateTime.UtcNow);
-                    state.BattleSessionId = sessionId;
-                    _db.BattlePetStates.Add(state);
-                }
-                await _db.SaveChangesAsync(ct);
-            }
-
-            // Load states
-            var petStates = await _db.BattlePetStates
-                .Where(bps => bps.BattleSessionId == sessionId)
-                .ToListAsync(ct);
+            var petStates = existingStates;
 
             var firstRound = session.Rounds.First();
             var firstVocab = await _db.Vocabularies.FindAsync([firstRound.VocabularyId], ct);
@@ -243,17 +224,17 @@ namespace WordSoul.Infrastructure.Persistence
                 int attackerPlayerIndex = damagedPlayer == 1 ? 2 : 1;
                 var attackerPet = petStates.Where(p => p.PlayerIndex == attackerPlayerIndex && !p.IsFainted).OrderBy(p => p.SlotIndex).FirstOrDefault();
                 var defenderPet = petStates.Where(p => p.PlayerIndex == damagedPlayer && !p.IsFainted).OrderBy(p => p.SlotIndex).FirstOrDefault();
-                
+
                 if (attackerPet != null && defenderPet != null)
                 {
                     typeMultiplier = WordSoul.Domain.DomainServices.TypeEffectivenessCalculator.Calculate(
                         attackerPet.PetType, defenderPet.PetType, defenderPet.SecondaryPetType);
-                    
+
                     if (typeMultiplier != 1.0)
                     {
                         typeEffectivenessText = WordSoul.Domain.DomainServices.TypeEffectivenessCalculator.GetEffectivenessText(typeMultiplier);
                     }
-                    
+
                     damage = (int)(baseDamage * typeMultiplier);
                 }
 
@@ -338,8 +319,10 @@ namespace WordSoul.Infrastructure.Persistence
                             {
                                 _db.UserAchievements.Add(new UserAchievement
                                 {
-                                    UserId = userId, AchievementId = ach.Id,
-                                    ProgressValue = 1, IsCompleted = true,
+                                    UserId = userId,
+                                    AchievementId = ach.Id,
+                                    ProgressValue = 1,
+                                    IsCompleted = true,
                                     CompletedAt = DateTime.UtcNow
                                 });
                                 badgeEarned = true;
@@ -387,12 +370,18 @@ namespace WordSoul.Infrastructure.Persistence
                 RoundIndex = dto.RoundIndex,
                 VocabularyId = vocab.Id,
                 CorrectAnswer = correctAnswer,
-                P1Score = p1Score, P2Score = p2Score,
-                P1Correct = p1Correct, P2Correct = botCorrect,
-                P1AnswerMs = dto.ElapsedMs, P2AnswerMs = botMs,
-                P1Answer = dto.Answer, P2Answer = botCorrect ? correctAnswer : "???",
-                DamageDealt = damage, DamagedPlayer = damagedPlayer,
-                TypeMultiplier = typeMultiplier, TypeEffectivenessText = typeEffectivenessText,
+                P1Score = p1Score,
+                P2Score = p2Score,
+                P1Correct = p1Correct,
+                P2Correct = botCorrect,
+                P1AnswerMs = dto.ElapsedMs,
+                P2AnswerMs = botMs,
+                P1Answer = dto.Answer,
+                P2Answer = botCorrect ? correctAnswer : "???",
+                DamageDealt = damage,
+                DamagedPlayer = damagedPlayer,
+                TypeMultiplier = typeMultiplier,
+                TypeEffectivenessText = typeEffectivenessText,
                 P1Pets = petStates.Where(p => p.PlayerIndex == 1).OrderBy(p => p.SlotIndex)
                     .Select(MapPetState).ToList(),
                 P2Pets = petStates.Where(p => p.PlayerIndex == 2).OrderBy(p => p.SlotIndex)
@@ -438,11 +427,29 @@ namespace WordSoul.Infrastructure.Persistence
             return baseHp + (level * multiplier);
         }
 
+        private Task<PetEffectCompositionDto> ResolveBattleEffectSnapshotAsync(CancellationToken ct) =>
+            _petEffectCatalogService.ComposeAsync(new ComposePetEffectsRequestDto
+            {
+                ConsumerModule = "M08"
+            }, ct);
+
+        private static void EnsureCompleteFormationSnapshot(IReadOnlyCollection<BattlePetState> states)
+        {
+            var hasCompleteSlots = states.Count == 6 &&
+                states.GroupBy(x => x.PlayerIndex).All(group =>
+                    group.Key is 1 or 2 &&
+                    group.Select(x => x.SlotIndex).Order().SequenceEqual([0, 1, 2]));
+            if (!hasCompleteSlots)
+                throw new InvalidOperationException(
+                    "The battle formation snapshot is missing or incomplete; current pet data cannot be used as fallback.");
+        }
+
         private static BattlePetState CreateOwnedPetState(
             UserOwnedPet ownership,
             int playerIndex,
             int slotIndex,
-            DateTime snapshottedAtUtc)
+            DateTime snapshottedAtUtc,
+            PetEffectCompositionDto effectSnapshot)
         {
             var pet = ownership.Pet
                 ?? throw new InvalidOperationException("Pet catalog data is required to snapshot a battle formation.");
@@ -456,9 +463,13 @@ namespace WordSoul.Infrastructure.Persistence
                 LevelSnapshot = ownership.Level,
                 RaritySnapshot = pet.Rarity.ToString().ToUpperInvariant(),
                 SnapshotPolicyVersion = PetContextSnapshotPolicy.Version,
+                PetEffectPolicyVersion = effectSnapshot.PolicyVersion,
+                PetEffectCompositionVersion = effectSnapshot.ContractVersion,
+                PetEffectsEmergencyDisabled = effectSnapshot.IsEmergencyDisabled,
                 SnapshottedAtUtc = snapshottedAtUtc,
                 DisplayName = pet.Name,
                 ImageUrl = pet.ImageUrl,
+                ImageAssetVersionSnapshot = pet.ImageAssetVersion,
                 PetType = pet.Type,
                 SecondaryPetType = pet.SecondaryType,
                 MaxHp = maxHp,
@@ -469,7 +480,8 @@ namespace WordSoul.Infrastructure.Persistence
         private static BattlePetState CreateGymPetState(
             GymLeaderPet gymPet,
             int slotIndex,
-            DateTime snapshottedAtUtc)
+            DateTime snapshottedAtUtc,
+            PetEffectCompositionDto effectSnapshot)
         {
             var pet = gymPet.Pet
                 ?? throw new InvalidOperationException("Pet catalog data is required to snapshot a gym formation.");
@@ -483,9 +495,13 @@ namespace WordSoul.Infrastructure.Persistence
                 LevelSnapshot = gymPet.Level,
                 RaritySnapshot = pet.Rarity.ToString().ToUpperInvariant(),
                 SnapshotPolicyVersion = PetContextSnapshotPolicy.Version,
+                PetEffectPolicyVersion = effectSnapshot.PolicyVersion,
+                PetEffectCompositionVersion = effectSnapshot.ContractVersion,
+                PetEffectsEmergencyDisabled = effectSnapshot.IsEmergencyDisabled,
                 SnapshottedAtUtc = snapshottedAtUtc,
                 DisplayName = gymPet.Nickname ?? pet.Name,
                 ImageUrl = pet.ImageUrl,
+                ImageAssetVersionSnapshot = pet.ImageAssetVersion,
                 PetType = pet.Type,
                 SecondaryPetType = pet.SecondaryType,
                 MaxHp = maxHp,
@@ -531,9 +547,13 @@ namespace WordSoul.Infrastructure.Persistence
             LevelSnapshot = bps.LevelSnapshot,
             RaritySnapshot = bps.RaritySnapshot,
             SnapshotPolicyVersion = bps.SnapshotPolicyVersion,
+            PetEffectPolicyVersion = bps.PetEffectPolicyVersion,
+            PetEffectCompositionVersion = bps.PetEffectCompositionVersion,
+            PetEffectsEmergencyDisabled = bps.PetEffectsEmergencyDisabled,
             SnapshottedAtUtc = bps.SnapshottedAtUtc,
             DisplayName = bps.DisplayName,
             ImageUrl = bps.ImageUrl,
+            ImageAssetVersionSnapshot = bps.ImageAssetVersionSnapshot,
             PetType = bps.PetType.ToString(),
             SecondaryPetType = bps.SecondaryPetType?.ToString(),
             MaxHp = bps.MaxHp,
@@ -626,7 +646,8 @@ namespace WordSoul.Infrastructure.Persistence
             // Sinh RoomCode 6 ký tự alphanumeric
             string roomCode = GenerateRoomCode();
 
-            var snapshottedAtUtc = DateTime.UtcNow;
+            var snapshottedAtUtc = _timeProvider.UtcNow;
+            var effectSnapshot = await ResolveBattleEffectSnapshotAsync(ct);
             var session = new BattleSession
             {
                 ChallengerUserId = userId,
@@ -636,7 +657,7 @@ namespace WordSoul.Infrastructure.Persistence
                 RoomCode = roomCode,
                 ChallengerPetIds = JsonSerializer.Serialize(ownedPets.Select(p => p.Id).ToList()),
                 PetStates = ownedPets.Select((pet, index) =>
-                    CreateOwnedPetState(pet, 1, index, snapshottedAtUtc)).ToList()
+                    CreateOwnedPetState(pet, 1, index, snapshottedAtUtc, effectSnapshot)).ToList()
             };
 
             _db.BattleSessions.Add(session);
@@ -689,10 +710,11 @@ namespace WordSoul.Infrastructure.Persistence
             session.Status = BattleStatus.InProgress;
             session.TotalQuestions = vocabs.Count;
             session.OpponentPetIds = JsonSerializer.Serialize(ownedPets.Select(p => p.Id).ToList());
-            var snapshottedAtUtc = DateTime.UtcNow;
+            var snapshottedAtUtc = _timeProvider.UtcNow;
+            var effectSnapshot = await ResolveBattleEffectSnapshotAsync(ct);
 
             foreach (var state in ownedPets.Select((pet, index) =>
-                         CreateOwnedPetState(pet, 2, index, snapshottedAtUtc)))
+                         CreateOwnedPetState(pet, 2, index, snapshottedAtUtc, effectSnapshot)))
             {
                 state.BattleSessionId = session.Id;
                 _db.BattlePetStates.Add(state);
@@ -766,19 +788,12 @@ namespace WordSoul.Infrastructure.Persistence
             if (session.Status == BattleStatus.Waiting) return null;
             if (!session.P1Ready || !session.P2Ready) return null;
 
-            // Tạo BattlePetStates nếu chưa có
             var existing = await _db.BattlePetStates
                 .Where(bps => bps.BattleSessionId == sessionId)
                 .ToListAsync(ct);
+            EnsureCompleteFormationSnapshot(existing);
 
-            if (existing.Count == 0)
-            {
-                await InitPvpPetStatesAsync(session, sessionId, ct);
-            }
-
-            var petStates = await _db.BattlePetStates
-                .Where(bps => bps.BattleSessionId == sessionId)
-                .ToListAsync(ct);
+            var petStates = existing;
 
             var firstRound = session.Rounds.First();
             var firstVocab = await _db.Vocabularies.FindAsync([firstRound.VocabularyId], ct);
@@ -839,7 +854,7 @@ namespace WordSoul.Infrastructure.Persistence
 
             bool isChallenger = session.ChallengerUserId == userId;
             string cacheKey = $"pvp-{session.Id}-round-{dto.RoundIndex}-{(isChallenger ? "p1" : "p2")}";
-            string waitKey  = $"pvp-{session.Id}-round-{dto.RoundIndex}-{(isChallenger ? "p2" : "p1")}";
+            string waitKey = $"pvp-{session.Id}-round-{dto.RoundIndex}-{(isChallenger ? "p2" : "p1")}";
 
             // Lưu câu trả lời vào cache (1 giờ TTL)
             _cache.Set(cacheKey, new PvpPendingAnswer(dto.Answer, dto.ElapsedMs, DateTime.UtcNow),
@@ -871,7 +886,7 @@ namespace WordSoul.Infrastructure.Persistence
             int p2Score = p2Correct ? CalculateScore(p2Raw.ElapsedMs) : 0;
 
             int scoreDiff = Math.Abs(p1Score - p2Score);
-            
+
             // Tăng damage trung bình cho tất cả các round
             int baseDamage = scoreDiff == 0 ? 0 : Math.Clamp(scoreDiff / 4, 10, 60);
             int damagedPlayer = p1Score > p2Score ? 2 : (p2Score > p1Score ? 1 : 0);
@@ -967,12 +982,18 @@ namespace WordSoul.Infrastructure.Persistence
                     RoundIndex = dto.RoundIndex,
                     VocabularyId = vocab.Id,
                     CorrectAnswer = correctAnswer,
-                    P1Score = p1Score, P2Score = p2Score,
-                    P1Correct = p1Correct, P2Correct = p2Correct,
-                    P1AnswerMs = p1Raw.ElapsedMs, P2AnswerMs = p2Raw.ElapsedMs,
-                    P1Answer = p1Raw.Answer, P2Answer = p2Raw.Answer,
-                    DamageDealt = damage, DamagedPlayer = damagedPlayer,
-                    TypeMultiplier = typeMultiplier, TypeEffectivenessText = typeEffectivenessText,
+                    P1Score = p1Score,
+                    P2Score = p2Score,
+                    P1Correct = p1Correct,
+                    P2Correct = p2Correct,
+                    P1AnswerMs = p1Raw.ElapsedMs,
+                    P2AnswerMs = p2Raw.ElapsedMs,
+                    P1Answer = p1Raw.Answer,
+                    P2Answer = p2Raw.Answer,
+                    DamageDealt = damage,
+                    DamagedPlayer = damagedPlayer,
+                    TypeMultiplier = typeMultiplier,
+                    TypeEffectivenessText = typeEffectivenessText,
                     P1Pets = petStates.Where(p => p.PlayerIndex == 1).OrderBy(p => p.SlotIndex).Select(MapPetState).ToList(),
                     P2Pets = petStates.Where(p => p.PlayerIndex == 2).OrderBy(p => p.SlotIndex).Select(MapPetState).ToList(),
                     P1TotalScore = session.ChallengerTotalScore,
@@ -1096,11 +1117,11 @@ namespace WordSoul.Infrastructure.Persistence
 
         private static string GetTier(int rating) => rating switch
         {
-            < 800  => "Bronze",
+            < 800 => "Bronze",
             < 1000 => "Silver",
             < 1200 => "Gold",
             < 1400 => "Platinum",
-            _      => "Diamond"
+            _ => "Diamond"
         };
 
         private async Task<(PvpEloResultDto P1, PvpEloResultDto P2)> ApplyEloAsync(
@@ -1150,38 +1171,6 @@ namespace WordSoul.Infrastructure.Persistence
                     NewTier = GetTier(p2.PvpRating)
                 }
             );
-        }
-
-        private async Task InitPvpPetStatesAsync(
-            BattleSession session, int sessionId, CancellationToken ct)
-        {
-            var p1PetIds = JsonSerializer.Deserialize<List<int>>(session.ChallengerPetIds ?? "[]")!;
-            var p2PetIds = JsonSerializer.Deserialize<List<int>>(session.OpponentPetIds ?? "[]")!;
-
-            var allPetIds = p1PetIds.Concat(p2PetIds).Distinct().ToList();
-            var pets = await _db.UserOwnedPets
-                .Include(uop => uop.Pet)
-                .Where(uop => allPetIds.Contains(uop.Id))
-                .ToListAsync(ct);
-
-            var snapshottedAtUtc = DateTime.UtcNow;
-            for (int i = 0; i < p1PetIds.Count; i++)
-            {
-                var pet = pets.First(p => p.Id == p1PetIds[i]);
-                var state = CreateOwnedPetState(pet, 1, i, snapshottedAtUtc);
-                state.BattleSessionId = sessionId;
-                _db.BattlePetStates.Add(state);
-            }
-
-            for (int i = 0; i < p2PetIds.Count; i++)
-            {
-                var pet = pets.First(p => p.Id == p2PetIds[i]);
-                var state = CreateOwnedPetState(pet, 2, i, snapshottedAtUtc);
-                state.BattleSessionId = sessionId;
-                _db.BattlePetStates.Add(state);
-            }
-
-            await _db.SaveChangesAsync(ct);
         }
 
         private async Task<List<Vocabulary>> SelectPvpVocabsAsync(

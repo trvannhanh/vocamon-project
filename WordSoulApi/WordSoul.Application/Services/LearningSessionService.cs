@@ -42,6 +42,7 @@ namespace WordSoul.Application.Services
         private readonly IDailyQuestService _dailyQuestService;
         private readonly ITimeProvider _timeProvider;
         private readonly IPetBuffService _petBuffService;
+        private readonly IPetEffectCatalogService _petEffectCatalogService;
         private readonly IGymLeaderService _gymLeaderService;
         private readonly ISystemConfigurationService _sysConfig;
         private readonly IQuestionFlowResolver _questionFlowResolver;
@@ -61,6 +62,7 @@ namespace WordSoul.Application.Services
             ISRSService srsService,
             IDailyQuestService dailyQuestService,
             IPetBuffService petBuffService,
+            IPetEffectCatalogService petEffectCatalogService,
             ITimeProvider timeProvider,
             IGymLeaderService gymLeaderService,
             ISystemConfigurationService sysConfig,
@@ -78,6 +80,7 @@ namespace WordSoul.Application.Services
             _dailyQuestService = dailyQuestService;
             _timeProvider = timeProvider;
             _petBuffService = petBuffService;
+            _petEffectCatalogService = petEffectCatalogService;
             _gymLeaderService = gymLeaderService;
             _sysConfig = sysConfig;
             _questionFlowResolver = questionFlowResolver;
@@ -128,7 +131,10 @@ namespace WordSoul.Application.Services
                     PetCatchBonus = existingSession?.PetCatchBonus ?? 0,
                     PetHintShield = existingSession?.PetHintShield ?? false,
                     PetReducePenalty = existingSession?.PetReducePenalty ?? false,
+                    PetSnapshotContractVersion = existingSession?.PetSnapshotContractVersion,
                     PetEffectPolicyVersion = existingSession?.PetEffectPolicyVersion,
+                    PetEffectCompositionVersion = existingSession?.PetEffectCompositionVersion,
+                    PetEffectsEmergencyDisabled = existingSession?.PetEffectsEmergencyDisabled ?? false,
                     PetEffectSnapshottedAtUtc = existingSession?.PetEffectSnapshottedAtUtc,
                     PetEffectValidUntilUtc = existingSession?.PetEffectValidUntilUtc,
                 };
@@ -202,7 +208,10 @@ namespace WordSoul.Application.Services
                     PetCatchBonus = existingSession.PetCatchBonus,
                     PetHintShield = existingSession.PetHintShield,
                     PetReducePenalty = existingSession.PetReducePenalty,
+                    PetSnapshotContractVersion = existingSession.PetSnapshotContractVersion,
                     PetEffectPolicyVersion = existingSession.PetEffectPolicyVersion,
+                    PetEffectCompositionVersion = existingSession.PetEffectCompositionVersion,
+                    PetEffectsEmergencyDisabled = existingSession.PetEffectsEmergencyDisabled,
                     PetEffectSnapshottedAtUtc = existingSession.PetEffectSnapshottedAtUtc,
                     PetEffectValidUntilUtc = existingSession.PetEffectValidUntilUtc
                 };
@@ -243,6 +252,18 @@ namespace WordSoul.Application.Services
             var petBuff = await _petBuffService.GetActivePetBuffAsync(userId, ct);
             var contextCreatedAtUtc = _timeProvider.UtcNow;
             var contextExpiresAtUtc = contextCreatedAtUtc.AddHours(1);
+            var petEffects = petBuff is null
+                ? null
+                : await _petEffectCatalogService.ComposeAsync(BuildLearningEffectRequest(petBuff), ct);
+            var xpMultiplier = GetEffectValue(
+                petEffects, PetContextSnapshotPolicy.LearningXpMultiplier, 1m);
+            var catchBonus = GetEffectValue(
+                petEffects, PetContextSnapshotPolicy.CatchRateBonus, 0m);
+            var hintShield = GetEffectValue(
+                petEffects, PetContextSnapshotPolicy.SessionHintShield, 0m) >= 1m;
+            var reducePenalty = GetEffectValue(
+                petEffects, PetContextSnapshotPolicy.WrongAnswerPenaltyShield, 0m) >= 1m;
+            var effectsEnabled = petEffects is not null && !petEffects.IsEmergencyDisabled;
 
             // Tạo đối tượng LearningSession mới
             var session = new LearningSession
@@ -272,16 +293,19 @@ namespace WordSoul.Application.Services
                 PetRewardTotalWeight = rewardSelection?.TotalWeight,
                 PetRewardSelectedAtUtc = rewardSelection?.SelectedAtUtc,
 
-                BuffName = petBuff?.BuffName,
-                BuffDescription = petBuff?.BuffDescription,
-                BuffIcon = petBuff?.BuffIcon,
+                BuffName = effectsEnabled ? petBuff?.BuffName : null,
+                BuffDescription = effectsEnabled ? petBuff?.BuffDescription : null,
+                BuffIcon = effectsEnabled ? petBuff?.BuffIcon : null,
 
 
-                PetXpMultiplier = petBuff?.XpMultiplier ?? 1.0,
-                PetCatchBonus = petBuff?.CatchRateBonus ?? 0,
-                PetHintShield = petBuff?.HasHintShield ?? false,
-                PetReducePenalty = petBuff?.ReducePenalty ?? false,
-                PetEffectPolicyVersion = petBuff is null ? null : PetContextSnapshotPolicy.Version,
+                PetXpMultiplier = (double)xpMultiplier,
+                PetCatchBonus = (double)catchBonus,
+                PetHintShield = hintShield,
+                PetReducePenalty = reducePenalty,
+                PetSnapshotContractVersion = petBuff is null ? null : PetContextSnapshotPolicy.Version,
+                PetEffectPolicyVersion = petEffects?.PolicyVersion,
+                PetEffectCompositionVersion = petEffects?.ContractVersion,
+                PetEffectsEmergencyDisabled = petEffects?.IsEmergencyDisabled ?? false,
                 PetEffectSnapshottedAtUtc = petBuff is null ? null : contextCreatedAtUtc,
                 PetEffectValidUntilUtc = petBuff is null ? null : contextExpiresAtUtc,
 
@@ -301,7 +325,7 @@ namespace WordSoul.Application.Services
                 VocabularyIds = savedSession.SessionVocabularies.Select(v => v.VocabularyId).ToList(),
                 PetId = savedSession.PetId,
                 BuffPetId = savedSession.BuffPetId,
-                CatchRate = catchRate,
+                CatchRate = savedSession.CatchRate,
                 CurrentCorrectAnswered = 0,
                 BuffName = savedSession.BuffName,
                 BuffDescription = savedSession.BuffDescription,
@@ -311,7 +335,10 @@ namespace WordSoul.Application.Services
                 PetCatchBonus = savedSession.PetCatchBonus,
                 PetHintShield = savedSession.PetHintShield,
                 PetReducePenalty = savedSession.PetReducePenalty,
+                PetSnapshotContractVersion = savedSession.PetSnapshotContractVersion,
                 PetEffectPolicyVersion = savedSession.PetEffectPolicyVersion,
+                PetEffectCompositionVersion = savedSession.PetEffectCompositionVersion,
+                PetEffectsEmergencyDisabled = savedSession.PetEffectsEmergencyDisabled,
                 PetEffectSnapshottedAtUtc = savedSession.PetEffectSnapshottedAtUtc,
                 PetEffectValidUntilUtc = savedSession.PetEffectValidUntilUtc,
             };
@@ -464,6 +491,84 @@ namespace WordSoul.Application.Services
             };
         }
 
+        private static ComposePetEffectsRequestDto BuildLearningEffectRequest(PetBuffDto buff) =>
+            BuildLearningEffectRequest(
+                buff.PetId,
+                (decimal)buff.XpMultiplier,
+                (decimal)buff.CatchRateBonus,
+                buff.HasHintShield,
+                buff.ReducePenalty);
+
+        private static ComposePetEffectsRequestDto BuildLearningEffectRequest(
+            int petId,
+            decimal xpMultiplier,
+            decimal catchRateBonus,
+            bool hasHintShield,
+            bool reducePenalty,
+            string? policyVersion = null)
+        {
+            var sourceKey = $"ACTIVE-PET:{petId}";
+            var contributions = new List<PetEffectContributionDto>();
+            if (xpMultiplier != 1m)
+                contributions.Add(Contribution(
+                    PetContextSnapshotPolicy.LearningXpMultiplier, sourceKey, xpMultiplier));
+            if (catchRateBonus != 0m)
+                contributions.Add(Contribution(
+                    PetContextSnapshotPolicy.CatchRateBonus, sourceKey, catchRateBonus));
+            if (hasHintShield)
+                contributions.Add(Contribution(PetContextSnapshotPolicy.SessionHintShield, sourceKey, 1m));
+            if (reducePenalty)
+                contributions.Add(Contribution(PetContextSnapshotPolicy.WrongAnswerPenaltyShield, sourceKey, 1m));
+
+            return new ComposePetEffectsRequestDto
+            {
+                ConsumerModule = "M03",
+                PolicyVersion = policyVersion,
+                RequiredEffectCodes =
+                [
+                    PetContextSnapshotPolicy.LearningXpMultiplier,
+                    PetContextSnapshotPolicy.CatchRateBonus,
+                    PetContextSnapshotPolicy.SessionHintShield,
+                    PetContextSnapshotPolicy.WrongAnswerPenaltyShield
+                ],
+                Contributions = contributions
+            };
+        }
+
+        private async Task<PetEffectCompositionDto?> ResolvePinnedLearningEffectsAsync(
+            LearningSession session,
+            CancellationToken ct)
+        {
+            if (session.BuffPetId is not { } petId ||
+                session.PetEffectPolicyVersion is not { } policyVersion ||
+                !policyVersion.StartsWith("PET-EFFECTS-", StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            return await _petEffectCatalogService.ComposeAsync(
+                BuildLearningEffectRequest(
+                    petId,
+                    (decimal)session.PetXpMultiplier,
+                    (decimal)session.PetCatchBonus,
+                    session.PetHintShield,
+                    session.PetReducePenalty,
+                    policyVersion),
+                ct);
+        }
+
+        private static PetEffectContributionDto Contribution(
+            string effectCode, string sourceKey, decimal value) => new()
+            {
+                EffectCode = effectCode,
+                SourceKey = sourceKey,
+                Value = value
+            };
+
+        private static decimal GetEffectValue(
+            PetEffectCompositionDto? composition, string effectCode, decimal fallback) =>
+            composition?.Effects.SingleOrDefault(x => x.EffectCode == effectCode)?.Value ?? fallback;
+
         private static string? BuildAnswerShapeHint(string? word)
         {
             if (string.IsNullOrWhiteSpace(word))
@@ -527,7 +632,20 @@ namespace WordSoul.Application.Services
             int baseXp = sessionType == SessionType.Learning
                 ? await _sysConfig.GetValueAsync("XpRewardNewSession", 20, ct)
                 : await _sysConfig.GetValueAsync("XpRewardReviewSession", 100, ct);
-            int xpEarned = (int)Math.Round(baseXp * session.PetXpMultiplier);
+            var runtimePetEffects = await ResolvePinnedLearningEffectsAsync(session, ct);
+            var runtimeXpMultiplier = runtimePetEffects is null
+                ? (decimal)session.PetXpMultiplier
+                : GetEffectValue(
+                    runtimePetEffects,
+                    PetContextSnapshotPolicy.LearningXpMultiplier,
+                    1m);
+            var runtimeCatchBonus = runtimePetEffects is null
+                ? (decimal)session.PetCatchBonus
+                : GetEffectValue(
+                    runtimePetEffects,
+                    PetContextSnapshotPolicy.CatchRateBonus,
+                    0m);
+            int xpEarned = (int)Math.Round(baseXp * (double)runtimeXpMultiplier);
 
             int baseAp = sessionType == SessionType.Review
                 ? await _sysConfig.GetValueAsync("ReviewBaseAP", 3, ct)
@@ -567,7 +685,9 @@ namespace WordSoul.Application.Services
                 petGrantResult = await _userOwnedPetService.GrantPetAsync(
                     userId,
                     session.PetId.Value,
-                    session.CatchRate.Value,
+                    Math.Max(
+                        0,
+                        session.CatchRate.Value - session.PetCatchBonus + (double)runtimeCatchBonus),
                     "M03",
                     $"learning-session:{session.Id}",
                     ct);
@@ -733,230 +853,237 @@ namespace WordSoul.Application.Services
                     .GetExistingLearningSessionForUserAsync(userId, sessionId, ct)
                     ?? throw new UnauthorizedAccessException();
 
-            if (session.IsCompleted)
-                throw new InvalidOperationException("Cannot submit an answer to a completed session.");
+                if (session.IsCompleted)
+                    throw new InvalidOperationException("Cannot submit an answer to a completed session.");
 
-            var sessionVocab = await _uow.SessionVocabulary
-                .GetSessionVocabularyAsync(sessionId, request.VocabularyId, ct)
-                ?? throw new KeyNotFoundException();
+                var sessionVocab = await _uow.SessionVocabulary
+                    .GetSessionVocabularyAsync(sessionId, request.VocabularyId, ct)
+                    ?? throw new KeyNotFoundException();
 
-            var vocab = sessionVocab.Vocabulary
-                ?? throw new KeyNotFoundException();
+                var vocab = sessionVocab.Vocabulary
+                    ?? throw new KeyNotFoundException();
 
-            if (sessionVocab.IsCompleted)
-                throw new InvalidOperationException("Vocabulary is already completed in this session.");
+                if (sessionVocab.IsCompleted)
+                    throw new InvalidOperationException("Vocabulary is already completed in this session.");
 
-            var flowPolicy = _questionFlowResolver.Resolve(
-                session.Type,
-                session.FlowVersion);
-            var flowStep = flowPolicy.GetStep(
-                sessionVocab.CurrentStageIndex);
-            var previousStageIndex = sessionVocab.CurrentStageIndex;
-            var expectedQuestionType = flowStep.QuestionType;
-            if (request.QuestionType != expectedQuestionType)
-                throw new InvalidOperationException(
-                    $"Question type mismatch. Expected {expectedQuestionType}, received {request.QuestionType}.");
+                var flowPolicy = _questionFlowResolver.Resolve(
+                    session.Type,
+                    session.FlowVersion);
+                var flowStep = flowPolicy.GetStep(
+                    sessionVocab.CurrentStageIndex);
+                var previousStageIndex = sessionVocab.CurrentStageIndex;
+                var expectedQuestionType = flowStep.QuestionType;
+                if (request.QuestionType != expectedQuestionType)
+                    throw new InvalidOperationException(
+                        $"Question type mismatch. Expected {expectedQuestionType}, received {request.QuestionType}.");
 
-            // Kiểm tra câu trả lời
-            var isCorrect = CheckAnswer(expectedQuestionType, request.Answer, vocab);
+                // Kiểm tra câu trả lời
+                var isCorrect = CheckAnswer(expectedQuestionType, request.Answer, vocab);
 
-            // Đảm bảo UserVocabularyProgress tồn tại
-            await EnsureUserVocabularyProgressAsync(userId, vocab.Id, ct);
+                // Đảm bảo UserVocabularyProgress tồn tại
+                await EnsureUserVocabularyProgressAsync(userId, vocab.Id, ct);
 
-            var progress = await _uow.UserVocabularyProgress
-            .GetUserVocabularyProgressAsync(userId, vocab.Id, ct);
+                var progress = await _uow.UserVocabularyProgress
+                .GetUserVocabularyProgressAsync(userId, vocab.Id, ct);
 
-            if (progress != null && flowStep.CountsAsRecall)
-            {
-                if (session.FlowVersion == QuestionFlowVersions.Current)
+                if (progress != null && flowStep.CountsAsRecall)
                 {
-                    if (session.Type == SessionType.Learning)
+                    if (session.FlowVersion == QuestionFlowVersions.Current)
                     {
-                        progress.LearningPracticeAttemptCount++;
-                        if (isCorrect)
-                            progress.LearningPracticeSuccessCount++;
-                    }
-                    else if (flowStep.Phase == QuestionPhase.CorrectiveRecall)
-                    {
-                        progress.RemediationAttemptCount++;
-                        if (isCorrect)
-                            progress.RemediationSuccessCount++;
-                    }
-                }
-                else
-                {
-                    // Preserve legacy metrics for sessions created before
-                    // versioned learning and review outcomes.
-                    progress.TotalAttempt++;
-                    if (isCorrect)
-                    {
-                        progress.CorrectAttempt++;
-                        progress.CorrectCount++;
+                        if (session.Type == SessionType.Learning)
+                        {
+                            progress.LearningPracticeAttemptCount++;
+                            if (isCorrect)
+                                progress.LearningPracticeSuccessCount++;
+                        }
+                        else if (flowStep.Phase == QuestionPhase.CorrectiveRecall)
+                        {
+                            progress.RemediationAttemptCount++;
+                            if (isCorrect)
+                                progress.RemediationSuccessCount++;
+                        }
                     }
                     else
                     {
-                        progress.WrongCount++;
+                        // Preserve legacy metrics for sessions created before
+                        // versioned learning and review outcomes.
+                        progress.TotalAttempt++;
+                        if (isCorrect)
+                        {
+                            progress.CorrectAttempt++;
+                            progress.CorrectCount++;
+                        }
+                        else
+                        {
+                            progress.WrongCount++;
+                        }
                     }
                 }
-            }
 
-            // Lưu AnswerRecord
-            // Cập nhật SessionVocabulary
-            var transition = flowPolicy.Evaluate(
-                sessionVocab.CurrentStageIndex,
-                isCorrect);
-            sessionVocab.IsCompleted = transition.IsCompleted;
-            sessionVocab.CurrentStageIndex = transition.IsCompleted
-                ? flowPolicy.TotalStages
-                : transition.NextStageIndex
-                    ?? throw new InvalidOperationException(
-                        "An incomplete flow transition must provide the next stage.");
-
-            if (!isCorrect)
-            {
-                if (session.CatchRate.HasValue && !session.PetReducePenalty)
-                {
-                    var penalty = await _sysConfig.GetValueAsync(
-                        "CatchRateWrongPenalty",
-                        0.05,
-                        ct);
-                    session.CatchRate = Math.Max(0, session.CatchRate.Value - penalty);
-                }    
-                    
-            }
-
-            sessionVocab.ConcurrencyToken = Guid.NewGuid();
-
-            var answerRecord = await SaveAnswerRecordAsync(
-                sessionId,
-                vocab.Id,
-                request,
-                isCorrect,
-                session.FlowVersion,
-                flowStep.Phase,
-                previousStageIndex,
-                sessionVocab.CurrentStageIndex,
-                sessionVocab.IsCompleted,
-                ct);
-
-            var initialRecall = _initialRecallRecorder.Capture(
-                session,
-                sessionVocab,
-                answerRecord,
-                flowStep);
-
-            await _uow.SessionVocabulary.UpdateSessionVocabularyAsync(sessionVocab, ct);
-         
-            await _uow.SaveChangesAsync(ct);
-
-            ReviewOutcomeResult? reviewOutcome = null;
-            if (initialRecall != null)
-            {
-                reviewOutcome = await _reviewOutcomeProcessor.ProcessAsync(
-                    userId,
-                    sessionVocab,
-                    progress
+                // Lưu AnswerRecord
+                // Cập nhật SessionVocabulary
+                var transition = flowPolicy.Evaluate(
+                    sessionVocab.CurrentStageIndex,
+                    isCorrect);
+                sessionVocab.IsCompleted = transition.IsCompleted;
+                sessionVocab.CurrentStageIndex = transition.IsCompleted
+                    ? flowPolicy.TotalStages
+                    : transition.NextStageIndex
                         ?? throw new InvalidOperationException(
-                            "Review progress must exist before recording an outcome."),
-                    initialRecall,
-                    ct);
+                            "An incomplete flow transition must provide the next stage.");
 
-                await _uow.SaveChangesAsync(ct);
-                await _activityLogService
-                    .TrackVocabularyReviewedAsync(userId, vocab.Id, ct);
-
-                _logger.LogInformation(
-                    "Updated SRS from initial recall for User {UserId}, "
-                    + "Vocab {VocabId}: Grade={Grade}, NextReview={NextReview}",
-                    userId,
-                    vocab.Id,
-                    initialRecall.Grade,
-                    reviewOutcome.SrsResult.NextReviewDate);
-            }
-
-
-            // Cập nhật SRS và lưu lịch sử ôn tập nếu là session ôn tập và từ đã hoàn thành
-            if (session.Type == SessionType.Review
-                && sessionVocab.IsCompleted
-                && session.FlowVersion == QuestionFlowVersions.Legacy)
-            {
-                // Lấy tất cả các lần thử của từ này trong session
-                var allAttempts = await _uow.AnswerRecord
-                    .GetAllAnswerRecordAttemptsForVocabInSession(sessionId, vocab.Id, ct);
-
-                // Tính toán grade SM-2
-                // Legacy sessions retain the previous aggregate grading behavior.
-                int grade = CalculateSm2Grade(
-                    isCorrect: sessionVocab.IsCompleted,
-                    attemptCount: allAttempts.Count,
-                    avgResponseTime: allAttempts.Average(a => a.ResponseTimeSeconds),
-                    totalHints: allAttempts.Sum(a => a.HintCount),
-                    requiredCorrectAnswers: flowPolicy.TotalStages
-                );
-
-                //cần xem lại phần tính accuracy, có thể chỉ tính cho lần thử cuối cùng hoặc tính theo công thức khác để phản ánh đúng hơn mức độ ghi nhớ của người dùng
-                double accuracy =
-                    allAttempts.Count(a => a.IsCorrect)
-                    / (double)allAttempts.Count;
-
-                await _dailyQuestService.UpdateQuestProgressAsync(
-                    userId,
-                    QuestType.Accuracy,
-                    1,
-                    accuracy,
-                    ct);
-
-                // Cập nhật SRS
-                var srsResult = await _srsService.UpdateAfterReviewAsync(
-                    userId,
-                    vocab.Id,
-                    grade,
-                    ct);
-
-                _logger.LogInformation(
-                    "Updated SRS for User {UserId}, Vocab {VocabId}: Grade={Grade}, NextReview={NextReview}",
-                    userId, vocab.Id, grade, srsResult.NextReviewDate);
-
-
-                // Lưu lịch sử ôn tập
-                var reviewHistory = new VocabularyReviewHistory
+                if (!isCorrect)
                 {
-                    UserId = userId,
-                    VocabularyId = sessionVocab.VocabularyId,
-                    ReviewTime = _timeProvider.UtcNow,
-                    IsCorrect = isCorrect,
-                    ResponseTimeSeconds = answerRecord.ResponseTimeSeconds,
-                    HintCount = answerRecord.HintCount,
-                    Grade = grade,
-                    SrsPolicyVersion = srsResult.PolicyVersion,
-                    EaseFactorBefore = srsResult.OldEaseFactor,
-                    EaseFactorAfter = srsResult.NewEaseFactor,
-                    IntervalBefore = srsResult.OldInterval,
-                    IntervalAfter = srsResult.NewInterval,
-                    NextReviewBefore = srsResult.OldNextReviewDate,
-                    NextReviewAfter = srsResult.NextReviewDate,
-                };
-
-                await _uow.VocabularyReviewHistory.CreateReviewHistoryAsync(reviewHistory, ct);
-
-
-                await _uow.SaveChangesAsync(ct);
-
-                await _activityLogService.TrackVocabularyReviewedAsync(userId, vocab.Id, ct);
-            }
-            else if (session.Type == SessionType.Learning && sessionVocab.IsCompleted)
-            {
-                if (progress != null)
-                {
-                    progress.MemoryState = "Learning";
-                    if (progress.FirstLearnedAt == null)
+                    var runtimePetEffects = await ResolvePinnedLearningEffectsAsync(session, ct);
+                    var reducePenalty = runtimePetEffects is null
+                        ? session.PetReducePenalty
+                        : GetEffectValue(
+                            runtimePetEffects,
+                            PetContextSnapshotPolicy.WrongAnswerPenaltyShield,
+                            0m) >= 1m;
+                    if (session.CatchRate.HasValue && !reducePenalty)
                     {
-                        progress.FirstLearnedAt = _timeProvider.UtcNow;
+                        var penalty = await _sysConfig.GetValueAsync(
+                            "CatchRateWrongPenalty",
+                            0.05,
+                            ct);
+                        session.CatchRate = Math.Max(0, session.CatchRate.Value - penalty);
                     }
-                    await _uow.UserVocabularyProgress.UpdateSrsParametersAsync(progress, ct);
-                    await _uow.SaveChangesAsync(ct);
+
                 }
-            }
+
+                sessionVocab.ConcurrencyToken = Guid.NewGuid();
+
+                var answerRecord = await SaveAnswerRecordAsync(
+                    sessionId,
+                    vocab.Id,
+                    request,
+                    isCorrect,
+                    session.FlowVersion,
+                    flowStep.Phase,
+                    previousStageIndex,
+                    sessionVocab.CurrentStageIndex,
+                    sessionVocab.IsCompleted,
+                    ct);
+
+                var initialRecall = _initialRecallRecorder.Capture(
+                    session,
+                    sessionVocab,
+                    answerRecord,
+                    flowStep);
+
+                await _uow.SessionVocabulary.UpdateSessionVocabularyAsync(sessionVocab, ct);
+
+                await _uow.SaveChangesAsync(ct);
+
+                ReviewOutcomeResult? reviewOutcome = null;
+                if (initialRecall != null)
+                {
+                    reviewOutcome = await _reviewOutcomeProcessor.ProcessAsync(
+                        userId,
+                        sessionVocab,
+                        progress
+                            ?? throw new InvalidOperationException(
+                                "Review progress must exist before recording an outcome."),
+                        initialRecall,
+                        ct);
+
+                    await _uow.SaveChangesAsync(ct);
+                    await _activityLogService
+                        .TrackVocabularyReviewedAsync(userId, vocab.Id, ct);
+
+                    _logger.LogInformation(
+                        "Updated SRS from initial recall for User {UserId}, "
+                        + "Vocab {VocabId}: Grade={Grade}, NextReview={NextReview}",
+                        userId,
+                        vocab.Id,
+                        initialRecall.Grade,
+                        reviewOutcome.SrsResult.NextReviewDate);
+                }
+
+
+                // Cập nhật SRS và lưu lịch sử ôn tập nếu là session ôn tập và từ đã hoàn thành
+                if (session.Type == SessionType.Review
+                    && sessionVocab.IsCompleted
+                    && session.FlowVersion == QuestionFlowVersions.Legacy)
+                {
+                    // Lấy tất cả các lần thử của từ này trong session
+                    var allAttempts = await _uow.AnswerRecord
+                        .GetAllAnswerRecordAttemptsForVocabInSession(sessionId, vocab.Id, ct);
+
+                    // Tính toán grade SM-2
+                    // Legacy sessions retain the previous aggregate grading behavior.
+                    int grade = CalculateSm2Grade(
+                        isCorrect: sessionVocab.IsCompleted,
+                        attemptCount: allAttempts.Count,
+                        avgResponseTime: allAttempts.Average(a => a.ResponseTimeSeconds),
+                        totalHints: allAttempts.Sum(a => a.HintCount),
+                        requiredCorrectAnswers: flowPolicy.TotalStages
+                    );
+
+                    //cần xem lại phần tính accuracy, có thể chỉ tính cho lần thử cuối cùng hoặc tính theo công thức khác để phản ánh đúng hơn mức độ ghi nhớ của người dùng
+                    double accuracy =
+                        allAttempts.Count(a => a.IsCorrect)
+                        / (double)allAttempts.Count;
+
+                    await _dailyQuestService.UpdateQuestProgressAsync(
+                        userId,
+                        QuestType.Accuracy,
+                        1,
+                        accuracy,
+                        ct);
+
+                    // Cập nhật SRS
+                    var srsResult = await _srsService.UpdateAfterReviewAsync(
+                        userId,
+                        vocab.Id,
+                        grade,
+                        ct);
+
+                    _logger.LogInformation(
+                        "Updated SRS for User {UserId}, Vocab {VocabId}: Grade={Grade}, NextReview={NextReview}",
+                        userId, vocab.Id, grade, srsResult.NextReviewDate);
+
+
+                    // Lưu lịch sử ôn tập
+                    var reviewHistory = new VocabularyReviewHistory
+                    {
+                        UserId = userId,
+                        VocabularyId = sessionVocab.VocabularyId,
+                        ReviewTime = _timeProvider.UtcNow,
+                        IsCorrect = isCorrect,
+                        ResponseTimeSeconds = answerRecord.ResponseTimeSeconds,
+                        HintCount = answerRecord.HintCount,
+                        Grade = grade,
+                        SrsPolicyVersion = srsResult.PolicyVersion,
+                        EaseFactorBefore = srsResult.OldEaseFactor,
+                        EaseFactorAfter = srsResult.NewEaseFactor,
+                        IntervalBefore = srsResult.OldInterval,
+                        IntervalAfter = srsResult.NewInterval,
+                        NextReviewBefore = srsResult.OldNextReviewDate,
+                        NextReviewAfter = srsResult.NextReviewDate,
+                    };
+
+                    await _uow.VocabularyReviewHistory.CreateReviewHistoryAsync(reviewHistory, ct);
+
+
+                    await _uow.SaveChangesAsync(ct);
+
+                    await _activityLogService.TrackVocabularyReviewedAsync(userId, vocab.Id, ct);
+                }
+                else if (session.Type == SessionType.Learning && sessionVocab.IsCompleted)
+                {
+                    if (progress != null)
+                    {
+                        progress.MemoryState = "Learning";
+                        if (progress.FirstLearnedAt == null)
+                        {
+                            progress.FirstLearnedAt = _timeProvider.UtcNow;
+                        }
+                        await _uow.UserVocabularyProgress.UpdateSrsParametersAsync(progress, ct);
+                        await _uow.SaveChangesAsync(ct);
+                    }
+                }
 
                 var response = new SubmitAnswerResponseDto
                 {
