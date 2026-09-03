@@ -4,6 +4,7 @@ using WordSoul.Application.DTOs.Pet;
 using WordSoul.Application.Exceptions;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Services;
+using WordSoul.Application.Policies;
 using WordSoul.Domain.Entities;
 
 namespace WordSoul.Application.Services;
@@ -120,6 +121,24 @@ public sealed partial class PetEffectCatalogService(IUnitOfWork uow, ITimeProvid
         result.ResolvedAtUtc = now;
         return result;
     }
+
+    public async Task<PetEffectBalanceSimulationDto> SimulateBalanceAsync(
+        PetEffectBalanceSimulationRequestDto request,
+        CancellationToken ct = default)
+    {
+        var learning = await ComposeAsync(SimulationRequest("M03", request.PolicyVersion, request.LearningContributions), ct);
+        var pve = await ComposeAsync(SimulationRequest("M08", request.PolicyVersion, request.PveContributions), ct);
+        var pvp = await ComposeAsync(SimulationRequest("M08", request.PolicyVersion, request.PvpContributions), ct);
+        return PetEffectBalanceSimulationPolicy.Evaluate(learning, pve, pvp);
+    }
+
+    private static ComposePetEffectsRequestDto SimulationRequest(
+        string module, string? version, IReadOnlyList<PetEffectContributionDto> contributions) => new()
+        {
+            ConsumerModule = module,
+            PolicyVersion = version,
+            Contributions = contributions
+        };
 
     private async Task<PetEffectCatalogRelease> ResolveCurrentReleaseAsync(CancellationToken ct)
     {

@@ -46,4 +46,11 @@ public sealed class PetEffectsController(IPetEffectCatalogService service) : Con
     [Authorize(Roles = "Admin,SuperAdmin")]
     public async Task<IActionResult> ComposePreview(ComposePetEffectsRequestDto request, CancellationToken ct) =>
         Ok(await service.ComposeAsync(request, ct));
+
+    [HttpPost("balance-simulation")]
+    [Authorize(Roles = "Admin,SuperAdmin")]
+    public async Task<IActionResult> SimulateBalance(
+        PetEffectBalanceSimulationRequestDto request,
+        CancellationToken ct) =>
+        Ok(await service.SimulateBalanceAsync(request, ct));
 }

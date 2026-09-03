@@ -5,6 +5,7 @@ using WordSoul.Application.DTOs.Pet;
 using WordSoul.Application.Exceptions;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Repositories;
+using WordSoul.Application.Policies;
 using WordSoul.Application.Services;
 using WordSoul.Domain.Entities;
 
@@ -208,6 +209,33 @@ public sealed class PetEffectCatalogServiceTests
         exception.Which.ReasonCode.Should().Be("LATEST_RELEASE_EXPIRED");
     }
 
+    [Fact]
+    public async Task SimulateBalance_PinnedRelease_IsReadOnlyAndReturnsReleaseGate()
+    {
+        var release = Release("PET-EFFECTS-1.1.0", Now.AddDays(-1));
+        foreach (var definition in new[]
+        {
+            BattleDefinition(BattlePetEffectBoundaryPolicy.MaxHpMultiplier, "MULTIPLIER", 1m, 1.25m, 100),
+            BattleDefinition(BattlePetEffectBoundaryPolicy.DamageMultiplier, "MULTIPLIER", 1m, 1.2m, 200),
+            BattleDefinition(BattlePetEffectBoundaryPolicy.DamageReduction, "RATIO_DELTA", 0m, 0.2m, 300)
+        }) release.Definitions.Add(definition);
+        var (service, repository, unitOfWork) = CreateService();
+        repository.Setup(x => x.GetReleaseByVersionAsync("PET-EFFECTS-1.1.0", false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(release);
+
+        var result = await service.SimulateBalanceAsync(new PetEffectBalanceSimulationRequestDto
+        {
+            PolicyVersion = "PET-EFFECTS-1.1.0",
+            LearningContributions = [new() { EffectCode = "LEARNING_XP_MULTIPLIER", SourceKey = "SIM:LEARN", Value = 1.4m }],
+            PveContributions = [new() { EffectCode = BattlePetEffectBoundaryPolicy.DamageMultiplier, SourceKey = "SIM:PVE", Value = 1.2m }],
+            PvpContributions = [new() { EffectCode = BattlePetEffectBoundaryPolicy.DamageMultiplier, SourceKey = "SIM:PVP", Value = 1.1m }]
+        });
+
+        result.ReleaseDecision.Should().Be("BLOCK_RELEASE");
+        result.PolicyVersion.Should().Be("PET-EFFECTS-1.1.0");
+        unitOfWork.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     private static (PetEffectCatalogService Service, Mock<IPetEffectRepository> Repository, Mock<IUnitOfWork> UnitOfWork)
         CreateService()
     {
@@ -270,6 +298,20 @@ public sealed class PetEffectCatalogServiceTests
         MissingBehavior = "USE_BASELINE",
         MissingValue = 1m
     };
+
+    private static PetEffectDefinition BattleDefinition(
+        string code, string unit, decimal minimum, decimal maximum, int order) => new()
+        {
+            Code = code,
+            DisplayName = code,
+            Description = "Battle simulation effect",
+            ConsumerModule = "M08",
+            Unit = unit,
+            MinimumValue = minimum,
+            MaximumValue = maximum,
+            ApplicationOrder = order,
+            MissingBehavior = "NO_EFFECT"
+        };
 
     private sealed class FixedTimeProvider(DateTime utcNow) : ITimeProvider
     {

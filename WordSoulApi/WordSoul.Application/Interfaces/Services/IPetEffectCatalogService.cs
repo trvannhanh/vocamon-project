@@ -11,4 +11,6 @@ public interface IPetEffectCatalogService
     Task<PetEffectCatalogReleaseDto> EmergencyDisableAsync(
         string version, EmergencyDisablePetEffectReleaseRequestDto request, int actorUserId, CancellationToken ct = default);
     Task<PetEffectCompositionDto> ComposeAsync(ComposePetEffectsRequestDto request, CancellationToken ct = default);
+    Task<PetEffectBalanceSimulationDto> SimulateBalanceAsync(
+        PetEffectBalanceSimulationRequestDto request, CancellationToken ct = default);
 }
