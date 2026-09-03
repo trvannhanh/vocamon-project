@@ -210,6 +210,12 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<PetEffectCatalogRelease>()
                 .HasIndex(x => x.EffectiveFromUtc).IsUnique();
             modelBuilder.Entity<PetEffectCatalogRelease>().Property(x => x.Version).HasMaxLength(30);
+            modelBuilder.Entity<PetEffectCatalogRelease>().Property(x => x.GovernanceContractVersion).HasMaxLength(50);
+            modelBuilder.Entity<PetEffectCatalogRelease>().Property(x => x.BalanceSimulationPolicyVersion).HasMaxLength(50);
+            modelBuilder.Entity<PetEffectCatalogRelease>().Property(x => x.BalanceSimulationFingerprint).HasMaxLength(64);
+            modelBuilder.Entity<PetEffectCatalogRelease>().Property(x => x.BalanceSimulationDecision).HasMaxLength(20);
+            modelBuilder.Entity<PetEffectCatalogRelease>().Property(x => x.ApprovalNote).HasMaxLength(500);
+            modelBuilder.Entity<PetEffectCatalogRelease>().Property(x => x.AssetMutationPolicy).HasMaxLength(50);
             modelBuilder.Entity<PetEffectCatalogRelease>().Property(x => x.EmergencyDisableReason).HasMaxLength(500);
             modelBuilder.Entity<PetEffectCatalogRelease>().HasData(new PetEffectCatalogRelease
             {

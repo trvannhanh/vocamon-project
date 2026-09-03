@@ -29,6 +29,10 @@ public sealed class PetEffectCatalogModelTests
         release.Should().NotBeNull();
         release!.GetIndexes().Should().Contain(x => x.IsUnique &&
             x.Properties.Select(p => p.Name).SequenceEqual(new[] { nameof(PetEffectCatalogRelease.Version) }));
+        release.FindProperty(nameof(PetEffectCatalogRelease.BalanceSimulationFingerprint))!
+            .GetMaxLength().Should().Be(64);
+        release.FindProperty(nameof(PetEffectCatalogRelease.ApprovalNote))!
+            .GetMaxLength().Should().Be(500);
     }
 
     [Fact]

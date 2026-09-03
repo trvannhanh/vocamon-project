@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using WordSoul.Application.Common;
 using WordSoul.Application.DTOs.Pet;
@@ -12,6 +15,9 @@ namespace WordSoul.Application.Services;
 public sealed partial class PetEffectCatalogService(IUnitOfWork uow, ITimeProvider timeProvider)
     : IPetEffectCatalogService
 {
+    public const string GovernanceContractVersion = "M06-PET-EFFECT-BALANCE-CHANGE-1.0";
+    public const string AssetMutationPolicy = "NO_RETROACTIVE_ASSET_MUTATION";
+
     public async Task<IReadOnlyList<PetEffectDefinitionDto>> GetCatalogAsync(CancellationToken ct = default)
     {
         var release = await ResolveCurrentReleaseAsync(ct);
@@ -41,15 +47,26 @@ public sealed partial class PetEffectCatalogService(IUnitOfWork uow, ITimeProvid
     }
 
     public async Task<PetEffectCatalogReleaseDto> CreateReleaseAsync(
-        CreatePetEffectReleaseRequestDto request, CancellationToken ct = default)
+        CreatePetEffectReleaseRequestDto request,
+        int actorUserId,
+        CancellationToken ct = default)
     {
+        if (actorUserId <= 0) throw new UnauthorizedAccessException("An authenticated administrator is required.");
         var releases = await uow.PetEffect.GetReleasesAsync(ct);
         var version = NormalizeVersion(request.Version);
         var now = UtcNow();
         var issues = ValidateReleaseRequest(request, version, releases, now);
         var definitions = (request.Definitions ?? []).Select(FromRequest).ToList();
         issues.UnionWith(PetEffectCatalogPolicy.Validate(definitions));
+        if (request.BalanceSimulation is not null)
+            issues.UnionWith(ValidateSimulationCoverage(definitions, request.BalanceSimulation));
         if (issues.Count != 0) throw new PetEffectReleaseInvalidException(issues);
+
+        var simulationRequest = request.BalanceSimulation!;
+        var simulation = SimulateProposedRelease(definitions, simulationRequest, version, now);
+        if (simulation.ReleaseDecision != "PASS")
+            throw new PetEffectReleaseInvalidException(
+                simulation.BlockReasons.Prepend("BALANCE_SIMULATION_BLOCKED"));
 
         var release = new PetEffectCatalogRelease
         {
@@ -57,6 +74,14 @@ public sealed partial class PetEffectCatalogService(IUnitOfWork uow, ITimeProvid
             EffectiveFromUtc = request.EffectiveFromUtc,
             EffectiveUntilUtc = request.EffectiveUntilUtc,
             CreatedAtUtc = now,
+            GovernanceContractVersion = GovernanceContractVersion,
+            BalanceSimulationPolicyVersion = simulation.ContractVersion,
+            BalanceSimulationFingerprint = SimulationFingerprint(version, definitions, simulationRequest),
+            BalanceSimulationDecision = simulation.ReleaseDecision,
+            ApprovedByUserId = actorUserId,
+            ApprovedAtUtc = now,
+            ApprovalNote = request.ApprovalNote.Trim(),
+            AssetMutationPolicy = AssetMutationPolicy,
             Definitions = definitions
         };
         foreach (var definition in definitions)
@@ -171,7 +196,98 @@ public sealed partial class PetEffectCatalogService(IUnitOfWork uow, ITimeProvid
             issues.Add("NON_MONOTONIC_POLICY_VERSION");
         if (request.Definitions is null || request.Definitions.Count == 0)
             issues.Add("EMPTY_EFFECT_CATALOG");
+        var approvalNote = (request.ApprovalNote ?? string.Empty).Trim();
+        if (approvalNote.Length is < 10 or > 500) issues.Add("INVALID_APPROVAL_NOTE");
+        if (request.BalanceSimulation is null) issues.Add("MISSING_BALANCE_SIMULATION");
+        else if (!string.IsNullOrWhiteSpace(request.BalanceSimulation.PolicyVersion) &&
+                 NormalizeVersion(request.BalanceSimulation.PolicyVersion) != version)
+            issues.Add("SIMULATION_POLICY_VERSION_MISMATCH");
         return issues;
+    }
+
+    private static IEnumerable<string> ValidateSimulationCoverage(
+        IReadOnlyCollection<PetEffectDefinition> definitions,
+        PetEffectBalanceSimulationRequestDto request)
+    {
+        var requiredLearning = definitions.Where(x => x.Code is "LEARNING_XP_MULTIPLIER" or "CATCH_RATE_BONUS")
+            .Select(x => x.Code);
+        var requiredBattle = definitions.Where(x => x.Code is
+                BattlePetEffectBoundaryPolicy.MaxHpMultiplier or
+                BattlePetEffectBoundaryPolicy.DamageMultiplier or
+                BattlePetEffectBoundaryPolicy.DamageReduction)
+            .Select(x => x.Code);
+        var learning = (request.LearningContributions ?? []).Select(x => NormalizeEffectCode(x.EffectCode)).ToHashSet();
+        var pve = (request.PveContributions ?? []).Select(x => NormalizeEffectCode(x.EffectCode)).ToHashSet();
+        var pvp = (request.PvpContributions ?? []).Select(x => NormalizeEffectCode(x.EffectCode)).ToHashSet();
+
+        foreach (var code in requiredLearning.Where(code => !learning.Contains(code)))
+            yield return $"SIMULATION_MISSING_LEARNING_{code}";
+        foreach (var code in requiredBattle.Where(code => !pve.Contains(code)))
+            yield return $"SIMULATION_MISSING_PVE_{code}";
+        foreach (var code in requiredBattle.Where(code => !pvp.Contains(code)))
+            yield return $"SIMULATION_MISSING_PVP_{code}";
+    }
+
+    private static PetEffectBalanceSimulationDto SimulateProposedRelease(
+        IReadOnlyCollection<PetEffectDefinition> definitions,
+        PetEffectBalanceSimulationRequestDto request,
+        string version,
+        DateTime evaluatedAtUtc)
+    {
+        var learning = ComposeProposed(definitions, "M03", request.LearningContributions, version, evaluatedAtUtc);
+        var pve = ComposeProposed(definitions, "M08", request.PveContributions, version, evaluatedAtUtc);
+        var pvp = ComposeProposed(definitions, "M08", request.PvpContributions, version, evaluatedAtUtc);
+        return PetEffectBalanceSimulationPolicy.Evaluate(learning, pve, pvp);
+    }
+
+    private static PetEffectCompositionDto ComposeProposed(
+        IReadOnlyCollection<PetEffectDefinition> definitions,
+        string module,
+        IReadOnlyList<PetEffectContributionDto> contributions,
+        string version,
+        DateTime evaluatedAtUtc)
+    {
+        var composition = PetEffectCombinationPolicy.Compose(definitions, new ComposePetEffectsRequestDto
+        {
+            ConsumerModule = module,
+            PolicyVersion = version,
+            Contributions = contributions ?? []
+        });
+        composition.PolicyVersion = version;
+        composition.ResolvedAtUtc = evaluatedAtUtc;
+        return composition;
+    }
+
+    private static string SimulationFingerprint(
+        string version,
+        IEnumerable<PetEffectDefinition> definitions,
+        PetEffectBalanceSimulationRequestDto request)
+    {
+        var canonical = new StringBuilder(version);
+        foreach (var definition in definitions.OrderBy(x => x.Code, StringComparer.Ordinal))
+            canonical.Append('|').Append(definition.Code).Append(':').Append(definition.ConsumerModule)
+                .Append(':').Append(definition.Unit).Append(':')
+                .Append(definition.MinimumValue.ToString(CultureInfo.InvariantCulture)).Append(':')
+                .Append(definition.MaximumValue.ToString(CultureInfo.InvariantCulture)).Append(':')
+                .Append(definition.ApplicationOrder).Append(':').Append(definition.MissingBehavior).Append(':')
+                .Append(definition.MissingValue?.ToString(CultureInfo.InvariantCulture) ?? "NULL");
+        AppendContributions(canonical, "L", request.LearningContributions);
+        AppendContributions(canonical, "E", request.PveContributions);
+        AppendContributions(canonical, "P", request.PvpContributions);
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical.ToString())));
+    }
+
+    private static void AppendContributions(
+        StringBuilder canonical,
+        string scenario,
+        IEnumerable<PetEffectContributionDto> contributions)
+    {
+        foreach (var contribution in (contributions ?? []).OrderBy(x => x.EffectCode, StringComparer.Ordinal)
+                     .ThenBy(x => x.SourceKey, StringComparer.Ordinal).ThenBy(x => x.Value))
+            canonical.Append('|').Append(scenario).Append(':')
+                .Append((contribution.EffectCode ?? string.Empty).Trim().ToUpperInvariant()).Append(':')
+                .Append((contribution.SourceKey ?? string.Empty).Trim()).Append(':')
+                .Append(contribution.Value.ToString(CultureInfo.InvariantCulture));
     }
 
     private static void EnsureValidCatalog(IReadOnlyCollection<PetEffectDefinition> catalog)
@@ -204,6 +320,14 @@ public sealed partial class PetEffectCatalogService(IUnitOfWork uow, ITimeProvid
         Version = release.Version,
         EffectiveFromUtc = release.EffectiveFromUtc,
         EffectiveUntilUtc = release.EffectiveUntilUtc,
+        GovernanceContractVersion = release.GovernanceContractVersion,
+        BalanceSimulationPolicyVersion = release.BalanceSimulationPolicyVersion,
+        BalanceSimulationFingerprint = release.BalanceSimulationFingerprint,
+        BalanceSimulationDecision = release.BalanceSimulationDecision,
+        ApprovedByUserId = release.ApprovedByUserId,
+        ApprovedAtUtc = release.ApprovedAtUtc,
+        ApprovalNote = release.ApprovalNote,
+        AssetMutationPolicy = release.AssetMutationPolicy,
         IsEffective = release.EffectiveFromUtc <= now &&
                       (release.EffectiveUntilUtc is null || release.EffectiveUntilUtc > now),
         IsEmergencyDisabled = release.IsEmergencyDisabled,
@@ -230,6 +354,7 @@ public sealed partial class PetEffectCatalogService(IUnitOfWork uow, ITimeProvid
 
     private DateTime UtcNow() => timeProvider.UtcNow;
     private static string NormalizeVersion(string? value) => (value ?? string.Empty).Trim().ToUpperInvariant();
+    private static string NormalizeEffectCode(string? value) => (value ?? string.Empty).Trim().ToUpperInvariant();
 
     private static Version? ParseVersion(string value) =>
         Version.TryParse(value.Replace("PET-EFFECTS-", string.Empty, StringComparison.Ordinal), out var version)

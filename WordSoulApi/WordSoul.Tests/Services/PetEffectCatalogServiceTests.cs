@@ -54,12 +54,19 @@ public sealed class PetEffectCatalogServiceTests
             .Callback<PetEffectCatalogRelease, CancellationToken>((x, _) => saved = x)
             .Returns(Task.CompletedTask);
 
-        var result = await service.CreateReleaseAsync(ReleaseRequest(" pet-effects-1.1.0 ", Now.AddDays(1)));
+        var result = await service.CreateReleaseAsync(ReleaseRequest(" pet-effects-1.1.0 ", Now.AddDays(1)), 42);
 
         result.Version.Should().Be("PET-EFFECTS-1.1.0");
         saved.Should().NotBeNull();
         saved!.Definitions.Single().Code.Should().Be("LEARNING_XP_MULTIPLIER");
         saved.Definitions.Single().CreatedAtUtc.Should().Be(Now);
+        saved.GovernanceContractVersion.Should().Be(PetEffectCatalogService.GovernanceContractVersion);
+        saved.BalanceSimulationDecision.Should().Be("PASS");
+        saved.BalanceSimulationFingerprint.Should().HaveLength(64);
+        saved.ApprovedByUserId.Should().Be(42);
+        saved.ApprovedAtUtc.Should().Be(Now);
+        result.ApprovalNote.Should().Be("Reviewed against the balance thresholds.");
+        result.AssetMutationPolicy.Should().Be(PetEffectCatalogService.AssetMutationPolicy);
         unitOfWork.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -73,7 +80,7 @@ public sealed class PetEffectCatalogServiceTests
         repository.Setup(x => x.GetReleasesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync([existing]);
 
-        var action = () => service.CreateReleaseAsync(ReleaseRequest(version, Now.AddDays(1)));
+        var action = () => service.CreateReleaseAsync(ReleaseRequest(version, Now.AddDays(1)), 42);
 
         var exception = await action.Should().ThrowAsync<PetEffectReleaseInvalidException>();
         exception.Which.IssueCodes.Should().Contain(issue);
@@ -90,12 +97,85 @@ public sealed class PetEffectCatalogServiceTests
             .ReturnsAsync([existing]);
         var request = ReleaseRequest("PET-EFFECTS-1.1.0", DateTime.SpecifyKind(Now.AddDays(-1), DateTimeKind.Local));
 
-        var action = () => service.CreateReleaseAsync(request);
+        var action = () => service.CreateReleaseAsync(request, 42);
 
         var exception = await action.Should().ThrowAsync<PetEffectReleaseInvalidException>();
         exception.Which.IssueCodes.Should().Contain([
             "EFFECTIVE_FROM_NOT_UTC", "RETROACTIVE_EFFECTIVE_TIME", "NON_MONOTONIC_EFFECTIVE_TIME"
         ]);
+    }
+
+    [Fact]
+    public async Task CreateRelease_MissingSimulationOrApproval_DoesNotWrite()
+    {
+        var (service, repository, unitOfWork) = CreateService();
+        repository.Setup(x => x.GetReleasesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        var request = ReleaseRequest("PET-EFFECTS-1.1.0", Now.AddDays(1));
+        request.ApprovalNote = "short";
+        request.BalanceSimulation = null;
+
+        var action = () => service.CreateReleaseAsync(request, 42);
+
+        var exception = await action.Should().ThrowAsync<PetEffectReleaseInvalidException>();
+        exception.Which.IssueCodes.Should().Contain(["INVALID_APPROVAL_NOTE", "MISSING_BALANCE_SIMULATION"]);
+        repository.Verify(x => x.AddReleaseAsync(It.IsAny<PetEffectCatalogRelease>(), It.IsAny<CancellationToken>()), Times.Never);
+        unitOfWork.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task CreateRelease_BlockedSimulation_DoesNotWrite()
+    {
+        var (service, repository, unitOfWork) = CreateService();
+        repository.Setup(x => x.GetReleasesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        var request = ReleaseRequest("PET-EFFECTS-1.1.0", Now.AddDays(1));
+        request.Definitions.Single().MaximumValue = 1.4m;
+        request.BalanceSimulation!.LearningContributions =
+        [
+            new PetEffectContributionDto
+            {
+                EffectCode = "LEARNING_XP_MULTIPLIER", SourceKey = "SIM:MAX", Value = 1.4m
+            }
+        ];
+
+        var action = () => service.CreateReleaseAsync(request, 42);
+
+        var exception = await action.Should().ThrowAsync<PetEffectReleaseInvalidException>();
+        exception.Which.IssueCodes.Should().Contain([
+            "BALANCE_SIMULATION_BLOCKED", "LEARNING_XP_MULTIPLIER_ABOVE_RELEASE_THRESHOLD"
+        ]);
+        repository.Verify(x => x.AddReleaseAsync(It.IsAny<PetEffectCatalogRelease>(), It.IsAny<CancellationToken>()), Times.Never);
+        unitOfWork.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task CreateRelease_UnauthenticatedApprover_IsRejectedBeforeReadOrWrite()
+    {
+        var (service, repository, unitOfWork) = CreateService();
+
+        var action = () => service.CreateReleaseAsync(
+            ReleaseRequest("PET-EFFECTS-1.1.0", Now.AddDays(1)), 0);
+
+        await action.Should().ThrowAsync<UnauthorizedAccessException>();
+        repository.Verify(x => x.GetReleasesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        unitOfWork.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task CreateRelease_SimulationMissingGovernedMetric_DoesNotWrite()
+    {
+        var (service, repository, unitOfWork) = CreateService();
+        repository.Setup(x => x.GetReleasesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        var request = ReleaseRequest("PET-EFFECTS-1.1.0", Now.AddDays(1));
+        request.BalanceSimulation!.LearningContributions = [];
+
+        var action = () => service.CreateReleaseAsync(request, 42);
+
+        var exception = await action.Should().ThrowAsync<PetEffectReleaseInvalidException>();
+        exception.Which.IssueCodes.Should().Contain("SIMULATION_MISSING_LEARNING_LEARNING_XP_MULTIPLIER");
+        unitOfWork.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -250,6 +330,17 @@ public sealed class PetEffectCatalogServiceTests
     {
         Version = version,
         EffectiveFromUtc = effectiveFrom,
+        ApprovalNote = "Reviewed against the balance thresholds.",
+        BalanceSimulation = new PetEffectBalanceSimulationRequestDto
+        {
+            LearningContributions =
+            [
+                new PetEffectContributionDto
+                {
+                    EffectCode = "LEARNING_XP_MULTIPLIER", SourceKey = "SIM:EXPECTED_MAX", Value = 1.3m
+                }
+            ]
+        },
         Definitions = [DefinitionRequest()]
     };
 

@@ -36,6 +36,8 @@ public sealed class CreatePetEffectReleaseRequestDto
     [Required, MaxLength(30)] public string Version { get; set; } = string.Empty;
     public DateTime EffectiveFromUtc { get; set; }
     public DateTime? EffectiveUntilUtc { get; set; }
+    [Required, MinLength(10), MaxLength(500)] public string ApprovalNote { get; set; } = string.Empty;
+    [Required] public PetEffectBalanceSimulationRequestDto? BalanceSimulation { get; set; }
     [Required, MinLength(1), MaxLength(100)]
     public IReadOnlyList<UpsertPetEffectDefinitionDto> Definitions { get; set; } = [];
 }
@@ -50,6 +52,14 @@ public sealed class PetEffectCatalogReleaseDto
     public string Version { get; set; } = string.Empty;
     public DateTime EffectiveFromUtc { get; set; }
     public DateTime? EffectiveUntilUtc { get; set; }
+    public string? GovernanceContractVersion { get; set; }
+    public string? BalanceSimulationPolicyVersion { get; set; }
+    public string? BalanceSimulationFingerprint { get; set; }
+    public string? BalanceSimulationDecision { get; set; }
+    public int? ApprovedByUserId { get; set; }
+    public DateTime? ApprovedAtUtc { get; set; }
+    public string? ApprovalNote { get; set; }
+    public string? AssetMutationPolicy { get; set; }
     public bool IsEffective { get; set; }
     public bool IsEmergencyDisabled { get; set; }
     public DateTime? EmergencyDisabledAtUtc { get; set; }

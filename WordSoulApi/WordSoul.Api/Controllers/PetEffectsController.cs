@@ -28,7 +28,9 @@ public sealed class PetEffectsController(IPetEffectCatalogService service) : Con
     [Authorize(Roles = "Admin,SuperAdmin")]
     public async Task<IActionResult> CreateRelease(CreatePetEffectReleaseRequestDto request, CancellationToken ct)
     {
-        var created = await service.CreateReleaseAsync(request, ct);
+        var actorUserId = User.GetUserId();
+        if (actorUserId <= 0) return Unauthorized();
+        var created = await service.CreateReleaseAsync(request, actorUserId, ct);
         return CreatedAtAction(nameof(GetRelease), new { version = created.Version }, created);
     }
 
