@@ -86,7 +86,10 @@ public sealed class PetContextSnapshotTests : IntegrationTestBase
         oldEvolvedOwnershipSnapshot.RaritySnapshot.Should().Be("COMMON");
         oldStates.Should().OnlyContain(x =>
             x.SnapshotPolicyVersion == PetContextSnapshotPolicy.Version &&
+            x.PetEffectBoundaryPolicyVersion == BattlePetEffectBoundaryPolicy.ContractVersion &&
             x.PetEffectPolicyVersion == "PET-EFFECTS-1.0.0" &&
+            x.PetEffectCompositionVersion == PetEffectCombinationPolicy.ContractVersion &&
+            x.PetEffectSnapshotJson == "[]" &&
             x.ImageAssetVersionSnapshot == 1 &&
             x.SnapshottedAtUtc == initialSnapshotAtUtc);
 
@@ -96,7 +99,9 @@ public sealed class PetContextSnapshotTests : IntegrationTestBase
         newEvolvedOwnershipSnapshot.PetType.Should().Be(PetType.Dragon);
         newEvolvedOwnershipSnapshot.RaritySnapshot.Should().Be("EPIC");
         newStates.Should().OnlyContain(x =>
+            x.PetEffectBoundaryPolicyVersion == BattlePetEffectBoundaryPolicy.ContractVersion &&
             x.PetEffectPolicyVersion == "PET-EFFECTS-1.1.0" &&
+            x.PetEffectSnapshotJson == "[]" &&
             x.SnapshottedAtUtc == timeProvider.UtcNow);
         oldStates.Should().OnlyContain(x => x.PetEffectPolicyVersion == "PET-EFFECTS-1.0.0");
         oldEvolvedOwnershipSnapshot.UserOwnedPetId.Should().Be(

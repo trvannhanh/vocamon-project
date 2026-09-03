@@ -221,6 +221,10 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<int>("MaxHp")
                         .HasColumnType("int");
 
+                    b.Property<string>("PetEffectBoundaryPolicyVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<string>("PetEffectCompositionVersion")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
@@ -228,6 +232,10 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<string>("PetEffectPolicyVersion")
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("PetEffectSnapshotJson")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<bool>("PetEffectsEmergencyDisabled")
                         .HasColumnType("bit");

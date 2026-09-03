@@ -97,12 +97,12 @@ public sealed class PetEffectCombinationPolicyTests
     {
         var request = new ComposePetEffectsRequestDto
         {
-            ConsumerModule = "M08",
-            RequiredEffectCodes = ["BATTLE_SHIELD"]
+            ConsumerModule = "M11",
+            RequiredEffectCodes = ["OBSERVABILITY_SHIELD"]
         };
 
         var action = () => PetEffectCombinationPolicy.Compose([
-            Effect("BATTLE_SHIELD", "COUNT", 0m, 1m, 100, "FAIL_CLOSED", null, "M08")
+            Effect("OBSERVABILITY_SHIELD", "COUNT", 0m, 1m, 100, "FAIL_CLOSED", null, "M11")
         ], request);
 
         action.Should().Throw<PetEffectCompositionInvalidException>()

@@ -40,6 +40,10 @@ namespace WordSoul.Domain.Entities
         public string? PetEffectPolicyVersion { get; set; }
         [System.ComponentModel.DataAnnotations.MaxLength(50)]
         public string? PetEffectCompositionVersion { get; set; }
+        [System.ComponentModel.DataAnnotations.MaxLength(50)]
+        public string? PetEffectBoundaryPolicyVersion { get; set; }
+        [System.ComponentModel.DataAnnotations.MaxLength(1000)]
+        public string? PetEffectSnapshotJson { get; set; }
         public bool PetEffectsEmergencyDisabled { get; set; }
         public DateTime? SnapshottedAtUtc { get; set; }
 

@@ -49,6 +49,7 @@ public static partial class PetEffectCatalogPolicy
         if (catalog.GroupBy(x => (x.ConsumerModule, x.ApplicationOrder)).Any(x => x.Count() > 1))
             issues.Add("DUPLICATE_APPLICATION_ORDER");
         issues.UnionWith(LearningPetEffectBoundaryPolicy.ValidateCatalog(catalog));
+        issues.UnionWith(BattlePetEffectBoundaryPolicy.ValidateCatalog(catalog));
         return issues.Order().ToList();
     }
 

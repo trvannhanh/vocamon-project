@@ -94,7 +94,7 @@ namespace WordSoul.Infrastructure.Persistence
 
             // 6. Tạo BattleSession cùng pet snapshot tại ranh giới chọn đội hình.
             var snapshottedAtUtc = _timeProvider.UtcNow;
-            var effectSnapshot = await ResolveBattleEffectSnapshotAsync(ct);
+            var effectSnapshot = await ResolveBattleEffectSnapshotAsync(BattleType.GymBattle, ct);
             var session = new BattleSession
             {
                 ChallengerUserId = userId,
@@ -106,7 +106,7 @@ namespace WordSoul.Infrastructure.Persistence
                 ChallengerPetIds = JsonSerializer.Serialize(ownedPets.Select(p => p.Id).ToList()),
                 OpponentPetIds = JsonSerializer.Serialize(gym.GymLeaderPets.OrderBy(p => p.SlotIndex).Select(p => p.Id).ToList()),
                 PetStates = ownedPets.Select((pet, index) =>
-                        CreateOwnedPetState(pet, 1, index, snapshottedAtUtc, effectSnapshot))
+                        CreateOwnedPetState(pet, 1, index, snapshottedAtUtc, effectSnapshot, BattleType.GymBattle))
                     .Concat(gym.GymLeaderPets.OrderBy(p => p.SlotIndex).Select((pet, index) =>
                         CreateGymPetState(pet, index, snapshottedAtUtc, effectSnapshot)))
                     .ToList(),
@@ -235,7 +235,10 @@ namespace WordSoul.Infrastructure.Persistence
                         typeEffectivenessText = WordSoul.Domain.DomainServices.TypeEffectivenessCalculator.GetEffectivenessText(typeMultiplier);
                     }
 
-                    damage = (int)(baseDamage * typeMultiplier);
+                    var attackerEffects = await ResolveBattleEffectsAtConsumptionAsync(attackerPet, session.Type, ct);
+                    var defenderEffects = await ResolveBattleEffectsAtConsumptionAsync(defenderPet, session.Type, ct);
+                    damage = BattlePetEffectBoundaryPolicy.ApplyDamage(
+                        baseDamage, typeMultiplier, attackerEffects, defenderEffects, session.Type);
                 }
 
                 ApplyDamage(petStates, damagedPlayer, damage);
@@ -427,18 +430,33 @@ namespace WordSoul.Infrastructure.Persistence
             return baseHp + (level * multiplier);
         }
 
-        private Task<PetEffectCompositionDto> ResolveBattleEffectSnapshotAsync(CancellationToken ct) =>
-            _petEffectCatalogService.ComposeAsync(new ComposePetEffectsRequestDto
+        private async Task<PetEffectCompositionDto> ResolveBattleEffectSnapshotAsync(
+            BattleType mode,
+            CancellationToken ct)
+        {
+            var composition = await _petEffectCatalogService.ComposeAsync(new ComposePetEffectsRequestDto
             {
                 ConsumerModule = "M08"
             }, ct);
+            BattlePetEffectBoundaryPolicy.EnsureCompositionAllowed(composition, mode);
+            return composition;
+        }
 
         private static void EnsureCompleteFormationSnapshot(IReadOnlyCollection<BattlePetState> states)
         {
             var hasCompleteSlots = states.Count == 6 &&
                 states.GroupBy(x => x.PlayerIndex).All(group =>
                     group.Key is 1 or 2 &&
-                    group.Select(x => x.SlotIndex).Order().SequenceEqual([0, 1, 2]));
+                    group.Select(x => x.SlotIndex).Order().SequenceEqual([0, 1, 2])) &&
+                states.All(state =>
+                    state.PetIdSnapshot.HasValue &&
+                    state.LevelSnapshot.HasValue &&
+                    state.SnapshotPolicyVersion == PetContextSnapshotPolicy.Version &&
+                    state.PetEffectBoundaryPolicyVersion == BattlePetEffectBoundaryPolicy.ContractVersion &&
+                    !string.IsNullOrWhiteSpace(state.PetEffectPolicyVersion) &&
+                    !string.IsNullOrWhiteSpace(state.PetEffectCompositionVersion) &&
+                    !string.IsNullOrWhiteSpace(state.PetEffectSnapshotJson) &&
+                    state.SnapshottedAtUtc.HasValue);
             if (!hasCompleteSlots)
                 throw new InvalidOperationException(
                     "The battle formation snapshot is missing or incomplete; current pet data cannot be used as fallback.");
@@ -449,11 +467,13 @@ namespace WordSoul.Infrastructure.Persistence
             int playerIndex,
             int slotIndex,
             DateTime snapshottedAtUtc,
-            PetEffectCompositionDto effectSnapshot)
+            PetEffectCompositionDto effectSnapshot,
+            BattleType mode)
         {
             var pet = ownership.Pet
                 ?? throw new InvalidOperationException("Pet catalog data is required to snapshot a battle formation.");
-            var maxHp = CalculateMaxHp(pet.Rarity, ownership.Level);
+            var maxHp = BattlePetEffectBoundaryPolicy.ApplyMaxHp(
+                CalculateMaxHp(pet.Rarity, ownership.Level), effectSnapshot, mode);
             return new BattlePetState
             {
                 PlayerIndex = playerIndex,
@@ -465,6 +485,8 @@ namespace WordSoul.Infrastructure.Persistence
                 SnapshotPolicyVersion = PetContextSnapshotPolicy.Version,
                 PetEffectPolicyVersion = effectSnapshot.PolicyVersion,
                 PetEffectCompositionVersion = effectSnapshot.ContractVersion,
+                PetEffectBoundaryPolicyVersion = BattlePetEffectBoundaryPolicy.ContractVersion,
+                PetEffectSnapshotJson = JsonSerializer.Serialize(effectSnapshot.Effects),
                 PetEffectsEmergencyDisabled = effectSnapshot.IsEmergencyDisabled,
                 SnapshottedAtUtc = snapshottedAtUtc,
                 DisplayName = pet.Name,
@@ -485,7 +507,8 @@ namespace WordSoul.Infrastructure.Persistence
         {
             var pet = gymPet.Pet
                 ?? throw new InvalidOperationException("Pet catalog data is required to snapshot a gym formation.");
-            var maxHp = CalculateMaxHp(pet.Rarity, gymPet.Level);
+            var maxHp = BattlePetEffectBoundaryPolicy.ApplyMaxHp(
+                CalculateMaxHp(pet.Rarity, gymPet.Level), effectSnapshot, BattleType.GymBattle);
             return new BattlePetState
             {
                 PlayerIndex = 2,
@@ -497,6 +520,8 @@ namespace WordSoul.Infrastructure.Persistence
                 SnapshotPolicyVersion = PetContextSnapshotPolicy.Version,
                 PetEffectPolicyVersion = effectSnapshot.PolicyVersion,
                 PetEffectCompositionVersion = effectSnapshot.ContractVersion,
+                PetEffectBoundaryPolicyVersion = BattlePetEffectBoundaryPolicy.ContractVersion,
+                PetEffectSnapshotJson = JsonSerializer.Serialize(effectSnapshot.Effects),
                 PetEffectsEmergencyDisabled = effectSnapshot.IsEmergencyDisabled,
                 SnapshottedAtUtc = snapshottedAtUtc,
                 DisplayName = gymPet.Nickname ?? pet.Name,
@@ -549,7 +574,11 @@ namespace WordSoul.Infrastructure.Persistence
             SnapshotPolicyVersion = bps.SnapshotPolicyVersion,
             PetEffectPolicyVersion = bps.PetEffectPolicyVersion,
             PetEffectCompositionVersion = bps.PetEffectCompositionVersion,
+            PetEffectBoundaryPolicyVersion = bps.PetEffectBoundaryPolicyVersion,
             PetEffectsEmergencyDisabled = bps.PetEffectsEmergencyDisabled,
+            CombatEffects = bps.PetEffectsEmergencyDisabled
+                ? []
+                : DeserializeBattleEffects(bps.PetEffectSnapshotJson),
             SnapshottedAtUtc = bps.SnapshottedAtUtc,
             DisplayName = bps.DisplayName,
             ImageUrl = bps.ImageUrl,
@@ -560,6 +589,45 @@ namespace WordSoul.Infrastructure.Persistence
             CurrentHp = bps.CurrentHp,
             IsFainted = bps.IsFainted
         };
+
+        private static IReadOnlyList<BattlePetEffectDto> DeserializeBattleEffects(string? json) =>
+            string.IsNullOrWhiteSpace(json)
+                ? []
+                : (JsonSerializer.Deserialize<List<ComposedPetEffectDto>>(json) ?? [])
+                    .Select(effect => new BattlePetEffectDto
+                    {
+                        EffectCode = effect.EffectCode,
+                        Value = effect.Value,
+                        ApplicationOrder = effect.ApplicationOrder
+                    })
+                    .ToList();
+
+        private async Task<PetEffectCompositionDto> ResolveBattleEffectsAtConsumptionAsync(
+            BattlePetState state,
+            BattleType mode,
+            CancellationToken ct)
+        {
+            if (state.PetEffectBoundaryPolicyVersion != BattlePetEffectBoundaryPolicy.ContractVersion ||
+                string.IsNullOrWhiteSpace(state.PetEffectPolicyVersion) ||
+                string.IsNullOrWhiteSpace(state.PetEffectSnapshotJson))
+                throw new InvalidOperationException("Battle pet effect snapshot is missing or unsupported.");
+
+            var snapshot = JsonSerializer.Deserialize<List<ComposedPetEffectDto>>(state.PetEffectSnapshotJson) ?? [];
+            var composition = await _petEffectCatalogService.ComposeAsync(new ComposePetEffectsRequestDto
+            {
+                ConsumerModule = "M08",
+                PolicyVersion = state.PetEffectPolicyVersion,
+                Contributions = snapshot.Select(effect => new PetEffectContributionDto
+                {
+                    EffectCode = effect.EffectCode,
+                    SourceKey = $"BATTLE_SNAPSHOT:{state.Id}",
+                    Value = effect.Value
+                }).ToList()
+            }, ct);
+            BattlePetEffectBoundaryPolicy.EnsureCompositionAllowed(composition, mode);
+            state.PetEffectsEmergencyDisabled = composition.IsEmergencyDisabled;
+            return composition;
+        }
 
         private static RoundQuestionDto BuildRoundQuestion(
             BattleRound round, Vocabulary vocab, List<Vocabulary> allVocabs)
@@ -647,7 +715,7 @@ namespace WordSoul.Infrastructure.Persistence
             string roomCode = GenerateRoomCode();
 
             var snapshottedAtUtc = _timeProvider.UtcNow;
-            var effectSnapshot = await ResolveBattleEffectSnapshotAsync(ct);
+            var effectSnapshot = await ResolveBattleEffectSnapshotAsync(BattleType.PvP, ct);
             var session = new BattleSession
             {
                 ChallengerUserId = userId,
@@ -657,7 +725,7 @@ namespace WordSoul.Infrastructure.Persistence
                 RoomCode = roomCode,
                 ChallengerPetIds = JsonSerializer.Serialize(ownedPets.Select(p => p.Id).ToList()),
                 PetStates = ownedPets.Select((pet, index) =>
-                    CreateOwnedPetState(pet, 1, index, snapshottedAtUtc, effectSnapshot)).ToList()
+                    CreateOwnedPetState(pet, 1, index, snapshottedAtUtc, effectSnapshot, BattleType.PvP)).ToList()
             };
 
             _db.BattleSessions.Add(session);
@@ -711,10 +779,10 @@ namespace WordSoul.Infrastructure.Persistence
             session.TotalQuestions = vocabs.Count;
             session.OpponentPetIds = JsonSerializer.Serialize(ownedPets.Select(p => p.Id).ToList());
             var snapshottedAtUtc = _timeProvider.UtcNow;
-            var effectSnapshot = await ResolveBattleEffectSnapshotAsync(ct);
+            var effectSnapshot = await ResolveBattleEffectSnapshotAsync(BattleType.PvP, ct);
 
             foreach (var state in ownedPets.Select((pet, index) =>
-                         CreateOwnedPetState(pet, 2, index, snapshottedAtUtc, effectSnapshot)))
+                         CreateOwnedPetState(pet, 2, index, snapshottedAtUtc, effectSnapshot, BattleType.PvP)))
             {
                 state.BattleSessionId = session.Id;
                 _db.BattlePetStates.Add(state);
@@ -911,7 +979,10 @@ namespace WordSoul.Infrastructure.Persistence
                         attackerPet.PetType, defenderPet.PetType, defenderPet.SecondaryPetType);
                     if (typeMultiplier != 1.0)
                         typeEffectivenessText = WordSoul.Domain.DomainServices.TypeEffectivenessCalculator.GetEffectivenessText(typeMultiplier);
-                    damage = (int)(baseDamage * typeMultiplier);
+                    var attackerEffects = await ResolveBattleEffectsAtConsumptionAsync(attackerPet, session.Type, ct);
+                    var defenderEffects = await ResolveBattleEffectsAtConsumptionAsync(defenderPet, session.Type, ct);
+                    damage = BattlePetEffectBoundaryPolicy.ApplyDamage(
+                        baseDamage, typeMultiplier, attackerEffects, defenderEffects, session.Type);
                 }
                 ApplyDamage(petStates, damagedPlayer, damage);
             }
