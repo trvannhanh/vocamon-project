@@ -245,6 +245,7 @@ builder.Services.AddScoped<IUserAchievementService, UserAchievementService>();
 
 builder.Services.AddScoped<IPetBuffService, PetBuffService>();
 builder.Services.AddScoped<IPetEffectCatalogService, PetEffectCatalogService>();
+builder.Services.AddScoped<IPetCollectionMetricsService, PetCollectionMetricsService>();
 builder.Services.AddScoped<ISystemConfigurationService, SystemConfigurationService>();
 builder.Services.AddScoped<
     ISrsAlgorithmSettingsProvider,
