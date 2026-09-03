@@ -35,4 +35,5 @@ public static class ErrorCodes
     public const string PetCollectionRevisionConflict = "PET_COLLECTION_REVISION_CONFLICT";
     public const string PetCollectionOrderInvalid = "PET_COLLECTION_ORDER_INVALID";
     public const string PetEffectCatalogInvalid = "PET_EFFECT_CATALOG_INVALID";
+    public const string PetEffectCompositionInvalid = "PET_EFFECT_COMPOSITION_INVALID";
 }

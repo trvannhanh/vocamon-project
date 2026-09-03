@@ -176,6 +176,11 @@ public static class ApiErrorCatalog
         $"{ProblemTypeBaseUri}/pet-effect-catalog-invalid",
         "Pet Effect Catalog Invalid",
         "The pet effect catalog violates its contract.");
+    public static readonly ApiErrorDescriptor PetEffectCompositionInvalid = new(
+        StatusCodes.Status422UnprocessableEntity, ErrorCodes.PetEffectCompositionInvalid,
+        $"{ProblemTypeBaseUri}/pet-effect-composition-invalid",
+        "Pet Effect Composition Invalid",
+        "The pet effect contributions cannot be combined safely.");
 
     public static readonly ApiErrorDescriptor InternalServerError = new(
         StatusCodes.Status500InternalServerError,
@@ -223,6 +228,7 @@ public static class ApiErrorCatalog
             ,[PetCollectionRevisionConflict.Code] = PetCollectionRevisionConflict
             ,[PetCollectionOrderInvalid.Code] = PetCollectionOrderInvalid
             ,[PetEffectCatalogInvalid.Code] = PetEffectCatalogInvalid
+            ,[PetEffectCompositionInvalid.Code] = PetEffectCompositionInvalid
         };
 
     public static ApiErrorDescriptor ForApplicationCode(string code) =>

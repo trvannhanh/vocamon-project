@@ -25,4 +25,9 @@ public sealed class PetEffectsController(IPetEffectCatalogService service) : Con
         var created = await service.CreateAsync(request, ct);
         return CreatedAtAction(nameof(GetByCode), new { code = created.Code }, created);
     }
+
+    [HttpPost("compose-preview")]
+    [Authorize(Roles = "Admin,SuperAdmin")]
+    public async Task<IActionResult> ComposePreview(ComposePetEffectsRequestDto request, CancellationToken ct) =>
+        Ok(await service.ComposeAsync(request, ct));
 }

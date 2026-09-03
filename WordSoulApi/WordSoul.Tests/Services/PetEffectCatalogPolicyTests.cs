@@ -53,6 +53,14 @@ public sealed class PetEffectCatalogPolicyTests
     }
 
     [Fact]
+    public void Validate_NoEffectRequiresNeutralInsideCap()
+    {
+        var effect = Effect("POINT_BONUS", "M03", "POINTS", 1m, 10m, 100, "NO_EFFECT", null);
+
+        PetEffectCatalogPolicy.Validate([effect]).Should().Contain("INVALID_NO_EFFECT_NEUTRAL");
+    }
+
+    [Fact]
     public void Validate_DuplicateCodeAndOrder_AreRejected()
     {
         var first = Effect("HINT_SHIELD", "M03", "COUNT", 0m, 1m, 100, "NO_EFFECT", null);

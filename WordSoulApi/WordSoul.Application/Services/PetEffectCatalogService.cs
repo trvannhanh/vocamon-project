@@ -35,6 +35,10 @@ public sealed class PetEffectCatalogService(IUnitOfWork uow) : IPetEffectCatalog
         return Map(effect);
     }
 
+    public async Task<PetEffectCompositionDto> ComposeAsync(
+        ComposePetEffectsRequestDto request, CancellationToken ct = default) =>
+        PetEffectCombinationPolicy.Compose(await LoadValidCatalogAsync(ct), request);
+
     private static void EnsureValid(IReadOnlyCollection<PetEffectDefinition> catalog)
     {
         var issues = PetEffectCatalogPolicy.Validate(catalog);

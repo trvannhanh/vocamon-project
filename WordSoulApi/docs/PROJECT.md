@@ -46,6 +46,7 @@ Một task được hoàn thành khi:
 ## Lệnh kiểm tra thường dùng
 
 - API: `dotnet test WordSoulApi/WordSoulApi.sln` hoặc `dotnet build WordSoulApi/WordSoulApi.sln`.
+- LocalDB là instance theo tài khoản Windows: sandbox `Nhanh\CodexSandboxOffline` chỉ kiểm tra model/sinh script; việc `database update` cho instance của `Nhanh\tranv` phải chạy trong PowerShell của chính tài khoản đó. Lỗi `Cannot create an automatic instance` từ sandbox không chứng minh database hoặc migration bị hỏng.
 - Learner web: chạy lint, test và build liên quan trong `wordsoul-app`.
 - Admin: chạy lint và build trong `wordsoul-admin`.
 - Mobile: chạy `npx tsc --noEmit` và kiểm tra hành trình Expo bị tác động.

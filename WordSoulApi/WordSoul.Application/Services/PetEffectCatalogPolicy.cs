@@ -37,6 +37,10 @@ public static partial class PetEffectCatalogPolicy
                 issues.Add("INVALID_MISSING_BASELINE");
             if (effect.MissingBehavior != MissingUseBaseline && effect.MissingValue is not null)
                 issues.Add("UNEXPECTED_MISSING_VALUE");
+            if (effect.MissingBehavior == MissingNoEffect &&
+                (PetEffectCombinationPolicy.NeutralValue(effect.Unit) < effect.MinimumValue ||
+                 PetEffectCombinationPolicy.NeutralValue(effect.Unit) > effect.MaximumValue))
+                issues.Add("INVALID_NO_EFFECT_NEUTRAL");
         }
 
         if (catalog.GroupBy(x => x.Code, StringComparer.Ordinal).Any(x => x.Count() > 1))
