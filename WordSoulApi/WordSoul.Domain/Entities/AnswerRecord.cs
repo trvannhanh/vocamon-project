@@ -24,6 +24,15 @@ namespace WordSoul.Domain.Entities
         public bool IsVocabularyCompleted { get; set; }
         public int HintCount { get; set; } = 0; // Số gợi ý đã sử dụng trong lần trả lời này
         public double ResponseTimeSeconds { get; set; } // Thời gian phản hồi tính bằng giây
+        public double? CatchRateAfter { get; set; }
+        [MaxLength(50)]
+        public string? PetEffectBoundaryPolicyVersion { get; set; }
+        [MaxLength(30)]
+        public string? PetEffectPolicyVersion { get; set; }
+        [MaxLength(50)]
+        public string? PetEffectCompositionVersion { get; set; }
+        [MaxLength(1000)]
+        public string? AppliedPetEffectsJson { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 

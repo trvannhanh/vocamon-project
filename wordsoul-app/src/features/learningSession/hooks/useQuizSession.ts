@@ -181,6 +181,9 @@ export const useQuizSession = (
 
       const response: AnswerResponseDto = await answerQuiz(sessionId, requestPayload);
       submissionIdsRef.current.delete(question);
+      if (response.catchRate !== undefined && response.catchRate !== null) {
+        setCatchRate(response.catchRate);
+      }
       // The answer is intentionally absent from recall-question payloads.
       // Reveal it only after the server has graded the submission.
       question.word = response.correctAnswer;
@@ -214,10 +217,6 @@ export const useQuizSession = (
             ? `🔄 Chưa nhớ "${response.correctAnswer}" — chuyển sang củng cố`
             : `🔄 Thử lại "${response.correctAnswer}"`,
         });
-        // Only apply catch rate penalty if buff does NOT reduce penalty
-        if (!petReducePenalty) {
-          setCatchRate((prev) => Math.max(0, prev - 0.05));
-        }
       }
 
       onResult?.(response.isCorrect);
@@ -233,7 +232,7 @@ export const useQuizSession = (
     } finally {
       setLoading(false);
     }
-  }, [sessionId, currentQuestionIndex, questionsBatch.length, currentCorrectAnswered, setCurrentCorrectAnswered, petReducePenalty, mode]);
+  }, [sessionId, currentQuestionIndex, questionsBatch.length, currentCorrectAnswered, setCurrentCorrectAnswered, mode]);
 
   // Called by AnswerScreen when user clicks "Tiếp theo" — loads next question
   const confirmAndNext = useCallback(() => {

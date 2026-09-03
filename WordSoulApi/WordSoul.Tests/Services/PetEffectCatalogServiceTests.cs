@@ -24,7 +24,7 @@ public sealed class PetEffectCatalogServiceTests
 
         var result = await service.GetCatalogAsync();
 
-        result.Should().ContainSingle(x => x.Code == "XP_MULTIPLIER");
+        result.Should().ContainSingle(x => x.Code == "LEARNING_XP_MULTIPLIER");
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public sealed class PetEffectCatalogServiceTests
 
         result.Version.Should().Be("PET-EFFECTS-1.1.0");
         saved.Should().NotBeNull();
-        saved!.Definitions.Single().Code.Should().Be("XP_MULTIPLIER");
+        saved!.Definitions.Single().Code.Should().Be("LEARNING_XP_MULTIPLIER");
         saved.Definitions.Single().CreatedAtUtc.Should().Be(Now);
         unitOfWork.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -231,7 +231,7 @@ public sealed class PetEffectCatalogServiceTests
         ConsumerModule = "M03",
         Contributions = [new PetEffectContributionDto
         {
-            EffectCode = "XP_MULTIPLIER", SourceKey = "PET:1", Value = 1.1m
+            EffectCode = "LEARNING_XP_MULTIPLIER", SourceKey = "PET:1", Value = 1.1m
         }]
     };
 
@@ -245,7 +245,7 @@ public sealed class PetEffectCatalogServiceTests
 
     private static UpsertPetEffectDefinitionDto DefinitionRequest() => new()
     {
-        Code = " xp_multiplier ",
+        Code = " learning_xp_multiplier ",
         DisplayName = "XP multiplier",
         Description = "Bonus XP without changing academic correctness.",
         ConsumerModule = " m03 ",
@@ -259,7 +259,7 @@ public sealed class PetEffectCatalogServiceTests
 
     private static PetEffectDefinition Definition() => new()
     {
-        Code = "XP_MULTIPLIER",
+        Code = "LEARNING_XP_MULTIPLIER",
         DisplayName = "XP multiplier",
         Description = "Test effect",
         ConsumerModule = "M03",

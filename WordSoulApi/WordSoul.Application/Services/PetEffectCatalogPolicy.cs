@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using WordSoul.Application.Policies;
 using WordSoul.Domain.Entities;
 
 namespace WordSoul.Application.Services;
@@ -47,6 +48,7 @@ public static partial class PetEffectCatalogPolicy
             issues.Add("DUPLICATE_EFFECT_CODE");
         if (catalog.GroupBy(x => (x.ConsumerModule, x.ApplicationOrder)).Any(x => x.Count() > 1))
             issues.Add("DUPLICATE_APPLICATION_ORDER");
+        issues.UnionWith(LearningPetEffectBoundaryPolicy.ValidateCatalog(catalog));
         return issues.Order().ToList();
     }
 

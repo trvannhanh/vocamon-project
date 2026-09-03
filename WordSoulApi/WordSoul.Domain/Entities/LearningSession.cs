@@ -43,6 +43,8 @@ namespace WordSoul.Domain.Entities
         public bool PetEffectsEmergencyDisabled { get; set; }
         public DateTime? PetEffectSnapshottedAtUtc { get; set; }
         public DateTime? PetEffectValidUntilUtc { get; set; }
+        [System.ComponentModel.DataAnnotations.MaxLength(1000)]
+        public string? AppliedPetEffectsJson { get; set; }
 
 
         public List<SessionVocabulary> SessionVocabularies { get; set; } = [];

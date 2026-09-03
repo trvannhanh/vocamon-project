@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.EntityFrameworkCore;
 using System;
+using System.Text.Json;
 using WordSoul.Application.Common;
 using WordSoul.Application.DTOs.AnswerRecord;
 using WordSoul.Application.DTOs.LearningSession;
@@ -255,6 +256,8 @@ namespace WordSoul.Application.Services
             var petEffects = petBuff is null
                 ? null
                 : await _petEffectCatalogService.ComposeAsync(BuildLearningEffectRequest(petBuff), ct);
+            if (petEffects is not null)
+                LearningPetEffectBoundaryPolicy.EnsureCompositionAllowed(petEffects);
             var xpMultiplier = GetEffectValue(
                 petEffects, PetContextSnapshotPolicy.LearningXpMultiplier, 1m);
             var catchBonus = GetEffectValue(
@@ -546,7 +549,7 @@ namespace WordSoul.Application.Services
                 return null;
             }
 
-            return await _petEffectCatalogService.ComposeAsync(
+            var composition = await _petEffectCatalogService.ComposeAsync(
                 BuildLearningEffectRequest(
                     petId,
                     (decimal)session.PetXpMultiplier,
@@ -555,6 +558,8 @@ namespace WordSoul.Application.Services
                     session.PetReducePenalty,
                     policyVersion),
                 ct);
+            LearningPetEffectBoundaryPolicy.EnsureCompositionAllowed(composition);
+            return composition;
         }
 
         private static PetEffectContributionDto Contribution(
@@ -645,6 +650,23 @@ namespace WordSoul.Application.Services
                     runtimePetEffects,
                     PetContextSnapshotPolicy.CatchRateBonus,
                     0m);
+            var appliedSessionEffects = new List<AppliedLearningPetEffectDto>();
+            var xpEffect = runtimePetEffects?.Effects.SingleOrDefault(
+                effect => effect.EffectCode == PetContextSnapshotPolicy.LearningXpMultiplier &&
+                          effect.Value != 1m);
+            if (xpEffect is not null)
+                appliedSessionEffects.Add(MapAppliedPetEffect(xpEffect));
+            var catchEffect = runtimePetEffects?.Effects.SingleOrDefault(
+                effect => effect.EffectCode == PetContextSnapshotPolicy.CatchRateBonus &&
+                          effect.Value != 0m);
+            if (sessionType == SessionType.Learning &&
+                session.PetId.HasValue &&
+                session.CatchRate.HasValue &&
+                catchEffect is not null)
+            {
+                appliedSessionEffects.Add(MapAppliedPetEffect(catchEffect));
+            }
+            session.AppliedPetEffectsJson = JsonSerializer.Serialize(appliedSessionEffects);
             int xpEarned = (int)Math.Round(baseXp * (double)runtimeXpMultiplier);
 
             int baseAp = sessionType == SessionType.Review
@@ -783,6 +805,10 @@ namespace WordSoul.Application.Services
                     UserPetLevel = petUpgraded.Level,
                     UserPetIsLevelUp = petUpgraded.IsLevelUp,
                     UserPetIsEvolved = petUpgraded.IsEvolved,
+                    PetEffectBoundaryPolicyVersion = LearningPetEffectBoundaryPolicy.ContractVersion,
+                    PetEffectPolicyVersion = session.PetEffectPolicyVersion,
+                    PetEffectCompositionVersion = session.PetEffectCompositionVersion,
+                    AppliedPetEffects = appliedSessionEffects,
                     Message = petGrantResult?.OutcomeCode == "DUPLICATE_PENDING"
                         ? "Learning session completed! Choose how to use your duplicate Pet."
                         : isPetRewardGranted
@@ -801,6 +827,10 @@ namespace WordSoul.Application.Services
                     UserPetLevel = petUpgraded.Level,
                     UserPetIsLevelUp = petUpgraded.IsLevelUp,
                     UserPetIsEvolved = petUpgraded.IsEvolved,
+                    PetEffectBoundaryPolicyVersion = LearningPetEffectBoundaryPolicy.ContractVersion,
+                    PetEffectPolicyVersion = session.PetEffectPolicyVersion,
+                    PetEffectCompositionVersion = session.PetEffectCompositionVersion,
+                    AppliedPetEffects = appliedSessionEffects,
                     Message = "Phiên ôn tập đã hoàn thành! Bạn đã nhận được kinh nghiệm và điểm nâng cấp thú!"
                 };
             }
@@ -877,7 +907,8 @@ namespace WordSoul.Application.Services
                     throw new InvalidOperationException(
                         $"Question type mismatch. Expected {expectedQuestionType}, received {request.QuestionType}.");
 
-                // Kiểm tra câu trả lời
+                // Academic truth is computed before any pet effect is resolved. Pet effects
+                // may change assistance or rewards, never this result or the flow transition.
                 var isCorrect = CheckAnswer(expectedQuestionType, request.Answer, vocab);
 
                 // Đảm bảo UserVocabularyProgress tồn tại
@@ -932,15 +963,22 @@ namespace WordSoul.Application.Services
                         ?? throw new InvalidOperationException(
                             "An incomplete flow transition must provide the next stage.");
 
+                PetEffectCompositionDto? runtimePetEffects = null;
+                var appliedPetEffects = new List<AppliedLearningPetEffectDto>();
                 if (!isCorrect)
                 {
-                    var runtimePetEffects = await ResolvePinnedLearningEffectsAsync(session, ct);
+                    runtimePetEffects = await ResolvePinnedLearningEffectsAsync(session, ct);
                     var reducePenalty = runtimePetEffects is null
                         ? session.PetReducePenalty
                         : GetEffectValue(
                             runtimePetEffects,
                             PetContextSnapshotPolicy.WrongAnswerPenaltyShield,
                             0m) >= 1m;
+                    var penaltyShield = runtimePetEffects?.Effects.SingleOrDefault(
+                        effect => effect.EffectCode == PetContextSnapshotPolicy.WrongAnswerPenaltyShield &&
+                                  effect.Value >= 1m);
+                    if (penaltyShield is not null)
+                        appliedPetEffects.Add(MapAppliedPetEffect(penaltyShield));
                     if (session.CatchRate.HasValue && !reducePenalty)
                     {
                         var penalty = await _sysConfig.GetValueAsync(
@@ -964,6 +1002,8 @@ namespace WordSoul.Application.Services
                     previousStageIndex,
                     sessionVocab.CurrentStageIndex,
                     sessionVocab.IsCompleted,
+                    session,
+                    appliedPetEffects,
                     ct);
 
                 var initialRecall = _initialRecallRecorder.Capture(
@@ -1091,7 +1131,12 @@ namespace WordSoul.Application.Services
                     CorrectAnswer = vocab.Word,
                     AttemptNumber = answerRecord.AttemptCount,
                     NewStageIndex = sessionVocab.CurrentStageIndex,
-                    IsVocabularyCompleted = sessionVocab.IsCompleted
+                    IsVocabularyCompleted = sessionVocab.IsCompleted,
+                    CatchRate = session.CatchRate,
+                    PetEffectBoundaryPolicyVersion = LearningPetEffectBoundaryPolicy.ContractVersion,
+                    PetEffectPolicyVersion = answerRecord.PetEffectPolicyVersion,
+                    PetEffectCompositionVersion = answerRecord.PetEffectCompositionVersion,
+                    AppliedPetEffects = appliedPetEffects
                 };
 
                 await transaction.CommitAsync(ct);
@@ -1215,7 +1260,13 @@ namespace WordSoul.Application.Services
                 CorrectAnswer = existingAnswer.Vocabulary?.Word ?? string.Empty,
                 AttemptNumber = existingAnswer.AttemptCount,
                 NewStageIndex = existingAnswer.ResultingLevel,
-                IsVocabularyCompleted = existingAnswer.IsVocabularyCompleted
+                IsVocabularyCompleted = existingAnswer.IsVocabularyCompleted,
+                CatchRate = existingAnswer.CatchRateAfter,
+                PetEffectBoundaryPolicyVersion = existingAnswer.PetEffectBoundaryPolicyVersion
+                    ?? LearningPetEffectBoundaryPolicy.ContractVersion,
+                PetEffectPolicyVersion = existingAnswer.PetEffectPolicyVersion,
+                PetEffectCompositionVersion = existingAnswer.PetEffectCompositionVersion,
+                AppliedPetEffects = DeserializeAppliedPetEffects(existingAnswer.AppliedPetEffectsJson)
             };
         }
 
@@ -1353,6 +1404,8 @@ namespace WordSoul.Application.Services
             int stageIndexBefore,
             int resultingLevel,
             bool isVocabularyCompleted,
+            LearningSession session,
+            IReadOnlyList<AppliedLearningPetEffectDto> appliedPetEffects,
             CancellationToken ct)
         {
             var attempt = await _uow.AnswerRecord
@@ -1374,12 +1427,30 @@ namespace WordSoul.Application.Services
                 IsVocabularyCompleted = isVocabularyCompleted,
                 HintCount = request.HintCount,
                 ResponseTimeSeconds = request.ResponseTimeSeconds,
+                CatchRateAfter = session.CatchRate,
+                PetEffectBoundaryPolicyVersion = LearningPetEffectBoundaryPolicy.ContractVersion,
+                PetEffectPolicyVersion = session.PetEffectPolicyVersion,
+                PetEffectCompositionVersion = session.PetEffectCompositionVersion,
+                AppliedPetEffectsJson = JsonSerializer.Serialize(appliedPetEffects),
                 CreatedAt = _timeProvider.UtcNow
             };
 
             await _uow.AnswerRecord.CreateAnswerRecordAsync(record, ct);
             return record;
         }
+
+        private static AppliedLearningPetEffectDto MapAppliedPetEffect(ComposedPetEffectDto effect) => new()
+        {
+            EffectCode = effect.EffectCode,
+            Category = LearningPetEffectBoundaryPolicy.CategoryFor(effect.EffectCode),
+            Value = effect.Value,
+            ApplicationOrder = effect.ApplicationOrder
+        };
+
+        private static IReadOnlyList<AppliedLearningPetEffectDto> DeserializeAppliedPetEffects(string? json) =>
+            string.IsNullOrWhiteSpace(json)
+                ? []
+                : JsonSerializer.Deserialize<List<AppliedLearningPetEffectDto>>(json) ?? [];
 
     }
 }

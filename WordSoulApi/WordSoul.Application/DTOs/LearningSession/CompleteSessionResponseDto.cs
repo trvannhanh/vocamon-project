@@ -1,5 +1,6 @@
 ﻿namespace WordSoul.Application.DTOs.LearningSession
 {
+    using WordSoul.Application.DTOs.AnswerRecord;
 
     public class CompleteSessionResponseDto
     {
@@ -10,6 +11,10 @@
         public int UserPetLevel { get; set; }
         public bool UserPetIsLevelUp { get; set; }
         public bool UserPetIsEvolved { get; set; }
+        public string PetEffectBoundaryPolicyVersion { get; set; } = string.Empty;
+        public string? PetEffectPolicyVersion { get; set; }
+        public string? PetEffectCompositionVersion { get; set; }
+        public IReadOnlyList<AppliedLearningPetEffectDto> AppliedPetEffects { get; set; } = [];
     }
 
     public class CompleteLearningSessionResponseDto : CompleteSessionResponseDto

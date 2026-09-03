@@ -13,7 +13,7 @@ public sealed class PetEffectCombinationPolicyTests
     {
         var first = Request([
             Contribution("CATCH_RATE_BONUS", "TYPE:WATER", 0.08m),
-            Contribution("XP_MULTIPLIER", "TYPE:FIRE", 1.10m)
+            Contribution("LEARNING_XP_MULTIPLIER", "TYPE:FIRE", 1.10m)
         ]);
         var second = Request(first.Contributions.Reverse().ToList());
 
@@ -22,7 +22,7 @@ public sealed class PetEffectCombinationPolicyTests
 
         firstResult.Should().BeEquivalentTo(secondResult, options => options.WithStrictOrdering());
         firstResult.Effects.Select(x => x.EffectCode).Should().ContainInOrder(
-            "XP_MULTIPLIER", "CATCH_RATE_BONUS");
+            "LEARNING_XP_MULTIPLIER", "CATCH_RATE_BONUS");
     }
 
     [Fact]
@@ -43,8 +43,8 @@ public sealed class PetEffectCombinationPolicyTests
     public void Compose_Multipliers_AddOnlyBonusPortion()
     {
         var request = Request([
-            Contribution("XP_MULTIPLIER", "TYPE:FIRE", 1.10m),
-            Contribution("XP_MULTIPLIER", "RARITY:RARE", 1.20m)
+            Contribution("LEARNING_XP_MULTIPLIER", "TYPE:FIRE", 1.10m),
+            Contribution("LEARNING_XP_MULTIPLIER", "RARITY:RARE", 1.20m)
         ]);
 
         var result = PetEffectCombinationPolicy.Compose(Catalog(), request);
@@ -84,20 +84,26 @@ public sealed class PetEffectCombinationPolicyTests
     [Fact]
     public void Compose_RequiredEffectWithoutContribution_UsesBaselineOrNeutral()
     {
-        var request = Request([], ["XP_MULTIPLIER", "CATCH_RATE_BONUS"]);
+        var request = Request([], ["LEARNING_XP_MULTIPLIER", "CATCH_RATE_BONUS"]);
 
         var result = PetEffectCombinationPolicy.Compose(Catalog(), request);
 
-        result.Effects.Single(x => x.EffectCode == "XP_MULTIPLIER").Value.Should().Be(1m);
+        result.Effects.Single(x => x.EffectCode == "LEARNING_XP_MULTIPLIER").Value.Should().Be(1m);
         result.Effects.Single(x => x.EffectCode == "CATCH_RATE_BONUS").Value.Should().Be(0m);
     }
 
     [Fact]
     public void Compose_MissingFailClosedEffect_IsRejected()
     {
-        var request = Request([], ["SESSION_HINT_SHIELD"]);
+        var request = new ComposePetEffectsRequestDto
+        {
+            ConsumerModule = "M08",
+            RequiredEffectCodes = ["BATTLE_SHIELD"]
+        };
 
-        var action = () => PetEffectCombinationPolicy.Compose(Catalog(), request);
+        var action = () => PetEffectCombinationPolicy.Compose([
+            Effect("BATTLE_SHIELD", "COUNT", 0m, 1m, 100, "FAIL_CLOSED", null, "M08")
+        ], request);
 
         action.Should().Throw<PetEffectCompositionInvalidException>()
             .Which.IssueCodes.Should().Contain("MISSING_REQUIRED_EFFECT");
@@ -105,7 +111,7 @@ public sealed class PetEffectCombinationPolicyTests
 
     [Theory]
     [InlineData("UNKNOWN_EFFECT", "M03", "UNKNOWN_EFFECT_CODE")]
-    [InlineData("XP_MULTIPLIER", "M08", "EFFECT_CONSUMER_MISMATCH")]
+    [InlineData("LEARNING_XP_MULTIPLIER", "M08", "EFFECT_CONSUMER_MISMATCH")]
     public void Compose_InvalidTarget_IsRejected(string code, string module, string issue)
     {
         var request = Request([Contribution(code, "PET:1", 1.1m)]);
@@ -146,19 +152,19 @@ public sealed class PetEffectCombinationPolicyTests
 
     private static IReadOnlyList<PetEffectDefinition> Catalog() =>
     [
-        Effect("XP_MULTIPLIER", "MULTIPLIER", 1m, 1.4m, 100, "USE_BASELINE", 1m),
+        Effect("LEARNING_XP_MULTIPLIER", "MULTIPLIER", 1m, 1.4m, 100, "USE_BASELINE", 1m),
         Effect("CATCH_RATE_BONUS", "RATIO_DELTA", 0m, 0.2m, 200, "NO_EFFECT", null),
-        Effect("SESSION_HINT_SHIELD", "COUNT", 0m, 1m, 300, "FAIL_CLOSED", null)
+        Effect("SESSION_HINT_SHIELD", "COUNT", 0m, 1m, 300, "NO_EFFECT", null)
     ];
 
     private static PetEffectDefinition Effect(
         string code, string unit, decimal minimum, decimal maximum, int order,
-        string missingBehavior, decimal? missingValue) => new()
+        string missingBehavior, decimal? missingValue, string module = "M03") => new()
         {
             Code = code,
             DisplayName = code,
             Description = "Test effect",
-            ConsumerModule = "M03",
+            ConsumerModule = module,
             Unit = unit,
             MinimumValue = minimum,
             MaximumValue = maximum,

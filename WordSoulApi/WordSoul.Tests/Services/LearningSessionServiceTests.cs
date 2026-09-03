@@ -138,11 +138,13 @@ namespace WordSoul.Tests.Services
                         ContractVersion = PetEffectCombinationPolicy.ContractVersion,
                         PolicyVersion = "PET-EFFECTS-1.0.0",
                         ConsumerModule = request.ConsumerModule,
-                        Effects = request.Contributions.Select(x => new ComposedPetEffectDto
-                        {
-                            EffectCode = x.EffectCode,
-                            Value = x.Value
-                        }).ToList()
+                        Effects = request.RequiredEffectCodes
+                            .Concat(request.Contributions.Select(x => x.EffectCode))
+                            .Distinct(StringComparer.Ordinal)
+                            .Select(code => TestComposedEffect(
+                                code,
+                                request.Contributions.SingleOrDefault(x => x.EffectCode == code)?.Value))
+                            .ToList()
                     });
 
             // Default: activity log fire-and-forget, no throw
@@ -186,6 +188,51 @@ namespace WordSoul.Tests.Services
 
             return (service, deps);
         }
+
+        private static ComposedPetEffectDto TestComposedEffect(string code, decimal? value) => code switch
+        {
+            PetContextSnapshotPolicy.LearningXpMultiplier => new ComposedPetEffectDto
+            {
+                EffectCode = code,
+                Unit = "MULTIPLIER",
+                Value = value ?? 1m,
+                MinimumValue = 1m,
+                MaximumValue = 1.4m,
+                ApplicationOrder = 100,
+                MissingBehavior = "USE_BASELINE"
+            },
+            PetContextSnapshotPolicy.CatchRateBonus => new ComposedPetEffectDto
+            {
+                EffectCode = code,
+                Unit = "RATIO_DELTA",
+                Value = value ?? 0m,
+                MinimumValue = 0m,
+                MaximumValue = 0.2m,
+                ApplicationOrder = 200,
+                MissingBehavior = "NO_EFFECT"
+            },
+            PetContextSnapshotPolicy.SessionHintShield => new ComposedPetEffectDto
+            {
+                EffectCode = code,
+                Unit = "COUNT",
+                Value = value ?? 0m,
+                MinimumValue = 0m,
+                MaximumValue = 1m,
+                ApplicationOrder = 300,
+                MissingBehavior = "NO_EFFECT"
+            },
+            PetContextSnapshotPolicy.WrongAnswerPenaltyShield => new ComposedPetEffectDto
+            {
+                EffectCode = code,
+                Unit = "COUNT",
+                Value = value ?? 0m,
+                MinimumValue = 0m,
+                MaximumValue = 1m,
+                ApplicationOrder = 400,
+                MissingBehavior = "NO_EFFECT"
+            },
+            _ => throw new InvalidOperationException($"Unknown test pet effect code: {code}")
+        };
 
         private static IQuestionFlowResolver CreateQuestionFlowResolver() =>
             new QuestionFlowResolver(
@@ -991,7 +1038,7 @@ namespace WordSoul.Tests.Services
         }
 
         [Fact]
-        public async Task SubmitAnswer_WrongFillInBlank_IsCorrectFalse_LevelDecreases()
+        public async Task SubmitAnswer_WrongAnswer_PetShieldProtectsRewardButNotAcademicResult()
         {
             // ARRANGE
             var (service, deps) = CreateService();
@@ -1036,9 +1083,11 @@ namespace WordSoul.Tests.Services
             deps.AnswerRecordRepo
                 .Setup(r => r.GetAttemptCountAsync(1, 10, QuestionType.FillInBlank, default))
                 .ReturnsAsync(0);
+            AnswerRecord? savedAnswer = null;
             deps.AnswerRecordRepo
                 .Setup(r => r.CreateAnswerRecordAsync(
                     It.IsAny<AnswerRecord>(), It.IsAny<CancellationToken>()))
+                .Callback<AnswerRecord, CancellationToken>((answerRecord, _) => savedAnswer = answerRecord)
                 .ReturnsAsync((AnswerRecord ar, CancellationToken _) => ar);
             deps.SessionVocabRepo
                 .Setup(r => r.UpdateSessionVocabularyAsync(
@@ -1057,8 +1106,9 @@ namespace WordSoul.Tests.Services
                     ContractVersion = PetEffectCombinationPolicy.ContractVersion,
                     PolicyVersion = "PET-EFFECTS-1.0.0",
                     ConsumerModule = "M03",
-                    IsEmergencyDisabled = true,
-                    Effects = []
+                    Effects = [TestComposedEffect(
+                        PetContextSnapshotPolicy.WrongAnswerPenaltyShield,
+                        1m)]
                 });
 
             var request = new SubmitAnswerRequestDto
@@ -1078,7 +1128,23 @@ namespace WordSoul.Tests.Services
             // Level decreases: 2 → max(0, 2-1) = 1
             result.NewStageIndex.Should().Be(0);
             result.IsVocabularyCompleted.Should().BeFalse();
-            session.CatchRate.Should().BeApproximately(0.75, 0.0001);
+            result.CatchRate.Should().BeApproximately(0.8, 0.0001);
+            result.PetEffectBoundaryPolicyVersion.Should().Be(
+                LearningPetEffectBoundaryPolicy.ContractVersion);
+            result.AppliedPetEffects.Should().ContainSingle().Which.Should().BeEquivalentTo(
+                new AppliedLearningPetEffectDto
+                {
+                    EffectCode = PetContextSnapshotPolicy.WrongAnswerPenaltyShield,
+                    Category = LearningPetEffectBoundaryPolicy.RewardProtectionCategory,
+                    Value = 1m,
+                    ApplicationOrder = 400
+                });
+            session.CatchRate.Should().BeApproximately(0.8, 0.0001);
+            savedAnswer.Should().NotBeNull();
+            savedAnswer!.PetEffectBoundaryPolicyVersion.Should().Be(
+                LearningPetEffectBoundaryPolicy.ContractVersion);
+            savedAnswer.AppliedPetEffectsJson.Should().Contain(
+                PetContextSnapshotPolicy.WrongAnswerPenaltyShield);
         }
 
         [Fact]
@@ -1300,7 +1366,12 @@ namespace WordSoul.Tests.Services
                     IsCorrect = true,
                     AttemptCount = 2,
                     ResultingLevel = 4,
-                    IsVocabularyCompleted = true
+                    IsVocabularyCompleted = true,
+                    CatchRateAfter = 0.72,
+                    PetEffectBoundaryPolicyVersion = LearningPetEffectBoundaryPolicy.ContractVersion,
+                    PetEffectPolicyVersion = "PET-EFFECTS-1.0.0",
+                    PetEffectCompositionVersion = PetEffectCombinationPolicy.ContractVersion,
+                    AppliedPetEffectsJson = "[{\"EffectCode\":\"WRONG_ANSWER_PENALTY_SHIELD\",\"Category\":\"REWARD_PROTECTION\",\"Value\":1,\"ApplicationOrder\":400}]"
                 });
 
             var result = await service.SubmitAnswerAsync(1, 1, new SubmitAnswerRequestDto
@@ -1315,6 +1386,10 @@ namespace WordSoul.Tests.Services
             result.AttemptNumber.Should().Be(2);
             result.NewStageIndex.Should().Be(4);
             result.IsVocabularyCompleted.Should().BeTrue();
+            result.CatchRate.Should().BeApproximately(0.72, 0.0001);
+            result.PetEffectPolicyVersion.Should().Be("PET-EFFECTS-1.0.0");
+            result.AppliedPetEffects.Should().ContainSingle().Which.EffectCode.Should().Be(
+                PetContextSnapshotPolicy.WrongAnswerPenaltyShield);
             deps.SessionVocabRepo.Verify(
                 r => r.GetSessionVocabularyAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
                 Times.Never);

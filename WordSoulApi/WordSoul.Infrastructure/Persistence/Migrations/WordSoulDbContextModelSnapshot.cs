@@ -109,8 +109,15 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("AppliedPetEffectsJson")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<int>("AttemptCount")
                         .HasColumnType("int");
+
+                    b.Property<double?>("CatchRateAfter")
+                        .HasColumnType("float");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -129,6 +136,18 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("LearningSessionId")
                         .HasColumnType("int");
+
+                    b.Property<string>("PetEffectBoundaryPolicyVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("PetEffectCompositionVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("PetEffectPolicyVersion")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<int?>("QuestionPhase")
                         .HasColumnType("int");
@@ -599,6 +618,10 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AppliedPetEffectsJson")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<string>("BuffDescription")
                         .HasColumnType("nvarchar(max)");

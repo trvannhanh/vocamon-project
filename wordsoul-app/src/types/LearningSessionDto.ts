@@ -61,11 +61,27 @@ export interface AnswerResponseDto {
   attemptNumber: number;
   newStageIndex: number; // 0-3: Flashcard → Listening
   isVocabularyCompleted: boolean;
+  catchRate?: number;
+  petEffectBoundaryPolicyVersion: string;
+  petEffectPolicyVersion?: string;
+  petEffectCompositionVersion?: string;
+  appliedPetEffects: AppliedLearningPetEffectDto[];
+}
+
+export interface AppliedLearningPetEffectDto {
+  effectCode: string;
+  category: "REWARD" | "ASSISTANCE" | "REWARD_PROTECTION";
+  value: number;
+  applicationOrder: number;
 }
 
 
 export interface CompleteLearningSessionResponseDto {
   xpEarned: number;
+  petEffectBoundaryPolicyVersion: string;
+  petEffectPolicyVersion?: string;
+  petEffectCompositionVersion?: string;
+  appliedPetEffects: AppliedLearningPetEffectDto[];
   isPetRewardGranted: boolean;
   isPetAlreadyOwned: boolean;
   petId?: number;
@@ -80,6 +96,10 @@ export interface CompleteLearningSessionResponseDto {
 export interface CompleteReviewSessionResponseDto {
   xpEarned: number;
   apEarned: number;
+  petEffectBoundaryPolicyVersion: string;
+  petEffectPolicyVersion?: string;
+  petEffectCompositionVersion?: string;
+  appliedPetEffects: AppliedLearningPetEffectDto[];
   message: string;
 }
 

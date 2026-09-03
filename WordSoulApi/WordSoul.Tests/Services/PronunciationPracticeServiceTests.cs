@@ -25,7 +25,22 @@ public sealed class PronunciationPracticeServiceTests
 
         properties.Should().NotContain(new[]
         {
-            "XpAwarded", "PetXpMultiplier", "RewardAmount", "CurrencyCode", "BalanceAfter"
+            "XpAwarded", "PetXpMultiplier", "RewardAmount", "CurrencyCode", "BalanceAfter",
+            "PetId", "PetEffectPolicyVersion", "AppliedPetEffects"
+        });
+    }
+
+    [Fact]
+    public void Pronunciation_attempt_persistence_has_no_pet_effect_academic_override()
+    {
+        var properties = typeof(PronunciationAttempt).GetProperties()
+            .Select(property => property.Name)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        properties.Should().NotContain(new[]
+        {
+            "PetEffectPolicyVersion", "PetScoreMultiplier", "PetClassificationOverride",
+            "PetMemoryStateOverride", "PetSrsIntervalMultiplier"
         });
     }
 
