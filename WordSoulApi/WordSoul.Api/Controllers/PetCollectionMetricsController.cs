@@ -15,4 +15,11 @@ public sealed class PetCollectionMetricsController(IPetCollectionMetricsService 
         [FromQuery] DateTime windowToUtc,
         CancellationToken ct) =>
         Ok(await service.GetMetricsAsync(windowFromUtc, windowToUtc, ct));
+
+    [HttpGet("alerts")]
+    public async Task<IActionResult> GetAlerts(
+        [FromQuery] DateTime windowFromUtc,
+        [FromQuery] DateTime windowToUtc,
+        CancellationToken ct) =>
+        Ok(await service.GetAlertsAsync(windowFromUtc, windowToUtc, ct));
 }

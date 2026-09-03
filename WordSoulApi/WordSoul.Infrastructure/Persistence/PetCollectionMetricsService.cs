@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using WordSoul.Application.DTOs.Pet;
 using WordSoul.Application.Interfaces.Services;
+using WordSoul.Application.Policies;
 
 namespace WordSoul.Infrastructure.Persistence;
 
@@ -82,5 +83,19 @@ public sealed class PetCollectionMetricsService(WordSoulDbContext db) : IPetColl
             AcquisitionsBySourceAndRarity = sourceMetrics
                 .OrderBy(metric => metric.SourceModule).ThenBy(metric => metric.Rarity).ToList()
         };
+    }
+
+    public async Task<PetEconomyAlertEvaluationDto> GetAlertsAsync(
+        DateTime windowFromUtc,
+        DateTime windowToUtc,
+        CancellationToken ct = default)
+    {
+        var duration = windowToUtc - windowFromUtc;
+        if (windowFromUtc.Ticks < duration.Ticks)
+            throw new ArgumentException("The preceding comparison window is outside the supported UTC range.");
+
+        var current = await GetMetricsAsync(windowFromUtc, windowToUtc, ct);
+        var previous = await GetMetricsAsync(windowFromUtc - duration, windowFromUtc, ct);
+        return PetEconomyAlertPolicy.Evaluate(current, previous);
     }
 }

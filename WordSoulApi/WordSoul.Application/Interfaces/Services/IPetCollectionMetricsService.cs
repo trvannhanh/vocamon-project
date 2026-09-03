@@ -8,4 +8,8 @@ public interface IPetCollectionMetricsService
         DateTime windowFromUtc,
         DateTime windowToUtc,
         CancellationToken ct = default);
+    Task<PetEconomyAlertEvaluationDto> GetAlertsAsync(
+        DateTime windowFromUtc,
+        DateTime windowToUtc,
+        CancellationToken ct = default);
 }

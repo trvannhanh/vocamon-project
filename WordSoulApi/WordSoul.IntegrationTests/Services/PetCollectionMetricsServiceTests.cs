@@ -61,6 +61,15 @@ public sealed class PetCollectionMetricsServiceTests : IntegrationTestBase
         concentrated.ConcentrationAnomaly.Should().BeTrue();
         result.AcquisitionsBySourceAndRarity.Single(row => row.SourceModule == "M08")
             .ConcentrationAnomaly.Should().BeFalse();
+
+        var alerts = await new PetCollectionMetricsService(_context)
+            .GetAlertsAsync(From, From.AddDays(2));
+        alerts.Alerts.Select(alert => alert.Code).Should().Contain([
+            "PET_ACQUISITION_INFLATION", "PET_SOURCE_CONCENTRATION"
+        ]);
+        alerts.Alerts.Should().OnlyContain(alert => !alert.MayMutateUserAssets);
+        alerts.Alerts.Single(alert => alert.Code == "PET_SOURCE_CONCENTRATION")
+            .SourceModule.Should().Be("M03");
     }
 
     [Fact]
