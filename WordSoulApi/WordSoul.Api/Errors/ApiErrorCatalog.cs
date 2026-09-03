@@ -171,6 +171,11 @@ public static class ApiErrorCatalog
         $"{ProblemTypeBaseUri}/pet-collection-order-invalid",
         "Pet Collection Order Invalid",
         "The submitted order must contain every currently owned pet exactly once.");
+    public static readonly ApiErrorDescriptor PetEffectCatalogInvalid = new(
+        StatusCodes.Status422UnprocessableEntity, ErrorCodes.PetEffectCatalogInvalid,
+        $"{ProblemTypeBaseUri}/pet-effect-catalog-invalid",
+        "Pet Effect Catalog Invalid",
+        "The pet effect catalog violates its contract.");
 
     public static readonly ApiErrorDescriptor InternalServerError = new(
         StatusCodes.Status500InternalServerError,
@@ -217,6 +222,7 @@ public static class ApiErrorCatalog
             ,[PetActiveSelectionStateInvalid.Code] = PetActiveSelectionStateInvalid
             ,[PetCollectionRevisionConflict.Code] = PetCollectionRevisionConflict
             ,[PetCollectionOrderInvalid.Code] = PetCollectionOrderInvalid
+            ,[PetEffectCatalogInvalid.Code] = PetEffectCatalogInvalid
         };
 
     public static ApiErrorDescriptor ForApplicationCode(string code) =>

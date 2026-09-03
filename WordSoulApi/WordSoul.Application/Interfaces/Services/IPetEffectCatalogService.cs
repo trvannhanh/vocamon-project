@@ -1,0 +1,10 @@
+using WordSoul.Application.DTOs.Pet;
+
+namespace WordSoul.Application.Interfaces.Services;
+
+public interface IPetEffectCatalogService
+{
+    Task<IReadOnlyList<PetEffectDefinitionDto>> GetCatalogAsync(CancellationToken ct = default);
+    Task<PetEffectDefinitionDto> GetByCodeAsync(string code, CancellationToken ct = default);
+    Task<PetEffectDefinitionDto> CreateAsync(UpsertPetEffectDefinitionDto request, CancellationToken ct = default);
+}

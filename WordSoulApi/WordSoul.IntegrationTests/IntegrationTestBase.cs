@@ -90,6 +90,7 @@ namespace WordSoul.IntegrationTests
             VoiceConsent = new VoiceConsentRepository(_context);
             PronunciationHistoryAccess = new PronunciationHistoryAccessRepository(_context);
             PronunciationSkillProfile = new PronunciationSkillProfileRepository(_context);
+            PetEffect = new PetEffectRepository(_context);
         }
 
         public IUserRepository User { get; }
@@ -120,6 +121,7 @@ namespace WordSoul.IntegrationTests
         public IVoiceConsentRepository VoiceConsent { get; }
         public IPronunciationHistoryAccessRepository PronunciationHistoryAccess { get; }
         public IPronunciationSkillProfileRepository PronunciationSkillProfile { get; }
+        public IPetEffectRepository PetEffect { get; }
 
         public bool HasActiveTransaction => _context.Database.CurrentTransaction != null;
 

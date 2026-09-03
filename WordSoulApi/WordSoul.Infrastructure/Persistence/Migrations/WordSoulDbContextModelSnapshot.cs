@@ -1088,6 +1088,139 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.ToTable("PetDuplicateLedgerEntries");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.PetEffectDefinition", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ApplicationOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ConsumerModule")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("MaximumValue")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<decimal>("MinimumValue")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<string>("MissingBehavior")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<decimal?>("MissingValue")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("ConsumerModule", "ApplicationOrder")
+                        .IsUnique();
+
+                    b.ToTable("PetEffectDefinitions");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            ApplicationOrder = 100,
+                            Code = "LEARNING_XP_MULTIPLIER",
+                            ConsumerModule = "M03",
+                            CreatedAtUtc = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Canonical definition for learning xp multiplier.",
+                            DisplayName = "Learning XP multiplier",
+                            MaximumValue = 1.4m,
+                            MinimumValue = 1m,
+                            MissingBehavior = "USE_BASELINE",
+                            MissingValue = 1m,
+                            Unit = "MULTIPLIER",
+                            UpdatedAtUtc = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 2,
+                            ApplicationOrder = 200,
+                            Code = "CATCH_RATE_BONUS",
+                            ConsumerModule = "M03",
+                            CreatedAtUtc = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Canonical definition for catch-rate bonus.",
+                            DisplayName = "Catch-rate bonus",
+                            MaximumValue = 0.2m,
+                            MinimumValue = 0m,
+                            MissingBehavior = "NO_EFFECT",
+                            Unit = "RATIO_DELTA",
+                            UpdatedAtUtc = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 3,
+                            ApplicationOrder = 300,
+                            Code = "SESSION_HINT_SHIELD",
+                            ConsumerModule = "M03",
+                            CreatedAtUtc = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Canonical definition for session hint shield.",
+                            DisplayName = "Session hint shield",
+                            MaximumValue = 1m,
+                            MinimumValue = 0m,
+                            MissingBehavior = "NO_EFFECT",
+                            Unit = "COUNT",
+                            UpdatedAtUtc = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 4,
+                            ApplicationOrder = 400,
+                            Code = "WRONG_ANSWER_PENALTY_SHIELD",
+                            ConsumerModule = "M03",
+                            CreatedAtUtc = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Canonical definition for wrong-answer penalty shield.",
+                            DisplayName = "Wrong-answer penalty shield",
+                            MaximumValue = 1m,
+                            MinimumValue = 0m,
+                            MissingBehavior = "NO_EFFECT",
+                            Unit = "COUNT",
+                            UpdatedAtUtc = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.PetEvolutionOperation", b =>
                 {
                     b.Property<Guid>("Id")

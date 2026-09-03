@@ -27,6 +27,7 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<PetEvolutionOperation> PetEvolutionOperations { get; set; }
         public DbSet<PetActiveSelectionOperation> PetActiveSelectionOperations { get; set; }
         public DbSet<PetCollectionState> PetCollectionStates { get; set; }
+        public DbSet<PetEffectDefinition> PetEffectDefinitions { get; set; }
         public DbSet<SetRewardPet> SetRewardPets { get; set; }
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<ActivityLog> ActivityLogs { get; set; }
@@ -202,6 +203,25 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<PetCollectionState>()
                 .HasOne<User>().WithOne().HasForeignKey<PetCollectionState>(x => x.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<PetEffectDefinition>()
+                .HasIndex(x => x.Code).IsUnique();
+            modelBuilder.Entity<PetEffectDefinition>()
+                .HasIndex(x => new { x.ConsumerModule, x.ApplicationOrder }).IsUnique();
+            modelBuilder.Entity<PetEffectDefinition>().Property(x => x.Code).HasMaxLength(50);
+            modelBuilder.Entity<PetEffectDefinition>().Property(x => x.DisplayName).HasMaxLength(100);
+            modelBuilder.Entity<PetEffectDefinition>().Property(x => x.Description).HasMaxLength(500);
+            modelBuilder.Entity<PetEffectDefinition>().Property(x => x.ConsumerModule).HasMaxLength(10);
+            modelBuilder.Entity<PetEffectDefinition>().Property(x => x.Unit).HasMaxLength(30);
+            modelBuilder.Entity<PetEffectDefinition>().Property(x => x.MissingBehavior).HasMaxLength(30);
+            modelBuilder.Entity<PetEffectDefinition>().Property(x => x.MinimumValue).HasPrecision(18, 6);
+            modelBuilder.Entity<PetEffectDefinition>().Property(x => x.MaximumValue).HasPrecision(18, 6);
+            modelBuilder.Entity<PetEffectDefinition>().Property(x => x.MissingValue).HasPrecision(18, 6);
+            modelBuilder.Entity<PetEffectDefinition>().HasData(
+                EffectSeed(1, "LEARNING_XP_MULTIPLIER", "Learning XP multiplier", "M03", "MULTIPLIER", 1m, 1.4m, 100, "USE_BASELINE", 1m),
+                EffectSeed(2, "CATCH_RATE_BONUS", "Catch-rate bonus", "M03", "RATIO_DELTA", 0m, 0.2m, 200, "NO_EFFECT", null),
+                EffectSeed(3, "SESSION_HINT_SHIELD", "Session hint shield", "M03", "COUNT", 0m, 1m, 300, "NO_EFFECT", null),
+                EffectSeed(4, "WRONG_ANSWER_PENALTY_SHIELD", "Wrong-answer penalty shield", "M03", "COUNT", 0m, 1m, 400, "NO_EFFECT", null));
 
             modelBuilder.Entity<PetAcquisitionOperation>()
                 .HasIndex(x => new { x.SourceModule, x.ReferenceEventId })
@@ -802,6 +822,22 @@ namespace WordSoul.Infrastructure.Persistence
                 // System Settings
                 new SystemConfiguration { Key = "LogRetentionDays",      Value = "7",     DataType = "Integer", Category = "SYSTEM",       Description = "Number of days to keep system logs before auto-deleting",                     LastUpdatedBy = "System", LastUpdatedAt = seedTime }
             );
+        }
+
+        private static PetEffectDefinition EffectSeed(
+            int id, string code, string name, string consumer, string unit,
+            decimal minimum, decimal maximum, int order, string missingBehavior, decimal? missingValue)
+        {
+            var seedTime = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            return new PetEffectDefinition
+            {
+                Id = id, Code = code, DisplayName = name,
+                Description = $"Canonical definition for {name.ToLowerInvariant()}.",
+                ConsumerModule = consumer, Unit = unit, MinimumValue = minimum,
+                MaximumValue = maximum, ApplicationOrder = order,
+                MissingBehavior = missingBehavior, MissingValue = missingValue,
+                CreatedAtUtc = seedTime, UpdatedAtUtc = seedTime
+            };
         }
 
 }   // class WordSoulDbContext
