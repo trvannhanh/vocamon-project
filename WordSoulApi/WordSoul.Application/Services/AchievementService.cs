@@ -40,6 +40,8 @@ namespace WordSoul.Application.Services
                     Description = createAchievementDto.Description,
                     ConditionType = createAchievementDto.ConditionType,
                     ConditionValue = createAchievementDto.ConditionValue,
+                    TierGroupCode = NormalizeTierGroupCode(createAchievementDto.TierGroupCode),
+                    TierOrder = createAchievementDto.TierOrder,
                     RewardItemId = createAchievementDto.RewardItemId,
                     RewardXp = createAchievementDto.RewardXp
                 };
@@ -57,6 +59,8 @@ namespace WordSoul.Application.Services
                     Description = achievement.Description,
                     ConditionType = achievement.ConditionType.ToString(),
                     ConditionValue = achievement.ConditionValue,
+                    TierGroupCode = achievement.TierGroupCode,
+                    TierOrder = achievement.TierOrder,
                     RewardItemId = achievement.RewardItemId,
                     RewardXp = achievement.RewardXp,
                     ItemImageUrl = achievement?.Item?.ImageUrl,
@@ -90,6 +94,8 @@ namespace WordSoul.Application.Services
                 Description = a.Description,
                 ConditionType = a.ConditionType.ToString(),
                 ConditionValue = a.ConditionValue,
+                TierGroupCode = a.TierGroupCode,
+                TierOrder = a.TierOrder,
                 RewardItemId = a.RewardItemId,
                 RewardXp = a.RewardXp,
                 ItemName = a.Item?.Name,
@@ -116,6 +122,8 @@ namespace WordSoul.Application.Services
                 Description = achievement.Description,
                 ConditionType = achievement.ConditionType.ToString(),
                 ConditionValue = achievement.ConditionValue,
+                TierGroupCode = achievement.TierGroupCode,
+                TierOrder = achievement.TierOrder,
                 RewardItemId = achievement.RewardItemId,
                 RewardXp = achievement.RewardXp,
                 ItemName = achievement.Item?.Name,
@@ -135,6 +143,8 @@ namespace WordSoul.Application.Services
             achievement.Description = dto.Description;
             achievement.ConditionType = dto.ConditionType;
             achievement.ConditionValue = dto.ConditionValue;
+            achievement.TierGroupCode = NormalizeTierGroupCode(dto.TierGroupCode);
+            achievement.TierOrder = dto.TierOrder;
             achievement.RewardItemId = dto.RewardItemId;
             achievement.RewardXp = dto.RewardXp;
 
@@ -147,6 +157,8 @@ namespace WordSoul.Application.Services
                 Description = achievement.Description,
                 ConditionType = achievement.ConditionType.ToString(),
                 ConditionValue = achievement.ConditionValue,
+                TierGroupCode = achievement.TierGroupCode,
+                TierOrder = achievement.TierOrder,
                 RewardItemId = achievement.RewardItemId,
                 RewardXp = achievement.RewardXp,
                 ItemName = achievement.Item?.Name,
@@ -191,5 +203,8 @@ namespace WordSoul.Application.Services
             await _uow.SaveChangesAsync(ct);
             return true;
         }
+
+        private static string? NormalizeTierGroupCode(string? value) =>
+            string.IsNullOrWhiteSpace(value) ? null : value.Trim().ToUpperInvariant();
     }
 }

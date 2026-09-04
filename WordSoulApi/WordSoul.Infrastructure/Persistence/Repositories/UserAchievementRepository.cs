@@ -17,6 +17,7 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
         {
             return await _context.UserAchievements
                 .Include(x => x.Achievement)
+                .Include(x => x.UnlockRecords)
                 .FirstOrDefaultAsync(
                     x => x.UserId == userId && x.AchievementId == achievementId,
                     ct);
@@ -27,6 +28,7 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
         {
             return await _context.UserAchievements
                 .Include(x => x.Achievement)
+                .Include(x => x.UnlockRecords)
                 .Where(x => x.UserId == userId)
                 .ToListAsync(ct);
         }

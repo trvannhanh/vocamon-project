@@ -55,11 +55,62 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<int>("RewardXp")
                         .HasColumnType("int");
 
+                    b.Property<string>("TierGroupCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("TierOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.HasKey("Id");
 
                     b.HasIndex("ItemId");
 
+                    b.HasIndex("ConditionType", "TierGroupCode", "TierOrder")
+                        .IsUnique()
+                        .HasFilter("[TierGroupCode] IS NOT NULL");
+
                     b.ToTable("Achievements");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.AchievementUnlockRecord", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("AchievementId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("ProgressValueAtUnlock")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UnlockedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserAchievementId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserAchievementId");
+
+                    b.HasIndex("UserId", "AchievementId")
+                        .IsUnique();
+
+                    b.ToTable("AchievementUnlockRecords");
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.ActivityLog", b =>
@@ -2867,7 +2918,8 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("AchievementId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "AchievementId")
+                        .IsUnique();
 
                     b.ToTable("UserAchievements");
                 });
@@ -3453,6 +3505,17 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ItemId");
 
                     b.Navigation("Item");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.AchievementUnlockRecord", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.UserAchievement", "UserAchievement")
+                        .WithMany("UnlockRecords")
+                        .HasForeignKey("UserAchievementId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("UserAchievement");
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.ActivityLog", b =>
@@ -4124,6 +4187,11 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Navigation("UserVocabularyProgresses");
 
                     b.Navigation("UserVocabularySets");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.UserAchievement", b =>
+                {
+                    b.Navigation("UnlockRecords");
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.UserGroup", b =>

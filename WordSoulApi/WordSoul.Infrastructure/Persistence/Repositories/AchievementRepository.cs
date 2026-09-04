@@ -32,6 +32,10 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
                 query = query.Where(a => a.ConditionType == conditionType);
 
             return await query
+               .OrderBy(a => a.TierGroupCode)
+               .ThenBy(a => a.TierOrder)
+               .ThenBy(a => a.ConditionValue)
+               .ThenBy(a => a.Id)
                .Skip((pageNumber - 1) * pageSize)
                .Take(pageSize)
                .ToListAsync(cancellationToken);

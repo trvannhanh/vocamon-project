@@ -36,6 +36,7 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<UserItem> UserItems { get; set; }
         public DbSet<Achievement> Achievements { get; set; }
         public DbSet<UserAchievement> UserAchievements { get; set; }
+        public DbSet<AchievementUnlockRecord> AchievementUnlockRecords { get; set; }
         public DbSet<VocabularyReviewHistory> VocabularyReviewHistories { get; set; }
         public DbSet<DailyQuest> DailyQuests { get; set; }
         public DbSet<UserDailyQuest> UserDailyQuests { get; set; }
@@ -391,6 +392,34 @@ namespace WordSoul.Infrastructure.Persistence
                .WithMany(u => u.UserAchievements)
                .HasForeignKey(ua => ua.UserId)
                .OnDelete(DeleteBehavior.Cascade); // Cascade delete if pet is deleted
+
+            modelBuilder.Entity<UserAchievement>()
+                .HasIndex(ua => new { ua.UserId, ua.AchievementId })
+                .IsUnique();
+
+            modelBuilder.Entity<Achievement>()
+                .Property(a => a.TierGroupCode)
+                .HasMaxLength(100);
+
+            modelBuilder.Entity<Achievement>()
+                .Property(a => a.TierOrder)
+                .HasDefaultValue(1);
+
+            modelBuilder.Entity<Achievement>()
+                .HasIndex(a => new { a.ConditionType, a.TierGroupCode, a.TierOrder })
+                .IsUnique()
+                .HasFilter("[TierGroupCode] IS NOT NULL");
+
+            modelBuilder.Entity<AchievementUnlockRecord>(entity =>
+            {
+                entity.HasKey(record => record.Id);
+                entity.Property(record => record.PolicyVersion).HasMaxLength(100).IsRequired();
+                entity.HasIndex(record => new { record.UserId, record.AchievementId }).IsUnique();
+                entity.HasOne(record => record.UserAchievement)
+                    .WithMany(userAchievement => userAchievement.UnlockRecords)
+                    .HasForeignKey(record => record.UserAchievementId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
 
 
             // User N - N Vocabulary relationship (UserVocabularyProgress)

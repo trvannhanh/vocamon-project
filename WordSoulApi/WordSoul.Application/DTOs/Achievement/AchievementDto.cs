@@ -12,6 +12,8 @@ namespace WordSoul.Application.DTOs.Achievement
         public string? Description { get; set; }
         public string? ConditionType { get; set; }
         public int ConditionValue { get; set; }
+        public string? TierGroupCode { get; set; }
+        public int TierOrder { get; set; }
         public int? RewardItemId { get; set; }
         public int RewardXp { get; set; }
         public string? ItemName { get; set; }
@@ -32,6 +34,12 @@ namespace WordSoul.Application.DTOs.Achievement
         [Range(1, int.MaxValue)]
         public int ConditionValue { get; set; }
 
+        [MaxLength(100)]
+        public string? TierGroupCode { get; set; }
+
+        [Range(1, int.MaxValue)]
+        public int TierOrder { get; set; } = 1;
+
         /// <summary>Optional item reward. Null means no item reward.</summary>
         public int? RewardItemId { get; set; }
 
@@ -51,6 +59,12 @@ namespace WordSoul.Application.DTOs.Achievement
 
         [Range(1, int.MaxValue)]
         public int ConditionValue { get; set; }
+
+        [MaxLength(100)]
+        public string? TierGroupCode { get; set; }
+
+        [Range(1, int.MaxValue)]
+        public int TierOrder { get; set; } = 1;
 
         public int? RewardItemId { get; set; }
         public int RewardXp { get; set; }

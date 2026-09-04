@@ -8,10 +8,13 @@
 
         public int ProgressValue { get; set; }
         public int TargetValue { get; set; }
+        public string? TierGroupCode { get; set; }
+        public int TierOrder { get; set; }
 
         public float ProgressPercent { get; set; }
         public int Remaining { get; set; }
 
         public bool IsCompleted { get; set; }
+        public DateTime? CompletedAt { get; set; }
     }
 }

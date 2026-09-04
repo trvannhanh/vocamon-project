@@ -1,86 +1,107 @@
-﻿using WordSoul.Application.DTOs.Achievement;
+using WordSoul.Application.Common;
+using WordSoul.Application.DTOs.Achievement;
+using WordSoul.Application.Exceptions;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Services;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
-using WordSoul.Application.Exceptions;
 
 namespace WordSoul.Application.Services
 {
     public class UserAchievementService : IUserAchievementService
     {
+        public const string UnlockPolicyVersion = "M07-ACHIEVEMENT-TIER-UNLOCK-1.0";
+
         private readonly IUnitOfWork _uow;
         private readonly IUserInventoryService _inventoryService;
+        private readonly ITimeProvider _timeProvider;
 
-        public UserAchievementService(IUnitOfWork uow, IUserInventoryService userInventoryService)
+        public UserAchievementService(
+            IUnitOfWork uow,
+            IUserInventoryService userInventoryService,
+            ITimeProvider timeProvider)
         {
             _uow = uow;
             _inventoryService = userInventoryService;
+            _timeProvider = timeProvider;
         }
 
-
-        public async Task<List<UserAchievementDto>> GetUserAchievementsAsync(
-            int userId,
-            CancellationToken ct = default)
+        public async Task<List<UserAchievementDto>> GetUserAchievementsAsync(int userId, CancellationToken ct = default)
         {
-            var userAchievements = await _uow.UserAchievement
-                .GetUserAchievementByUserAsync(userId, ct);
-
-            return userAchievements.Select(ua =>
-            {
-                var target = ua.Achievement!.ConditionValue;
-
-                return new UserAchievementDto
+            var states = await _uow.UserAchievement.GetUserAchievementByUserAsync(userId, ct);
+            return states
+                .OrderBy(x => x.Achievement!.TierGroupCode)
+                .ThenBy(x => x.Achievement!.TierOrder)
+                .ThenBy(x => x.AchievementId)
+                .Select(x =>
                 {
-                    AchievementId = ua.AchievementId,
-                    Name = ua.Achievement.Name,
-                    Description = ua.Achievement.Description,
-                    ProgressValue = ua.ProgressValue,
-                    TargetValue = target,
-                    ProgressPercent = ua.GetProgressPercent(target),
-                    Remaining = ua.GetRemaining(target),
-                    IsCompleted = ua.IsCompleted
-                };
-            }).ToList();
+                    var target = x.Achievement!.ConditionValue;
+                    return new UserAchievementDto
+                    {
+                        AchievementId = x.AchievementId,
+                        Name = x.Achievement.Name,
+                        Description = x.Achievement.Description,
+                        ProgressValue = x.ProgressValue,
+                        TargetValue = target,
+                        TierGroupCode = x.Achievement.TierGroupCode,
+                        TierOrder = x.Achievement.TierOrder,
+                        ProgressPercent = x.GetProgressPercent(target),
+                        Remaining = x.GetRemaining(target),
+                        IsCompleted = x.IsCompleted,
+                        CompletedAt = x.CompletedAt
+                    };
+                }).ToList();
         }
 
         public async Task UpdateAchievementProgressAsync(
-            int userId,
-            ConditionType conditionType,
-            int increment,
-            CancellationToken ct = default)
+            int userId, ConditionType conditionType, int increment, CancellationToken ct = default)
         {
+            if (increment <= 0)
+                throw new ArgumentOutOfRangeException(nameof(increment), "Progress increment must be positive.");
+
             await using var transaction = await _uow.BeginTransactionAsync(ct);
             try
             {
                 var achievements = await _uow.Achievement
-                .GetAchievementsAsync(conditionType, 1, int.MaxValue, ct);
+                    .GetAchievementsAsync(conditionType, 1, int.MaxValue, ct);
+                ValidateTierConfiguration(achievements);
 
+                var states = new Dictionary<int, UserAchievement>();
                 foreach (var achievement in achievements)
                 {
-                    var userAchievement = await _uow.UserAchievement
-                        .GetUserAchievementAsync(userId, achievement.Id, ct);
-
-                    if (userAchievement == null || userAchievement.IsCompleted)
-                        continue;
-
-                    userAchievement.ProgressValue = Math.Min(
-                        userAchievement.ProgressValue + increment,
-                        achievement.ConditionValue
-                    );
-
-                    if (userAchievement.ProgressValue >= achievement.ConditionValue)
-                    {
-                        userAchievement.IsCompleted = true;
-                        userAchievement.CompletedAt = DateTime.UtcNow;
-                    }
-
-                    await _uow.UserAchievement.UpdateUserAchievementAsync(userAchievement, ct);
-
-                    
+                    var state = await _uow.UserAchievement.GetUserAchievementAsync(userId, achievement.Id, ct);
+                    if (state is not null)
+                        states[achievement.Id] = state;
                 }
 
-                await CheckAndUnlockAchievementsAsync(userId, ct);
+                var now = _timeProvider.UtcNow;
+                foreach (var series in achievements.GroupBy(GetSeriesKey))
+                {
+                    var seriesStates = series
+                        .Where(a => states.ContainsKey(a.Id))
+                        .Select(a => states[a.Id])
+                        .ToList();
+                    if (seriesStates.Count == 0)
+                        continue;
+                    if (seriesStates.Count != series.Count())
+                        throw new InvalidOperationException(
+                            $"Achievement series '{series.Key}' is missing one or more user tier states.");
+
+                    var currentProgress = seriesStates.Max(x => x.ProgressValue);
+                    var newProgress = (int)Math.Min(int.MaxValue, (long)currentProgress + increment);
+
+                    foreach (var achievement in series.OrderBy(a => a.TierOrder).ThenBy(a => a.ConditionValue))
+                    {
+                        if (!states.TryGetValue(achievement.Id, out var state))
+                            continue;
+                        if (!state.IsCompleted)
+                            state.ProgressValue = Math.Min(newProgress, achievement.ConditionValue);
+
+                        UnlockOnceWhenEligible(state, achievement, now);
+                        await _uow.UserAchievement.UpdateUserAchievementAsync(state, ct);
+                    }
+                }
+
                 await _uow.SaveChangesAsync(ct);
                 await transaction.CommitAsync(ct);
             }
@@ -89,65 +110,107 @@ namespace WordSoul.Application.Services
                 await transaction.RollbackAsync(ct);
                 throw;
             }
-            
-
-           
         }
 
-        public async Task CheckAndUnlockAchievementsAsync(
-            int userId,
-            CancellationToken ct = default)
+        public async Task CheckAndUnlockAchievementsAsync(int userId, CancellationToken ct = default)
         {
-            var userAchievements = await _uow.UserAchievement
-                .GetUserAchievementByUserAsync(userId, ct);
-
-            foreach (var ua in userAchievements)
+            await using var transaction = await _uow.BeginTransactionAsync(ct);
+            try
             {
-                if (ua.IsCompleted)
-                    continue;
+                var states = await _uow.UserAchievement.GetUserAchievementByUserAsync(userId, ct);
+                ValidateTierConfiguration(states.Select(x => x.Achievement!).ToList());
+                var now = _timeProvider.UtcNow;
 
-                var target = ua.Achievement!.ConditionValue;
-
-                if (ua.ProgressValue >= target)
+                foreach (var state in states
+                    .OrderBy(x => x.Achievement!.TierGroupCode)
+                    .ThenBy(x => x.Achievement!.TierOrder)
+                    .ThenBy(x => x.AchievementId))
                 {
-                    ua.IsCompleted = true;
-                    ua.CompletedAt = DateTime.UtcNow;
-
-                    await _uow.UserAchievement.UpdateUserAchievementAsync(ua, ct);
+                    UnlockOnceWhenEligible(state, state.Achievement!, now);
+                    await _uow.UserAchievement.UpdateUserAchievementAsync(state, ct);
                 }
-            }
 
-            await _uow.SaveChangesAsync(ct);
+                await _uow.SaveChangesAsync(ct);
+                await transaction.CommitAsync(ct);
+            }
+            catch
+            {
+                await transaction.RollbackAsync(ct);
+                throw;
+            }
         }
 
-        public async Task ClaimAchievementRewardAsync(
-            int userId,
-            int achievementId,
-            CancellationToken ct = default)
+        public async Task ClaimAchievementRewardAsync(int userId, int achievementId, CancellationToken ct = default)
         {
-            var ua = await _uow.UserAchievement
-                .GetUserAchievementAsync(userId, achievementId, ct);
-
-            if (ua == null)
+            var state = await _uow.UserAchievement.GetUserAchievementAsync(userId, achievementId, ct);
+            if (state is null)
                 throw new NotFoundException(nameof(UserAchievement), achievementId);
-
-            if (!ua.IsCompleted)
+            if (!state.IsCompleted)
                 throw new InvalidOperationException("Achievement not completed.");
-
-            if (ua.IsClaimed)
+            if (state.IsClaimed)
                 throw new InvalidOperationException("Reward already claimed.");
 
-            var rewardItemId = ua.Achievement!.RewardItemId;
-
+            var rewardItemId = state.Achievement!.RewardItemId;
             if (rewardItemId.HasValue)
                 await _inventoryService.AddItemToUserAsync(userId, rewardItemId.Value, 1, ct);
 
-            ua.IsClaimed = true;
-            ua.ClaimedAt = DateTime.UtcNow;
-
-            await _uow.UserAchievement.UpdateUserAchievementAsync(ua, ct);
+            state.IsClaimed = true;
+            state.ClaimedAt = _timeProvider.UtcNow;
+            await _uow.UserAchievement.UpdateUserAchievementAsync(state, ct);
             await _uow.SaveChangesAsync(ct);
         }
 
+        private static string GetSeriesKey(Achievement achievement) =>
+            achievement.TierGroupCode is null
+                ? $"LEGACY:{achievement.Id}"
+                : $"GROUP:{achievement.TierGroupCode.Trim().ToUpperInvariant()}";
+
+        private static void ValidateTierConfiguration(IReadOnlyCollection<Achievement> achievements)
+        {
+            foreach (var achievement in achievements)
+            {
+                if (achievement.TierOrder < 1)
+                    throw new InvalidOperationException("Achievement tier order must be at least 1.");
+                if (achievement.TierGroupCode is not null && string.IsNullOrWhiteSpace(achievement.TierGroupCode))
+                    throw new InvalidOperationException("Achievement tier group code cannot be blank.");
+                if (achievement.TierGroupCode is null && achievement.TierOrder != 1)
+                    throw new InvalidOperationException("A multi-tier achievement must have a tier group code.");
+            }
+
+            foreach (var group in achievements
+                .Where(a => a.TierGroupCode is not null)
+                .GroupBy(a => a.TierGroupCode!.Trim(), StringComparer.OrdinalIgnoreCase))
+            {
+                var ordered = group.OrderBy(a => a.TierOrder).ToList();
+                for (var index = 0; index < ordered.Count; index++)
+                {
+                    if (ordered[index].TierOrder != index + 1)
+                        throw new InvalidOperationException($"Achievement tier group '{group.Key}' must be contiguous from tier 1.");
+                    if (index > 0 && ordered[index].ConditionValue <= ordered[index - 1].ConditionValue)
+                        throw new InvalidOperationException($"Achievement tier group '{group.Key}' thresholds must strictly increase.");
+                }
+            }
+        }
+
+        private static void UnlockOnceWhenEligible(UserAchievement state, Achievement achievement, DateTime now)
+        {
+            // Legacy completed rows are intentionally left for M07-T028 retrospective processing;
+            // this path must not fabricate historical evidence.
+            if (state.IsCompleted || state.ProgressValue < achievement.ConditionValue)
+                return;
+
+            state.IsCompleted = true;
+            state.CompletedAt = now;
+
+            state.UnlockRecords.Add(new AchievementUnlockRecord
+            {
+                UserAchievementId = state.Id,
+                UserId = state.UserId,
+                AchievementId = state.AchievementId,
+                ProgressValueAtUnlock = Math.Max(state.ProgressValue, achievement.ConditionValue),
+                UnlockedAtUtc = state.CompletedAt ?? now,
+                PolicyVersion = UnlockPolicyVersion
+            });
+        }
     }
 }

@@ -1,6 +1,7 @@
 ﻿using FluentAssertions;
 using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
+using WordSoul.Application.Common;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Repositories;
 using WordSoul.Application.Interfaces.Services;
@@ -33,9 +34,14 @@ namespace WordSoul.Tests.Services
             txMock.Setup(t => t.DisposeAsync()).Returns(ValueTask.CompletedTask);
             uowMock.Setup(x => x.BeginTransactionAsync(It.IsAny<CancellationToken>())).ReturnsAsync(txMock.Object);
 
+            var timeProviderMock = new Mock<ITimeProvider>();
+            timeProviderMock.SetupGet(x => x.UtcNow)
+                .Returns(new DateTime(2026, 9, 4, 8, 0, 0, DateTimeKind.Utc));
+
             return new UserAchievementService(
                 uowMock.Object,
-                inventoryMock?.Object ?? new Mock<IUserInventoryService>().Object
+                inventoryMock?.Object ?? new Mock<IUserInventoryService>().Object,
+                timeProviderMock.Object
             );
         }
 
@@ -87,6 +93,9 @@ namespace WordSoul.Tests.Services
 
             userAchievement.ProgressValue.Should().Be(10);
             userAchievement.IsCompleted.Should().BeTrue();
+            userAchievement.UnlockRecords.Should().ContainSingle();
+            userAchievement.UnlockRecords[0].PolicyVersion.Should()
+                .Be(UserAchievementService.UnlockPolicyVersion);
         }
 
         [Fact]
@@ -232,5 +241,77 @@ namespace WordSoul.Tests.Services
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 service.ClaimAchievementRewardAsync(1, 1));
         }
+
+        [Fact]
+        public async Task UpdateAchievementProgress_ShouldUnlockOrderedTiersExactlyOnce()
+        {
+            var achievements = new[]
+            {
+                CreateTier(1, 1, 5),
+                CreateTier(2, 2, 10),
+                CreateTier(3, 3, 20)
+            };
+            var states = achievements.ToDictionary(
+                achievement => achievement.Id,
+                achievement => new UserAchievement
+                {
+                    Id = achievement.Id + 100,
+                    UserId = 7,
+                    AchievementId = achievement.Id,
+                    Achievement = achievement,
+                    ProgressValue = 4
+                });
+            var updateOrder = new List<int>();
+            var uowMock = new Mock<IUnitOfWork>();
+            var stateRepo = new Mock<IUserAchievementRepository>();
+            var achievementRepo = new Mock<IAchievementRepository>();
+            achievementRepo.Setup(x => x.GetAchievementsAsync(
+                    ConditionType.MasterWords, 1, int.MaxValue, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(achievements.ToList());
+            stateRepo.Setup(x => x.GetUserAchievementAsync(7, It.IsAny<int>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((int _, int achievementId, CancellationToken _) => states[achievementId]);
+            stateRepo.Setup(x => x.UpdateUserAchievementAsync(It.IsAny<UserAchievement>(), It.IsAny<CancellationToken>()))
+                .Callback<UserAchievement, CancellationToken>((state, _) => updateOrder.Add(state.AchievementId))
+                .Returns(Task.CompletedTask);
+
+            var service = CreateService(uowMock, stateRepo, achievementRepo);
+            await service.UpdateAchievementProgressAsync(7, ConditionType.MasterWords, 20);
+            await service.UpdateAchievementProgressAsync(7, ConditionType.MasterWords, 1);
+
+            updateOrder.Take(3).Should().Equal(1, 2, 3);
+            states.Values.Should().OnlyContain(state => state.IsCompleted);
+            states.Values.Should().OnlyContain(state => state.UnlockRecords.Count == 1);
+            states[1].CompletedAt.Should().Be(states[2].CompletedAt).And.Be(states[3].CompletedAt);
+        }
+
+        [Fact]
+        public async Task UpdateAchievementProgress_ShouldFailBeforeMutation_WhenTierThresholdsAreInvalid()
+        {
+            var achievements = new[] { CreateTier(1, 1, 10), CreateTier(2, 2, 5) };
+            var uowMock = new Mock<IUnitOfWork>();
+            var stateRepo = new Mock<IUserAchievementRepository>();
+            var achievementRepo = new Mock<IAchievementRepository>();
+            achievementRepo.Setup(x => x.GetAchievementsAsync(
+                    ConditionType.MasterWords, 1, int.MaxValue, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(achievements.ToList());
+            var service = CreateService(uowMock, stateRepo, achievementRepo);
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                service.UpdateAchievementProgressAsync(7, ConditionType.MasterWords, 1));
+
+            stateRepo.Verify(x => x.UpdateUserAchievementAsync(
+                It.IsAny<UserAchievement>(), It.IsAny<CancellationToken>()), Times.Never);
+            uowMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        private static Achievement CreateTier(int id, int tierOrder, int threshold) => new()
+        {
+            Id = id,
+            Name = $"Master words tier {tierOrder}",
+            ConditionType = ConditionType.MasterWords,
+            ConditionValue = threshold,
+            TierGroupCode = "MASTER_WORDS",
+            TierOrder = tierOrder
+        };
     }
 }

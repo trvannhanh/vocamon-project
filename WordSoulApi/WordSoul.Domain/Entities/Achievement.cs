@@ -8,6 +8,12 @@ namespace WordSoul.Domain.Entities
         public string? Description { get; set; }
         public ConditionType ConditionType { get; set; }
         public int ConditionValue { get; set; }
+        /// <summary>
+        /// Stable identifier shared by the ordered tiers in one achievement series.
+        /// Null keeps legacy, single-tier achievements backwards compatible.
+        /// </summary>
+        public string? TierGroupCode { get; set; }
+        public int TierOrder { get; set; } = 1;
         /// <summary>Optional item reward (null = no item). Previously named ItemId (legacy).</summary>
         public int? RewardItemId { get; set; }
         public Item? Item { get; set; } = null;

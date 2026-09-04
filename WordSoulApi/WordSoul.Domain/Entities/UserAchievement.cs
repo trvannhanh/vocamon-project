@@ -14,6 +14,8 @@
         public bool IsClaimed { get; set; } = false;
         public DateTime? ClaimedAt { get; set; }
 
+        public List<AchievementUnlockRecord> UnlockRecords { get; set; } = [];
+
 
         // Helper methods to calculate progress dynamically
         public int GetRemaining(int target) => Math.Max(0, target - ProgressValue);
