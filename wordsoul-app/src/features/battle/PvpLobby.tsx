@@ -444,7 +444,7 @@ export default function PvpLobby() {
                                 <div className="grid gap-2">
                                     {historyList.map((match) => {
                                         const isWin = match.currentUserWon;
-                                        const isAbandoned = match.status === 'Abandoned';
+                                        const isAbandoned = match.lifecycleState === 'ABANDONED';
 
                                         let resultText = 'THẮNG';
                                         let resultColor = 'text-green-400 bg-green-950/20 border-green-500/20';
@@ -616,12 +616,12 @@ export default function PvpLobby() {
                             <div className="space-y-6">
                                 <div className="text-center border-b border-gray-800 pb-4">
                                     <span className="font-pixel text-xs text-purple-400 uppercase tracking-widest block mb-1">
-                                        {detailData.type === 'GymBattle' ? 'PVE GYM BATTLE REPLAY' : 'RANKED PVP BATTLE REPLAY'}
+                                        {detailData.matchMode === 'PVE_SOLO' ? 'PVE GYM BATTLE REPLAY' : 'PVP BATTLE REPLAY'}
                                     </span>
                                     <h3 className="font-pixel text-xl text-white mb-2">CHI TIẾT TRẬN ĐẤU</h3>
 
                                     <div className="my-3 flex justify-center">
-                                        {detailData.status === 'Abandoned' ? (
+                                        {detailData.lifecycleState === 'ABANDONED' ? (
                                             <span className="px-6 py-1.5 rounded-xl font-pixel text-lg text-gray-400 bg-gray-850 border border-gray-700 tracking-widest shadow-[0_0_15px_rgba(156,163,175,0.1)]">
                                                 BỎ CUỘC
                                             </span>
@@ -688,7 +688,7 @@ export default function PvpLobby() {
                                     <div className="bg-slate-950/40 border border-gray-800 rounded-2xl p-4 flex flex-col items-center text-center">
                                         <div className="w-10 h-10 bg-purple-900/30 border border-purple-500/20 rounded-full flex items-center justify-center text-lg font-pixel mb-1.5 text-purple-300">🤖</div>
                                         <span className="font-bold text-sm text-white truncate max-w-full">{detailData.p2.name}</span>
-                                        <span className="text-[10px] text-gray-500 font-pixel mt-0.5">{detailData.type === 'GymBattle' ? 'BOT GYM' : 'PLAYER 2'}</span>
+                                        <span className="text-[10px] text-gray-500 font-pixel mt-0.5">{detailData.matchMode === 'PVE_SOLO' ? 'BOT GYM' : 'PLAYER 2'}</span>
 
                                         <div className="mt-3 grid grid-cols-2 gap-2.5 w-full text-center">
                                             <div className="bg-black/30 rounded-lg py-1 px-1 border border-gray-900">

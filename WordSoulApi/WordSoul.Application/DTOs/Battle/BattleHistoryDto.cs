@@ -6,8 +6,8 @@ namespace WordSoul.Application.DTOs.Battle
     public class BattleHistoryEntryDto
     {
         public int SessionId { get; set; }
-        public string Type { get; set; } = ""; // "GymBattle" or "PvP"
-        public string Status { get; set; } = ""; // "Waiting", "InProgress", "Completed", "Abandoned"
+        public string MatchMode { get; set; } = "";
+        public string LifecycleState { get; set; } = "";
         public DateTime StartedAt { get; set; }
         public DateTime? CompletedAt { get; set; }
         public int TotalQuestions { get; set; }
@@ -33,8 +33,8 @@ namespace WordSoul.Application.DTOs.Battle
     public class BattleHistoryDetailDto
     {
         public int SessionId { get; set; }
-        public string Type { get; set; } = "";
-        public string Status { get; set; } = "";
+        public string MatchMode { get; set; } = "";
+        public string LifecycleState { get; set; } = "";
         public DateTime StartedAt { get; set; }
         public DateTime? CompletedAt { get; set; }
         public bool? ChallengerWon { get; set; }

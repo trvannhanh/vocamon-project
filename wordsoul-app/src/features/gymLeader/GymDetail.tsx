@@ -348,7 +348,7 @@ export default function GymDetail() {
               <div className="grid gap-2">
                 {historyList.map((match) => {
                   const isWin = match.currentUserWon;
-                  const isAbandoned = match.status === 'Abandoned';
+                  const isAbandoned = match.lifecycleState === 'ABANDONED';
 
                   let resultText = 'THẮNG';
                   let resultColor = 'text-green-400 bg-green-950/20 border-green-500/20';
@@ -485,7 +485,7 @@ export default function GymDetail() {
                   <h3 className="font-press text-lg text-white mb-2">CHI TIẾT TRẬN ĐẤU</h3>
                   
                   <div className="my-3 flex justify-center">
-                    {detailData.status === 'Abandoned' ? (
+                    {detailData.lifecycleState === 'ABANDONED' ? (
                       <span className="px-6 py-1.5 rounded-xl font-press text-sm text-gray-400 bg-gray-850 border border-gray-700 tracking-widest shadow-[0_0_15px_rgba(156,163,175,0.1)]">
                         BỎ CUỘC (ABANDONED)
                       </span>

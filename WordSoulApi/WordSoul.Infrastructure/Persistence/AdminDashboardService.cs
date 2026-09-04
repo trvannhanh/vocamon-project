@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using WordSoul.Application.DTOs.Admin;
 using WordSoul.Application.Interfaces.Services;
+using WordSoul.Domain.Policies;
 
 namespace WordSoul.Infrastructure.Persistence
 {
@@ -151,8 +152,8 @@ namespace WordSoul.Infrastructure.Persistence
                         ? (b.OpponentUser.Username ?? b.OpponentUser.Email)
                         : null,
                     GymLeaderName      = b.GymLeader != null ? b.GymLeader.Name : null,
-                    Type               = b.Type.ToString(),
-                    Status             = b.Status.ToString(),
+                    MatchMode          = MatchVocabulary.ToModeCode(b.Type),
+                    LifecycleState     = MatchVocabulary.ToLifecycleCode(b.Status),
                     StartedAt          = b.StartedAt,
                     CompletedAt        = b.CompletedAt,
                     DurationSeconds    = b.CompletedAt.HasValue
@@ -201,8 +202,8 @@ namespace WordSoul.Infrastructure.Persistence
                     ? (b.OpponentUser.Username ?? b.OpponentUser.Email)
                     : null,
                 GymLeaderName      = b.GymLeader?.Name,
-                Type               = b.Type.ToString(),
-                Status             = b.Status.ToString(),
+                MatchMode          = MatchVocabulary.ToModeCode(b.Type),
+                LifecycleState     = MatchVocabulary.ToLifecycleCode(b.Status),
                 StartedAt          = b.StartedAt,
                 CompletedAt        = b.CompletedAt,
                 DurationSeconds    = b.CompletedAt.HasValue

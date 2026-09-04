@@ -9,6 +9,7 @@ using WordSoul.Application.Interfaces.Services;
 using WordSoul.Application.Policies;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
+using WordSoul.Domain.Policies;
 
 namespace WordSoul.Infrastructure.Persistence
 {
@@ -1347,8 +1348,8 @@ namespace WordSoul.Infrastructure.Persistence
                 result.Add(new BattleHistoryEntryDto
                 {
                     SessionId = s.Id,
-                    Type = s.Type.ToString(),
-                    Status = s.Status.ToString(),
+                    MatchMode = MatchVocabulary.ToModeCode(s.Type),
+                    LifecycleState = MatchVocabulary.ToLifecycleCode(s.Status),
                     StartedAt = s.StartedAt,
                     CompletedAt = s.CompletedAt,
                     TotalQuestions = s.TotalQuestions,
@@ -1434,8 +1435,8 @@ namespace WordSoul.Infrastructure.Persistence
             var detail = new BattleHistoryDetailDto
             {
                 SessionId = s.Id,
-                Type = s.Type.ToString(),
-                Status = s.Status.ToString(),
+                MatchMode = MatchVocabulary.ToModeCode(s.Type),
+                LifecycleState = MatchVocabulary.ToLifecycleCode(s.Status),
                 StartedAt = s.StartedAt,
                 CompletedAt = s.CompletedAt,
                 ChallengerWon = s.ChallengerWon,

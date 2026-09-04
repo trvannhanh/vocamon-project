@@ -21,8 +21,8 @@ interface BattleSession {
   challengerUsername: string;
   opponentUsername?: string;
   gymLeaderName?: string;
-  type: string;
-  status: string;
+  matchMode: 'PVE_SOLO' | 'PVP_REALTIME' | 'PVP_RANKED';
+  lifecycleState: 'WAITING_FOR_OPPONENT' | 'IN_PROGRESS' | 'COMPLETED' | 'ABANDONED';
   startedAt: string;
   completedAt?: string;
   durationSeconds: number;
@@ -69,9 +69,9 @@ function fmtDuration(s: number) {
   return m > 0 ? `${m}m ${sec}s` : `${sec}s`;
 }
 
-const TYPE_COLOR: Record<string, string>   = { GymBattle: 'blue', PvP: 'orange' };
+const TYPE_COLOR: Record<string, string>   = { PVE_SOLO: 'blue', PVP_REALTIME: 'orange', PVP_RANKED: 'gold' };
 const STATUS_COLOR: Record<string, string> = {
-  Waiting: 'default', InProgress: 'processing', Completed: 'success', Abandoned: 'error',
+  WAITING_FOR_OPPONENT: 'default', IN_PROGRESS: 'processing', COMPLETED: 'success', ABANDONED: 'error',
 };
 
 // ── Columns ───────────────────────────────────────────────────────────────────
@@ -89,9 +89,9 @@ function buildColumns(
       render: (id) => <Text type="secondary" style={{ fontSize: 12 }}>#{id}</Text>,
     },
     {
-      title: 'Type',
-      dataIndex: 'type',
-      key: 'type',
+      title: 'Mode',
+      dataIndex: 'matchMode',
+      key: 'matchMode',
       width: 90,
       render: (t) => <Tag color={TYPE_COLOR[t] ?? 'default'}>{t}</Tag>,
     },
@@ -113,8 +113,8 @@ function buildColumns(
     },
     {
       title: 'Status',
-      dataIndex: 'status',
-      key: 'status',
+      dataIndex: 'lifecycleState',
+      key: 'lifecycleState',
       width: 100,
       render: (s) => <Tag color={STATUS_COLOR[s] ?? 'default'} style={{ fontSize: 11 }}>{s}</Tag>,
     },
@@ -170,7 +170,7 @@ function buildColumns(
           >
             Replay
           </Button>
-          {r.status === 'InProgress' && (
+          {r.lifecycleState === 'IN_PROGRESS' && (
             <Popconfirm
               title="Force stop this battle?"
               description="Battle will be marked as Abandoned."
@@ -421,8 +421,8 @@ export default function BattlesPage() {
             <span>
               <FireOutlined style={{ marginRight: 6, color: '#f97316' }} />
               Battle #{replay.id}
-              <Tag color={TYPE_COLOR[replay.type] ?? 'default'} style={{ marginLeft: 8 }}>{replay.type}</Tag>
-              <Tag color={STATUS_COLOR[replay.status] ?? 'default'} style={{ marginLeft: 4 }}>{replay.status}</Tag>
+              <Tag color={TYPE_COLOR[replay.matchMode] ?? 'default'} style={{ marginLeft: 8 }}>{replay.matchMode}</Tag>
+              <Tag color={STATUS_COLOR[replay.lifecycleState] ?? 'default'} style={{ marginLeft: 4 }}>{replay.lifecycleState}</Tag>
             </span>
           ) : 'Battle Replay'
         }
@@ -459,7 +459,7 @@ export default function BattlesPage() {
               <Col span={12}>
                 <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: '10px 14px' }}>
                   <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 4 }}>
-                    {replay.type === 'PvP' ? 'OPPONENT (P2)' : 'GYM LEADER'}
+                    {replay.matchMode.startsWith('PVP_') ? 'OPPONENT (P2)' : 'GYM LEADER'}
                   </div>
                   <div style={{ fontSize: 14, fontWeight: 700 }}>
                     {replay.opponentUsername ?? replay.gymLeaderName ?? '—'}

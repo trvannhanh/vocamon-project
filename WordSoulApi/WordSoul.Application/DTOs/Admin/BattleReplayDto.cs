@@ -6,8 +6,8 @@ namespace WordSoul.Application.DTOs.Admin
         public string ChallengerUsername { get; set; } = "";
         public string? OpponentUsername { get; set; }   // null for GymBattle
         public string? GymLeaderName { get; set; }      // null for PvP
-        public string Type { get; set; } = "";           // "GymBattle" | "PvP"
-        public string Status { get; set; } = "";
+        public string MatchMode { get; set; } = "";
+        public string LifecycleState { get; set; } = "";
         public DateTime StartedAt { get; set; }
         public DateTime? CompletedAt { get; set; }
         public int DurationSeconds { get; set; }

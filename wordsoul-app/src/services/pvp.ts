@@ -62,8 +62,8 @@ export const getMyPvpRating = async (): Promise<PvpRatingDto> => {
 
 export interface BattleHistoryEntryDto {
     sessionId: number;
-    type: string;
-    status: string;
+    matchMode: 'PVE_SOLO' | 'PVP_REALTIME' | 'PVP_RANKED';
+    lifecycleState: 'WAITING_FOR_OPPONENT' | 'IN_PROGRESS' | 'COMPLETED' | 'ABANDONED';
     startedAt: string;
     completedAt?: string;
     totalQuestions: number;
@@ -119,8 +119,8 @@ export interface RoundHistoryDetailDto {
 
 export interface BattleHistoryDetailDto {
     sessionId: number;
-    type: string;
-    status: string;
+    matchMode: 'PVE_SOLO' | 'PVP_REALTIME' | 'PVP_RANKED';
+    lifecycleState: 'WAITING_FOR_OPPONENT' | 'IN_PROGRESS' | 'COMPLETED' | 'ABANDONED';
     startedAt: string;
     completedAt?: string;
     challengerWon?: boolean;
