@@ -33,6 +33,7 @@ using WordSoul.Infrastructure.Persistence.Repositories;
 using WordSoul.Infrastructure.RateLimiting;
 using WordSoul.Infrastructure.Services;
 using WordSoul.Api.Middlewares;
+using WordSoul.Api.Options;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -313,7 +314,13 @@ builder.Services.AddSingleton<IPronunciationOperationalMetrics, PronunciationOpe
 
 // Gym Leader Progression
 builder.Services.AddScoped<IGymLeaderService, GymLeaderService>();
-builder.Services.AddScoped<IArenaBattleService, ArenaBattleService>();
+builder.Services.Configure<BattleFeatureOptions>(
+    builder.Configuration.GetSection(BattleFeatureOptions.SectionName));
+builder.Services.AddScoped<ArenaBattleService>();
+builder.Services.AddScoped<IArenaBattleService>(sp => sp.GetRequiredService<ArenaBattleService>());
+builder.Services.AddScoped<IPveMatchService>(sp => sp.GetRequiredService<ArenaBattleService>());
+builder.Services.AddScoped<IPvpMatchService>(sp => sp.GetRequiredService<ArenaBattleService>());
+builder.Services.AddScoped<IMatchHistoryService>(sp => sp.GetRequiredService<ArenaBattleService>());
 
 // User Groups
 builder.Services.AddScoped<IUserGroupService, UserGroupService>();

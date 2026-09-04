@@ -1,12 +1,15 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Options;
 using System.Security.Claims;
 using WordSoul.Application.DTOs.Battle;
 using WordSoul.Application.Interfaces.Services;
 using WordSoul.Api.Extensions;
 using WordSoul.Api.Hubs;
+using WordSoul.Api.Options;
 
 namespace WordSoul.Api.Controllers
 {
@@ -18,27 +21,51 @@ namespace WordSoul.Api.Controllers
     [Authorize]
     [ApiController]
     [Route("api/pvp")]
-    public class PvpController : ControllerBase
+    public class PvpController : ControllerBase, IActionFilter
     {
-        private readonly IArenaBattleService _arena;
+        private readonly IPvpMatchService _pvp;
         private readonly IMatchmakingQueueService _queue;
         private readonly IHubContext<BattleHub> _hubContext;
         private readonly ILogger<PvpController> _logger;
+        private readonly BattleFeatureOptions _features;
 
         public PvpController(
-            IArenaBattleService arena,
+            IPvpMatchService pvp,
             IMatchmakingQueueService queue,
             IHubContext<BattleHub> hubContext,
+            IOptions<BattleFeatureOptions> features,
             ILogger<PvpController> logger)
         {
-            _arena = arena;
+            _pvp = pvp;
             _queue = queue;
             _hubContext = hubContext;
+            _features = features.Value;
             _logger = logger;
         }
 
         private int GetUserId() =>
             int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+        public void OnActionExecuting(ActionExecutingContext context)
+        {
+            if (!_features.PvpRealtimeEnabled)
+            {
+                context.Result = new ObjectResult(new ProblemDetails
+                {
+                    Status = StatusCodes.Status503ServiceUnavailable,
+                    Title = "PvP realtime is not available",
+                    Detail = "PvP realtime is reserved for Phase D. PvE solo remains available over REST.",
+                    Type = "https://wordsoul.dev/problems/pvp-realtime-disabled"
+                })
+                {
+                    StatusCode = StatusCodes.Status503ServiceUnavailable
+                };
+            }
+        }
+
+        public void OnActionExecuted(ActionExecutedContext context)
+        {
+        }
 
         // ═══════════════════════════════════════════════════
         // ROOM CODE FLOW
@@ -50,7 +77,7 @@ namespace WordSoul.Api.Controllers
         {
             try
             {
-                var result = await _arena.CreatePvpSessionAsync(dto, GetUserId());
+                var result = await _pvp.CreatePvpSessionAsync(dto, GetUserId());
                 return Ok(result);
             }
             catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
@@ -66,7 +93,7 @@ namespace WordSoul.Api.Controllers
             try
             {
                 // Người chơi B vào phòng bằng roomCode + chọn 3 pet.
-                var (sessionId, p1UserId) = await _arena.JoinPvpSessionAsync(dto, GetUserId());
+                var (sessionId, p1UserId) = await _pvp.JoinPvpSessionAsync(dto, GetUserId());
 
                 // Lấy thông tin người chơi B
                 var opponentName = User.FindFirstValue(ClaimTypes.Name)
@@ -74,7 +101,7 @@ namespace WordSoul.Api.Controllers
                     ?? "Opponent";
 
                 // Lấy thông tin rating của người chơi B
-                var rating = await _arena.GetPvpRatingAsync(GetUserId());
+                var rating = await _pvp.GetPvpRatingAsync(GetUserId());
 
                 // Gửi thông tin người chơi B cho người chơi A
                 await _hubContext.Clients
@@ -115,7 +142,7 @@ namespace WordSoul.Api.Controllers
                 return BadRequest(new { error = "ConnectionId không hợp lệ. Hãy kết nối BattleHub trước." });
 
             // Lấy thông tin rating của người chơi
-            var rating = await _arena.GetPvpRatingAsync(userId);
+            var rating = await _pvp.GetPvpRatingAsync(userId);
             var pvpRating = rating?.PvpRating ?? 1000;
 
             // Thêm người chơi vào hàng chờ
@@ -146,7 +173,7 @@ namespace WordSoul.Api.Controllers
         [HttpGet("rating")]
         public async Task<IActionResult> GetRating()
         {
-            var rating = await _arena.GetPvpRatingAsync(GetUserId());
+            var rating = await _pvp.GetPvpRatingAsync(GetUserId());
             if (rating == null) return NotFound();
             return Ok(rating);
         }
@@ -155,7 +182,7 @@ namespace WordSoul.Api.Controllers
         [HttpGet("rating/{userId:int}")]
         public async Task<IActionResult> GetRatingById(int userId)
         {
-            var rating = await _arena.GetPvpRatingAsync(userId);
+            var rating = await _pvp.GetPvpRatingAsync(userId);
             if (rating == null) return NotFound();
             return Ok(rating);
         }
@@ -164,7 +191,7 @@ namespace WordSoul.Api.Controllers
         [HttpGet("rooms")]
         public async Task<IActionResult> GetWaitingRooms()
         {
-            var rooms = await _arena.GetWaitingPvpRoomsAsync();
+            var rooms = await _pvp.GetWaitingPvpRoomsAsync();
             return Ok(rooms);
         }
 
@@ -172,7 +199,7 @@ namespace WordSoul.Api.Controllers
         [HttpGet("leaderboard")]
         public async Task<IActionResult> GetLeaderboard([FromQuery] int top = 50)
         {
-            var leaderboard = await _arena.GetPvpLeaderboardAsync(top);
+            var leaderboard = await _pvp.GetPvpLeaderboardAsync(top);
             return Ok(leaderboard);
         }
     }

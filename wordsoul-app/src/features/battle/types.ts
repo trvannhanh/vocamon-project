@@ -84,3 +84,9 @@ export interface BattleEndedDto {
     eloResult?: PvpEloResultDto;    // ELO của P1 (Challenger)
     p2EloResult?: PvpEloResultDto;  // ELO của P2 (Opponent)
 }
+
+export interface SubmitAnswerResultWrapper {
+    roundResult?: RoundResultDto;
+    nextQuestion?: RoundQuestionDto;
+    battleEnded?: BattleEndedDto;
+}

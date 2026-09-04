@@ -7,7 +7,7 @@
 | Đầu vào | M08-MATCH-DICT-1.0 (M08-T001) |
 | Phạm vi | Phân định ranh giới kiến trúc và nghiệp vụ giữa chế độ Đấu quái vượt ải cá nhân (PvE Solo Challenge - Giai đoạn C) và chế độ Đối kháng thời gian thực (PvP Realtime - Giai đoạn D) |
 | Tự kiểm | C-G05 |
-| Phiên bản | 1.0 — 2026-08-24 |
+| Phiên bản | 1.1 — 2026-09-04 |
 
 ## 1. Mục tiêu và invariant
 
@@ -47,14 +47,25 @@ Tài liệu này xác lập ranh giới tách biệt rõ ràng giữa hai chế 
 
 | Finding ID | Quan sát | Sai lệch | Task tiếp nhận |
 |---|---|---|---|
-| `M08-PPP-F01` | Tách riêng `PvEMatchController` và `PvPMatchHub` trong API Gateway | Cách ly ranh giới giao thức | M08-T002 |
+| `M08-PPP-F01` | `ArenaBattleController` chạy REST-only và `BattleHub` chỉ còn command PvP | Đã cách ly ranh giới giao thức | Hoàn thành tại M08-T002 |
+
+### 4.1. Ánh xạ implementation
+
+- `IPveMatchService` chỉ chứa create/start/answer/forfeit của PvE; `ArenaBattleController` chỉ phụ thuộc boundary này và `IMatchHistoryService`.
+- PvE learner gọi `POST /api/arena/{sessionId}/start` và `POST /api/arena/answer`; không import, mở hoặc phục hồi SignalR connection.
+- `IPvpMatchService` sở hữu riêng create/join/ready/answer/forfeit/rating/lobby; `BattleHub` chỉ phụ thuộc boundary này và không còn method PvE.
+- `Features:Battle:PvpRealtimeEnabled` mặc định `false`. REST PvP trả HTTP 503 ProblemDetails và hub trả `PVP_REALTIME_DISABLED` cho tới quyết định phát hành Giai đoạn D.
+- Một `ArenaBattleService` vẫn tạm triển khai ba interface hẹp để tái sử dụng persistence hiện có; controller/hub không được phụ thuộc aggregate compatibility `IArenaBattleService`.
+- First Clear Bonus tiếp tục thuộc M08-T010/M06 handoff; task này không tự cấp thưởng hoặc tăng quest.
 
 ## 5. Tự kiểm M08-T002
-- Đã hoàn thành đặc tả `M08-PVE-PVP-TAXONOMY-1.0`.
-- Chốt ma trận phân tách PvE/PvP, kiến trúc độc lập và cơ chế xử lý mạng.
+- Đã triển khai ba boundary `IPveMatchService`, `IPvpMatchService`, `IMatchHistoryService` và cấu hình DI theo cùng scoped implementation.
+- PvE learner chạy REST-only; PvP API/hub bị khóa mặc định cho Giai đoạn C.
+- 4 unit test khóa dependency controller/hub và feature gate; 2 frontend test khóa transport REST.
 - Ghi nhận 2 Regression Gates (`PPP-G01`–`PPP-G02`) và 3 Test Cases (`PPP02-01`–`PPP02-03`).
 
 ## 6. Lịch sử
 | Ngày | Phiên bản | Thay đổi | Người tự kiểm |
 |---|---|---|---|
 | 2026-08-24 | 1.0 | Tạo mới phân tách chế độ PvE và PvP M08-T002 | WSA-7K2 |
+| 2026-09-04 | 1.1 | Triển khai PvE REST-only, tách service boundary và khóa PvP mặc định | Codex |

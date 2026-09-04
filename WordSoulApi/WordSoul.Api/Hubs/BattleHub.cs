@@ -1,24 +1,30 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Options;
 using System.Security.Claims;
 using WordSoul.Application.DTOs.Battle;
 using WordSoul.Application.Interfaces.Services;
+using WordSoul.Api.Options;
 
 namespace WordSoul.Api.Hubs
 {
     /// <summary>
-    /// SignalR Hub cho Real-time Arena Battle (PvE Gym + PvP).
-    /// Client kết nối sau khi có battleSessionId từ REST API.
+    /// SignalR Hub reserved for PvP realtime matches.
     /// </summary>
     [Authorize]
     public class BattleHub : Hub
     {
-        private readonly IArenaBattleService _arena;
+        private readonly IPvpMatchService _pvp;
         private readonly ILogger<BattleHub> _logger;
+        private readonly BattleFeatureOptions _features;
 
-        public BattleHub(IArenaBattleService arena, ILogger<BattleHub> logger)
+        public BattleHub(
+            IPvpMatchService pvp,
+            IOptions<BattleFeatureOptions> features,
+            ILogger<BattleHub> logger)
         {
-            _arena = arena;
+            _pvp = pvp;
+            _features = features.Value;
             _logger = logger;
         }
 
@@ -29,53 +35,10 @@ namespace WordSoul.Api.Hubs
 
         private static string RoomGroup(int sessionId) => $"battle-{sessionId}";
 
-        // ═══════════════════════════════════════════════════════════
-        // PvE – Gym Battle
-        // ═══════════════════════════════════════════════════════════
-
-        /// <summary>
-        /// Player vào phòng PvE battle. Bot sẵn sàng ngay → battle bắt đầu ngay.
-        /// </summary>
-        public async Task PlayerReady(int battleSessionId)
+        private void EnsurePvpEnabled()
         {
-            var userId = GetUserId();
-            await Groups.AddToGroupAsync(Context.ConnectionId, RoomGroup(battleSessionId));
-            _logger.LogInformation("User {U} joined BattleHub room {S} (PvE)", userId, battleSessionId);
-
-            var result = await _arena.StartBattleAsync(battleSessionId, userId);
-            if (result != null)
-            {
-                await Clients.Caller.SendAsync("BattleStarted", result);
-            }
-        }
-
-        /// <summary>
-        /// Player gửi câu trả lời cho một round (PvE).
-        /// </summary>
-        public async Task SubmitAnswer(SubmitRoundAnswerDto dto)
-        {
-            var userId = GetUserId();
-            var roundResult = await _arena.SubmitAnswerAsync(dto, userId);
-
-            if (roundResult != null)
-            {
-                await Clients.Group(RoomGroup(dto.BattleSessionId))
-                    .SendAsync("RoundResult", roundResult.RoundResult);
-
-                if (roundResult.BattleEnded != null)
-                {
-                    await Clients.Group(RoomGroup(dto.BattleSessionId))
-                        .SendAsync("BattleEnded", roundResult.BattleEnded);
-                    return;
-                }
-
-                await Task.Delay(2500);
-                if (roundResult.NextQuestion != null)
-                {
-                    await Clients.Group(RoomGroup(dto.BattleSessionId))
-                        .SendAsync("NextQuestion", roundResult.NextQuestion);
-                }
-            }
+            if (!_features.PvpRealtimeEnabled)
+                throw new HubException("PVP_REALTIME_DISABLED");
         }
 
         // ═══════════════════════════════════════════════════════════
@@ -87,11 +50,12 @@ namespace WordSoul.Api.Hubs
         /// </summary>
         public async Task PlayerReadyPvP(int battleSessionId)
         {
+            EnsurePvpEnabled();
             var userId = GetUserId();
             await Groups.AddToGroupAsync(Context.ConnectionId, RoomGroup(battleSessionId));
             _logger.LogInformation("User {U} joined BattleHub room {S} (PvP)", userId, battleSessionId);
 
-            var result = await _arena.StartPvpBattleAsync(battleSessionId, userId, Context.ConnectionId);
+            var result = await _pvp.StartPvpBattleAsync(battleSessionId, userId, Context.ConnectionId);
 
             if (result == null)
             {
@@ -135,8 +99,9 @@ namespace WordSoul.Api.Hubs
         /// </summary>
         public async Task SubmitPvpAnswer(SubmitRoundAnswerDto dto)
         {
+            EnsurePvpEnabled();
             var userId = GetUserId();
-            var result = await _arena.SubmitPvpAnswerAsync(dto, userId);
+            var result = await _pvp.SubmitPvpAnswerAsync(dto, userId);
 
             if (result == null)
             {
@@ -174,8 +139,14 @@ namespace WordSoul.Api.Hubs
             _logger.LogWarning("BattleHub client {C} disconnected: {E}",
                 Context.ConnectionId, exception?.Message);
 
+            if (!_features.PvpRealtimeEnabled)
+            {
+                await base.OnDisconnectedAsync(exception);
+                return;
+            }
+
             // Xử lý PvP forfeit khi disconnect
-            var battleEnded = await _arena.ForfeitPvpBattleAsync(Context.ConnectionId);
+            var battleEnded = await _pvp.ForfeitPvpBattleAsync(Context.ConnectionId);
             if (battleEnded != null)
             {
                 await Clients.Group($"battle-{battleEnded.BattleSessionId}")
@@ -184,14 +155,6 @@ namespace WordSoul.Api.Hubs
                 _logger.LogInformation(
                     "PvP session {S} ended by forfeit (disconnect). P1Won={W}",
                     battleEnded.BattleSessionId, battleEnded.P1Won);
-            }
-
-            // Xử lý PvE (Gym) forfeit khi disconnect – đánh dấu session InProgress là Abandoned
-            if (int.TryParse(
-                    Context.User?.FindFirstValue(ClaimTypes.NameIdentifier),
-                    out var userId))
-            {
-                await _arena.ForfeitPveBattleAsync(userId);
             }
 
             await base.OnDisconnectedAsync(exception);

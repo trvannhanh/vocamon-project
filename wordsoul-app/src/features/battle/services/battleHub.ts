@@ -109,23 +109,6 @@ export async function disconnectBattleHub() {
     }
 }
 
-export async function sendPlayerReady(conn: signalR.HubConnection, sessionId: number) {
-    await conn.invoke('PlayerReady', sessionId);
-}
-
-export async function sendSubmitAnswer(
-    conn: signalR.HubConnection,
-    payload: {
-        battleSessionId: number;
-        roundIndex: number;
-        vocabularyId: number;
-        answer: string;
-        elapsedMs: number;
-    }
-) {
-    await conn.invoke('SubmitAnswer', payload);
-}
-
 // ── PvP Hub methods ─────────────────────────────────────────────────────────
 
 export async function sendPlayerReadyPvP(conn: signalR.HubConnection, sessionId: number) {

@@ -127,7 +127,7 @@ namespace WordSoul.Infrastructure.Persistence
         }
 
         // ═══════════════════════════════════════════════════════════
-        // START BATTLE (gọi từ SignalR hub khi player ready)
+        // START PVE BATTLE (called from the REST boundary)
         // ═══════════════════════════════════════════════════════════
 
         public async Task<BattleStartedDto?> StartBattleAsync(

@@ -1,20 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { HubConnection } from '@microsoft/signalr';
-import {
-    connectBattleHub,
-    disconnectBattleHub,
-    sendPlayerReady,
-    sendSubmitAnswer,
-} from '../services/battleHub';
+import { startPveMatch, submitPveAnswer } from '../services/pveBattle';
 import type {
-    BattleStartedDto,
     BattleEndedDto,
+    BattleStartedDto,
+    OpponentInfoDto,
     PetStateDto,
     RoundQuestionDto,
     RoundResultDto,
-    OpponentInfoDto
 } from '../types';
-import { ACCESS_TOKEN_KEY, getToken } from '../../../helpers/authHelpers';
 
 type Phase = 'connecting' | 'battle' | 'roundResult' | 'ended' | 'error';
 
@@ -34,32 +27,33 @@ interface BattleState {
     opponent: OpponentInfoDto | null;
 }
 
-export function useBattleArena(sessionId: number) {
-    const connRef = useRef<HubConnection | null>(null);
+const initialState = (sessionId: number): BattleState => ({
+    phase: 'connecting',
+    sessionId,
+    totalRounds: 0,
+    currentQuestion: null,
+    lastRoundResult: null,
+    p1Pets: [],
+    p2Pets: [],
+    p1TotalScore: 0,
+    p2TotalScore: 0,
+    battleResult: null,
+    errorMsg: '',
+    answered: false,
+    opponent: null,
+});
 
-    const [state, setState] = useState<BattleState>({
-        phase: 'connecting',
-        sessionId,
-        totalRounds: 0,
-        currentQuestion: null,
-        lastRoundResult: null,
-        p1Pets: [],
-        p2Pets: [],
-        p1TotalScore: 0,
-        p2TotalScore: 0,
-        battleResult: null,
-        errorMsg: '',
-        answered: false,
-        opponent: null,
-    });
+export function useBattleArena(sessionId: number) {
+    const mountedRef = useRef(true);
+    const transitionTimerRef = useRef<number | null>(null);
+    const [state, setState] = useState<BattleState>(() => initialState(sessionId));
 
     useEffect(() => {
-        let mounted = true;
-        const token = getToken(ACCESS_TOKEN_KEY) ?? '';
+        mountedRef.current = true;
 
-        connectBattleHub(token, {
-            onBattleStarted: (data: BattleStartedDto) => {
-                if (!mounted) return;
+        startPveMatch(sessionId)
+            .then((data: BattleStartedDto) => {
+                if (!mountedRef.current) return;
                 setState(s => ({
                     ...s,
                     phase: 'battle',
@@ -70,67 +64,64 @@ export function useBattleArena(sessionId: number) {
                     answered: false,
                     opponent: data.opponent,
                 }));
-            },
-
-            onRoundResult: (data: RoundResultDto) => {
-                if (!mounted) return;
-                setState(s => ({
-                    ...s,
-                    phase: 'roundResult',
-                    lastRoundResult: data,
-                    p1Pets: data.p1Pets,
-                    p2Pets: data.p2Pets,
-                    p1TotalScore: data.p1TotalScore,
-                    p2TotalScore: data.p2TotalScore,
-                    answered: true,
-                }));
-            },
-
-            onNextQuestion: (data: RoundQuestionDto) => {
-                if (!mounted) return;
-                setState(s => ({
-                    ...s,
-                    phase: 'battle',
-                    currentQuestion: data,
-                    lastRoundResult: null,
-                    answered: false,
-                }));
-            },
-
-            onBattleEnded: (data: BattleEndedDto) => {
-                if (!mounted) return;
-                setState(s => ({ ...s, phase: 'ended', battleResult: data }));
-            },
-
-            onError: (msg: string) => {
-                if (!mounted) return;
-                setState(s => ({ ...s, phase: 'error', errorMsg: msg }));
-            },
-        }).then(conn => {
-            if (!mounted) return;
-            connRef.current = conn;
-            sendPlayerReady(conn, sessionId);
-        }).catch(err => {
-            if (!mounted) return;
-            setState(s => ({ ...s, phase: 'error', errorMsg: String(err) }));
-        });
+            })
+            .catch(error => {
+                if (!mountedRef.current) return;
+                setState(s => ({ ...s, phase: 'error', errorMsg: String(error) }));
+            });
 
         return () => {
-            mounted = false;
-            disconnectBattleHub();
+            mountedRef.current = false;
+            if (transitionTimerRef.current !== null) window.clearTimeout(transitionTimerRef.current);
         };
     }, [sessionId]);
 
-    const submitAnswer = useCallback((answer: string, elapsedMs: number) => {
-        if (!connRef.current || !state.currentQuestion || state.answered) return;
+    const submitAnswer = useCallback(async (answer: string, elapsedMs: number) => {
+        const question = state.currentQuestion;
+        if (!question || state.answered) return;
+
         setState(s => ({ ...s, answered: true }));
-        sendSubmitAnswer(connRef.current!, {
-            battleSessionId: sessionId,
-            roundIndex: state.currentQuestion!.roundIndex,
-            vocabularyId: state.currentQuestion!.vocabularyId,
-            answer,
-            elapsedMs,
-        });
+
+        try {
+            const result = await submitPveAnswer({
+                battleSessionId: sessionId,
+                roundIndex: question.roundIndex,
+                vocabularyId: question.vocabularyId,
+                answer,
+                elapsedMs,
+            });
+
+            if (!mountedRef.current || !result.roundResult) return;
+
+            setState(s => ({
+                ...s,
+                phase: 'roundResult',
+                lastRoundResult: result.roundResult ?? null,
+                p1Pets: result.roundResult?.p1Pets ?? s.p1Pets,
+                p2Pets: result.roundResult?.p2Pets ?? s.p2Pets,
+                p1TotalScore: result.roundResult?.p1TotalScore ?? s.p1TotalScore,
+                p2TotalScore: result.roundResult?.p2TotalScore ?? s.p2TotalScore,
+                answered: true,
+            }));
+
+            transitionTimerRef.current = window.setTimeout(() => {
+                if (!mountedRef.current) return;
+                if (result.battleEnded) {
+                    setState(s => ({ ...s, phase: 'ended', battleResult: result.battleEnded ?? null }));
+                } else if (result.nextQuestion) {
+                    setState(s => ({
+                        ...s,
+                        phase: 'battle',
+                        currentQuestion: result.nextQuestion ?? null,
+                        lastRoundResult: null,
+                        answered: false,
+                    }));
+                }
+            }, 2500);
+        } catch (error) {
+            if (!mountedRef.current) return;
+            setState(s => ({ ...s, phase: 'error', errorMsg: String(error) }));
+        }
     }, [sessionId, state.currentQuestion, state.answered]);
 
     return { state, submitAnswer };

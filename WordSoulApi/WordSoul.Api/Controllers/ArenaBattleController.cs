@@ -8,20 +8,25 @@ using WordSoul.Domain.Enums;
 namespace WordSoul.Api.Controllers
 {
     /// <summary>
-    /// REST API cho Real-time Arena Battle.
-    /// Client flow: POST /setup → nhận sessionId → kết nối /battleHub → gọi PlayerReady.
+    /// REST API for PvE solo matches; no realtime transport is required.
+    /// Client flow: POST /setup → POST /{sessionId}/start → POST /answer.
     /// </summary>
     [Authorize]
     [ApiController]
     [Route("api/arena")]
     public class ArenaBattleController : ControllerBase
     {
-        private readonly IArenaBattleService _arena;
+        private readonly IPveMatchService _pve;
+        private readonly IMatchHistoryService _history;
         private readonly ILogger<ArenaBattleController> _logger;
 
-        public ArenaBattleController(IArenaBattleService arena, ILogger<ArenaBattleController> logger)
+        public ArenaBattleController(
+            IPveMatchService pve,
+            IMatchHistoryService history,
+            ILogger<ArenaBattleController> logger)
         {
-            _arena = arena;
+            _pve = pve;
+            _history = history;
             _logger = logger;
         }
 
@@ -38,7 +43,7 @@ namespace WordSoul.Api.Controllers
         {
             try
             {
-                var sessionId = await _arena.CreateSessionAsync(dto, GetUserId());
+                var sessionId = await _pve.CreateSessionAsync(dto, GetUserId());
                 return Ok(new { sessionId });
             }
             catch (InvalidOperationException ex)
@@ -51,6 +56,38 @@ namespace WordSoul.Api.Controllers
             }
         }
 
+        [HttpPost("{sessionId:int}/start")]
+        public async Task<IActionResult> Start(int sessionId, CancellationToken ct)
+        {
+            var result = await _pve.StartBattleAsync(sessionId, GetUserId(), ct);
+            return result is null
+                ? NotFound(new { error = "PvE match was not found or is not available." })
+                : Ok(result);
+        }
+
+        [HttpPost("answer")]
+        public async Task<IActionResult> SubmitAnswer([FromBody] SubmitRoundAnswerDto dto, CancellationToken ct)
+        {
+            try
+            {
+                var result = await _pve.SubmitAnswerAsync(dto, GetUserId(), ct);
+                return result is null
+                    ? NotFound(new { error = "PvE match was not found or is not available." })
+                    : Ok(result);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { error = ex.Message });
+            }
+        }
+
+        [HttpPost("forfeit")]
+        public async Task<IActionResult> Forfeit(CancellationToken ct)
+        {
+            await _pve.ForfeitPveBattleAsync(GetUserId(), ct);
+            return NoContent();
+        }
+
         /// <summary>
         /// Lấy lịch sử thi đấu của người dùng hiện tại (bao gồm Gym Battles và PvP Battles).
         /// </summary>
@@ -58,7 +95,7 @@ namespace WordSoul.Api.Controllers
         public async Task<IActionResult> GetHistory([FromQuery] BattleType? type, [FromQuery] int? gymLeaderId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
         {
             var userId = GetUserId();
-            var history = await _arena.GetBattleHistoryAsync(userId, type, gymLeaderId, page, pageSize);
+            var history = await _history.GetBattleHistoryAsync(userId, type, gymLeaderId, page, pageSize);
             return Ok(history);
         }
 
@@ -69,7 +106,7 @@ namespace WordSoul.Api.Controllers
         public async Task<IActionResult> GetHistoryDetail(int sessionId)
         {
             var userId = GetUserId();
-            var detail = await _arena.GetBattleHistoryDetailAsync(sessionId, userId);
+            var detail = await _history.GetBattleHistoryDetailAsync(sessionId, userId);
             if (detail == null)
                 return NotFound(new { error = "Không tìm thấy chi tiết trận đấu hoặc bạn không có quyền xem." });
 
