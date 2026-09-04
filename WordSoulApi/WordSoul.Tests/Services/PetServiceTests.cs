@@ -11,6 +11,7 @@ using WordSoul.Domain.Entities;
 
 namespace WordSoul.Tests.Services;
 
+[Trait("Suite", "M06CrossFunctional")]
 public class PetServiceTests
 {
     [Fact]

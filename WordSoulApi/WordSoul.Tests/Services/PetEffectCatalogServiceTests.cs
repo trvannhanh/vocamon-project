@@ -11,6 +11,7 @@ using WordSoul.Domain.Entities;
 
 namespace WordSoul.Tests.Services;
 
+[Trait("Suite", "M06CrossFunctional")]
 public sealed class PetEffectCatalogServiceTests
 {
     private static readonly DateTime Now = new(2026, 9, 3, 8, 0, 0, DateTimeKind.Utc);

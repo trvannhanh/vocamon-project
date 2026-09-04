@@ -6,6 +6,7 @@ using WordSoul.IntegrationTests.Fixtures;
 
 namespace WordSoul.IntegrationTests.Persistence;
 
+[Trait("Suite", "M06CrossFunctional")]
 public class ActivePetSelectionPersistenceTests
 {
     [Fact]

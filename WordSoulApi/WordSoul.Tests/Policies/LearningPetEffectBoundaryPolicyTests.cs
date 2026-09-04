@@ -7,6 +7,7 @@ using WordSoul.Domain.Entities;
 
 namespace WordSoul.Tests.Policies;
 
+[Trait("Suite", "M06CrossFunctional")]
 public sealed class LearningPetEffectBoundaryPolicyTests
 {
     [Fact]

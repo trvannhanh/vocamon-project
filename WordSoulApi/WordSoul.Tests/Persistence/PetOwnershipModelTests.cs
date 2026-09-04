@@ -5,6 +5,7 @@ using WordSoul.Infrastructure.Persistence;
 
 namespace WordSoul.Tests.Persistence;
 
+[Trait("Suite", "M06CrossFunctional")]
 public sealed class PetOwnershipModelTests
 {
     [Fact]

@@ -26,6 +26,7 @@ namespace WordSoul.Tests.Services
     ///   - Milestone boost effect → statistical test: 1000 lần, tỉ lệ rare pet
     ///     tăng mạnh từ milestone=0 → milestone=50
     /// </summary>
+    [Trait("Suite", "M06CrossFunctional")]
     public class SetRewardPetServiceTests
     {
         // ────────────────────────────────────────────────────────────────────────────

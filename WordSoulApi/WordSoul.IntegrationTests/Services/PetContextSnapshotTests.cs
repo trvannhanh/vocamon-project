@@ -13,6 +13,7 @@ using WordSoul.IntegrationTests.Fakes;
 namespace WordSoul.IntegrationTests.Services;
 
 [Trait("Suite", "M06PetContextSnapshot")]
+[Trait("Suite", "M06CrossFunctional")]
 public sealed class PetContextSnapshotTests : IntegrationTestBase
 {
     [Fact]

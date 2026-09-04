@@ -8,6 +8,7 @@ using WordSoul.Domain.Enums;
 
 namespace WordSoul.Tests.Policies;
 
+[Trait("Suite", "M06CrossFunctional")]
 public sealed class BattlePetEffectBoundaryPolicyTests
 {
     [Fact]

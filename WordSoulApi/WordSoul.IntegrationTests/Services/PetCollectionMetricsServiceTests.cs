@@ -6,6 +6,7 @@ using WordSoul.Infrastructure.Persistence;
 namespace WordSoul.IntegrationTests.Services;
 
 [Trait("Suite", "M06PetCollectionMetrics")]
+[Trait("Suite", "M06CrossFunctional")]
 public sealed class PetCollectionMetricsServiceTests : IntegrationTestBase
 {
     private static readonly DateTime From = new(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc);

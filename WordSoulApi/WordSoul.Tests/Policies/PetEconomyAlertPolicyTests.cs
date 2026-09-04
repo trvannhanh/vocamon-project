@@ -4,6 +4,7 @@ using WordSoul.Application.Policies;
 
 namespace WordSoul.Tests.Policies;
 
+[Trait("Suite", "M06CrossFunctional")]
 public sealed class PetEconomyAlertPolicyTests
 {
     private static readonly DateTime From = new(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc);

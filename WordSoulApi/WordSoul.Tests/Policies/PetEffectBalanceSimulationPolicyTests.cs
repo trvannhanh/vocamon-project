@@ -4,6 +4,7 @@ using WordSoul.Application.Policies;
 
 namespace WordSoul.Tests.Policies;
 
+[Trait("Suite", "M06CrossFunctional")]
 public sealed class PetEffectBalanceSimulationPolicyTests
 {
     [Fact]

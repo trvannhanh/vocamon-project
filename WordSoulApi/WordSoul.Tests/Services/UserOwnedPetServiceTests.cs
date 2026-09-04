@@ -17,6 +17,7 @@ using WordSoul.Domain.Enums;
 
 namespace WordSoul.Tests.Services;
 
+[Trait("Suite", "M06CrossFunctional")]
 public class UserOwnedPetServiceTests
 {
     // ─── Deps ──────────────────────────────────────────────────────────────────

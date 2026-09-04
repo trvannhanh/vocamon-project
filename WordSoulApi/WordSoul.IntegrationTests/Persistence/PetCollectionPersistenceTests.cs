@@ -7,6 +7,7 @@ using WordSoul.Infrastructure.Persistence.Repositories;
 
 namespace WordSoul.IntegrationTests.Persistence;
 
+[Trait("Suite", "M06CrossFunctional")]
 public class PetCollectionPersistenceTests
 {
     [Fact]
