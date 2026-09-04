@@ -39,21 +39,46 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("DefinitionVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime?>("EffectiveFromUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("EffectiveUntilUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<int?>("ItemId")
                         .HasColumnType("int");
+
+                    b.Property<string>("LearningValue")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("ProgressUnit")
+                        .HasColumnType("int");
+
                     b.Property<int?>("RewardItemId")
                         .HasColumnType("int");
 
+                    b.Property<string>("RewardPackageCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<int>("RewardXp")
                         .HasColumnType("int");
+
+                    b.Property<string>("SourceEventType")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<string>("TierGroupCode")
                         .HasMaxLength(100)

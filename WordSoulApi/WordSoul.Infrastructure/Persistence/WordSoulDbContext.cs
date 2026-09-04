@@ -405,6 +405,11 @@ namespace WordSoul.Infrastructure.Persistence
                 .Property(a => a.TierOrder)
                 .HasDefaultValue(1);
 
+            modelBuilder.Entity<Achievement>().Property(a => a.LearningValue).HasMaxLength(300);
+            modelBuilder.Entity<Achievement>().Property(a => a.SourceEventType).HasMaxLength(150);
+            modelBuilder.Entity<Achievement>().Property(a => a.RewardPackageCode).HasMaxLength(100);
+            modelBuilder.Entity<Achievement>().Property(a => a.DefinitionVersion).HasMaxLength(50);
+
             modelBuilder.Entity<Achievement>()
                 .HasIndex(a => new { a.ConditionType, a.TierGroupCode, a.TierOrder })
                 .IsUnique()

@@ -304,6 +304,25 @@ namespace WordSoul.Tests.Services
             uowMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        [Fact]
+        public async Task UpdateAchievementProgress_ShouldIgnoreDefinitionOutsideEffectiveWindow()
+        {
+            var achievement = CreateTier(1, 1, 5);
+            achievement.EffectiveFromUtc = new DateTime(2026, 9, 5, 0, 0, 0, DateTimeKind.Utc);
+            var uowMock = new Mock<IUnitOfWork>();
+            var stateRepo = new Mock<IUserAchievementRepository>();
+            var achievementRepo = new Mock<IAchievementRepository>();
+            achievementRepo.Setup(x => x.GetAchievementsAsync(
+                    ConditionType.MasterWords, 1, int.MaxValue, It.IsAny<CancellationToken>()))
+                .ReturnsAsync([achievement]);
+            var service = CreateService(uowMock, stateRepo, achievementRepo);
+
+            await service.UpdateAchievementProgressAsync(7, ConditionType.MasterWords, 5);
+
+            stateRepo.Verify(x => x.UpdateUserAchievementAsync(
+                It.IsAny<UserAchievement>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+
         private static Achievement CreateTier(int id, int tierOrder, int threshold) => new()
         {
             Id = id,

@@ -14,6 +14,13 @@ namespace WordSoul.Application.DTOs.Achievement
         public int ConditionValue { get; set; }
         public string? TierGroupCode { get; set; }
         public int TierOrder { get; set; }
+        public string? LearningValue { get; set; }
+        public string? SourceEventType { get; set; }
+        public AchievementProgressUnit? ProgressUnit { get; set; }
+        public DateTime? EffectiveFromUtc { get; set; }
+        public DateTime? EffectiveUntilUtc { get; set; }
+        public string? RewardPackageCode { get; set; }
+        public string? DefinitionVersion { get; set; }
         public int? RewardItemId { get; set; }
         public int RewardXp { get; set; }
         public string? ItemName { get; set; }
@@ -40,6 +47,25 @@ namespace WordSoul.Application.DTOs.Achievement
         [Range(1, int.MaxValue)]
         public int TierOrder { get; set; } = 1;
 
+        [Required, MaxLength(300)]
+        public string LearningValue { get; set; } = string.Empty;
+
+        [Required, MaxLength(150)]
+        public string SourceEventType { get; set; } = string.Empty;
+
+        public AchievementProgressUnit ProgressUnit { get; set; }
+
+        [Required]
+        public DateTime? EffectiveFromUtc { get; set; }
+
+        public DateTime? EffectiveUntilUtc { get; set; }
+
+        [Required, MaxLength(100)]
+        public string RewardPackageCode { get; set; } = string.Empty;
+
+        [Required, MaxLength(50)]
+        public string DefinitionVersion { get; set; } = string.Empty;
+
         /// <summary>Optional item reward. Null means no item reward.</summary>
         public int? RewardItemId { get; set; }
 
@@ -65,6 +91,25 @@ namespace WordSoul.Application.DTOs.Achievement
 
         [Range(1, int.MaxValue)]
         public int TierOrder { get; set; } = 1;
+
+        [Required, MaxLength(300)]
+        public string LearningValue { get; set; } = string.Empty;
+
+        [Required, MaxLength(150)]
+        public string SourceEventType { get; set; } = string.Empty;
+
+        public AchievementProgressUnit ProgressUnit { get; set; }
+
+        [Required]
+        public DateTime? EffectiveFromUtc { get; set; }
+
+        public DateTime? EffectiveUntilUtc { get; set; }
+
+        [Required, MaxLength(100)]
+        public string RewardPackageCode { get; set; } = string.Empty;
+
+        [Required, MaxLength(50)]
+        public string DefinitionVersion { get; set; } = string.Empty;
 
         public int? RewardItemId { get; set; }
         public int RewardXp { get; set; }

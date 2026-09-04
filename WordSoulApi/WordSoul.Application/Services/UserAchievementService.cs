@@ -64,6 +64,9 @@ namespace WordSoul.Application.Services
             {
                 var achievements = await _uow.Achievement
                     .GetAchievementsAsync(conditionType, 1, int.MaxValue, ct);
+                achievements = achievements
+                    .Where(achievement => IsEffectiveAt(achievement, _timeProvider.UtcNow))
+                    .ToList();
                 ValidateTierConfiguration(achievements);
 
                 var states = new Dictionary<int, UserAchievement>();
@@ -164,6 +167,11 @@ namespace WordSoul.Application.Services
             achievement.TierGroupCode is null
                 ? $"LEGACY:{achievement.Id}"
                 : $"GROUP:{achievement.TierGroupCode.Trim().ToUpperInvariant()}";
+
+        private static bool IsEffectiveAt(Achievement achievement, DateTime now) =>
+            achievement.EffectiveFromUtc is null ||
+            (achievement.EffectiveFromUtc <= now &&
+             (achievement.EffectiveUntilUtc is null || achievement.EffectiveUntilUtc > now));
 
         private static void ValidateTierConfiguration(IReadOnlyCollection<Achievement> achievements)
         {

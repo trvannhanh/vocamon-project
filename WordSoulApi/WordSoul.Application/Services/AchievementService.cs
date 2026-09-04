@@ -5,6 +5,7 @@ using WordSoul.Application.Interfaces.Services;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
 using WordSoul.Application.Exceptions;
+using WordSoul.Application.Policies;
 
 namespace WordSoul.Application.Services
 {
@@ -42,9 +43,18 @@ namespace WordSoul.Application.Services
                     ConditionValue = createAchievementDto.ConditionValue,
                     TierGroupCode = NormalizeTierGroupCode(createAchievementDto.TierGroupCode),
                     TierOrder = createAchievementDto.TierOrder,
+                    LearningValue = NormalizeRequired(createAchievementDto.LearningValue),
+                    SourceEventType = NormalizeRequired(createAchievementDto.SourceEventType),
+                    ProgressUnit = createAchievementDto.ProgressUnit,
+                    EffectiveFromUtc = createAchievementDto.EffectiveFromUtc,
+                    EffectiveUntilUtc = createAchievementDto.EffectiveUntilUtc,
+                    RewardPackageCode = NormalizeCode(createAchievementDto.RewardPackageCode),
+                    DefinitionVersion = NormalizeRequired(createAchievementDto.DefinitionVersion),
                     RewardItemId = createAchievementDto.RewardItemId,
                     RewardXp = createAchievementDto.RewardXp
                 };
+
+                LongTermAchievementDefinitionPolicy.Validate(achievement);
 
                 await _uow.Achievement.CreateAchievementAsync(achievement, ct);
 
@@ -61,6 +71,13 @@ namespace WordSoul.Application.Services
                     ConditionValue = achievement.ConditionValue,
                     TierGroupCode = achievement.TierGroupCode,
                     TierOrder = achievement.TierOrder,
+                    LearningValue = achievement.LearningValue,
+                    SourceEventType = achievement.SourceEventType,
+                    ProgressUnit = achievement.ProgressUnit,
+                    EffectiveFromUtc = achievement.EffectiveFromUtc,
+                    EffectiveUntilUtc = achievement.EffectiveUntilUtc,
+                    RewardPackageCode = achievement.RewardPackageCode,
+                    DefinitionVersion = achievement.DefinitionVersion,
                     RewardItemId = achievement.RewardItemId,
                     RewardXp = achievement.RewardXp,
                     ItemImageUrl = achievement?.Item?.ImageUrl,
@@ -96,6 +113,13 @@ namespace WordSoul.Application.Services
                 ConditionValue = a.ConditionValue,
                 TierGroupCode = a.TierGroupCode,
                 TierOrder = a.TierOrder,
+                LearningValue = a.LearningValue,
+                SourceEventType = a.SourceEventType,
+                ProgressUnit = a.ProgressUnit,
+                EffectiveFromUtc = a.EffectiveFromUtc,
+                EffectiveUntilUtc = a.EffectiveUntilUtc,
+                RewardPackageCode = a.RewardPackageCode,
+                DefinitionVersion = a.DefinitionVersion,
                 RewardItemId = a.RewardItemId,
                 RewardXp = a.RewardXp,
                 ItemName = a.Item?.Name,
@@ -124,6 +148,13 @@ namespace WordSoul.Application.Services
                 ConditionValue = achievement.ConditionValue,
                 TierGroupCode = achievement.TierGroupCode,
                 TierOrder = achievement.TierOrder,
+                LearningValue = achievement.LearningValue,
+                SourceEventType = achievement.SourceEventType,
+                ProgressUnit = achievement.ProgressUnit,
+                EffectiveFromUtc = achievement.EffectiveFromUtc,
+                EffectiveUntilUtc = achievement.EffectiveUntilUtc,
+                RewardPackageCode = achievement.RewardPackageCode,
+                DefinitionVersion = achievement.DefinitionVersion,
                 RewardItemId = achievement.RewardItemId,
                 RewardXp = achievement.RewardXp,
                 ItemName = achievement.Item?.Name,
@@ -145,8 +176,17 @@ namespace WordSoul.Application.Services
             achievement.ConditionValue = dto.ConditionValue;
             achievement.TierGroupCode = NormalizeTierGroupCode(dto.TierGroupCode);
             achievement.TierOrder = dto.TierOrder;
+            achievement.LearningValue = NormalizeRequired(dto.LearningValue);
+            achievement.SourceEventType = NormalizeRequired(dto.SourceEventType);
+            achievement.ProgressUnit = dto.ProgressUnit;
+            achievement.EffectiveFromUtc = dto.EffectiveFromUtc;
+            achievement.EffectiveUntilUtc = dto.EffectiveUntilUtc;
+            achievement.RewardPackageCode = NormalizeCode(dto.RewardPackageCode);
+            achievement.DefinitionVersion = NormalizeRequired(dto.DefinitionVersion);
             achievement.RewardItemId = dto.RewardItemId;
             achievement.RewardXp = dto.RewardXp;
+
+            LongTermAchievementDefinitionPolicy.Validate(achievement);
 
             await _uow.SaveChangesAsync(ct);
 
@@ -159,6 +199,13 @@ namespace WordSoul.Application.Services
                 ConditionValue = achievement.ConditionValue,
                 TierGroupCode = achievement.TierGroupCode,
                 TierOrder = achievement.TierOrder,
+                LearningValue = achievement.LearningValue,
+                SourceEventType = achievement.SourceEventType,
+                ProgressUnit = achievement.ProgressUnit,
+                EffectiveFromUtc = achievement.EffectiveFromUtc,
+                EffectiveUntilUtc = achievement.EffectiveUntilUtc,
+                RewardPackageCode = achievement.RewardPackageCode,
+                DefinitionVersion = achievement.DefinitionVersion,
                 RewardItemId = achievement.RewardItemId,
                 RewardXp = achievement.RewardXp,
                 ItemName = achievement.Item?.Name,
@@ -206,5 +253,9 @@ namespace WordSoul.Application.Services
 
         private static string? NormalizeTierGroupCode(string? value) =>
             string.IsNullOrWhiteSpace(value) ? null : value.Trim().ToUpperInvariant();
+
+        private static string NormalizeCode(string? value) => NormalizeRequired(value).ToUpperInvariant();
+
+        private static string NormalizeRequired(string? value) => value?.Trim() ?? string.Empty;
     }
 }

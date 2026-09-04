@@ -14,6 +14,13 @@ namespace WordSoul.Domain.Entities
         /// </summary>
         public string? TierGroupCode { get; set; }
         public int TierOrder { get; set; } = 1;
+        public string? LearningValue { get; set; }
+        public string? SourceEventType { get; set; }
+        public AchievementProgressUnit? ProgressUnit { get; set; }
+        public DateTime? EffectiveFromUtc { get; set; }
+        public DateTime? EffectiveUntilUtc { get; set; }
+        public string? RewardPackageCode { get; set; }
+        public string? DefinitionVersion { get; set; }
         /// <summary>Optional item reward (null = no item). Previously named ItemId (legacy).</summary>
         public int? RewardItemId { get; set; }
         public Item? Item { get; set; } = null;
