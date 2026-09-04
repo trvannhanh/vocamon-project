@@ -69,6 +69,13 @@ namespace WordSoul.Api.Controllers
             return Ok(result);
         }
 
+        [HttpPost("achievements/initialize-users")]
+        public async Task<IActionResult> InitializeUsersAchievements(CancellationToken ct)
+        {
+            var initializedUsers = await _achievementService.InitializeAllUsersAchievementsAsync(ct);
+            return Ok(new { InitializedUsers = initializedUsers });
+        }
+
         [HttpPut("achievements/{id}")]
         public async Task<IActionResult> UpdateAchievement(int id, [FromBody] UpdateAchievementDto dto)
         {

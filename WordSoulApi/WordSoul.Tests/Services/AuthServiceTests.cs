@@ -30,12 +30,11 @@ public class AuthServiceTests
     private record Deps(
         Mock<IUnitOfWork>                Uow,
         Mock<IAuthRepository>            AuthRepo,
-        Mock<IAchievementRepository>     AchievementRepo,
-        Mock<IUserAchievementRepository> UserAchievementRepo,
         Mock<IPetRepository>             PetRepo,
         Mock<IUserOwnedPetRepository>    UserOwnedPetRepo,
         Mock<IActivityLogService>        ActivityLog,
         Mock<IDailyQuestService>         DailyQuest,
+        Mock<IAchievementService>        AchievementService,
         Mock<IGoogleOAuthService>        GoogleOAuth);
 
     // ─── Factory ───────────────────────────────────────────────────────────────
@@ -43,29 +42,23 @@ public class AuthServiceTests
     {
         var uow                 = new Mock<IUnitOfWork>();
         var authRepo            = new Mock<IAuthRepository>();
-        var achievementRepo     = new Mock<IAchievementRepository>();
-        var userAchievementRepo = new Mock<IUserAchievementRepository>();
         var petRepo             = new Mock<IPetRepository>();
         var userOwnedPetRepo    = new Mock<IUserOwnedPetRepository>();
         var activityLog         = new Mock<IActivityLogService>();
         var dailyQuest          = new Mock<IDailyQuestService>();
+        var achievementService  = new Mock<IAchievementService>();
         var googleOAuth         = new Mock<IGoogleOAuthService>();
 
         uow.Setup(u => u.Auth).Returns(authRepo.Object);
-        uow.Setup(u => u.Achievement).Returns(achievementRepo.Object);
-        uow.Setup(u => u.UserAchievement).Returns(userAchievementRepo.Object);
         uow.Setup(u => u.Pet).Returns(petRepo.Object);
         uow.Setup(u => u.UserOwnedPet).Returns(userOwnedPetRepo.Object);
         uow.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()))
            .ReturnsAsync(1);
 
         // Default for InitializeNewUserAsync (called in Register & GoogleLogin new-user path)
-        achievementRepo
-            .Setup(r => r.GetAchievementsAsync(null, 1, 10, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Achievement>());
-        userAchievementRepo
-            .Setup(r => r.BulkCreateUserAchievementAsync(
-                It.IsAny<IEnumerable<UserAchievement>>(), It.IsAny<CancellationToken>()))
+        achievementService
+            .Setup(s => s.InitializeUserAchievementsAsync(
+                It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
         petRepo
             .Setup(r => r.GetPetByIdAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
@@ -87,12 +80,13 @@ public class AuthServiceTests
             BuildConfig(),
             activityLog.Object,
             dailyQuest.Object,
+            achievementService.Object,
             new Mock<ILogger<AuthService>>().Object,
             googleOAuth.Object);
 
         return (service, new Deps(
-            uow, authRepo, achievementRepo, userAchievementRepo,
-            petRepo, userOwnedPetRepo, activityLog, dailyQuest, googleOAuth));
+            uow, authRepo, petRepo, userOwnedPetRepo, activityLog, dailyQuest,
+            achievementService, googleOAuth));
     }
 
     // ─── Helper ────────────────────────────────────────────────────────────────
@@ -223,6 +217,9 @@ public class AuthServiceTests
         result!.Id.Should().Be(42);
         result.Username.Should().Be("newuser");
         result.Email.Should().Be("new@e.com");
+        deps.AchievementService.Verify(
+            s => s.InitializeUserAchievementsAsync(42, It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     // ──────────────────────────────────────────────────────────────────────────

@@ -53,5 +53,14 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
             _context.UserAchievements.Update(userAchievement);
             return Task.CompletedTask;
         }
+
+        public Task<AchievementInitializationRecord?> GetInitializationRecordAsync(
+            int userId, int achievementId, CancellationToken ct = default) =>
+            _context.AchievementInitializationRecords.AsNoTracking().FirstOrDefaultAsync(
+                record => record.UserId == userId && record.AchievementId == achievementId, ct);
+
+        public async Task CreateInitializationRecordAsync(
+            AchievementInitializationRecord record, CancellationToken ct = default) =>
+            await _context.AchievementInitializationRecords.AddAsync(record, ct);
     }
 }

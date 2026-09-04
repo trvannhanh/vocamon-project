@@ -33,5 +33,14 @@ namespace WordSoul.Application.Interfaces.Repositories
         Task UpdateUserAchievementAsync(
             UserAchievement userAchievement,
             CancellationToken ct = default);
+
+        Task<AchievementInitializationRecord?> GetInitializationRecordAsync(
+            int userId,
+            int achievementId,
+            CancellationToken ct = default);
+
+        Task CreateInitializationRecordAsync(
+            AchievementInitializationRecord record,
+            CancellationToken ct = default);
     }
 }

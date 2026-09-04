@@ -37,6 +37,7 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<Achievement> Achievements { get; set; }
         public DbSet<UserAchievement> UserAchievements { get; set; }
         public DbSet<AchievementUnlockRecord> AchievementUnlockRecords { get; set; }
+        public DbSet<AchievementInitializationRecord> AchievementInitializationRecords { get; set; }
         public DbSet<VocabularyReviewHistory> VocabularyReviewHistories { get; set; }
         public DbSet<DailyQuest> DailyQuests { get; set; }
         public DbSet<UserDailyQuest> UserDailyQuests { get; set; }
@@ -424,6 +425,17 @@ namespace WordSoul.Infrastructure.Persistence
                     .WithMany(userAchievement => userAchievement.UnlockRecords)
                     .HasForeignKey(record => record.UserAchievementId)
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<AchievementInitializationRecord>(entity =>
+            {
+                entity.HasKey(record => record.Id);
+                entity.Property(record => record.ReasonCode).HasMaxLength(100).IsRequired();
+                entity.Property(record => record.SourceVersion).HasMaxLength(100);
+                entity.Property(record => record.PolicyVersion).HasMaxLength(100).IsRequired();
+                entity.HasIndex(record => new { record.UserId, record.AchievementId }).IsUnique();
+                entity.HasOne<User>().WithMany().HasForeignKey(record => record.UserId).OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne<Achievement>().WithMany().HasForeignKey(record => record.AchievementId).OnDelete(DeleteBehavior.Restrict);
             });
 
 

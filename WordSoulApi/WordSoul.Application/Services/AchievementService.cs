@@ -6,6 +6,8 @@ using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
 using WordSoul.Application.Exceptions;
 using WordSoul.Application.Policies;
+using WordSoul.Application.Common;
+using System.Data;
 
 namespace WordSoul.Application.Services
 {
@@ -13,11 +15,14 @@ namespace WordSoul.Application.Services
     {
         private readonly IUnitOfWork _uow;
         private readonly ILogger<AchievementService> _logger;
+        private readonly ITimeProvider _timeProvider;
+        public const string InitializationPolicyVersion = "M07-ACHIEVEMENT-INITIALIZATION-1.0";
 
-        public AchievementService(IUnitOfWork uow, ILogger<AchievementService> logger)
+        public AchievementService(IUnitOfWork uow, ILogger<AchievementService> logger, ITimeProvider timeProvider)
         {
             _uow = uow;
             _logger = logger;
+            _timeProvider = timeProvider;
         }
 
         //---------------------CREATE-------------------
@@ -217,30 +222,46 @@ namespace WordSoul.Application.Services
             int userId,
             CancellationToken ct = default)
         {
-            var achievements = await _uow.Achievement
-                .GetAchievementsAsync(null, 1, int.MaxValue, ct);
+            if (_uow.HasActiveTransaction)
+            {
+                await InitializeUserAchievementsCoreAsync(userId, ct);
+                await _uow.SaveChangesAsync(ct);
+                return;
+            }
 
-            var existing = await _uow.UserAchievement
-                .GetUserAchievementByUserAsync(userId, ct);
+            await using var transaction = await _uow.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+            try
+            {
+                await InitializeUserAchievementsCoreAsync(userId, ct);
+                await _uow.SaveChangesAsync(ct);
+                await transaction.CommitAsync(ct);
+            }
+            catch
+            {
+                await transaction.RollbackAsync(ct);
+                throw;
+            }
+        }
 
-            var existingIds = existing
-                .Select(x => x.AchievementId)
-                .ToHashSet();
-
-            var toCreate = achievements
-                .Where(a => !existingIds.Contains(a.Id))
-                .Select(a => new UserAchievement
+        public async Task<int> InitializeAllUsersAchievementsAsync(CancellationToken ct = default)
+        {
+            const int pageSize = 200;
+            var page = 1;
+            var initializedUsers = 0;
+            while (true)
+            {
+                var users = (await _uow.User.GetAllUsersAsync(
+                    null, null, UserRole.User, null, null, page, pageSize, ct)).ToList();
+                foreach (var user in users)
                 {
-                    UserId = userId,
-                    AchievementId = a.Id,
-                    ProgressValue = 0,
-                    IsCompleted = false
-                });
+                    await InitializeUserAchievementsAsync(user.Id, ct);
+                    initializedUsers++;
+                }
 
-            foreach (var ua in toCreate)
-                await _uow.UserAchievement.CreateUserAchievementAsync(ua, ct);
-
-            await _uow.SaveChangesAsync(ct);
+                if (users.Count < pageSize)
+                    return initializedUsers;
+                page++;
+            }
         }
 
         public async Task<bool> DeleteAchievementAsync(int achievementId, CancellationToken ct = default)
@@ -257,5 +278,102 @@ namespace WordSoul.Application.Services
         private static string NormalizeCode(string? value) => NormalizeRequired(value).ToUpperInvariant();
 
         private static string NormalizeRequired(string? value) => value?.Trim() ?? string.Empty;
+
+        private async Task InitializeUserAchievementsCoreAsync(int userId, CancellationToken ct)
+        {
+            var user = await _uow.User.GetUserByIdAsync(userId, ct)
+                ?? throw new NotFoundException(nameof(User), userId);
+            var achievements = await _uow.Achievement.GetAchievementsAsync(null, 1, int.MaxValue, ct);
+            var existing = await _uow.UserAchievement.GetUserAchievementByUserAsync(userId, ct);
+            var existingByAchievement = existing.ToDictionary(state => state.AchievementId);
+            var now = _timeProvider.UtcNow;
+            var accountCreatedAt = AsUtc(user.CreatedAt);
+
+            foreach (var achievement in achievements)
+            {
+                if (!WasEverEligibleBy(achievement, accountCreatedAt, now))
+                    continue;
+                if (await _uow.UserAchievement.GetInitializationRecordAsync(userId, achievement.Id, ct) is not null)
+                    continue;
+
+                if (!existingByAchievement.TryGetValue(achievement.Id, out var state))
+                {
+                    state = new UserAchievement
+                    {
+                        UserId = userId,
+                        AchievementId = achievement.Id,
+                        ProgressValue = 0,
+                        IsCompleted = false
+                    };
+                    await _uow.UserAchievement.CreateUserAchievementAsync(state, ct);
+                }
+
+                DateTime? effectiveFrom = achievement.EffectiveFromUtc is null
+                    ? null
+                    : AsUtc(achievement.EffectiveFromUtc.Value);
+                var isNewUserBaseline = effectiveFrom is not null && accountCreatedAt >= effectiveFrom;
+                var cutoff = achievement.EffectiveUntilUtc is null
+                    ? now
+                    : new[] { now, AsUtc(achievement.EffectiveUntilUtc.Value) }.Min();
+
+                var status = existingByAchievement.ContainsKey(achievement.Id)
+                    ? AchievementInitializationStatus.ExistingStatePreserved
+                    : isNewUserBaseline
+                        ? AchievementInitializationStatus.NewUserBaseline
+                        : AchievementInitializationStatus.RetrospectiveIndeterminate;
+                var reasonCode = status switch
+                {
+                    AchievementInitializationStatus.ExistingStatePreserved => "EXISTING_STATE_PRESERVED",
+                    AchievementInitializationStatus.NewUserBaseline => "NEW_USER_BASELINE",
+                    _ => EvaluateUnavailableHistory(achievement, accountCreatedAt, cutoff).ReasonCode
+                };
+
+                await _uow.UserAchievement.CreateInitializationRecordAsync(new AchievementInitializationRecord
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = userId,
+                    AchievementId = achievement.Id,
+                    Status = status,
+                    VerifiedProgress = status switch
+                    {
+                        AchievementInitializationStatus.NewUserBaseline => 0,
+                        AchievementInitializationStatus.ExistingStatePreserved => state.ProgressValue,
+                        _ => null
+                    },
+                    ReasonCode = reasonCode,
+                    SourceVersion = status == AchievementInitializationStatus.RetrospectiveIndeterminate
+                        ? null
+                        : achievement.DefinitionVersion,
+                    WindowStartedAtUtc = accountCreatedAt,
+                    WindowEndedAtUtc = cutoff,
+                    InitializedAtUtc = now,
+                    PolicyVersion = InitializationPolicyVersion
+                }, ct);
+            }
+        }
+
+        private static AchievementRetrospectiveResult EvaluateUnavailableHistory(
+            Achievement achievement, DateTime accountCreatedAt, DateTime cutoff) =>
+            AchievementRetrospectivePolicy.Evaluate(new AchievementRetrospectiveInput(
+                achievement.ConditionType,
+                AchievementRetrospectivePolicy.GetTrustedSource(achievement.ConditionType),
+                0,
+                achievement.ConditionValue,
+                accountCreatedAt,
+                accountCreatedAt,
+                cutoff,
+                cutoff,
+                SourceAvailable: false,
+                SourceVersion: null));
+
+        private static bool WasEverEligibleBy(Achievement achievement, DateTime accountCreatedAt, DateTime now)
+        {
+            if (achievement.EffectiveFromUtc is not null && AsUtc(achievement.EffectiveFromUtc.Value) > now)
+                return false;
+            return achievement.EffectiveUntilUtc is null || accountCreatedAt < AsUtc(achievement.EffectiveUntilUtc.Value);
+        }
+
+        private static DateTime AsUtc(DateTime value) =>
+            value.Kind == DateTimeKind.Utc ? value : DateTime.SpecifyKind(value, DateTimeKind.Utc);
     }
 }

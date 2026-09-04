@@ -100,6 +100,57 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.ToTable("Achievements");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.AchievementInitializationRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AchievementId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("InitializedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ReasonCode")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("SourceVersion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("VerifiedProgress")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("WindowEndedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("WindowStartedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AchievementId");
+
+                    b.HasIndex("UserId", "AchievementId")
+                        .IsUnique();
+
+                    b.ToTable("AchievementInitializationRecords");
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.AchievementUnlockRecord", b =>
                 {
                     b.Property<long>("Id")
@@ -3530,6 +3581,21 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ItemId");
 
                     b.Navigation("Item");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.AchievementInitializationRecord", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.Achievement", null)
+                        .WithMany()
+                        .HasForeignKey("AchievementId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WordSoul.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.AchievementUnlockRecord", b =>

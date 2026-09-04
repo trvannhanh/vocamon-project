@@ -24,6 +24,7 @@ namespace WordSoul.Application.Services
         private readonly IConfiguration _configuration;
         private readonly IActivityLogService _activityLogService;
         private readonly IDailyQuestService _dailyQuestService;
+        private readonly IAchievementService _achievementService;
         private readonly ILogger<AuthService> _logger;
         private readonly IGoogleOAuthService _googleOAuthService;
 
@@ -32,6 +33,7 @@ namespace WordSoul.Application.Services
             IConfiguration configuration,
             IActivityLogService activityLogService,
             IDailyQuestService dailyQuestService,
+            IAchievementService achievementService,
             ILogger<AuthService> logger,
             IGoogleOAuthService googleOAuthService)
         {
@@ -39,6 +41,7 @@ namespace WordSoul.Application.Services
             _configuration = configuration;
             _activityLogService = activityLogService;
             _dailyQuestService = dailyQuestService;
+            _achievementService = achievementService;
             _logger = logger;
             _googleOAuthService = googleOAuthService;
         }
@@ -211,23 +214,7 @@ namespace WordSoul.Application.Services
         private async Task InitializeNewUserAsync(User user, int? starterPetId, CancellationToken ct)
         {
             // 1. Gán achievement mặc định (chỉ gán nếu chưa có)
-            var existingAchievements = await _uow.UserAchievement.GetUserAchievementByUserAsync(user.Id, ct);
-            if (existingAchievements == null || !existingAchievements.Any())
-            {
-                var achievements = await _uow.Achievement.GetAchievementsAsync(null, 1, 10, ct);
-                var userAchievements = achievements
-                    .Select(a => new UserAchievement
-                    {
-                        UserId = user.Id,
-                        AchievementId = a.Id,
-                        ProgressValue = 0,
-                        IsCompleted = false
-                    })
-                    .ToList();
-
-                await _uow.UserAchievement.BulkCreateUserAchievementAsync(userAchievements, ct);
-                await _uow.SaveChangesAsync(ct);
-            }
+            await _achievementService.InitializeUserAchievementsAsync(user.Id, ct);
 
             // 2. Gán Starter Pet (chỉ gán nếu chưa sở hữu)
             // Nếu không có StarterPetId → chọn ngẫu nhiên 1 trong 3: Bulbasaur(1), Charmander(4), Squirtle(7)

@@ -93,6 +93,11 @@ public static class AchievementRetrospectivePolicy
                 input);
     }
 
+    public static AchievementRetrospectiveSource GetTrustedSource(ConditionType conditionType) =>
+        TrustedSources.TryGetValue(conditionType, out var source)
+            ? source
+            : throw new ArgumentOutOfRangeException(nameof(conditionType), "Unsupported achievement condition type.");
+
     private static void Validate(AchievementRetrospectiveInput input)
     {
         if (input.EvidenceCount < 0)

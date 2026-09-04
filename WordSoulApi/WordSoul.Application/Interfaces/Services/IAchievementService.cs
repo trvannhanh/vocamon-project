@@ -83,6 +83,8 @@ namespace WordSoul.Application.Interfaces.Services
             int userId,
             CancellationToken ct = default);
 
+        Task<int> InitializeAllUsersAchievementsAsync(CancellationToken ct = default);
+
         Task<AchievementDto?> UpdateAchievementAsync(
             int id,
             UpdateAchievementDto dto,
