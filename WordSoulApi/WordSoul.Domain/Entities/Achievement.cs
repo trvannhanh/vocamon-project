@@ -19,6 +19,10 @@ namespace WordSoul.Domain.Entities
         public AchievementProgressUnit? ProgressUnit { get; set; }
         public DateTime? EffectiveFromUtc { get; set; }
         public DateTime? EffectiveUntilUtc { get; set; }
+        public AchievementVisibility Visibility { get; set; } = AchievementVisibility.Public;
+        public string? HiddenHint { get; set; }
+        public string? SeasonCode { get; set; }
+        public DateTime? RewardClaimUntilUtc { get; set; }
         public string? RewardPackageCode { get; set; }
         public string? DefinitionVersion { get; set; }
         /// <summary>Optional item reward (null = no item). Previously named ItemId (legacy).</summary>

@@ -52,6 +52,10 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("EffectiveUntilUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("HiddenHint")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<int?>("ItemId")
                         .HasColumnType("int");
 
@@ -66,6 +70,9 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<int?>("ProgressUnit")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("RewardClaimUntilUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<int?>("RewardItemId")
                         .HasColumnType("int");
 
@@ -75,6 +82,10 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("RewardXp")
                         .HasColumnType("int");
+
+                    b.Property<string>("SeasonCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("SourceEventType")
                         .HasMaxLength(150)
@@ -89,9 +100,14 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasDefaultValue(1);
 
+                    b.Property<int>("Visibility")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ItemId");
+
+                    b.HasIndex("SeasonCode");
 
                     b.HasIndex("ConditionType", "TierGroupCode", "TierOrder")
                         .IsUnique()

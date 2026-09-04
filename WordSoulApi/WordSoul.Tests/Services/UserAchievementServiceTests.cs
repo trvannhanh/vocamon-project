@@ -323,6 +323,87 @@ namespace WordSoul.Tests.Services
                 It.IsAny<UserAchievement>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        [Fact]
+        public async Task GetUserAchievements_HiddenLockedDefinitionRedactsConditionAndProgress()
+        {
+            var achievement = CreateTier(1, 1, 10);
+            achievement.Visibility = AchievementVisibility.TeaserUntilUnlocked;
+            achievement.HiddenHint = "Khám phá một thói quen học tập mới";
+            var state = new UserAchievement
+            {
+                UserId = 7,
+                AchievementId = 1,
+                Achievement = achievement,
+                ProgressValue = 9
+            };
+            var uow = new Mock<IUnitOfWork>();
+            var stateRepo = new Mock<IUserAchievementRepository>();
+            stateRepo.Setup(x => x.GetUserAchievementByUserAsync(7, It.IsAny<CancellationToken>()))
+                .ReturnsAsync([state]);
+            var service = CreateService(uow, stateRepo, new Mock<IAchievementRepository>());
+
+            var result = (await service.GetUserAchievementsAsync(7)).Single();
+
+            result.IsRevealed.Should().BeFalse();
+            result.Name.Should().Be("Thành tựu bí mật");
+            result.Description.Should().Be(achievement.HiddenHint);
+            result.ProgressValue.Should().Be(0);
+            result.TargetValue.Should().Be(0);
+            result.TierGroupCode.Should().BeNull();
+        }
+
+        [Fact]
+        public async Task CheckAndUnlock_ExpiredSeasonPreservesProgressButDoesNotUnlock()
+        {
+            var achievement = CreateTier(1, 1, 10);
+            achievement.SeasonCode = "AUTUMN_2026";
+            achievement.EffectiveFromUtc = new DateTime(2026, 8, 1, 0, 0, 0, DateTimeKind.Utc);
+            achievement.EffectiveUntilUtc = new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc);
+            var state = new UserAchievement
+            {
+                UserId = 7,
+                AchievementId = 1,
+                Achievement = achievement,
+                ProgressValue = 10
+            };
+            var uow = new Mock<IUnitOfWork>();
+            var stateRepo = new Mock<IUserAchievementRepository>();
+            stateRepo.Setup(x => x.GetUserAchievementByUserAsync(7, It.IsAny<CancellationToken>()))
+                .ReturnsAsync([state]);
+            var service = CreateService(uow, stateRepo, new Mock<IAchievementRepository>());
+
+            await service.CheckAndUnlockAchievementsAsync(7);
+
+            state.ProgressValue.Should().Be(10);
+            state.IsCompleted.Should().BeFalse();
+            state.UnlockRecords.Should().BeEmpty();
+        }
+
+        [Fact]
+        public async Task ClaimRewardPackage_KeepsEntitlementPendingForM06()
+        {
+            var achievement = new Achievement { Name = "Seasonal", RewardPackageCode = "ACH_SEASON_1" };
+            var state = new UserAchievement
+            {
+                UserId = 7,
+                AchievementId = 1,
+                Achievement = achievement,
+                IsCompleted = true
+            };
+            var uow = new Mock<IUnitOfWork>();
+            var stateRepo = new Mock<IUserAchievementRepository>();
+            stateRepo.Setup(x => x.GetUserAchievementAsync(7, 1, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(state);
+            var service = CreateService(uow, stateRepo, new Mock<IAchievementRepository>());
+
+            var action = () => service.ClaimAchievementRewardAsync(7, 1);
+
+            await action.Should().ThrowAsync<InvalidOperationException>()
+                .WithMessage("*pending through the M06 reward ledger*");
+            state.IsClaimed.Should().BeFalse();
+            uow.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        }
+
         private static Achievement CreateTier(int id, int tierOrder, int threshold) => new()
         {
             Id = id,

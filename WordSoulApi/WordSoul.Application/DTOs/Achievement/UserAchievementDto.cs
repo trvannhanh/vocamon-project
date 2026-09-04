@@ -16,5 +16,11 @@
 
         public bool IsCompleted { get; set; }
         public DateTime? CompletedAt { get; set; }
+        public WordSoul.Domain.Enums.AchievementVisibility Visibility { get; set; }
+        public bool IsRevealed { get; set; }
+        public string? SeasonCode { get; set; }
+        public string LifecycleStatus { get; set; } = "Active";
+        public string RewardStatus { get; set; } = "Locked";
+        public DateTime? RewardClaimUntilUtc { get; set; }
     }
 }

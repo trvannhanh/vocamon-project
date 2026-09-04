@@ -47,6 +47,7 @@ public static partial class LongTermAchievementDefinitionPolicy
         if (string.IsNullOrWhiteSpace(achievement.DefinitionVersion) ||
             !SafeVersion().IsMatch(achievement.DefinitionVersion))
             throw new InvalidOperationException("Achievement definition version is invalid.");
+        SeasonalAchievementPolicy.Validate(achievement);
     }
 
     [GeneratedRegex("^[A-Z][A-Z0-9_:-]{2,99}$", RegexOptions.CultureInvariant)]

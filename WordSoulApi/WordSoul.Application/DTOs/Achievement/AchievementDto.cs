@@ -19,6 +19,10 @@ namespace WordSoul.Application.DTOs.Achievement
         public AchievementProgressUnit? ProgressUnit { get; set; }
         public DateTime? EffectiveFromUtc { get; set; }
         public DateTime? EffectiveUntilUtc { get; set; }
+        public AchievementVisibility Visibility { get; set; }
+        public string? HiddenHint { get; set; }
+        public string? SeasonCode { get; set; }
+        public DateTime? RewardClaimUntilUtc { get; set; }
         public string? RewardPackageCode { get; set; }
         public string? DefinitionVersion { get; set; }
         public int? RewardItemId { get; set; }
@@ -59,6 +63,16 @@ namespace WordSoul.Application.DTOs.Achievement
         public DateTime? EffectiveFromUtc { get; set; }
 
         public DateTime? EffectiveUntilUtc { get; set; }
+
+        public AchievementVisibility Visibility { get; set; } = AchievementVisibility.Public;
+
+        [MaxLength(300)]
+        public string? HiddenHint { get; set; }
+
+        [MaxLength(100)]
+        public string? SeasonCode { get; set; }
+
+        public DateTime? RewardClaimUntilUtc { get; set; }
 
         [Required, MaxLength(100)]
         public string RewardPackageCode { get; set; } = string.Empty;
@@ -104,6 +118,16 @@ namespace WordSoul.Application.DTOs.Achievement
         public DateTime? EffectiveFromUtc { get; set; }
 
         public DateTime? EffectiveUntilUtc { get; set; }
+
+        public AchievementVisibility Visibility { get; set; } = AchievementVisibility.Public;
+
+        [MaxLength(300)]
+        public string? HiddenHint { get; set; }
+
+        [MaxLength(100)]
+        public string? SeasonCode { get; set; }
+
+        public DateTime? RewardClaimUntilUtc { get; set; }
 
         [Required, MaxLength(100)]
         public string RewardPackageCode { get; set; } = string.Empty;

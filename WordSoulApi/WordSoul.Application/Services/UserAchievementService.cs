@@ -3,6 +3,7 @@ using WordSoul.Application.DTOs.Achievement;
 using WordSoul.Application.Exceptions;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Services;
+using WordSoul.Application.Policies;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
 
@@ -29,26 +30,39 @@ namespace WordSoul.Application.Services
         public async Task<List<UserAchievementDto>> GetUserAchievementsAsync(int userId, CancellationToken ct = default)
         {
             var states = await _uow.UserAchievement.GetUserAchievementByUserAsync(userId, ct);
+            var now = _timeProvider.UtcNow;
             return states
                 .OrderBy(x => x.Achievement!.TierGroupCode)
                 .ThenBy(x => x.Achievement!.TierOrder)
                 .ThenBy(x => x.AchievementId)
                 .Select(x =>
                 {
-                    var target = x.Achievement!.ConditionValue;
+                    var achievement = x.Achievement!;
+                    var revealed = SeasonalAchievementPolicy.IsRevealed(achievement, x);
+                    var target = revealed ? achievement.ConditionValue : 0;
                     return new UserAchievementDto
                     {
                         AchievementId = x.AchievementId,
-                        Name = x.Achievement.Name,
-                        Description = x.Achievement.Description,
-                        ProgressValue = x.ProgressValue,
+                        Name = revealed ? achievement.Name : SeasonalAchievementPolicy.SecretName,
+                        Description = revealed
+                            ? achievement.Description
+                            : achievement.Visibility == AchievementVisibility.TeaserUntilUnlocked
+                                ? achievement.HiddenHint
+                                : null,
+                        ProgressValue = revealed ? x.ProgressValue : 0,
                         TargetValue = target,
-                        TierGroupCode = x.Achievement.TierGroupCode,
-                        TierOrder = x.Achievement.TierOrder,
-                        ProgressPercent = x.GetProgressPercent(target),
-                        Remaining = x.GetRemaining(target),
+                        TierGroupCode = revealed ? achievement.TierGroupCode : null,
+                        TierOrder = revealed ? achievement.TierOrder : 0,
+                        ProgressPercent = revealed ? x.GetProgressPercent(target) : 0,
+                        Remaining = revealed ? x.GetRemaining(target) : 0,
                         IsCompleted = x.IsCompleted,
-                        CompletedAt = x.CompletedAt
+                        CompletedAt = x.CompletedAt,
+                        Visibility = achievement.Visibility,
+                        IsRevealed = revealed,
+                        SeasonCode = achievement.SeasonCode,
+                        LifecycleStatus = SeasonalAchievementPolicy.LifecycleStatus(achievement, x, now),
+                        RewardStatus = SeasonalAchievementPolicy.RewardStatus(achievement, x, now),
+                        RewardClaimUntilUtc = achievement.RewardClaimUntilUtc
                     };
                 }).ToList();
         }
@@ -152,8 +166,10 @@ namespace WordSoul.Application.Services
                 throw new InvalidOperationException("Achievement not completed.");
             if (state.IsClaimed)
                 throw new InvalidOperationException("Reward already claimed.");
+            if (!string.IsNullOrWhiteSpace(state.Achievement!.RewardPackageCode))
+                throw new InvalidOperationException("Reward fulfillment is pending through the M06 reward ledger.");
 
-            var rewardItemId = state.Achievement!.RewardItemId;
+            var rewardItemId = state.Achievement.RewardItemId;
             if (rewardItemId.HasValue)
                 await _inventoryService.AddItemToUserAsync(userId, rewardItemId.Value, 1, ct);
 
@@ -205,6 +221,8 @@ namespace WordSoul.Application.Services
             // Legacy completed rows are intentionally left for M07-T028 retrospective processing;
             // this path must not fabricate historical evidence.
             if (state.IsCompleted || state.ProgressValue < achievement.ConditionValue)
+                return;
+            if (!IsEffectiveAt(achievement, now))
                 return;
 
             state.IsCompleted = true;

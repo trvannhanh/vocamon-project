@@ -53,6 +53,10 @@ namespace WordSoul.Application.Services
                     ProgressUnit = createAchievementDto.ProgressUnit,
                     EffectiveFromUtc = createAchievementDto.EffectiveFromUtc,
                     EffectiveUntilUtc = createAchievementDto.EffectiveUntilUtc,
+                    Visibility = createAchievementDto.Visibility,
+                    HiddenHint = NormalizeOptional(createAchievementDto.HiddenHint),
+                    SeasonCode = NormalizeCodeOptional(createAchievementDto.SeasonCode),
+                    RewardClaimUntilUtc = createAchievementDto.RewardClaimUntilUtc,
                     RewardPackageCode = NormalizeCode(createAchievementDto.RewardPackageCode),
                     DefinitionVersion = NormalizeRequired(createAchievementDto.DefinitionVersion),
                     RewardItemId = createAchievementDto.RewardItemId,
@@ -81,6 +85,10 @@ namespace WordSoul.Application.Services
                     ProgressUnit = achievement.ProgressUnit,
                     EffectiveFromUtc = achievement.EffectiveFromUtc,
                     EffectiveUntilUtc = achievement.EffectiveUntilUtc,
+                    Visibility = achievement.Visibility,
+                    HiddenHint = achievement.HiddenHint,
+                    SeasonCode = achievement.SeasonCode,
+                    RewardClaimUntilUtc = achievement.RewardClaimUntilUtc,
                     RewardPackageCode = achievement.RewardPackageCode,
                     DefinitionVersion = achievement.DefinitionVersion,
                     RewardItemId = achievement.RewardItemId,
@@ -123,6 +131,10 @@ namespace WordSoul.Application.Services
                 ProgressUnit = a.ProgressUnit,
                 EffectiveFromUtc = a.EffectiveFromUtc,
                 EffectiveUntilUtc = a.EffectiveUntilUtc,
+                Visibility = a.Visibility,
+                HiddenHint = a.HiddenHint,
+                SeasonCode = a.SeasonCode,
+                RewardClaimUntilUtc = a.RewardClaimUntilUtc,
                 RewardPackageCode = a.RewardPackageCode,
                 DefinitionVersion = a.DefinitionVersion,
                 RewardItemId = a.RewardItemId,
@@ -158,6 +170,10 @@ namespace WordSoul.Application.Services
                 ProgressUnit = achievement.ProgressUnit,
                 EffectiveFromUtc = achievement.EffectiveFromUtc,
                 EffectiveUntilUtc = achievement.EffectiveUntilUtc,
+                Visibility = achievement.Visibility,
+                HiddenHint = achievement.HiddenHint,
+                SeasonCode = achievement.SeasonCode,
+                RewardClaimUntilUtc = achievement.RewardClaimUntilUtc,
                 RewardPackageCode = achievement.RewardPackageCode,
                 DefinitionVersion = achievement.DefinitionVersion,
                 RewardItemId = achievement.RewardItemId,
@@ -186,6 +202,10 @@ namespace WordSoul.Application.Services
             achievement.ProgressUnit = dto.ProgressUnit;
             achievement.EffectiveFromUtc = dto.EffectiveFromUtc;
             achievement.EffectiveUntilUtc = dto.EffectiveUntilUtc;
+            achievement.Visibility = dto.Visibility;
+            achievement.HiddenHint = NormalizeOptional(dto.HiddenHint);
+            achievement.SeasonCode = NormalizeCodeOptional(dto.SeasonCode);
+            achievement.RewardClaimUntilUtc = dto.RewardClaimUntilUtc;
             achievement.RewardPackageCode = NormalizeCode(dto.RewardPackageCode);
             achievement.DefinitionVersion = NormalizeRequired(dto.DefinitionVersion);
             achievement.RewardItemId = dto.RewardItemId;
@@ -209,6 +229,10 @@ namespace WordSoul.Application.Services
                 ProgressUnit = achievement.ProgressUnit,
                 EffectiveFromUtc = achievement.EffectiveFromUtc,
                 EffectiveUntilUtc = achievement.EffectiveUntilUtc,
+                Visibility = achievement.Visibility,
+                HiddenHint = achievement.HiddenHint,
+                SeasonCode = achievement.SeasonCode,
+                RewardClaimUntilUtc = achievement.RewardClaimUntilUtc,
                 RewardPackageCode = achievement.RewardPackageCode,
                 DefinitionVersion = achievement.DefinitionVersion,
                 RewardItemId = achievement.RewardItemId,
@@ -276,6 +300,12 @@ namespace WordSoul.Application.Services
             string.IsNullOrWhiteSpace(value) ? null : value.Trim().ToUpperInvariant();
 
         private static string NormalizeCode(string? value) => NormalizeRequired(value).ToUpperInvariant();
+
+        private static string? NormalizeCodeOptional(string? value) =>
+            string.IsNullOrWhiteSpace(value) ? null : value.Trim().ToUpperInvariant();
+
+        private static string? NormalizeOptional(string? value) =>
+            string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
         private static string NormalizeRequired(string? value) => value?.Trim() ?? string.Empty;
 
