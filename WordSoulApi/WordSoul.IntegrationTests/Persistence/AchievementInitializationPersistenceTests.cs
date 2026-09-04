@@ -8,6 +8,7 @@ using WordSoul.IntegrationTests.Fixtures;
 namespace WordSoul.IntegrationTests.Persistence;
 
 [Trait("Suite", "M07AchievementInitialization")]
+[Trait("Suite", "M07CrossFunctional")]
 public class AchievementInitializationPersistenceTests
 {
     [Fact]

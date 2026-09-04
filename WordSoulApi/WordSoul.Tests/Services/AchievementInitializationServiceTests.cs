@@ -12,6 +12,7 @@ using WordSoul.Domain.Enums;
 
 namespace WordSoul.Tests.Services;
 
+[Trait("Suite", "M07CrossFunctional")]
 public class AchievementInitializationServiceTests
 {
     private static readonly DateTime Now = new(2026, 9, 4, 10, 0, 0, DateTimeKind.Utc);

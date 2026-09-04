@@ -10,6 +10,7 @@ using WordSoul.Infrastructure.Persistence;
 
 namespace WordSoul.Tests.Services
 {
+    [Trait("Suite", "M07CrossFunctional")]
     public class DailyQuestServiceTests
     {
         private (DailyQuestService service, WordSoulDbContext context)

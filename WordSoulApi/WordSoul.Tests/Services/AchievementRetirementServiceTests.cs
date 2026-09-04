@@ -9,6 +9,7 @@ using WordSoul.Domain.Entities;
 
 namespace WordSoul.Tests.Services;
 
+[Trait("Suite", "M07CrossFunctional")]
 public class AchievementRetirementServiceTests
 {
     [Fact]

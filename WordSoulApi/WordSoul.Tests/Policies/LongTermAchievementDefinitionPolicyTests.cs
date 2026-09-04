@@ -5,6 +5,7 @@ using WordSoul.Domain.Enums;
 
 namespace WordSoul.Tests.Policies;
 
+[Trait("Suite", "M07CrossFunctional")]
 public class LongTermAchievementDefinitionPolicyTests
 {
     [Fact]

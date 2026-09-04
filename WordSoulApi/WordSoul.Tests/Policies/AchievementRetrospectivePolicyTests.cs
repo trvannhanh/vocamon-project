@@ -4,6 +4,7 @@ using WordSoul.Domain.Enums;
 
 namespace WordSoul.Tests.Policies;
 
+[Trait("Suite", "M07CrossFunctional")]
 public class AchievementRetrospectivePolicyTests
 {
     private static readonly DateTime AccountCreated = new(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc);

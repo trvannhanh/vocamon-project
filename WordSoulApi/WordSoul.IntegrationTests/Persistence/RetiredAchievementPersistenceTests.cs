@@ -7,6 +7,7 @@ using WordSoul.IntegrationTests.Fixtures;
 namespace WordSoul.IntegrationTests.Persistence;
 
 [Trait("Suite", "M07AchievementList")]
+[Trait("Suite", "M07CrossFunctional")]
 public class RetiredAchievementPersistenceTests
 {
     [Fact]

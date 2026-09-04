@@ -11,6 +11,7 @@ using WordSoul.Domain.Enums;
 
 namespace WordSoul.Tests.Services
 {
+    [Trait("Suite", "M07CrossFunctional")]
     public class UserAchievementServiceTests
     {
         private UserAchievementService CreateService(

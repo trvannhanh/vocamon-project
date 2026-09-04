@@ -3,6 +3,7 @@ using WordSoul.Application.Policies;
 
 namespace WordSoul.Tests.Policies;
 
+[Trait("Suite", "M07CrossFunctional")]
 public class QuestPostCompletionCorrectionPolicyTests
 {
     [Fact]
