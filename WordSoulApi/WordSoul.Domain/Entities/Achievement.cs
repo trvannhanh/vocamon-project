@@ -23,6 +23,8 @@ namespace WordSoul.Domain.Entities
         public string? HiddenHint { get; set; }
         public string? SeasonCode { get; set; }
         public DateTime? RewardClaimUntilUtc { get; set; }
+        public DateTime? RetiredAtUtc { get; set; }
+        public string? RetirementReason { get; set; }
         public string? RewardPackageCode { get; set; }
         public string? DefinitionVersion { get; set; }
         /// <summary>Optional item reward (null = no item). Previously named ItemId (legacy).</summary>

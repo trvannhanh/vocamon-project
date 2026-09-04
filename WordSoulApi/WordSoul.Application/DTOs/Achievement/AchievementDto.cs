@@ -23,6 +23,8 @@ namespace WordSoul.Application.DTOs.Achievement
         public string? HiddenHint { get; set; }
         public string? SeasonCode { get; set; }
         public DateTime? RewardClaimUntilUtc { get; set; }
+        public DateTime? RetiredAtUtc { get; set; }
+        public string? RetirementReason { get; set; }
         public string? RewardPackageCode { get; set; }
         public string? DefinitionVersion { get; set; }
         public int? RewardItemId { get; set; }

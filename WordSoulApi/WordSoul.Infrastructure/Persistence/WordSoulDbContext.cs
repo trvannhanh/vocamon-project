@@ -386,7 +386,7 @@ namespace WordSoul.Infrastructure.Persistence
                 .HasOne(ua => ua.Achievement)
                 .WithMany(a => a.UserAchievements)
                 .HasForeignKey(ua => ua.AchievementId)
-                .OnDelete(DeleteBehavior.Cascade); // Cascade delete if pet is deleted
+                .OnDelete(DeleteBehavior.Restrict); // Preserve user achievement history when a definition is retired
 
             modelBuilder.Entity<UserAchievement>()
                .HasOne(ua => ua.User)
@@ -412,6 +412,7 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<Achievement>().Property(a => a.DefinitionVersion).HasMaxLength(50);
             modelBuilder.Entity<Achievement>().Property(a => a.HiddenHint).HasMaxLength(300);
             modelBuilder.Entity<Achievement>().Property(a => a.SeasonCode).HasMaxLength(100);
+            modelBuilder.Entity<Achievement>().Property(a => a.RetirementReason).HasMaxLength(300);
             modelBuilder.Entity<Achievement>().HasIndex(a => a.SeasonCode);
 
             modelBuilder.Entity<Achievement>()

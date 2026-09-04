@@ -62,18 +62,5 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
             return achievement;
         }
 
-        //----------------------DELETE-----------------------
-        public async Task<bool> DeleteAchievementAsync(int achievementId, CancellationToken cancellationToken = default)
-        {
-            var achievement = await _context.Achievements.FindAsync([achievementId], cancellationToken);
-
-            if (achievement == null)
-            {
-                return false;
-            }
-
-            _context.Achievements.Remove(achievement);
-            return true;
-        }
     }
 }

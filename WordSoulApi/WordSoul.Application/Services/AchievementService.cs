@@ -89,6 +89,8 @@ namespace WordSoul.Application.Services
                     HiddenHint = achievement.HiddenHint,
                     SeasonCode = achievement.SeasonCode,
                     RewardClaimUntilUtc = achievement.RewardClaimUntilUtc,
+                    RetiredAtUtc = achievement.RetiredAtUtc,
+                    RetirementReason = achievement.RetirementReason,
                     RewardPackageCode = achievement.RewardPackageCode,
                     DefinitionVersion = achievement.DefinitionVersion,
                     RewardItemId = achievement.RewardItemId,
@@ -135,6 +137,8 @@ namespace WordSoul.Application.Services
                 HiddenHint = a.HiddenHint,
                 SeasonCode = a.SeasonCode,
                 RewardClaimUntilUtc = a.RewardClaimUntilUtc,
+                RetiredAtUtc = a.RetiredAtUtc,
+                RetirementReason = a.RetirementReason,
                 RewardPackageCode = a.RewardPackageCode,
                 DefinitionVersion = a.DefinitionVersion,
                 RewardItemId = a.RewardItemId,
@@ -174,6 +178,8 @@ namespace WordSoul.Application.Services
                 HiddenHint = achievement.HiddenHint,
                 SeasonCode = achievement.SeasonCode,
                 RewardClaimUntilUtc = achievement.RewardClaimUntilUtc,
+                RetiredAtUtc = achievement.RetiredAtUtc,
+                RetirementReason = achievement.RetirementReason,
                 RewardPackageCode = achievement.RewardPackageCode,
                 DefinitionVersion = achievement.DefinitionVersion,
                 RewardItemId = achievement.RewardItemId,
@@ -233,6 +239,8 @@ namespace WordSoul.Application.Services
                 HiddenHint = achievement.HiddenHint,
                 SeasonCode = achievement.SeasonCode,
                 RewardClaimUntilUtc = achievement.RewardClaimUntilUtc,
+                RetiredAtUtc = achievement.RetiredAtUtc,
+                RetirementReason = achievement.RetirementReason,
                 RewardPackageCode = achievement.RewardPackageCode,
                 DefinitionVersion = achievement.DefinitionVersion,
                 RewardItemId = achievement.RewardItemId,
@@ -290,8 +298,13 @@ namespace WordSoul.Application.Services
 
         public async Task<bool> DeleteAchievementAsync(int achievementId, CancellationToken ct = default)
         {
-            var deleted = await _uow.Achievement.DeleteAchievementAsync(achievementId, ct);
-            if (!deleted) return false;
+            var achievement = await _uow.Achievement.GetAchievementByIdAsync(achievementId, ct);
+            if (achievement is null) return false;
+            if (achievement.RetiredAtUtc is not null) return true;
+
+            achievement.RetiredAtUtc = _timeProvider.UtcNow;
+            achievement.RetirementReason = "ADMIN_RETIRED";
+            await _uow.Achievement.UpdateAchievementAsync(achievement, ct);
             await _uow.SaveChangesAsync(ct);
             return true;
         }
@@ -399,6 +412,8 @@ namespace WordSoul.Application.Services
         private static bool WasEverEligibleBy(Achievement achievement, DateTime accountCreatedAt, DateTime now)
         {
             if (achievement.EffectiveFromUtc is not null && AsUtc(achievement.EffectiveFromUtc.Value) > now)
+                return false;
+            if (achievement.RetiredAtUtc is not null && accountCreatedAt >= AsUtc(achievement.RetiredAtUtc.Value))
                 return false;
             return achievement.EffectiveUntilUtc is null || accountCreatedAt < AsUtc(achievement.EffectiveUntilUtc.Value);
         }

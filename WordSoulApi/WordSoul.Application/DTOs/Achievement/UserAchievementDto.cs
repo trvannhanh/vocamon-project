@@ -21,6 +21,9 @@
         public string? SeasonCode { get; set; }
         public string LifecycleStatus { get; set; } = "Active";
         public string RewardStatus { get; set; } = "Locked";
+        public string ProgressStatus { get; set; } = "NotStarted";
+        public string PolicyVersion { get; set; } = string.Empty;
         public DateTime? RewardClaimUntilUtc { get; set; }
+        public DateTime? RetiredAtUtc { get; set; }
     }
 }

@@ -350,6 +350,37 @@ namespace WordSoul.Tests.Services
             result.ProgressValue.Should().Be(0);
             result.TargetValue.Should().Be(0);
             result.TierGroupCode.Should().BeNull();
+            result.ProgressStatus.Should().Be("Hidden");
+            result.PolicyVersion.Should().Be("M07-HIDDEN-SEASONAL-ACHIEVEMENT-1.0");
+        }
+
+        [Fact]
+        public async Task GetUserAchievements_RetiredCompletedDefinitionRemainsVisibleWithStableStatus()
+        {
+            var achievement = CreateTier(1, 1, 10);
+            achievement.RetiredAtUtc = new DateTime(2026, 9, 3, 0, 0, 0, DateTimeKind.Utc);
+            var state = new UserAchievement
+            {
+                UserId = 7,
+                AchievementId = 1,
+                Achievement = achievement,
+                ProgressValue = 12,
+                IsCompleted = true,
+                CompletedAt = new DateTime(2026, 9, 2, 0, 0, 0, DateTimeKind.Utc)
+            };
+            var uow = new Mock<IUnitOfWork>();
+            var stateRepo = new Mock<IUserAchievementRepository>();
+            stateRepo.Setup(x => x.GetUserAchievementByUserAsync(7, It.IsAny<CancellationToken>()))
+                .ReturnsAsync([state]);
+            var service = CreateService(uow, stateRepo, new Mock<IAchievementRepository>());
+
+            var result = (await service.GetUserAchievementsAsync(7)).Single();
+
+            result.Name.Should().Be(achievement.Name);
+            result.LifecycleStatus.Should().Be("Retired");
+            result.ProgressStatus.Should().Be("Completed");
+            result.ProgressPercent.Should().Be(100);
+            result.CompletedAt.Should().Be(state.CompletedAt);
         }
 
         [Fact]
@@ -377,6 +408,25 @@ namespace WordSoul.Tests.Services
             state.ProgressValue.Should().Be(10);
             state.IsCompleted.Should().BeFalse();
             state.UnlockRecords.Should().BeEmpty();
+        }
+
+        [Fact]
+        public async Task UpdateProgress_RetiredDefinitionIsIgnored()
+        {
+            var achievement = CreateTier(1, 1, 10);
+            achievement.RetiredAtUtc = new DateTime(2026, 9, 3, 0, 0, 0, DateTimeKind.Utc);
+            var uow = new Mock<IUnitOfWork>();
+            var stateRepo = new Mock<IUserAchievementRepository>();
+            var achievementRepo = new Mock<IAchievementRepository>();
+            achievementRepo.Setup(x => x.GetAchievementsAsync(
+                    ConditionType.MasterWords, 1, int.MaxValue, It.IsAny<CancellationToken>()))
+                .ReturnsAsync([achievement]);
+            var service = CreateService(uow, stateRepo, achievementRepo);
+
+            await service.UpdateAchievementProgressAsync(7, ConditionType.MasterWords, 1);
+
+            stateRepo.Verify(x => x.UpdateUserAchievementAsync(
+                It.IsAny<UserAchievement>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
         [Fact]

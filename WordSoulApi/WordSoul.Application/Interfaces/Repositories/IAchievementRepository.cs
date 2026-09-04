@@ -26,9 +26,5 @@ namespace WordSoul.Application.Interfaces.Repositories
             Achievement achievement,
             CancellationToken cancellationToken = default);
 
-        // DELETE
-        Task<bool> DeleteAchievementAsync(
-            int achievementId,
-            CancellationToken cancellationToken = default);
     }
 }

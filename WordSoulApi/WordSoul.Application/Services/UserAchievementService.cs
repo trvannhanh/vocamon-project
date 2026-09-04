@@ -53,7 +53,9 @@ namespace WordSoul.Application.Services
                         TargetValue = target,
                         TierGroupCode = revealed ? achievement.TierGroupCode : null,
                         TierOrder = revealed ? achievement.TierOrder : 0,
-                        ProgressPercent = revealed ? x.GetProgressPercent(target) : 0,
+                        ProgressPercent = revealed
+                            ? Math.Clamp(x.GetProgressPercent(target), 0, 100)
+                            : 0,
                         Remaining = revealed ? x.GetRemaining(target) : 0,
                         IsCompleted = x.IsCompleted,
                         CompletedAt = x.CompletedAt,
@@ -62,7 +64,10 @@ namespace WordSoul.Application.Services
                         SeasonCode = achievement.SeasonCode,
                         LifecycleStatus = SeasonalAchievementPolicy.LifecycleStatus(achievement, x, now),
                         RewardStatus = SeasonalAchievementPolicy.RewardStatus(achievement, x, now),
-                        RewardClaimUntilUtc = achievement.RewardClaimUntilUtc
+                        ProgressStatus = SeasonalAchievementPolicy.ProgressStatus(x, revealed),
+                        PolicyVersion = SeasonalAchievementPolicy.Version,
+                        RewardClaimUntilUtc = achievement.RewardClaimUntilUtc,
+                        RetiredAtUtc = achievement.RetiredAtUtc
                     };
                 }).ToList();
         }
@@ -185,9 +190,10 @@ namespace WordSoul.Application.Services
                 : $"GROUP:{achievement.TierGroupCode.Trim().ToUpperInvariant()}";
 
         private static bool IsEffectiveAt(Achievement achievement, DateTime now) =>
-            achievement.EffectiveFromUtc is null ||
-            (achievement.EffectiveFromUtc <= now &&
-             (achievement.EffectiveUntilUtc is null || achievement.EffectiveUntilUtc > now));
+            (achievement.RetiredAtUtc is null || achievement.RetiredAtUtc > now) &&
+            (achievement.EffectiveFromUtc is null ||
+             (achievement.EffectiveFromUtc <= now &&
+              (achievement.EffectiveUntilUtc is null || achievement.EffectiveUntilUtc > now)));
 
         private static void ValidateTierConfiguration(IReadOnlyCollection<Achievement> achievements)
         {

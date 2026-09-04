@@ -42,10 +42,18 @@ public static partial class SeasonalAchievementPolicy
 
     public static string LifecycleStatus(Achievement achievement, UserAchievement state, DateTime now)
     {
-        if (state.IsCompleted) return "Completed";
+        if (achievement.RetiredAtUtc is { } retiredAt && now >= retiredAt) return "Retired";
         if (achievement.EffectiveFromUtc is { } from && now < from) return "Upcoming";
         if (achievement.EffectiveUntilUtc is { } until && now >= until) return "SeasonEnded";
         return "Active";
+    }
+
+    public static string ProgressStatus(UserAchievement state, bool revealed)
+    {
+        if (!revealed) return "Hidden";
+        if (state.IsClaimed) return "Claimed";
+        if (state.IsCompleted) return "Completed";
+        return state.ProgressValue > 0 ? "InProgress" : "NotStarted";
     }
 
     public static string RewardStatus(Achievement achievement, UserAchievement state, DateTime now)

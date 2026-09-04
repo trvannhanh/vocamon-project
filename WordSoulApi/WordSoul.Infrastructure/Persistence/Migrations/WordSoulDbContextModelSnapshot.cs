@@ -70,6 +70,13 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<int?>("ProgressUnit")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("RetiredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RetirementReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<DateTime?>("RewardClaimUntilUtc")
                         .HasColumnType("datetime2");
 
@@ -4021,7 +4028,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.HasOne("WordSoul.Domain.Entities.Achievement", "Achievement")
                         .WithMany("UserAchievements")
                         .HasForeignKey("AchievementId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("WordSoul.Domain.Entities.User", "User")
