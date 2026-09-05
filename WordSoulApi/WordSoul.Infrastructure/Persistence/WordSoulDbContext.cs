@@ -49,6 +49,7 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<BattleSession> BattleSessions { get; set; }
         public DbSet<BattleRound> BattleRounds { get; set; }
         public DbSet<BattlePetState> BattlePetStates { get; set; }
+        public DbSet<CombatRulesetVersion> CombatRulesetVersions { get; set; }
 
         // ── System Configuration ──────────────────────────────
         public DbSet<SystemConfiguration> SystemConfigurations { get; set; }
@@ -698,6 +699,31 @@ namespace WordSoul.Infrastructure.Persistence
                 .HasIndex(bs => new { bs.ChallengerUserId, bs.Status });
             modelBuilder.Entity<BattleSession>()
                 .HasIndex(bs => new { bs.Status, bs.ExpiresAtUtc });
+            modelBuilder.Entity<BattleSession>()
+                .Property(bs => bs.RulesetVersion)
+                .HasMaxLength(32);
+            modelBuilder.Entity<BattleSession>()
+                .Property(bs => bs.RulesetDigest)
+                .HasMaxLength(64)
+                .IsFixedLength();
+
+            modelBuilder.Entity<CombatRulesetVersion>()
+                .HasIndex(item => item.Version)
+                .IsUnique();
+            modelBuilder.Entity<CombatRulesetVersion>()
+                .HasIndex(item => item.IsActive)
+                .IsUnique()
+                .HasFilter("[IsActive] = 1");
+            modelBuilder.Entity<CombatRulesetVersion>()
+                .Property(item => item.Version)
+                .HasMaxLength(32);
+            modelBuilder.Entity<CombatRulesetVersion>()
+                .Property(item => item.SnapshotDigest)
+                .HasMaxLength(64)
+                .IsFixedLength();
+            modelBuilder.Entity<CombatRulesetVersion>()
+                .Property(item => item.CreatedBy)
+                .HasMaxLength(100);
             modelBuilder.Entity<UserGymProgress>()
                 .HasIndex(ugp => new { ugp.UserId, ugp.Status });
 

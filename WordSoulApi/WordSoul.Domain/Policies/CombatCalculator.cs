@@ -24,37 +24,55 @@ public static class CombatCalculator
         _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, "Unsupported match mode.")
     };
 
+    public static int GetRoundCount(CombatRulesetSnapshot ruleset, BattleType mode)
+    {
+        ArgumentNullException.ThrowIfNull(ruleset);
+        return ruleset.GetRoundCount(mode);
+    }
+
     public static CombatAttackResult CalculateAttack(
         bool answerMatches,
         int authoritativeElapsedMs,
         int correctStreak,
         bool isCritical,
-        int baseAttack = StandardBaseAttack)
+        int baseAttack = StandardBaseAttack) =>
+        CalculateAttack(CombatRulesetSnapshot.Standard, answerMatches, authoritativeElapsedMs, correctStreak, isCritical, baseAttack);
+
+    public static CombatAttackResult CalculateAttack(
+        CombatRulesetSnapshot ruleset,
+        bool answerMatches,
+        int authoritativeElapsedMs,
+        int correctStreak,
+        bool isCritical,
+        int? baseAttack = null)
     {
-        if (baseAttack <= 0)
+        ArgumentNullException.ThrowIfNull(ruleset);
+        ruleset.Validate();
+        var effectiveBaseAttack = baseAttack ?? ruleset.BaseAttack;
+        if (effectiveBaseAttack <= 0)
             throw new ArgumentOutOfRangeException(nameof(baseAttack), "Base attack must be positive.");
         if (authoritativeElapsedMs < 0)
             throw new ArgumentOutOfRangeException(nameof(authoritativeElapsedMs), "Elapsed time cannot be negative.");
 
-        var timedOut = authoritativeElapsedMs >= TurnTimeLimitMs;
+        var timedOut = authoritativeElapsedMs >= ruleset.TurnTimeLimitMs;
         var isCorrect = answerMatches && !timedOut;
         if (!isCorrect)
             return new(false, timedOut, 0, 0, 0, false, 1d, 1d, 1d);
 
-        var boundedElapsedMs = Math.Min(authoritativeElapsedMs, TurnTimeLimitMs);
+        var boundedElapsedMs = Math.Min(authoritativeElapsedMs, ruleset.TurnTimeLimitMs);
         var speedMultiplier = 1d +
-            ((TurnTimeLimitMs - boundedElapsedMs) / (double)TurnTimeLimitMs * 0.5d);
+            ((ruleset.TurnTimeLimitMs - boundedElapsedMs) / (double)ruleset.TurnTimeLimitMs * 0.5d);
         var boundedStreak = Math.Max(1, correctStreak);
         var comboBonus = Math.Min(
-            (boundedStreak - 1) * ComboBonusPerPriorCorrectAnswer,
-            MaximumComboBonus);
+            (boundedStreak - 1) * ruleset.ComboBonusPerPriorCorrectAnswer,
+            ruleset.MaximumComboBonus);
         var comboMultiplier = 1d + comboBonus;
-        var criticalMultiplier = isCritical ? CriticalMultiplier : 1d;
+        var criticalMultiplier = isCritical ? ruleset.CriticalMultiplier : 1d;
         var damage = (int)Math.Round(
-            baseAttack * speedMultiplier * comboMultiplier * criticalMultiplier,
+            effectiveBaseAttack * speedMultiplier * comboMultiplier * criticalMultiplier,
             MidpointRounding.AwayFromZero);
         var score = Math.Max(100, (int)Math.Round(
-            1000d - boundedElapsedMs / (double)TurnTimeLimitMs * 900d,
+            1000d - boundedElapsedMs / (double)ruleset.TurnTimeLimitMs * 900d,
             MidpointRounding.AwayFromZero));
 
         return new(
@@ -70,10 +88,14 @@ public static class CombatCalculator
     }
 
     public static bool IsCritical(double serverRoll)
+        => IsCritical(CombatRulesetSnapshot.Standard, serverRoll);
+
+    public static bool IsCritical(CombatRulesetSnapshot ruleset, double serverRoll)
     {
+        ArgumentNullException.ThrowIfNull(ruleset);
         if (serverRoll is < 0d or >= 1d)
             throw new ArgumentOutOfRangeException(nameof(serverRoll), "Critical roll must be in [0, 1).");
-        return serverRoll < BaseCriticalChance;
+        return serverRoll < ruleset.BaseCriticalChance;
     }
 
     public static CompetitiveDamageResult ResolveCompetitiveDamage(

@@ -30,6 +30,7 @@ public sealed class MatchExpirationServiceTests
             NullLogger<ArenaBattleService>.Instance,
             cache,
             Mock.Of<IPetEffectCatalogService>(),
+            Mock.Of<ICombatRulesetCatalogService>(),
             new FixedTimeProvider(nowUtc));
 
         var action = () => service.SubmitAnswerAsync(

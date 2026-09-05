@@ -36,6 +36,8 @@ export interface BattleStartedDto {
     p2Pets: PetStateDto[];
     firstQuestion: RoundQuestionDto;
     opponent: OpponentInfoDto;
+    rulesetVersion: string;
+    rulesetDigest: string;
     isP1: boolean;  // true = client này là Challenger (P1 trong DB)
 }
 
@@ -58,6 +60,8 @@ export interface RoundResultDto {
     p1SpeedMultiplier: number;
     p2SpeedMultiplier: number;
     combatRulesVersion: string;
+    rulesetVersion: string;
+    rulesetDigest: string;
     damageDealt: number;
     damagedPlayer: number;   // 1=P1 damaged, 2=P2 damaged, 0=draw
     typeMultiplier: number;
@@ -80,6 +84,8 @@ export interface BattleEndedDto {
     battleSessionId: number;
     p1Won: boolean;
     isDraw: boolean;
+    rulesetVersion: string;
+    rulesetDigest: string;
     p1TotalScore: number;
     p2TotalScore: number;
     p1CorrectCount: number;

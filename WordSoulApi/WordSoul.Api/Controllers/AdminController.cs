@@ -18,6 +18,7 @@ namespace WordSoul.Api.Controllers
     public class AdminController : ControllerBase
     {
         private readonly ISystemConfigurationService _systemConfigService;
+        private readonly ICombatRulesetCatalogService _combatRulesets;
         private readonly IActivityLogService _activityLogService;
         private readonly IAdminDashboardService _dashboardService;
         private readonly IUserService _userService;
@@ -28,6 +29,7 @@ namespace WordSoul.Api.Controllers
 
         public AdminController(
             ISystemConfigurationService systemConfigService,
+            ICombatRulesetCatalogService combatRulesets,
             IActivityLogService activityLogService,
             IAdminDashboardService dashboardService,
             IUserService userService,
@@ -37,6 +39,7 @@ namespace WordSoul.Api.Controllers
             ILogger<AdminController> logger)
         {
             _systemConfigService = systemConfigService;
+            _combatRulesets = combatRulesets;
             _activityLogService = activityLogService;
             _dashboardService = dashboardService;
             _userService = userService;
@@ -96,6 +99,84 @@ namespace WordSoul.Api.Controllers
             {
                 _logger.LogError(ex, "Error updating configurations.");
                 return StatusCode(500, "An error occurred while updating configurations.");
+            }
+        }
+
+        [HttpGet("combat-rulesets")]
+        public async Task<IActionResult> GetCombatRulesets(CancellationToken ct)
+        {
+            var versions = await _combatRulesets.GetVersionsAsync(ct);
+            return Ok(versions.Select(item => new CombatRulesetVersionDto
+            {
+                Version = item.Version,
+                SnapshotDigest = item.SnapshotDigest,
+                IsActive = item.IsActive,
+                CreatedAtUtc = item.CreatedAtUtc,
+                ActivatedAtUtc = item.ActivatedAtUtc,
+                DeactivatedAtUtc = item.DeactivatedAtUtc,
+                Snapshot = item.ReadVerifiedSnapshot()
+            }));
+        }
+
+        [HttpPost("combat-rulesets")]
+        public async Task<IActionResult> PublishCombatRuleset(
+            [FromBody] PublishCombatRulesetRequestDto request,
+            CancellationToken ct)
+        {
+            try
+            {
+                var published = await _combatRulesets.PublishAsync(
+                    request.Snapshot,
+                    User.Identity?.Name ?? "SuperAdmin",
+                    ct);
+                return CreatedAtAction(
+                    nameof(GetCombatRulesets),
+                    new { version = published.Version },
+                    new { published.Version, published.SnapshotDigest });
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+        }
+
+        [HttpPut("combat-rulesets/{version}/activate")]
+        public async Task<IActionResult> ActivateCombatRuleset(string version, CancellationToken ct)
+        {
+            try
+            {
+                await _combatRulesets.ActivateAsync(
+                    version,
+                    User.Identity?.Name ?? "SuperAdmin",
+                    ct);
+                return NoContent();
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { Message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+        }
+
+        [HttpPost("combat-rulesets/emergency-disable")]
+        public async Task<IActionResult> EmergencyDisableCombatRulesets(
+            [FromBody] EmergencyDisableCombatRulesetRequestDto request,
+            CancellationToken ct)
+        {
+            try
+            {
+                await _combatRulesets.DisableNewMatchesAsync(
+                    request.Reason,
+                    User.Identity?.Name ?? "SuperAdmin",
+                    ct);
+                return NoContent();
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
             }
         }
 

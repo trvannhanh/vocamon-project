@@ -23,6 +23,8 @@ interface BattleSession {
   gymLeaderName?: string;
   matchMode: 'PVE_SOLO' | 'PVP_REALTIME' | 'PVP_RANKED';
   lifecycleState: 'MATCH_INIT' | 'IN_PROGRESS' | 'PAUSED' | 'VICTORY' | 'DEFEAT' | 'DRAW' | 'ABANDONED' | 'EXPIRED';
+  rulesetVersion: string;
+  rulesetDigest: string;
   startedAt: string;
   completedAt?: string;
   durationSeconds: number;
@@ -485,6 +487,7 @@ export default function BattlesPage() {
             <div style={{ display: 'flex', gap: 16, fontSize: 12, color: '#6b7280', marginBottom: 16, flexWrap: 'wrap' }}>
               <span>Started: <strong>{dayjs(replay.startedAt).format('YYYY-MM-DD HH:mm')}</strong></span>
               <span>Duration: <strong>{fmtDuration(replay.durationSeconds)}</strong></span>
+              <span>Ruleset: <strong>{replay.rulesetVersion}</strong> ({replay.rulesetDigest.slice(0, 12)}…)</span>
               {replay.roomCode && <span>Room: <strong>{replay.roomCode}</strong></span>}
             </div>
 

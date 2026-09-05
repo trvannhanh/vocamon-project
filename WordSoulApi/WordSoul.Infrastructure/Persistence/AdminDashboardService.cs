@@ -154,6 +154,8 @@ namespace WordSoul.Infrastructure.Persistence
                     GymLeaderName      = b.GymLeader != null ? b.GymLeader.Name : null,
                     MatchMode          = MatchVocabulary.ToModeCode(b.Type),
                     LifecycleState     = MatchVocabulary.ToLifecycleCode(b.Status),
+                    RulesetVersion      = b.RulesetVersion,
+                    RulesetDigest       = b.RulesetDigest,
                     StartedAt          = b.StartedAt,
                     CompletedAt        = b.CompletedAt,
                     DurationSeconds    = b.CompletedAt.HasValue
@@ -204,6 +206,8 @@ namespace WordSoul.Infrastructure.Persistence
                 GymLeaderName      = b.GymLeader?.Name,
                 MatchMode          = MatchVocabulary.ToModeCode(b.Type),
                 LifecycleState     = MatchVocabulary.ToLifecycleCode(b.Status),
+                RulesetVersion      = b.RulesetVersion,
+                RulesetDigest       = b.RulesetDigest,
                 StartedAt          = b.StartedAt,
                 CompletedAt        = b.CompletedAt,
                 DurationSeconds    = b.CompletedAt.HasValue

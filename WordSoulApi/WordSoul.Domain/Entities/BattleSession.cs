@@ -33,6 +33,11 @@ namespace WordSoul.Domain.Entities
         public DateTime ExpiresAtUtc { get; private set; } = DateTime.UtcNow.Add(MatchLifecycleStateMachine.MatchTimeToLive);
         public DateTime? CompletedAt { get; set; }
 
+        // ── Immutable combat ruleset snapshot ─────────────────────────────
+        public string RulesetVersion { get; private set; } = string.Empty;
+        public string RulesetSnapshotJson { get; private set; } = string.Empty;
+        public string RulesetDigest { get; private set; } = string.Empty;
+
         // ── Kết quả ──────────────────────────────────────
         public int TotalQuestions { get; set; }
         public int CurrentRound { get; set; } = 0;          // Round hiện tại (0-based)
@@ -80,6 +85,37 @@ namespace WordSoul.Domain.Entities
             CompletedAt = null;
         }
 
+        public void PinRuleset(CombatRulesetSnapshot snapshot)
+        {
+            ArgumentNullException.ThrowIfNull(snapshot);
+            if (!string.IsNullOrEmpty(RulesetSnapshotJson))
+                throw new InvalidOperationException("A battle ruleset snapshot is immutable once pinned.");
+
+            var snapshotJson = snapshot.ToCanonicalJson();
+            RulesetVersion = snapshot.Version;
+            RulesetSnapshotJson = snapshotJson;
+            RulesetDigest = CombatRulesetSnapshot.ComputeDigest(snapshotJson);
+        }
+
+        public CombatRulesetSnapshot ReadVerifiedRuleset()
+        {
+            if (string.IsNullOrWhiteSpace(RulesetSnapshotJson)
+                || string.IsNullOrWhiteSpace(RulesetVersion)
+                || string.IsNullOrWhiteSpace(RulesetDigest))
+            {
+                throw new InvalidOperationException("The battle does not have a ruleset snapshot.");
+            }
+
+            var actualDigest = CombatRulesetSnapshot.ComputeDigest(RulesetSnapshotJson);
+            if (!CryptographicEquals(RulesetDigest, actualDigest))
+                throw new InvalidOperationException("The battle ruleset snapshot failed digest verification.");
+
+            var snapshot = CombatRulesetSnapshot.FromJson(RulesetSnapshotJson);
+            if (!string.Equals(snapshot.Version, RulesetVersion, StringComparison.Ordinal))
+                throw new InvalidOperationException("The battle ruleset version does not match its snapshot.");
+            return snapshot;
+        }
+
         public void TransitionTo(BattleStatus nextState, DateTime occurredAtUtc)
         {
             Status = MatchLifecycleStateMachine.Transition(Status, nextState);
@@ -103,5 +139,13 @@ namespace WordSoul.Domain.Entities
             DateTimeKind.Local => value.ToUniversalTime(),
             _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
         };
+
+        private static bool CryptographicEquals(string expected, string actual)
+        {
+            if (expected.Length != actual.Length) return false;
+            return System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+                System.Text.Encoding.ASCII.GetBytes(expected),
+                System.Text.Encoding.ASCII.GetBytes(actual));
+        }
     }
 }

@@ -198,6 +198,11 @@ public static class ApiErrorCatalog
         $"{ProblemTypeBaseUri}/pet-effect-policy-unavailable",
         "Pet Effect Policy Unavailable",
         "No pet effect policy release is currently available.");
+    public static readonly ApiErrorDescriptor CombatRulesetUnavailable = new(
+        StatusCodes.Status503ServiceUnavailable, ErrorCodes.CombatRulesetUnavailable,
+        $"{ProblemTypeBaseUri}/combat-ruleset-unavailable",
+        "Combat Ruleset Unavailable",
+        "New matches are temporarily unavailable because no verified combat ruleset is active.");
 
     public static readonly ApiErrorDescriptor InternalServerError = new(
         StatusCodes.Status500InternalServerError,
@@ -249,6 +254,7 @@ public static class ApiErrorCatalog
             ,[PetEffectCompositionInvalid.Code] = PetEffectCompositionInvalid
             ,[PetEffectReleaseInvalid.Code] = PetEffectReleaseInvalid
             ,[PetEffectPolicyUnavailable.Code] = PetEffectPolicyUnavailable
+            ,[CombatRulesetUnavailable.Code] = CombatRulesetUnavailable
         };
 
     public static ApiErrorDescriptor ForApplicationCode(string code) =>

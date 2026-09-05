@@ -8,6 +8,8 @@ namespace WordSoul.Application.DTOs.Battle
         public int SessionId { get; set; }
         public string MatchMode { get; set; } = "";
         public string LifecycleState { get; set; } = "";
+        public string RulesetVersion { get; set; } = "";
+        public string RulesetDigest { get; set; } = "";
         public DateTime StartedAt { get; set; }
         public DateTime? CompletedAt { get; set; }
         public int TotalQuestions { get; set; }
@@ -35,6 +37,8 @@ namespace WordSoul.Application.DTOs.Battle
         public int SessionId { get; set; }
         public string MatchMode { get; set; } = "";
         public string LifecycleState { get; set; } = "";
+        public string RulesetVersion { get; set; } = "";
+        public string RulesetDigest { get; set; } = "";
         public DateTime StartedAt { get; set; }
         public DateTime? CompletedAt { get; set; }
         public bool? ChallengerWon { get; set; }

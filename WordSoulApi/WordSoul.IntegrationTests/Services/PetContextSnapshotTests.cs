@@ -47,6 +47,7 @@ public sealed class PetContextSnapshotTests : IntegrationTestBase
             NullLogger<ArenaBattleService>.Instance,
             cache,
             new PetEffectCatalogService(_unitOfWork, timeProvider),
+            new StaticCombatRulesetCatalogService(),
             timeProvider);
 
         var oldContext = await service.CreatePvpSessionAsync(
@@ -163,6 +164,7 @@ public sealed class PetContextSnapshotTests : IntegrationTestBase
             NullLogger<ArenaBattleService>.Instance,
             cache,
             new PetEffectCatalogService(_unitOfWork, timeProvider),
+            new StaticCombatRulesetCatalogService(),
             timeProvider);
 
         var action = () => service.StartBattleAsync(session.Id, user.Id);
