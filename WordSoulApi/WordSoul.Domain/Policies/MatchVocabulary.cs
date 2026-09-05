@@ -28,10 +28,13 @@ public static class MatchVocabulary
 
     public static string ToLifecycleCode(BattleStatus status) => status switch
     {
-        BattleStatus.Waiting => "WAITING_FOR_OPPONENT",
+        BattleStatus.MatchInit => "MATCH_INIT",
         BattleStatus.InProgress => "IN_PROGRESS",
-        BattleStatus.Completed => "COMPLETED",
+        BattleStatus.Paused => "PAUSED",
+        BattleStatus.Victory => "VICTORY",
+        BattleStatus.Defeat => "DEFEAT",
         BattleStatus.Abandoned => "ABANDONED",
+        BattleStatus.Expired => "EXPIRED",
         _ => throw new ArgumentOutOfRangeException(nameof(status), status, "Unsupported persisted battle status.")
     };
 }

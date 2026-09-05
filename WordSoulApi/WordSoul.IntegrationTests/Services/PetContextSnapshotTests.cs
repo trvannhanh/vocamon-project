@@ -121,13 +121,13 @@ public sealed class PetContextSnapshotTests : IntegrationTestBase
         {
             ChallengerUserId = user.Id,
             Type = BattleType.PvP,
-            Status = BattleStatus.Waiting,
             PetStates =
             [
                 Snapshot(ownership, pet, 0),
                 Snapshot(ownership, pet, 0)
             ]
         };
+        session.InitializeLifecycle(DateTime.UtcNow, BattleStatus.MatchInit);
         _context.BattleSessions.Add(session);
 
         Func<Task> act = () => _context.SaveChangesAsync();
@@ -150,9 +150,9 @@ public sealed class PetContextSnapshotTests : IntegrationTestBase
         {
             ChallengerUser = user,
             GymLeader = gym,
-            Type = BattleType.GymBattle,
-            Status = BattleStatus.InProgress
+            Type = BattleType.GymBattle
         };
+        session.InitializeLifecycle(DateTime.UtcNow, BattleStatus.InProgress);
         _context.Add(session);
         await _context.SaveChangesAsync();
 

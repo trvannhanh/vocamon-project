@@ -100,13 +100,13 @@ namespace WordSoul.Infrastructure.Persistence
             var session = await _db.BattleSessions
                 .Where(b => b.Id == sessionId &&
                     (b.Status == WordSoul.Domain.Enums.BattleStatus.InProgress ||
-                     b.Status == WordSoul.Domain.Enums.BattleStatus.Waiting))
+                     b.Status == WordSoul.Domain.Enums.BattleStatus.MatchInit ||
+                     b.Status == WordSoul.Domain.Enums.BattleStatus.Paused))
                 .FirstOrDefaultAsync(ct);
 
             if (session == null) return false;
 
-            session.Status = WordSoul.Domain.Enums.BattleStatus.Abandoned;
-            session.CompletedAt = DateTime.UtcNow;
+            session.TransitionTo(WordSoul.Domain.Enums.BattleStatus.Abandoned, DateTime.UtcNow);
             await _db.SaveChangesAsync(ct);
             return true;
         }

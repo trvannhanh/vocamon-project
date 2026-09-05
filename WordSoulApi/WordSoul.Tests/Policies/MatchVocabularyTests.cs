@@ -27,10 +27,13 @@ public class MatchVocabularyTests
     }
 
     [Theory]
-    [InlineData(BattleStatus.Waiting, "WAITING_FOR_OPPONENT")]
+    [InlineData(BattleStatus.MatchInit, "MATCH_INIT")]
     [InlineData(BattleStatus.InProgress, "IN_PROGRESS")]
-    [InlineData(BattleStatus.Completed, "COMPLETED")]
+    [InlineData(BattleStatus.Paused, "PAUSED")]
+    [InlineData(BattleStatus.Victory, "VICTORY")]
+    [InlineData(BattleStatus.Defeat, "DEFEAT")]
     [InlineData(BattleStatus.Abandoned, "ABANDONED")]
+    [InlineData(BattleStatus.Expired, "EXPIRED")]
     public void PersistedBattleStatus_MapsToOneCanonicalLifecycleCode(
         BattleStatus persistedStatus,
         string expectedCode)

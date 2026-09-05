@@ -51,6 +51,13 @@ public static class ApiErrorCatalog
         "Conflict",
         "The request conflicts with the current resource state.");
 
+    public static readonly ApiErrorDescriptor MatchAlreadyFinalized = new(
+        StatusCodes.Status409Conflict,
+        ErrorCodes.MatchAlreadyFinalized,
+        $"{ProblemTypeBaseUri}/match-already-finalized",
+        "Match Already Finalized",
+        "The match is already in a terminal lifecycle state.");
+
     public static readonly ApiErrorDescriptor UnsupportedMediaType = new(
         StatusCodes.Status415UnsupportedMediaType,
         ApiErrorCodes.UnsupportedMediaType,
@@ -214,6 +221,7 @@ public static class ApiErrorCatalog
             [AccessForbidden.Code] = AccessForbidden,
             [ResourceNotFound.Code] = ResourceNotFound,
             [Conflict.Code] = Conflict,
+            [MatchAlreadyFinalized.Code] = MatchAlreadyFinalized,
             [ValidationFailed.Code] = ValidationFailed,
             [RateLimitExceeded.Code] = RateLimitExceeded,
             [ExternalServiceFailed.Code] = ExternalServiceFailed,

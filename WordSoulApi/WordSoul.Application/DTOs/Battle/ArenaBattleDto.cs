@@ -18,6 +18,14 @@ namespace WordSoul.Application.DTOs.Battle
         public int ElapsedMs { get; set; }
     }
 
+    public sealed class MatchLifecycleDto
+    {
+        public int BattleSessionId { get; set; }
+        public string LifecycleState { get; set; } = "";
+        public DateTime StateChangedAtUtc { get; set; }
+        public DateTime ExpiresAtUtc { get; set; }
+    }
+
     // ── Outbound (server → client broadcast) ─────────────────────────────────
 
     public class BattleStartedDto

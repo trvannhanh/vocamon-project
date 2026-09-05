@@ -85,6 +85,13 @@ export interface BattleEndedDto {
     p2EloResult?: PvpEloResultDto;  // ELO của P2 (Opponent)
 }
 
+export interface MatchLifecycleDto {
+    battleSessionId: number;
+    lifecycleState: 'MATCH_INIT' | 'IN_PROGRESS' | 'PAUSED' | 'VICTORY' | 'DEFEAT' | 'ABANDONED' | 'EXPIRED';
+    stateChangedAtUtc: string;
+    expiresAtUtc: string;
+}
+
 export interface SubmitAnswerResultWrapper {
     roundResult?: RoundResultDto;
     nextQuestion?: RoundQuestionDto;

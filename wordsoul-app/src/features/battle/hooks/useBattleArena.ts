@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { startPveMatch, submitPveAnswer } from '../services/pveBattle';
+import { pausePveMatch, resumePveMatch, startPveMatch, submitPveAnswer } from '../services/pveBattle';
 import type {
     BattleEndedDto,
     BattleStartedDto,
@@ -46,6 +46,8 @@ const initialState = (sessionId: number): BattleState => ({
 export function useBattleArena(sessionId: number) {
     const mountedRef = useRef(true);
     const transitionTimerRef = useRef<number | null>(null);
+    const pausedByVisibilityRef = useRef(false);
+    const lifecycleRequestRef = useRef<Promise<unknown>>(Promise.resolve());
     const [state, setState] = useState<BattleState>(() => initialState(sessionId));
 
     useEffect(() => {
@@ -75,6 +77,32 @@ export function useBattleArena(sessionId: number) {
             if (transitionTimerRef.current !== null) window.clearTimeout(transitionTimerRef.current);
         };
     }, [sessionId]);
+
+    useEffect(() => {
+        const handleVisibilityChange = () => {
+            const active = state.phase === 'battle' || state.phase === 'roundResult';
+            if (document.hidden && active && !pausedByVisibilityRef.current) {
+                pausedByVisibilityRef.current = true;
+                lifecycleRequestRef.current = lifecycleRequestRef.current
+                    .then(() => pausePveMatch(sessionId))
+                    .catch(error => {
+                        if (mountedRef.current)
+                            setState(s => ({ ...s, phase: 'error', errorMsg: String(error) }));
+                    });
+            } else if (!document.hidden && pausedByVisibilityRef.current) {
+                pausedByVisibilityRef.current = false;
+                lifecycleRequestRef.current = lifecycleRequestRef.current
+                    .then(() => resumePveMatch(sessionId))
+                    .catch(error => {
+                        if (mountedRef.current)
+                            setState(s => ({ ...s, phase: 'error', errorMsg: String(error) }));
+                    });
+            }
+        };
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+    }, [sessionId, state.phase]);
 
     const submitAnswer = useCallback(async (answer: string, elapsedMs: number) => {
         const question = state.currentQuestion;

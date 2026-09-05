@@ -526,6 +526,9 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<int>("CurrentRound")
                         .HasColumnType("int");
 
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<int?>("GymLeaderId")
                         .HasColumnType("int");
 
@@ -562,6 +565,9 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("StartedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime>("StateChangedAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -578,6 +584,8 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.HasIndex("OpponentUserId");
 
                     b.HasIndex("ChallengerUserId", "Status");
+
+                    b.HasIndex("Status", "ExpiresAtUtc");
 
                     b.ToTable("BattleSessions");
                 });

@@ -145,16 +145,16 @@ namespace WordSoul.Api.Hubs
                 return;
             }
 
-            // Xử lý PvP forfeit khi disconnect
-            var battleEnded = await _pvp.ForfeitPvpBattleAsync(Context.ConnectionId);
-            if (battleEnded != null)
+            // Mất kết nối là gián đoạn có thể phục hồi, không phải đầu hàng.
+            var lifecycle = await _pvp.PausePvpBattleAsync(Context.ConnectionId);
+            if (lifecycle != null)
             {
-                await Clients.Group($"battle-{battleEnded.BattleSessionId}")
-                    .SendAsync("OpponentForfeited", battleEnded);
+                await Clients.Group(RoomGroup(lifecycle.BattleSessionId))
+                    .SendAsync("MatchLifecycleChanged", lifecycle);
 
                 _logger.LogInformation(
-                    "PvP session {S} ended by forfeit (disconnect). P1Won={W}",
-                    battleEnded.BattleSessionId, battleEnded.P1Won);
+                    "PvP session {S} changed to {State} after disconnect.",
+                    lifecycle.BattleSessionId, lifecycle.LifecycleState);
             }
 
             await base.OnDisconnectedAsync(exception);

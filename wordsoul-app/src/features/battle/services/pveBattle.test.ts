@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({ post: vi.fn() }));
 vi.mock('../../../services/api', () => ({ authApi: api }));
 
-import { startPveMatch, submitPveAnswer } from './pveBattle';
+import { pausePveMatch, resumePveMatch, startPveMatch, submitPveAnswer } from './pveBattle';
 
 describe('PvE REST transport boundary', () => {
     beforeEach(() => vi.clearAllMocks());
@@ -14,6 +14,16 @@ describe('PvE REST transport boundary', () => {
         await startPveMatch(42);
 
         expect(api.post).toHaveBeenCalledWith('/arena/42/start');
+    });
+
+    it('uses REST lifecycle endpoints for pause and resume', async () => {
+        api.post.mockResolvedValue({ data: { battleSessionId: 42, lifecycleState: 'PAUSED' } });
+
+        await pausePveMatch(42);
+        await resumePveMatch(42);
+
+        expect(api.post).toHaveBeenNthCalledWith(1, '/arena/42/pause');
+        expect(api.post).toHaveBeenNthCalledWith(2, '/arena/42/resume');
     });
 
     it('submits a turn as one REST request and preserves server response', async () => {

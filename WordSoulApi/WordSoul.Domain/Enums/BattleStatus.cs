@@ -2,9 +2,12 @@ namespace WordSoul.Domain.Enums
 {
     public enum BattleStatus
     {
-        Waiting,    // PvP: phòng đã tạo, chờ người chơi 2 vào
-        InProgress, // Đang diễn ra
-        Completed,  // Đã hoàn thành (thắng hoặc thua)
-        Abandoned   // Người dùng rời bỏ giữa chừng
+        MatchInit = 0,
+        InProgress = 1,
+        Victory = 2,
+        Abandoned = 3,
+        Paused = 4,
+        Defeat = 5,
+        Expired = 6
     }
 }

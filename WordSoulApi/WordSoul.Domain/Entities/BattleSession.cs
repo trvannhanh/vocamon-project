@@ -1,4 +1,5 @@
 using WordSoul.Domain.Enums;
+using WordSoul.Domain.Policies;
 
 namespace WordSoul.Domain.Entities
 {
@@ -24,10 +25,12 @@ namespace WordSoul.Domain.Entities
 
         // ── Loại + Trạng thái ────────────────────────────
         public BattleType Type { get; set; } = BattleType.GymBattle;
-        public BattleStatus Status { get; set; } = BattleStatus.InProgress;
+        public BattleStatus Status { get; private set; } = BattleStatus.MatchInit;
 
         // ── Timeline ─────────────────────────────────────
         public DateTime StartedAt { get; set; } = DateTime.UtcNow;
+        public DateTime StateChangedAtUtc { get; private set; } = DateTime.UtcNow;
+        public DateTime ExpiresAtUtc { get; private set; } = DateTime.UtcNow.Add(MatchLifecycleStateMachine.MatchTimeToLive);
         public DateTime? CompletedAt { get; set; }
 
         // ── Kết quả ──────────────────────────────────────
@@ -64,5 +67,41 @@ namespace WordSoul.Domain.Entities
         // ── Computed helpers ─────────────────────────────
         public int ChallengerScorePercent
             => TotalQuestions == 0 ? 0 : (int)Math.Round((double)ChallengerCorrect / TotalQuestions * 100);
+
+        public void InitializeLifecycle(DateTime startedAtUtc, BattleStatus initialState)
+        {
+            if (initialState is not (BattleStatus.MatchInit or BattleStatus.InProgress))
+                throw new ArgumentOutOfRangeException(nameof(initialState), initialState, "A match must start in MATCH_INIT or IN_PROGRESS.");
+
+            StartedAt = AsUtc(startedAtUtc);
+            StateChangedAtUtc = StartedAt;
+            ExpiresAtUtc = MatchLifecycleStateMachine.GetMatchExpiry(StartedAt);
+            Status = initialState;
+            CompletedAt = null;
+        }
+
+        public void TransitionTo(BattleStatus nextState, DateTime occurredAtUtc)
+        {
+            Status = MatchLifecycleStateMachine.Transition(Status, nextState);
+            StateChangedAtUtc = AsUtc(occurredAtUtc);
+            if (MatchLifecycleStateMachine.IsTerminal(Status))
+                CompletedAt = StateChangedAtUtc;
+        }
+
+        public bool ExpireIfDue(DateTime nowUtc)
+        {
+            if (!MatchLifecycleStateMachine.IsExpired(Status, ExpiresAtUtc, StateChangedAtUtc, nowUtc))
+                return false;
+
+            TransitionTo(BattleStatus.Expired, nowUtc);
+            return true;
+        }
+
+        private static DateTime AsUtc(DateTime value) => value.Kind switch
+        {
+            DateTimeKind.Utc => value,
+            DateTimeKind.Local => value.ToUniversalTime(),
+            _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
+        };
     }
 }

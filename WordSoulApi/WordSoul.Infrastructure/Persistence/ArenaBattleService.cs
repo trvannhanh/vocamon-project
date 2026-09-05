@@ -5,6 +5,7 @@ using System.Text.Json;
 using WordSoul.Application.Common;
 using WordSoul.Application.DTOs.Battle;
 using WordSoul.Application.DTOs.Pet;
+using WordSoul.Application.Exceptions;
 using WordSoul.Application.Interfaces.Services;
 using WordSoul.Application.Policies;
 using WordSoul.Domain.Entities;
@@ -101,8 +102,6 @@ namespace WordSoul.Infrastructure.Persistence
                 ChallengerUserId = userId,
                 GymLeaderId = gym.Id,
                 Type = BattleType.GymBattle,
-                Status = BattleStatus.InProgress,
-                StartedAt = snapshottedAtUtc,
                 TotalQuestions = vocabs.Count,
                 ChallengerPetIds = JsonSerializer.Serialize(ownedPets.Select(p => p.Id).ToList()),
                 OpponentPetIds = JsonSerializer.Serialize(gym.GymLeaderPets.OrderBy(p => p.SlotIndex).Select(p => p.Id).ToList()),
@@ -116,8 +115,9 @@ namespace WordSoul.Infrastructure.Persistence
                     RoundIndex = index,
                     VocabularyId = vocabulary.Id,
                     StartedAt = snapshottedAtUtc
-                }).ToList()
+                    }).ToList()
             };
+            session.InitializeLifecycle(snapshottedAtUtc, BattleStatus.InProgress);
 
             _db.BattleSessions.Add(session);
             await _db.SaveChangesAsync(ct);
@@ -138,7 +138,12 @@ namespace WordSoul.Infrastructure.Persistence
                 .Include(s => s.Rounds.OrderBy(r => r.RoundIndex))
                 .FirstOrDefaultAsync(s => s.Id == sessionId && s.ChallengerUserId == userId, ct);
 
-            if (session == null || session.Status != BattleStatus.InProgress) return null;
+            if (session == null) return null;
+            if (await ExpireAndPersistIfDueAsync(session, ct))
+                throw Finalized(session);
+            if (MatchLifecycleStateMachine.IsTerminal(session.Status))
+                throw Finalized(session);
+            if (session.Status != BattleStatus.InProgress) return null;
 
             var existingStates = await _db.BattlePetStates
                 .Where(bps => bps.BattleSessionId == sessionId)
@@ -183,7 +188,12 @@ namespace WordSoul.Infrastructure.Persistence
                 .Include(s => s.Rounds.OrderBy(r => r.RoundIndex))
                 .FirstOrDefaultAsync(s => s.Id == dto.BattleSessionId && s.ChallengerUserId == userId, ct);
 
-            if (session == null || session.Status != BattleStatus.InProgress) return null;
+            if (session == null) return null;
+            if (await ExpireAndPersistIfDueAsync(session, ct))
+                throw Finalized(session);
+            if (MatchLifecycleStateMachine.IsTerminal(session.Status))
+                throw Finalized(session);
+            if (session.Status != BattleStatus.InProgress) return null;
 
             var round = session.Rounds.FirstOrDefault(r => r.RoundIndex == dto.RoundIndex);
             if (round == null || round.ResolvedAt.HasValue) return null;
@@ -282,8 +292,7 @@ namespace WordSoul.Infrastructure.Persistence
                 // Xác định người thắng
                 bool p1Won = allP2Fainted && !allP1Fainted;
                 session.ChallengerWon = p1Won;
-                session.Status = BattleStatus.Completed;
-                session.CompletedAt = DateTime.UtcNow;
+                session.TransitionTo(p1Won ? BattleStatus.Victory : BattleStatus.Defeat, _timeProvider.UtcNow);
 
                 int xpEarned = 0;
                 bool badgeEarned = false;
@@ -721,13 +730,12 @@ namespace WordSoul.Infrastructure.Persistence
             {
                 ChallengerUserId = userId,
                 Type = BattleType.PvP,
-                Status = BattleStatus.Waiting,
-                StartedAt = snapshottedAtUtc,
                 RoomCode = roomCode,
                 ChallengerPetIds = JsonSerializer.Serialize(ownedPets.Select(p => p.Id).ToList()),
                 PetStates = ownedPets.Select((pet, index) =>
                     CreateOwnedPetState(pet, 1, index, snapshottedAtUtc, effectSnapshot, BattleType.PvP)).ToList()
             };
+            session.InitializeLifecycle(snapshottedAtUtc, BattleStatus.MatchInit);
 
             _db.BattleSessions.Add(session);
             await _db.SaveChangesAsync(ct);
@@ -750,7 +758,7 @@ namespace WordSoul.Infrastructure.Persistence
                 .FirstOrDefaultAsync(s =>
                     s.RoomCode == dto.RoomCode.ToUpper() &&
                     s.Type == BattleType.PvP &&
-                    s.Status == BattleStatus.Waiting, ct)
+                    s.Status == BattleStatus.MatchInit, ct)
                 ?? throw new KeyNotFoundException("Không tìm thấy phòng với mã này hoặc phòng đã đầy.");
 
             if (session.ChallengerUserId == userId)
@@ -776,7 +784,12 @@ namespace WordSoul.Infrastructure.Persistence
                 throw new InvalidOperationException("Không đủ từ vựng để bắt đầu trận đấu.");
 
             session.OpponentUserId = userId;
-            session.Status = BattleStatus.InProgress;
+            if (session.ExpireIfDue(_timeProvider.UtcNow))
+            {
+                await _db.SaveChangesAsync(ct);
+                throw Finalized(session);
+            }
+            session.TransitionTo(BattleStatus.InProgress, _timeProvider.UtcNow);
             session.TotalQuestions = vocabs.Count;
             session.OpponentPetIds = JsonSerializer.Serialize(ownedPets.Select(p => p.Id).ToList());
             var snapshottedAtUtc = _timeProvider.UtcNow;
@@ -818,10 +831,12 @@ namespace WordSoul.Infrastructure.Persistence
                 .FirstOrDefaultAsync(s =>
                     s.Id == sessionId &&
                     s.Type == BattleType.PvP &&
-                    (s.Status == BattleStatus.InProgress || s.Status == BattleStatus.Waiting) &&
+                    (s.Status == BattleStatus.InProgress || s.Status == BattleStatus.MatchInit || s.Status == BattleStatus.Paused) &&
                     (s.ChallengerUserId == userId || s.OpponentUserId == userId), ct);
 
             if (session == null) return null;
+            if (await ExpireAndPersistIfDueAsync(session, ct))
+                throw Finalized(session);
 
             bool isChallenger = session.ChallengerUserId == userId;
 
@@ -854,8 +869,15 @@ namespace WordSoul.Infrastructure.Persistence
             await _db.Entry(session).ReloadAsync(ct);
 
             // Status Waiting = P2 chưa join qua REST (shouldn't happen in matchmaking flow)
-            if (session.Status == BattleStatus.Waiting) return null;
+            if (MatchLifecycleStateMachine.IsTerminal(session.Status))
+                throw Finalized(session);
+            if (session.Status == BattleStatus.MatchInit) return null;
             if (!session.P1Ready || !session.P2Ready) return null;
+            if (session.Status == BattleStatus.Paused)
+            {
+                session.TransitionTo(BattleStatus.InProgress, _timeProvider.UtcNow);
+                await _db.SaveChangesAsync(ct);
+            }
 
             var existing = await _db.BattlePetStates
                 .Where(bps => bps.BattleSessionId == sessionId)
@@ -913,10 +935,14 @@ namespace WordSoul.Infrastructure.Persistence
                 .FirstOrDefaultAsync(s =>
                     s.Id == dto.BattleSessionId &&
                     s.Type == BattleType.PvP &&
-                    s.Status == BattleStatus.InProgress &&
                     (s.ChallengerUserId == userId || s.OpponentUserId == userId), ct);
 
             if (session == null) return null;
+            if (await ExpireAndPersistIfDueAsync(session, ct))
+                throw Finalized(session);
+            if (MatchLifecycleStateMachine.IsTerminal(session.Status))
+                throw Finalized(session);
+            if (session.Status != BattleStatus.InProgress) return null;
 
             var round = session.Rounds.FirstOrDefault(r => r.RoundIndex == dto.RoundIndex);
             if (round == null || round.ResolvedAt.HasValue) return null;
@@ -1013,8 +1039,7 @@ namespace WordSoul.Infrastructure.Persistence
                              (!allP1Fainted && !allP2Fainted && session.ChallengerTotalScore >= session.OpponentTotalScore);
 
                 session.ChallengerWon = p1Won;
-                session.Status = BattleStatus.Completed;
-                session.CompletedAt = DateTime.UtcNow;
+                session.TransitionTo(p1Won ? BattleStatus.Victory : BattleStatus.Defeat, _timeProvider.UtcNow);
 
                 // Apply ELO
                 var (eloP1, eloP2) = await ApplyEloAsync(session, p1Won, ct);
@@ -1080,22 +1105,49 @@ namespace WordSoul.Infrastructure.Persistence
         // PVP – Forfeit (disconnect)
         // ═══════════════════════════════════════════════════════════
 
+        public async Task<MatchLifecycleDto?> PausePvpBattleAsync(
+            string connectionId, CancellationToken ct = default)
+        {
+            var session = await _db.BattleSessions.FirstOrDefaultAsync(s =>
+                s.Type == BattleType.PvP &&
+                (s.Status == BattleStatus.MatchInit || s.Status == BattleStatus.InProgress) &&
+                (s.P1ConnectionId == connectionId || s.P2ConnectionId == connectionId), ct);
+
+            if (session is null) return null;
+
+            if (session.P1ConnectionId == connectionId)
+            {
+                session.P1Ready = false;
+                session.P1ConnectionId = null;
+            }
+            else
+            {
+                session.P2Ready = false;
+                session.P2ConnectionId = null;
+            }
+
+            session.TransitionTo(
+                session.Status == BattleStatus.MatchInit ? BattleStatus.Abandoned : BattleStatus.Paused,
+                _timeProvider.UtcNow);
+            await _db.SaveChangesAsync(ct);
+            return MapLifecycle(session);
+        }
+
         public async Task<BattleEndedDto?> ForfeitPvpBattleAsync(
             string connectionId, CancellationToken ct = default)
         {
             var session = await _db.BattleSessions
                 .FirstOrDefaultAsync(s =>
                     s.Type == BattleType.PvP &&
-                    (s.Status == BattleStatus.InProgress || s.Status == BattleStatus.Waiting) &&
+                    (s.Status == BattleStatus.InProgress || s.Status == BattleStatus.MatchInit) &&
                     (s.P1ConnectionId == connectionId || s.P2ConnectionId == connectionId), ct);
 
             if (session == null) return null;
 
             // Nếu session chưa bắt đầu (Waiting) → đơn giản hủy phòng, không tính ELO
-            if (session.Status == BattleStatus.Waiting)
+            if (session.Status == BattleStatus.MatchInit)
             {
-                session.Status = BattleStatus.Abandoned;
-                session.CompletedAt = DateTime.UtcNow;
+                session.TransitionTo(BattleStatus.Abandoned, _timeProvider.UtcNow);
                 await _db.SaveChangesAsync(ct);
                 _logger.LogInformation("PvP room {S} cancelled by disconnect (was Waiting)", session.Id);
                 return null; // Không cần báo OpponentForfeited vì chưa có opponent trong Hub
@@ -1105,8 +1157,7 @@ namespace WordSoul.Infrastructure.Persistence
             bool p1Won = !p1Forfeited; // người còn lại win
 
             session.ChallengerWon = p1Won;
-            session.Status = BattleStatus.Completed;
-            session.CompletedAt = DateTime.UtcNow;
+            session.TransitionTo(p1Won ? BattleStatus.Victory : BattleStatus.Defeat, _timeProvider.UtcNow);
 
             var (eloP1, eloP2) = await ApplyEloAsync(session, p1Won, ct);
 
@@ -1134,12 +1185,47 @@ namespace WordSoul.Infrastructure.Persistence
         // PVE – Forfeit (disconnect)
         // ═══════════════════════════════════════════════════════════
 
+        public Task<MatchLifecycleDto?> PausePveBattleAsync(
+            int sessionId, int userId, CancellationToken ct = default) =>
+            ChangePveLifecycleAsync(sessionId, userId, BattleStatus.Paused, ct);
+
+        public Task<MatchLifecycleDto?> ResumePveBattleAsync(
+            int sessionId, int userId, CancellationToken ct = default) =>
+            ChangePveLifecycleAsync(sessionId, userId, BattleStatus.InProgress, ct);
+
+        private async Task<MatchLifecycleDto?> ChangePveLifecycleAsync(
+            int sessionId,
+            int userId,
+            BattleStatus targetState,
+            CancellationToken ct)
+        {
+            var session = await _db.BattleSessions.FirstOrDefaultAsync(s =>
+                s.Id == sessionId &&
+                s.Type == BattleType.GymBattle &&
+                s.ChallengerUserId == userId, ct);
+
+            if (session is null) return null;
+            if (await ExpireAndPersistIfDueAsync(session, ct))
+                throw Finalized(session);
+            if (MatchLifecycleStateMachine.IsTerminal(session.Status))
+                throw Finalized(session);
+
+            if (!MatchLifecycleStateMachine.CanTransition(session.Status, targetState))
+                throw new ConflictException(
+                    $"Match {session.Id} cannot transition from {MatchVocabulary.ToLifecycleCode(session.Status)} " +
+                    $"to {MatchVocabulary.ToLifecycleCode(targetState)}.");
+
+            session.TransitionTo(targetState, _timeProvider.UtcNow);
+            await _db.SaveChangesAsync(ct);
+            return MapLifecycle(session);
+        }
+
         public async Task ForfeitPveBattleAsync(int userId, CancellationToken ct = default)
         {
             var sessions = await _db.BattleSessions
                 .Where(s =>
                     s.Type == BattleType.GymBattle &&
-                    s.Status == BattleStatus.InProgress &&
+                    (s.Status == BattleStatus.InProgress || s.Status == BattleStatus.Paused) &&
                     s.ChallengerUserId == userId)
                 .ToListAsync(ct);
 
@@ -1147,8 +1233,7 @@ namespace WordSoul.Infrastructure.Persistence
 
             foreach (var session in sessions)
             {
-                session.Status = BattleStatus.Abandoned;
-                session.CompletedAt = DateTime.UtcNow;
+                session.TransitionTo(BattleStatus.Abandoned, _timeProvider.UtcNow);
             }
 
             await _db.SaveChangesAsync(ct);
@@ -1157,6 +1242,24 @@ namespace WordSoul.Infrastructure.Persistence
                 "PvE session(s) [{Ids}] marked Abandoned – user {U} disconnected",
                 string.Join(",", sessions.Select(s => s.Id)), userId);
         }
+
+        private async Task<bool> ExpireAndPersistIfDueAsync(BattleSession session, CancellationToken ct)
+        {
+            if (!session.ExpireIfDue(_timeProvider.UtcNow)) return false;
+            await _db.SaveChangesAsync(ct);
+            return true;
+        }
+
+        private static MatchAlreadyFinalizedException Finalized(BattleSession session) =>
+            new(session.Id, MatchVocabulary.ToLifecycleCode(session.Status));
+
+        private static MatchLifecycleDto MapLifecycle(BattleSession session) => new()
+        {
+            BattleSessionId = session.Id,
+            LifecycleState = MatchVocabulary.ToLifecycleCode(session.Status),
+            StateChangedAtUtc = session.StateChangedAtUtc,
+            ExpiresAtUtc = session.ExpiresAtUtc
+        };
 
         // ═══════════════════════════════════════════════════════════
         // PVP – Get Rating
@@ -1340,7 +1443,7 @@ namespace WordSoul.Infrastructure.Persistence
                 }
 
                 bool currentUserWon = false;
-                if (s.Status == BattleStatus.Completed && s.ChallengerWon.HasValue)
+                if (s.Status is BattleStatus.Victory or BattleStatus.Defeat && s.ChallengerWon.HasValue)
                 {
                     currentUserWon = isP1 ? s.ChallengerWon.Value : !s.ChallengerWon.Value;
                 }
@@ -1403,7 +1506,7 @@ namespace WordSoul.Infrastructure.Persistence
             }
 
             bool currentUserWon = false;
-            if (s.Status == BattleStatus.Completed && s.ChallengerWon.HasValue)
+            if (s.Status is BattleStatus.Victory or BattleStatus.Defeat && s.ChallengerWon.HasValue)
             {
                 currentUserWon = isP1 ? s.ChallengerWon.Value : !s.ChallengerWon.Value;
             }
@@ -1483,10 +1586,10 @@ namespace WordSoul.Infrastructure.Persistence
 
         public async Task<List<PvpLobbyRoomDto>> GetWaitingPvpRoomsAsync(CancellationToken ct = default)
         {
-            var cutOffTime = DateTime.UtcNow.AddHours(-2);
+            var nowUtc = _timeProvider.UtcNow;
             var sessions = await _db.BattleSessions
                 .Include(s => s.ChallengerUser)
-                .Where(s => s.Type == BattleType.PvP && s.Status == BattleStatus.Waiting && s.StartedAt >= cutOffTime)
+                .Where(s => s.Type == BattleType.PvP && s.Status == BattleStatus.MatchInit && s.ExpiresAtUtc > nowUtc)
                 .OrderByDescending(s => s.StartedAt)
                 .ToListAsync(ct);
 

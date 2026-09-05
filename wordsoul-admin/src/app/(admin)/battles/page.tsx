@@ -22,7 +22,7 @@ interface BattleSession {
   opponentUsername?: string;
   gymLeaderName?: string;
   matchMode: 'PVE_SOLO' | 'PVP_REALTIME' | 'PVP_RANKED';
-  lifecycleState: 'WAITING_FOR_OPPONENT' | 'IN_PROGRESS' | 'COMPLETED' | 'ABANDONED';
+  lifecycleState: 'MATCH_INIT' | 'IN_PROGRESS' | 'PAUSED' | 'VICTORY' | 'DEFEAT' | 'ABANDONED' | 'EXPIRED';
   startedAt: string;
   completedAt?: string;
   durationSeconds: number;
@@ -71,7 +71,7 @@ function fmtDuration(s: number) {
 
 const TYPE_COLOR: Record<string, string>   = { PVE_SOLO: 'blue', PVP_REALTIME: 'orange', PVP_RANKED: 'gold' };
 const STATUS_COLOR: Record<string, string> = {
-  WAITING_FOR_OPPONENT: 'default', IN_PROGRESS: 'processing', COMPLETED: 'success', ABANDONED: 'error',
+  MATCH_INIT: 'default', IN_PROGRESS: 'processing', PAUSED: 'warning', VICTORY: 'success', DEFEAT: 'error', ABANDONED: 'error', EXPIRED: 'default',
 };
 
 // ── Columns ───────────────────────────────────────────────────────────────────
@@ -372,10 +372,13 @@ export default function BattlesPage() {
           value={filterStatus}
           onChange={setFilterStatus}
           options={[
-            { label: 'Waiting',    value: 'Waiting' },
+            { label: 'Initializing', value: 'MatchInit' },
             { label: 'In Progress', value: 'InProgress' },
-            { label: 'Completed',  value: 'Completed' },
+            { label: 'Paused', value: 'Paused' },
+            { label: 'Victory', value: 'Victory' },
+            { label: 'Defeat', value: 'Defeat' },
             { label: 'Abandoned',  value: 'Abandoned' },
+            { label: 'Expired', value: 'Expired' },
           ]}
           style={{ width: 130 }}
           size="small"

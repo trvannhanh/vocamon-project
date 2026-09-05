@@ -201,6 +201,25 @@ export function usePvpBattle(sessionId: number) {
                 }));
             },
 
+            onMatchLifecycleChanged: data => {
+                if (!mounted) return;
+                if (data.lifecycleState === 'PAUSED') {
+                    setState(s => ({
+                        ...s,
+                        phase: 'waiting',
+                        waitingMessage: 'Opponent disconnected. Waiting up to 5 minutes for reconnection...',
+                    }));
+                } else if (data.lifecycleState === 'EXPIRED' || data.lifecycleState === 'ABANDONED') {
+                    setState(s => ({
+                        ...s,
+                        phase: 'error',
+                        errorMsg: data.lifecycleState === 'EXPIRED'
+                            ? 'The match expired before reconnection.'
+                            : 'The match was abandoned.',
+                    }));
+                }
+            },
+
             onError: (msg: string) => {
                 if (!mounted) return;
                 setState(s => ({ ...s, phase: 'error', errorMsg: msg }));

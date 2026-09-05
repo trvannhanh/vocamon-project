@@ -9,7 +9,14 @@ public interface IPveMatchService
     Task<int> CreateSessionAsync(StartArenaBattleRequestDto dto, int userId, CancellationToken ct = default);
     Task<BattleStartedDto?> StartBattleAsync(int sessionId, int userId, CancellationToken ct = default);
     Task<SubmitAnswerResultWrapper?> SubmitAnswerAsync(SubmitRoundAnswerDto dto, int userId, CancellationToken ct = default);
+    Task<MatchLifecycleDto?> PausePveBattleAsync(int sessionId, int userId, CancellationToken ct = default);
+    Task<MatchLifecycleDto?> ResumePveBattleAsync(int sessionId, int userId, CancellationToken ct = default);
     Task ForfeitPveBattleAsync(int userId, CancellationToken ct = default);
+}
+
+public interface IMatchExpirationService
+{
+    Task<int> ExpireDueMatchesAsync(CancellationToken ct = default);
 }
 
 /// <summary>Realtime-only operations for PvP. This boundary is disabled in Phase C.</summary>
@@ -19,6 +26,7 @@ public interface IPvpMatchService
     Task<(int sessionId, int opponentUserId)> JoinPvpSessionAsync(JoinPvpSessionDto dto, int userId, CancellationToken ct = default);
     Task<BattleStartedDto?> StartPvpBattleAsync(int sessionId, int userId, string connectionId, CancellationToken ct = default);
     Task<SubmitAnswerResultWrapper?> SubmitPvpAnswerAsync(SubmitRoundAnswerDto dto, int userId, CancellationToken ct = default);
+    Task<MatchLifecycleDto?> PausePvpBattleAsync(string connectionId, CancellationToken ct = default);
     Task<BattleEndedDto?> ForfeitPvpBattleAsync(string connectionId, CancellationToken ct = default);
     Task<PvpRatingDto?> GetPvpRatingAsync(int userId, CancellationToken ct = default);
     Task<List<PvpLobbyRoomDto>> GetWaitingPvpRoomsAsync(CancellationToken ct = default);

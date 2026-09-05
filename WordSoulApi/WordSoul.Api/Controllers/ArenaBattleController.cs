@@ -81,6 +81,24 @@ namespace WordSoul.Api.Controllers
             }
         }
 
+        [HttpPost("{sessionId:int}/pause")]
+        public async Task<IActionResult> Pause(int sessionId, CancellationToken ct)
+        {
+            var result = await _pve.PausePveBattleAsync(sessionId, GetUserId(), ct);
+            return result is null
+                ? NotFound(new { error = "PvE match was not found." })
+                : Ok(result);
+        }
+
+        [HttpPost("{sessionId:int}/resume")]
+        public async Task<IActionResult> Resume(int sessionId, CancellationToken ct)
+        {
+            var result = await _pve.ResumePveBattleAsync(sessionId, GetUserId(), ct);
+            return result is null
+                ? NotFound(new { error = "PvE match was not found." })
+                : Ok(result);
+        }
+
         [HttpPost("forfeit")]
         public async Task<IActionResult> Forfeit(CancellationToken ct)
         {

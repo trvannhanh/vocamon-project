@@ -4,6 +4,7 @@ import type {
     RoundResultDto,
     RoundQuestionDto,
     BattleEndedDto,
+    MatchLifecycleDto,
 } from '../types';
 
 type EventCallbacks = {
@@ -16,6 +17,7 @@ type EventCallbacks = {
     onOpponentJoined?: (data: { opponentName: string; avatarUrl?: string; opponentRating: number }) => void;
     onWaitingOpponent?: (data: { message: string }) => void;
     onOpponentForfeited?: (data: BattleEndedDto) => void;
+    onMatchLifecycleChanged?: (data: MatchLifecycleDto) => void;
     // Matchmaking events
     onMatchFound?: (data: { sessionId: number }) => void;
     onMatchmakingError?: (data: { error: string }) => void;
@@ -54,6 +56,8 @@ export async function connectBattleHub(
         connection.on('WaitingOpponent', callbacks.onWaitingOpponent);
     if (callbacks.onOpponentForfeited)
         connection.on('OpponentForfeited', callbacks.onOpponentForfeited);
+    if (callbacks.onMatchLifecycleChanged)
+        connection.on('MatchLifecycleChanged', callbacks.onMatchLifecycleChanged);
     // Matchmaking events
     if (callbacks.onMatchFound)
         connection.on('MatchFound', callbacks.onMatchFound);

@@ -7,7 +7,7 @@
 | Đầu vào | M08-PVE-PVP-TAXONOMY-1.0 (M08-T002) |
 | Phạm vi | Đặc tả máy trạng thái trận đấu (Match Lifecycle State Machine) bao gồm 7 trạng thái chuẩn, điều kiện chuyển đổi, xử lý hủy trận, quá hạn và đối soát kết quả |
 | Tự kiểm | C-G05 |
-| Phiên bản | 1.0 — 2026-08-24 |
+| Phiên bản | 1.1 — 2026-09-05 |
 
 ## 1. Mục tiêu và invariant
 
@@ -64,14 +64,24 @@ stateDiagram-v2
 
 | Finding ID | Quan sát | Sai lệch | Task tiếp nhận |
 |---|---|---|---|
-| `M08-MSM-F01` | Sử dụng `Stateless` state machine library trong .NET Core | Đảm bảo chuyển đổi trạng thái an toàn | M08-T003 |
+| `M08-MSM-F01` | Dùng policy domain thuần `MatchLifecycleStateMachine` thay vì thêm thư viện runtime | Chuyển đổi được kiểm soát tập trung, fail-closed và dễ kiểm thử xác định | M08-T003 |
 
 ## 5. Tự kiểm M08-T003
 - Đã hoàn thành đặc tả `M08-MATCH-STATE-MACHINE-1.0`.
 - Chốt 7 trạng thái chuẩn, quy tắc terminal state freeze và timeout 15 phút.
 - Ghi nhận 2 Regression Gates (`MSM-G01`–`MSM-G02`) và 3 Test Cases (`MSM03-01`–`MSM03-03`).
 
+### 5.1. Hiện thực 1.0
+
+- `BattleSession` chỉ thay đổi lifecycle qua `InitializeLifecycle`, `TransitionTo` và `ExpireIfDue`; bốn trạng thái terminal không có cạnh chuyển ra.
+- `MATCH_INIT` bao phủ giai đoạn chờ đối thủ; readiness vẫn là hai cờ `P1Ready`/`P2Ready`, không tạo thêm lifecycle thứ tám.
+- PvE có endpoint pause/resume. PvP mất kết nối chuyển sang `PAUSED`, không còn bị hiểu là đầu hàng; kết nối lại trong cửa sổ 5 phút đưa trận về `IN_PROGRESS`.
+- Worker quét mỗi phút và đóng các phiên quá TTL tuyệt đối 15 phút hoặc pause timeout 5 phút thành `EXPIRED`.
+- API từ chối thao tác trên terminal match bằng HTTP 409 và mã ổn định `MATCH_ALREADY_FINALIZED`.
+- Migration `20260905134207_AddMatchLifecycleStateMachine` bổ sung mốc thời gian/index, backfill dữ liệu cũ và tách `Completed` thành `VICTORY`/`DEFEAT` theo kết quả challenger.
+
 ## 6. Lịch sử
 | Ngày | Phiên bản | Thay đổi | Người tự kiểm |
 |---|---|---|---|
 | 2026-08-24 | 1.0 | Tạo mới xây dựng sơ đồ trạng thái trận M08-T003 | WSA-7K2 |
+| 2026-09-05 | 1.1 | Hiện thực state machine, pause/resume, auto-expiry, lỗi terminal và migration tăng dần | WSA-7K2 |

@@ -97,6 +97,23 @@ public sealed class ApiProblemDetailsTests
         Assert.True(context.Response.Headers.ContainsKey("Retry-After"));
     }
 
+    [Fact]
+    public async Task Middleware_WritesStableConflictForFinalizedMatch()
+    {
+        var middleware = CreateMiddleware(Environments.Production);
+        var context = CreateHttpContext("/api/arena/answer");
+
+        await middleware.InvokeAsync(context, _ => Task.FromException(
+            new MatchAlreadyFinalizedException(42, "VICTORY")));
+
+        using var json = await ReadResponseAsync(context);
+
+        Assert.Equal(StatusCodes.Status409Conflict, context.Response.StatusCode);
+        Assert.Equal(
+            ErrorCodes.MatchAlreadyFinalized,
+            json.RootElement.GetProperty("code").GetString());
+    }
+
     [Theory]
     [InlineData(typeof(ArgumentException), StatusCodes.Status400BadRequest, ErrorCodes.BadRequest)]
     [InlineData(typeof(KeyNotFoundException), StatusCodes.Status404NotFound, ErrorCodes.ResourceNotFound)]

@@ -321,6 +321,8 @@ builder.Services.AddScoped<IArenaBattleService>(sp => sp.GetRequiredService<Aren
 builder.Services.AddScoped<IPveMatchService>(sp => sp.GetRequiredService<ArenaBattleService>());
 builder.Services.AddScoped<IPvpMatchService>(sp => sp.GetRequiredService<ArenaBattleService>());
 builder.Services.AddScoped<IMatchHistoryService>(sp => sp.GetRequiredService<ArenaBattleService>());
+builder.Services.AddScoped<IMatchExpirationService, MatchExpirationService>();
+builder.Services.AddHostedService<MatchExpirationWorker>();
 
 // User Groups
 builder.Services.AddScoped<IUserGroupService, UserGroupService>();

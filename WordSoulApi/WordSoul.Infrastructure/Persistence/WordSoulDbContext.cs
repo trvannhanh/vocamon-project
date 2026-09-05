@@ -696,6 +696,8 @@ namespace WordSoul.Infrastructure.Persistence
             // Indexes
             modelBuilder.Entity<BattleSession>()
                 .HasIndex(bs => new { bs.ChallengerUserId, bs.Status });
+            modelBuilder.Entity<BattleSession>()
+                .HasIndex(bs => new { bs.Status, bs.ExpiresAtUtc });
             modelBuilder.Entity<UserGymProgress>()
                 .HasIndex(ugp => new { ugp.UserId, ugp.Status });
 
