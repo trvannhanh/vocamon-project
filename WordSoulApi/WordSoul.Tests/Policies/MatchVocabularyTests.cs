@@ -32,6 +32,7 @@ public class MatchVocabularyTests
     [InlineData(BattleStatus.Paused, "PAUSED")]
     [InlineData(BattleStatus.Victory, "VICTORY")]
     [InlineData(BattleStatus.Defeat, "DEFEAT")]
+    [InlineData(BattleStatus.Draw, "DRAW")]
     [InlineData(BattleStatus.Abandoned, "ABANDONED")]
     [InlineData(BattleStatus.Expired, "EXPIRED")]
     public void PersistedBattleStatus_MapsToOneCanonicalLifecycleCode(

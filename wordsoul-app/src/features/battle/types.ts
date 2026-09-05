@@ -51,6 +51,13 @@ export interface RoundResultDto {
     p2AnswerMs: number;
     p1Answer?: string;
     p2Answer?: string;
+    p1ComboCount: number;
+    p2ComboCount: number;
+    p1Critical: boolean;
+    p2Critical: boolean;
+    p1SpeedMultiplier: number;
+    p2SpeedMultiplier: number;
+    combatRulesVersion: string;
     damageDealt: number;
     damagedPlayer: number;   // 1=P1 damaged, 2=P2 damaged, 0=draw
     typeMultiplier: number;
@@ -72,6 +79,7 @@ export interface PvpEloResultDto {
 export interface BattleEndedDto {
     battleSessionId: number;
     p1Won: boolean;
+    isDraw: boolean;
     p1TotalScore: number;
     p2TotalScore: number;
     p1CorrectCount: number;
@@ -87,7 +95,7 @@ export interface BattleEndedDto {
 
 export interface MatchLifecycleDto {
     battleSessionId: number;
-    lifecycleState: 'MATCH_INIT' | 'IN_PROGRESS' | 'PAUSED' | 'VICTORY' | 'DEFEAT' | 'ABANDONED' | 'EXPIRED';
+    lifecycleState: 'MATCH_INIT' | 'IN_PROGRESS' | 'PAUSED' | 'VICTORY' | 'DEFEAT' | 'DRAW' | 'ABANDONED' | 'EXPIRED';
     stateChangedAtUtc: string;
     expiresAtUtc: string;
 }

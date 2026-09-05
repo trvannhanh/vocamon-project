@@ -12,12 +12,14 @@ public sealed class MatchLifecycleStateMachineTests
     {
         MatchLifecycleStateMachine.PolicyVersion.Should().Be("M08-MATCH-STATE-MACHINE-1.0");
         MatchLifecycleStateMachine.MatchTimeToLive.Should().Be(TimeSpan.FromMinutes(15));
-        MatchLifecycleStateMachine.PauseTimeToLive.Should().Be(TimeSpan.FromMinutes(5));
+        MatchLifecycleStateMachine.PvePauseTimeToLive.Should().Be(TimeSpan.FromMinutes(5));
+        MatchLifecycleStateMachine.PvpPauseTimeToLive.Should().Be(TimeSpan.FromSeconds(30));
     }
 
     [Theory]
     [InlineData(BattleStatus.Victory)]
     [InlineData(BattleStatus.Defeat)]
+    [InlineData(BattleStatus.Draw)]
     [InlineData(BattleStatus.Abandoned)]
     [InlineData(BattleStatus.Expired)]
     public void TerminalStates_CannotTransition(BattleStatus terminalState)
@@ -49,6 +51,18 @@ public sealed class MatchLifecycleStateMachineTests
         match.TransitionTo(BattleStatus.Paused, pausedAt);
 
         match.ExpireIfDue(pausedAt.AddMinutes(5)).Should().BeTrue();
+        match.Status.Should().Be(BattleStatus.Expired);
+    }
+
+    [Fact]
+    public void PausedPvpMatch_ExpiresAfterThirtySeconds()
+    {
+        var match = NewMatch(BattleStatus.InProgress);
+        match.Type = BattleType.PvP;
+        var pausedAt = match.StartedAt.AddMinutes(1);
+        match.TransitionTo(BattleStatus.Paused, pausedAt);
+
+        match.ExpireIfDue(pausedAt.AddSeconds(30)).Should().BeTrue();
         match.Status.Should().Be(BattleStatus.Expired);
     }
 

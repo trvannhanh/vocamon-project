@@ -22,6 +22,7 @@ export default function PvpBattleResult() {
 
     const {
         p1Won,
+        isDraw,
         p1TotalScore,
         p2TotalScore,
         p1CorrectCount,
@@ -29,24 +30,29 @@ export default function PvpBattleResult() {
         eloResult
     } = result;
 
-    const mainColor = p1Won ? '#a855f7' : '#ef4444'; // purple for win, red for lose
-    const shadowColor = p1Won ? 'rgba(168,85,247,0.5)' : 'rgba(239,68,68,0.5)';
+    const mainColor = isDraw ? '#38bdf8' : p1Won ? '#a855f7' : '#ef4444';
+    const shadowColor = isDraw
+        ? 'rgba(56,189,248,0.5)'
+        : p1Won ? 'rgba(168,85,247,0.5)' : 'rgba(239,68,68,0.5)';
+    const resultBorder = isDraw
+        ? 'border-sky-500/40 bg-sky-900/10'
+        : p1Won ? 'border-purple-500/40 bg-purple-900/10' : 'border-red-500/40 bg-red-900/10';
 
     return (
         <div className="min-h-screen text-white flex flex-col items-center justify-center py-12 px-4"
             style={{ background: `linear-gradient(135deg, rgb(2,6,23) 0%, ${mainColor}22 50%, rgb(10,2,30) 100%)` }}>
 
             <div className={`w-full max-w-md rounded-3xl p-8 border backdrop-blur text-center
-                ${p1Won ? 'border-purple-500/40 bg-purple-900/10' : 'border-red-500/40 bg-red-900/10'}`}
+                ${resultBorder}`}
                 style={{ boxShadow: `0 0 40px ${shadowColor}` }}>
 
                 {/* Title */}
                 <h1 className="font-press text-3xl mb-2"
                     style={{ color: mainColor, textShadow: `0 0 15px ${shadowColor}` }}>
-                    {p1Won ? 'VICTORY!' : 'DEFEATED'}
+                    {isDraw ? 'DRAW' : p1Won ? 'VICTORY!' : 'DEFEATED'}
                 </h1>
                 <p className="font-noto text-gray-400 text-sm mb-6">
-                    {p1Won ? 'You dominated the match.' : 'Better luck next time.'}
+                    {isDraw ? 'Both players finished evenly matched.' : p1Won ? 'You dominated the match.' : 'Better luck next time.'}
                 </p>
 
                 {/* ELO Rating Changes card */}

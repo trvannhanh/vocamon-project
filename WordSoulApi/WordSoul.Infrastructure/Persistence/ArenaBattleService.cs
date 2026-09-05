@@ -91,8 +91,8 @@ namespace WordSoul.Infrastructure.Persistence
 
             // 5. Chọn câu hỏi
             var vocabs = await SelectBattleVocabsAsync(userId, gym, ct);
-            if (vocabs.Count == 0)
-                throw new InvalidOperationException("Không đủ từ vựng để bắt đầu trận đấu.");
+            if (vocabs.Count != CombatCalculator.GetRoundCount(BattleType.GymBattle))
+                throw new InvalidOperationException("A PvE match requires exactly 10 eligible vocabulary questions.");
 
             // 6. Tạo BattleSession cùng pet snapshot tại ranh giới chọn đội hình.
             var snapshottedAtUtc = _timeProvider.UtcNow;
@@ -153,6 +153,11 @@ namespace WordSoul.Infrastructure.Persistence
             var petStates = existingStates;
 
             var firstRound = session.Rounds.First();
+            if (!firstRound.ActivatedAtUtc.HasValue)
+            {
+                firstRound.ActivatedAtUtc = _timeProvider.UtcNow;
+                await _db.SaveChangesAsync(ct);
+            }
             var firstVocab = await _db.Vocabularies.FindAsync([firstRound.VocabularyId], ct);
 
             return new BattleStartedDto
@@ -196,7 +201,7 @@ namespace WordSoul.Infrastructure.Persistence
             if (session.Status != BattleStatus.InProgress) return null;
 
             var round = session.Rounds.FirstOrDefault(r => r.RoundIndex == dto.RoundIndex);
-            if (round == null || round.ResolvedAt.HasValue) return null;
+            if (round == null || round.ResolvedAt.HasValue || dto.RoundIndex != session.CurrentRound) return null;
 
             var vocab = await _db.Vocabularies.FindAsync([round.VocabularyId], ct)
                 ?? throw new KeyNotFoundException("Vocab không tồn tại.");
@@ -204,22 +209,24 @@ namespace WordSoul.Infrastructure.Persistence
             string correctAnswer = vocab.Meaning ?? "";
 
             // 1. Chấm điểm P1
-            bool p1Correct = string.Equals(dto.Answer.Trim(), correctAnswer.Trim(), StringComparison.OrdinalIgnoreCase);
-            int p1Score = p1Correct ? CalculateScore(dto.ElapsedMs) : 0;
+            var resolvedAtUtc = _timeProvider.UtcNow;
+            var p1ElapsedMs = GetAuthoritativeElapsedMs(round, resolvedAtUtc);
+            var answerMatches = string.Equals(
+                dto.Answer.Trim(), correctAnswer.Trim(), StringComparison.OrdinalIgnoreCase);
+            var p1Attack = CombatCalculator.CalculateAttack(
+                answerMatches,
+                p1ElapsedMs,
+                GetNextComboCount(session.Rounds, dto.RoundIndex, playerIndex: 1, answerMatches),
+                CombatCalculator.IsCritical(Random.Shared.NextDouble()));
+            bool p1Correct = p1Attack.IsCorrect;
+            int p1Score = p1Attack.Score;
 
-            // 2. Bot giả lập
-            var gymPets = session.GymLeader!.GymLeaderPets.OrderBy(g => g.SlotIndex).ToList();
-            var botPet = gymPets.First();
-            bool botCorrect = _rng.NextDouble() < botPet.BotAccuracy;
-            int botMs = SimulateBotMs(botPet.BotAvgResponseMs);
-            int p2Score = botCorrect ? CalculateScore(botMs) : 0;
-
-            // 3. Tính damage
-            int scoreDiff = Math.Abs(p1Score - p2Score);
-
-            // Constant higher average damage
-            int baseDamage = scoreDiff == 0 ? 0 : Math.Clamp(scoreDiff / 4, 10, 60);
-            int damagedPlayer = p1Score > p2Score ? 2 : (p2Score > p1Score ? 1 : 0);
+            // PvE is asymmetric: correct attacks the boss; wrong/timeout triggers its counterattack.
+            bool botCorrect = false;
+            int botMs = 0;
+            int p2Score = p1Correct ? 0 : CombatCalculator.BossCounterAttack;
+            int baseDamage = p1Correct ? p1Attack.Damage : CombatCalculator.BossCounterAttack;
+            int damagedPlayer = p1Correct ? 2 : 1;
 
             // Load pet states up front for type effectiveness
             var petStates = await _db.BattlePetStates
@@ -259,15 +266,18 @@ namespace WordSoul.Infrastructure.Persistence
             round.P1Score = p1Score;
             round.P1Answer = dto.Answer;
             round.P1Correct = p1Correct;
-            round.P1AnswerMs = dto.ElapsedMs;
+            round.P1AnswerMs = p1ElapsedMs;
             round.P2Score = p2Score;
-            round.P2Answer = botCorrect ? correctAnswer : "???";
+            round.P2Answer = p1Correct ? null : "BOSS_COUNTER";
             round.P2Correct = botCorrect;
             round.P2AnswerMs = botMs;
             round.DamageDealt = damage;
             round.DamagedPlayer = damagedPlayer;
             round.TypeMultiplier = typeMultiplier;
-            round.ResolvedAt = DateTime.UtcNow;
+            round.P1ComboCount = p1Attack.ComboCount;
+            round.P1Critical = p1Attack.IsCritical;
+            round.P1SpeedMultiplier = p1Attack.SpeedMultiplier;
+            round.ResolvedAt = resolvedAtUtc;
 
             // 5. Tính điểm session
 
@@ -371,6 +381,7 @@ namespace WordSoul.Infrastructure.Persistence
                     var allVocabs = await _db.Vocabularies.AsNoTracking()
                         .Where(v => v.CEFRLevel == nextVocab!.CEFRLevel)
                         .ToListAsync(ct);
+                    nextRound.ActivatedAtUtc = resolvedAtUtc.AddMilliseconds(CombatCalculator.RoundTransitionDelayMs);
                     nextQuestion = BuildRoundQuestion(nextRound, nextVocab!, allVocabs);
                 }
             }
@@ -387,14 +398,18 @@ namespace WordSoul.Infrastructure.Persistence
                 P2Score = p2Score,
                 P1Correct = p1Correct,
                 P2Correct = botCorrect,
-                P1AnswerMs = dto.ElapsedMs,
+                P1AnswerMs = p1ElapsedMs,
                 P2AnswerMs = botMs,
                 P1Answer = dto.Answer,
-                P2Answer = botCorrect ? correctAnswer : "???",
+                P2Answer = p1Correct ? null : "BOSS_COUNTER",
                 DamageDealt = damage,
                 DamagedPlayer = damagedPlayer,
                 TypeMultiplier = typeMultiplier,
                 TypeEffectivenessText = typeEffectivenessText,
+                P1ComboCount = p1Attack.ComboCount,
+                P1Critical = p1Attack.IsCritical,
+                P1SpeedMultiplier = p1Attack.SpeedMultiplier,
+                CombatRulesVersion = CombatCalculator.ContractVersion,
                 P1Pets = petStates.Where(p => p.PlayerIndex == 1).OrderBy(p => p.SlotIndex)
                     .Select(MapPetState).ToList(),
                 P2Pets = petStates.Where(p => p.PlayerIndex == 2).OrderBy(p => p.SlotIndex)
@@ -438,6 +453,33 @@ namespace WordSoul.Infrastructure.Persistence
             };
 
             return baseHp + (level * multiplier);
+        }
+
+        private static int GetAuthoritativeElapsedMs(BattleRound round, DateTime receivedAtUtc)
+        {
+            if (!round.ActivatedAtUtc.HasValue)
+                throw new InvalidOperationException("The battle round has not been activated by the server.");
+
+            var elapsed = receivedAtUtc - round.ActivatedAtUtc.Value;
+            if (elapsed <= TimeSpan.Zero) return 0;
+            return elapsed.TotalMilliseconds >= int.MaxValue
+                ? int.MaxValue
+                : (int)Math.Ceiling(elapsed.TotalMilliseconds);
+        }
+
+        private static int GetNextComboCount(
+            IEnumerable<BattleRound> rounds,
+            int currentRoundIndex,
+            int playerIndex,
+            bool answerMatches)
+        {
+            if (!answerMatches) return 0;
+            var priorCorrect = rounds
+                .Where(candidate => candidate.RoundIndex < currentRoundIndex && candidate.ResolvedAt.HasValue)
+                .OrderByDescending(candidate => candidate.RoundIndex)
+                .TakeWhile(candidate => playerIndex == 1 ? candidate.P1Correct : candidate.P2Correct)
+                .Count();
+            return priorCorrect + 1;
         }
 
         private async Task<PetEffectCompositionDto> ResolveBattleEffectSnapshotAsync(
@@ -544,20 +586,6 @@ namespace WordSoul.Infrastructure.Persistence
             };
         }
 
-        private static int CalculateScore(int elapsedMs)
-        {
-            if (elapsedMs >= 10000) return 0;
-            // 0ms = 1000, 10000ms = 100
-            return Math.Max(100, (int)Math.Round(1000 - (elapsedMs / 10000.0) * 900));
-        }
-
-        private static int SimulateBotMs(int avgMs)
-        {
-            // Bot trả lời trong khoảng avgMs ± 30%
-            int variance = (int)(avgMs * 0.3);
-            return Math.Clamp(_rng.Next(avgMs - variance, avgMs + variance), 500, 9900);
-        }
-
         private static void ApplyDamage(List<BattlePetState> states, int targetPlayer, int damage)
         {
             var activePet = states
@@ -661,14 +689,14 @@ namespace WordSoul.Infrastructure.Persistence
                 QuestionPrompt = null, // Không còn Fill In Blank
                 QuestionType = "MultipleChoice",
                 Options = options,
-                TimeLimitMs = 10000
+                TimeLimitMs = CombatCalculator.TurnTimeLimitMs
             };
         }
 
         private async Task<List<Vocabulary>> SelectBattleVocabsAsync(
             int userId, GymLeader gym, CancellationToken ct)
         {
-            int needed = 50; // Dự trữ sẵn 50 câu hỏi cho 1 trận để chạy Endless/Sudden Death
+            int needed = CombatCalculator.GetRoundCount(BattleType.GymBattle);
             var priorityStates = new[] { "Learning", "Review", "Mastered" };
 
             var priority = await _db.UserVocabularyProgresses
@@ -780,8 +808,8 @@ namespace WordSoul.Infrastructure.Persistence
 
             // Chọn vocab: 50% từ P1 + 50% từ P2
             var vocabs = await SelectPvpVocabsAsync(session.ChallengerUserId, userId, ct);
-            if (vocabs.Count == 0)
-                throw new InvalidOperationException("Không đủ từ vựng để bắt đầu trận đấu.");
+            if (vocabs.Count != CombatCalculator.GetRoundCount(BattleType.PvP))
+                throw new InvalidOperationException("A PvP match requires exactly 7 eligible vocabulary questions.");
 
             session.OpponentUserId = userId;
             if (session.ExpireIfDue(_timeProvider.UtcNow))
@@ -875,7 +903,8 @@ namespace WordSoul.Infrastructure.Persistence
             if (!session.P1Ready || !session.P2Ready) return null;
             if (session.Status == BattleStatus.Paused)
             {
-                session.TransitionTo(BattleStatus.InProgress, _timeProvider.UtcNow);
+                var resumedAtUtc = _timeProvider.UtcNow;
+                session.TransitionTo(BattleStatus.InProgress, resumedAtUtc);
                 await _db.SaveChangesAsync(ct);
             }
 
@@ -887,6 +916,11 @@ namespace WordSoul.Infrastructure.Persistence
             var petStates = existing;
 
             var firstRound = session.Rounds.First();
+            if (!firstRound.ActivatedAtUtc.HasValue)
+            {
+                firstRound.ActivatedAtUtc = _timeProvider.UtcNow;
+                await _db.SaveChangesAsync(ct);
+            }
             var firstVocab = await _db.Vocabularies.FindAsync([firstRound.VocabularyId], ct);
             var allVocabs = await _db.Vocabularies.AsNoTracking()
                 .Where(v => v.CEFRLevel == firstVocab!.CEFRLevel)
@@ -925,7 +959,7 @@ namespace WordSoul.Infrastructure.Persistence
         // PVP – Submit Answer (buffer + resolve khi đủ 2)
         // ═══════════════════════════════════════════════════════════
 
-        private record PvpPendingAnswer(string Answer, int ElapsedMs, DateTime SubmittedAt);
+        private record PvpPendingAnswer(string Answer, DateTime SubmittedAtUtc);
 
         public async Task<SubmitAnswerResultWrapper?> SubmitPvpAnswerAsync(
             SubmitRoundAnswerDto dto, int userId, CancellationToken ct = default)
@@ -945,14 +979,15 @@ namespace WordSoul.Infrastructure.Persistence
             if (session.Status != BattleStatus.InProgress) return null;
 
             var round = session.Rounds.FirstOrDefault(r => r.RoundIndex == dto.RoundIndex);
-            if (round == null || round.ResolvedAt.HasValue) return null;
+            if (round == null || round.ResolvedAt.HasValue || dto.RoundIndex != session.CurrentRound) return null;
 
             bool isChallenger = session.ChallengerUserId == userId;
             string cacheKey = $"pvp-{session.Id}-round-{dto.RoundIndex}-{(isChallenger ? "p1" : "p2")}";
             string waitKey = $"pvp-{session.Id}-round-{dto.RoundIndex}-{(isChallenger ? "p2" : "p1")}";
 
             // Lưu câu trả lời vào cache (1 giờ TTL)
-            _cache.Set(cacheKey, new PvpPendingAnswer(dto.Answer, dto.ElapsedMs, DateTime.UtcNow),
+            var currentAnswer = new PvpPendingAnswer(dto.Answer, _timeProvider.UtcNow);
+            _cache.Set(cacheKey, currentAnswer,
                 TimeSpan.FromHours(1));
 
             // Kiểm tra opponent đã submit chưa
@@ -972,19 +1007,30 @@ namespace WordSoul.Infrastructure.Persistence
             string correctAnswer = vocab.Meaning ?? "";
 
             // P1 = Challenger, P2 = Opponent
-            PvpPendingAnswer p1Raw = isChallenger ? new(dto.Answer, dto.ElapsedMs, DateTime.UtcNow) : opponentAnswer;
-            PvpPendingAnswer p2Raw = isChallenger ? opponentAnswer : new(dto.Answer, dto.ElapsedMs, DateTime.UtcNow);
+            PvpPendingAnswer p1Raw = isChallenger ? currentAnswer : opponentAnswer;
+            PvpPendingAnswer p2Raw = isChallenger ? opponentAnswer : currentAnswer;
 
-            bool p1Correct = string.Equals(p1Raw.Answer.Trim(), correctAnswer.Trim(), StringComparison.OrdinalIgnoreCase);
-            bool p2Correct = string.Equals(p2Raw.Answer.Trim(), correctAnswer.Trim(), StringComparison.OrdinalIgnoreCase);
-            int p1Score = p1Correct ? CalculateScore(p1Raw.ElapsedMs) : 0;
-            int p2Score = p2Correct ? CalculateScore(p2Raw.ElapsedMs) : 0;
-
-            int scoreDiff = Math.Abs(p1Score - p2Score);
-
-            // Tăng damage trung bình cho tất cả các round
-            int baseDamage = scoreDiff == 0 ? 0 : Math.Clamp(scoreDiff / 4, 10, 60);
-            int damagedPlayer = p1Score > p2Score ? 2 : (p2Score > p1Score ? 1 : 0);
+            var p1Matches = string.Equals(p1Raw.Answer.Trim(), correctAnswer.Trim(), StringComparison.OrdinalIgnoreCase);
+            var p2Matches = string.Equals(p2Raw.Answer.Trim(), correctAnswer.Trim(), StringComparison.OrdinalIgnoreCase);
+            var p1ElapsedMs = GetAuthoritativeElapsedMs(round, p1Raw.SubmittedAtUtc);
+            var p2ElapsedMs = GetAuthoritativeElapsedMs(round, p2Raw.SubmittedAtUtc);
+            var p1Attack = CombatCalculator.CalculateAttack(
+                p1Matches,
+                p1ElapsedMs,
+                GetNextComboCount(session.Rounds, dto.RoundIndex, playerIndex: 1, p1Matches),
+                CombatCalculator.IsCritical(Random.Shared.NextDouble()));
+            var p2Attack = CombatCalculator.CalculateAttack(
+                p2Matches,
+                p2ElapsedMs,
+                GetNextComboCount(session.Rounds, dto.RoundIndex, playerIndex: 2, p2Matches),
+                CombatCalculator.IsCritical(Random.Shared.NextDouble()));
+            bool p1Correct = p1Attack.IsCorrect;
+            bool p2Correct = p2Attack.IsCorrect;
+            int p1Score = p1Attack.Score;
+            int p2Score = p2Attack.Score;
+            var competitiveDamage = CombatCalculator.ResolveCompetitiveDamage(p1Attack, p2Attack);
+            int baseDamage = competitiveDamage.Damage;
+            int damagedPlayer = competitiveDamage.DamagedPlayer;
 
             // Type Effectiveness
             var petStates = await _db.BattlePetStates
@@ -1015,10 +1061,14 @@ namespace WordSoul.Infrastructure.Persistence
             }
 
             // Cập nhật Round
-            round.P1Score = p1Score; round.P1Answer = p1Raw.Answer; round.P1Correct = p1Correct; round.P1AnswerMs = p1Raw.ElapsedMs;
-            round.P2Score = p2Score; round.P2Answer = p2Raw.Answer; round.P2Correct = p2Correct; round.P2AnswerMs = p2Raw.ElapsedMs;
+            round.P1Score = p1Score; round.P1Answer = p1Raw.Answer; round.P1Correct = p1Correct; round.P1AnswerMs = p1ElapsedMs;
+            round.P2Score = p2Score; round.P2Answer = p2Raw.Answer; round.P2Correct = p2Correct; round.P2AnswerMs = p2ElapsedMs;
             round.DamageDealt = damage; round.DamagedPlayer = damagedPlayer; round.TypeMultiplier = typeMultiplier;
-            round.ResolvedAt = DateTime.UtcNow;
+            round.P1ComboCount = p1Attack.ComboCount; round.P2ComboCount = p2Attack.ComboCount;
+            round.P1Critical = p1Attack.IsCritical; round.P2Critical = p2Attack.IsCritical;
+            round.P1SpeedMultiplier = p1Attack.SpeedMultiplier; round.P2SpeedMultiplier = p2Attack.SpeedMultiplier;
+            var resolvedAtUtc = _timeProvider.UtcNow;
+            round.ResolvedAt = resolvedAtUtc;
 
             if (p1Correct) session.ChallengerCorrect++;
             if (p2Correct) session.OpponentCorrect++;
@@ -1035,11 +1085,22 @@ namespace WordSoul.Infrastructure.Persistence
 
             if (allP1Fainted || allP2Fainted || noMoreQ)
             {
-                bool p1Won = allP2Fainted && !allP1Fainted ||
-                             (!allP1Fainted && !allP2Fainted && session.ChallengerTotalScore >= session.OpponentTotalScore);
+                var p1RemainingHp = petStates.Where(p => p.PlayerIndex == 1).Sum(p => p.CurrentHp);
+                var p2RemainingHp = petStates.Where(p => p.PlayerIndex == 2).Sum(p => p.CurrentHp);
+                bool? p1Won = allP2Fainted && !allP1Fainted
+                    ? true
+                    : allP1Fainted && !allP2Fainted
+                        ? false
+                        : session.ChallengerTotalScore != session.OpponentTotalScore
+                            ? session.ChallengerTotalScore > session.OpponentTotalScore
+                            : p1RemainingHp != p2RemainingHp
+                                ? p1RemainingHp > p2RemainingHp
+                                : null;
 
                 session.ChallengerWon = p1Won;
-                session.TransitionTo(p1Won ? BattleStatus.Victory : BattleStatus.Defeat, _timeProvider.UtcNow);
+                session.TransitionTo(
+                    p1Won is null ? BattleStatus.Draw : p1Won.Value ? BattleStatus.Victory : BattleStatus.Defeat,
+                    _timeProvider.UtcNow);
 
                 // Apply ELO
                 var (eloP1, eloP2) = await ApplyEloAsync(session, p1Won, ct);
@@ -1047,7 +1108,8 @@ namespace WordSoul.Infrastructure.Persistence
                 battleEnded = new BattleEndedDto
                 {
                     BattleSessionId = session.Id,
-                    P1Won = p1Won,
+                    P1Won = p1Won ?? false,
+                    IsDraw = p1Won is null,
                     P1TotalScore = session.ChallengerTotalScore,
                     P2TotalScore = session.OpponentTotalScore,
                     P1CorrectCount = session.ChallengerCorrect,
@@ -1066,6 +1128,7 @@ namespace WordSoul.Infrastructure.Persistence
                     var nextVocab = await _db.Vocabularies.FindAsync([nextRound.VocabularyId], ct);
                     var allVocabs = await _db.Vocabularies.AsNoTracking()
                         .Where(v => v.CEFRLevel == nextVocab!.CEFRLevel).ToListAsync(ct);
+                    nextRound.ActivatedAtUtc = resolvedAtUtc.AddMilliseconds(CombatCalculator.RoundTransitionDelayMs);
                     nextQuestion = BuildRoundQuestion(nextRound, nextVocab!, allVocabs);
                 }
             }
@@ -1083,14 +1146,21 @@ namespace WordSoul.Infrastructure.Persistence
                     P2Score = p2Score,
                     P1Correct = p1Correct,
                     P2Correct = p2Correct,
-                    P1AnswerMs = p1Raw.ElapsedMs,
-                    P2AnswerMs = p2Raw.ElapsedMs,
+                    P1AnswerMs = p1ElapsedMs,
+                    P2AnswerMs = p2ElapsedMs,
                     P1Answer = p1Raw.Answer,
                     P2Answer = p2Raw.Answer,
                     DamageDealt = damage,
                     DamagedPlayer = damagedPlayer,
                     TypeMultiplier = typeMultiplier,
                     TypeEffectivenessText = typeEffectivenessText,
+                    P1ComboCount = p1Attack.ComboCount,
+                    P2ComboCount = p2Attack.ComboCount,
+                    P1Critical = p1Attack.IsCritical,
+                    P2Critical = p2Attack.IsCritical,
+                    P1SpeedMultiplier = p1Attack.SpeedMultiplier,
+                    P2SpeedMultiplier = p2Attack.SpeedMultiplier,
+                    CombatRulesVersion = CombatCalculator.ContractVersion,
                     P1Pets = petStates.Where(p => p.PlayerIndex == 1).OrderBy(p => p.SlotIndex).Select(MapPetState).ToList(),
                     P2Pets = petStates.Where(p => p.PlayerIndex == 2).OrderBy(p => p.SlotIndex).Select(MapPetState).ToList(),
                     P1TotalScore = session.ChallengerTotalScore,
@@ -1199,10 +1269,12 @@ namespace WordSoul.Infrastructure.Persistence
             BattleStatus targetState,
             CancellationToken ct)
         {
-            var session = await _db.BattleSessions.FirstOrDefaultAsync(s =>
-                s.Id == sessionId &&
-                s.Type == BattleType.GymBattle &&
-                s.ChallengerUserId == userId, ct);
+            var session = await _db.BattleSessions
+                .Include(s => s.Rounds)
+                .FirstOrDefaultAsync(s =>
+                    s.Id == sessionId &&
+                    s.Type == BattleType.GymBattle &&
+                    s.ChallengerUserId == userId, ct);
 
             if (session is null) return null;
             if (await ExpireAndPersistIfDueAsync(session, ct))
@@ -1215,9 +1287,28 @@ namespace WordSoul.Infrastructure.Persistence
                     $"Match {session.Id} cannot transition from {MatchVocabulary.ToLifecycleCode(session.Status)} " +
                     $"to {MatchVocabulary.ToLifecycleCode(targetState)}.");
 
-            session.TransitionTo(targetState, _timeProvider.UtcNow);
+            var changedAtUtc = _timeProvider.UtcNow;
+            if (session.Status == BattleStatus.Paused && targetState == BattleStatus.InProgress)
+                ResumeRoundClock(session, changedAtUtc);
+
+            session.TransitionTo(targetState, changedAtUtc);
             await _db.SaveChangesAsync(ct);
             return MapLifecycle(session);
+        }
+
+        private static void ResumeRoundClock(BattleSession session, DateTime resumedAtUtc)
+        {
+            if (resumedAtUtc <= session.StateChangedAtUtc)
+                return;
+
+            var currentRound = session.Rounds.FirstOrDefault(round =>
+                round.RoundIndex == session.CurrentRound &&
+                !round.ResolvedAt.HasValue &&
+                round.ActivatedAtUtc.HasValue);
+            if (currentRound is null) return;
+
+            var activatedAtUtc = currentRound.ActivatedAtUtc!.Value;
+            currentRound.ActivatedAtUtc = activatedAtUtc.Add(resumedAtUtc - session.StateChangedAtUtc);
         }
 
         public async Task ForfeitPveBattleAsync(int userId, CancellationToken ct = default)
@@ -1300,7 +1391,7 @@ namespace WordSoul.Infrastructure.Persistence
         };
 
         private async Task<(PvpEloResultDto P1, PvpEloResultDto P2)> ApplyEloAsync(
-            BattleSession session, bool challengerWon, CancellationToken ct)
+            BattleSession session, bool? challengerWon, CancellationToken ct)
         {
             const int K = 32;
             var p1 = await _db.Users.FindAsync([session.ChallengerUserId], ct);
@@ -1315,7 +1406,12 @@ namespace WordSoul.Infrastructure.Persistence
             string oldP2Tier = GetTier(oldP2Rating);
 
             double expected1 = 1.0 / (1.0 + Math.Pow(10, (oldP2Rating - oldP1Rating) / 400.0));
-            double score1 = challengerWon ? 1.0 : 0.0;
+            double score1 = challengerWon switch
+            {
+                true => 1.0,
+                false => 0.0,
+                null => 0.5
+            };
             double score2 = 1.0 - score1;
             double expected2 = 1.0 - expected1;
 
@@ -1325,8 +1421,8 @@ namespace WordSoul.Infrastructure.Persistence
             p1.PvpRating = Math.Max(0, oldP1Rating + change1);
             p2.PvpRating = Math.Max(0, oldP2Rating + change2);
 
-            if (challengerWon) { p1.PvpWins++; p2.PvpLosses++; }
-            else { p2.PvpWins++; p1.PvpLosses++; }
+            if (challengerWon is true) { p1.PvpWins++; p2.PvpLosses++; }
+            else if (challengerWon is false) { p2.PvpWins++; p1.PvpLosses++; }
 
             return (
                 new PvpEloResultDto
@@ -1351,7 +1447,8 @@ namespace WordSoul.Infrastructure.Persistence
         private async Task<List<Vocabulary>> SelectPvpVocabsAsync(
             int p1UserId, int p2UserId, CancellationToken ct)
         {
-            int half = 15; // 15 từ / bên = 30 tổng
+            int p1Needed = 4;
+            int p2Needed = CombatCalculator.GetRoundCount(BattleType.PvP) - p1Needed;
             var states = new[] { "Learning", "Review", "Mastered" };
 
             var p1Vocabs = await _db.UserVocabularyProgresses
@@ -1359,7 +1456,7 @@ namespace WordSoul.Infrastructure.Persistence
                 .Where(uvp => uvp.UserId == p1UserId && states.Contains(uvp.MemoryState))
                 .Include(uvp => uvp.Vocabulary)
                 .OrderBy(_ => Guid.NewGuid())
-                .Take(half)
+                .Take(p1Needed)
                 .Select(uvp => uvp.Vocabulary!)
                 .ToListAsync(ct);
 
@@ -1368,30 +1465,45 @@ namespace WordSoul.Infrastructure.Persistence
                 .Where(uvp => uvp.UserId == p2UserId && states.Contains(uvp.MemoryState))
                 .Include(uvp => uvp.Vocabulary)
                 .OrderBy(_ => Guid.NewGuid())
-                .Take(half)
+                .Take(p2Needed)
                 .Select(uvp => uvp.Vocabulary!)
                 .ToListAsync(ct);
 
             // Fallback nếu thiếu
             var taken = p1Vocabs.Select(v => v.Id).ToHashSet();
-            if (p1Vocabs.Count < half)
+            if (p1Vocabs.Count < p1Needed)
             {
                 var fill = await _db.Vocabularies.AsNoTracking()
                     .Where(v => !taken.Contains(v.Id))
-                    .OrderBy(_ => Guid.NewGuid()).Take(half - p1Vocabs.Count).ToListAsync(ct);
+                    .OrderBy(_ => Guid.NewGuid()).Take(p1Needed - p1Vocabs.Count).ToListAsync(ct);
                 p1Vocabs.AddRange(fill);
             }
 
             taken = p2Vocabs.Select(v => v.Id).Union(taken).ToHashSet();
-            if (p2Vocabs.Count < half)
+            if (p2Vocabs.Count < p2Needed)
             {
                 var fill = await _db.Vocabularies.AsNoTracking()
                     .Where(v => !taken.Contains(v.Id))
-                    .OrderBy(_ => Guid.NewGuid()).Take(half - p2Vocabs.Count).ToListAsync(ct);
+                    .OrderBy(_ => Guid.NewGuid()).Take(p2Needed - p2Vocabs.Count).ToListAsync(ct);
                 p2Vocabs.AddRange(fill);
             }
 
-            var combined = p1Vocabs.Concat(p2Vocabs).OrderBy(_ => Guid.NewGuid()).ToList();
+            var combined = p1Vocabs.Concat(p2Vocabs)
+                .DistinctBy(vocabulary => vocabulary.Id)
+                .OrderBy(_ => Guid.NewGuid())
+                .Take(CombatCalculator.GetRoundCount(BattleType.PvP))
+                .ToList();
+            var required = CombatCalculator.GetRoundCount(BattleType.PvP);
+            if (combined.Count < required)
+            {
+                var combinedIds = combined.Select(vocabulary => vocabulary.Id).ToHashSet();
+                var fill = await _db.Vocabularies.AsNoTracking()
+                    .Where(vocabulary => !combinedIds.Contains(vocabulary.Id))
+                    .OrderBy(_ => Guid.NewGuid())
+                    .Take(required - combined.Count)
+                    .ToListAsync(ct);
+                combined.AddRange(fill);
+            }
             return combined;
         }
 

@@ -22,7 +22,7 @@ interface BattleSession {
   opponentUsername?: string;
   gymLeaderName?: string;
   matchMode: 'PVE_SOLO' | 'PVP_REALTIME' | 'PVP_RANKED';
-  lifecycleState: 'MATCH_INIT' | 'IN_PROGRESS' | 'PAUSED' | 'VICTORY' | 'DEFEAT' | 'ABANDONED' | 'EXPIRED';
+  lifecycleState: 'MATCH_INIT' | 'IN_PROGRESS' | 'PAUSED' | 'VICTORY' | 'DEFEAT' | 'DRAW' | 'ABANDONED' | 'EXPIRED';
   startedAt: string;
   completedAt?: string;
   durationSeconds: number;
@@ -71,7 +71,7 @@ function fmtDuration(s: number) {
 
 const TYPE_COLOR: Record<string, string>   = { PVE_SOLO: 'blue', PVP_REALTIME: 'orange', PVP_RANKED: 'gold' };
 const STATUS_COLOR: Record<string, string> = {
-  MATCH_INIT: 'default', IN_PROGRESS: 'processing', PAUSED: 'warning', VICTORY: 'success', DEFEAT: 'error', ABANDONED: 'error', EXPIRED: 'default',
+  MATCH_INIT: 'default', IN_PROGRESS: 'processing', PAUSED: 'warning', VICTORY: 'success', DEFEAT: 'error', DRAW: 'blue', ABANDONED: 'error', EXPIRED: 'default',
 };
 
 // ── Columns ───────────────────────────────────────────────────────────────────
@@ -377,6 +377,7 @@ export default function BattlesPage() {
             { label: 'Paused', value: 'Paused' },
             { label: 'Victory', value: 'Victory' },
             { label: 'Defeat', value: 'Defeat' },
+            { label: 'Draw', value: 'Draw' },
             { label: 'Abandoned',  value: 'Abandoned' },
             { label: 'Expired', value: 'Expired' },
           ]}

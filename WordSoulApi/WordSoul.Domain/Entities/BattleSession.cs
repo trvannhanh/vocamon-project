@@ -90,7 +90,7 @@ namespace WordSoul.Domain.Entities
 
         public bool ExpireIfDue(DateTime nowUtc)
         {
-            if (!MatchLifecycleStateMachine.IsExpired(Status, ExpiresAtUtc, StateChangedAtUtc, nowUtc))
+            if (!MatchLifecycleStateMachine.IsExpired(Type, Status, ExpiresAtUtc, StateChangedAtUtc, nowUtc))
                 return false;
 
             TransitionTo(BattleStatus.Expired, nowUtc);

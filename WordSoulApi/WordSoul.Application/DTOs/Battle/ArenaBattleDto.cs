@@ -121,6 +121,13 @@ namespace WordSoul.Application.DTOs.Battle
         public int DamagedPlayer { get; set; }  // 1=P1 bị, 2=P2 bị, 0=hòa
         public double TypeMultiplier { get; set; } = 1.0;
         public string? TypeEffectivenessText { get; set; }
+        public int P1ComboCount { get; set; }
+        public int P2ComboCount { get; set; }
+        public bool P1Critical { get; set; }
+        public bool P2Critical { get; set; }
+        public double P1SpeedMultiplier { get; set; } = 1.0;
+        public double P2SpeedMultiplier { get; set; } = 1.0;
+        public string CombatRulesVersion { get; set; } = "";
 
         // Trạng thái mới
         public List<PetStateDto> P1Pets { get; set; } = [];
@@ -133,6 +140,7 @@ namespace WordSoul.Application.DTOs.Battle
     {
         public int BattleSessionId { get; set; }
         public bool P1Won { get; set; }
+        public bool IsDraw { get; set; }
         public int P1TotalScore { get; set; }
         public int P2TotalScore { get; set; }
         public int P1CorrectCount { get; set; }

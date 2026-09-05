@@ -439,6 +439,9 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("ActivatedAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("BattleSessionId")
                         .HasColumnType("int");
 
@@ -454,11 +457,20 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<int?>("P1AnswerMs")
                         .HasColumnType("int");
 
+                    b.Property<int>("P1ComboCount")
+                        .HasColumnType("int");
+
                     b.Property<bool>("P1Correct")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("P1Critical")
                         .HasColumnType("bit");
 
                     b.Property<int?>("P1Score")
                         .HasColumnType("int");
+
+                    b.Property<double>("P1SpeedMultiplier")
+                        .HasColumnType("float");
 
                     b.Property<string>("P2Answer")
                         .HasColumnType("nvarchar(max)");
@@ -466,11 +478,20 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<int?>("P2AnswerMs")
                         .HasColumnType("int");
 
+                    b.Property<int>("P2ComboCount")
+                        .HasColumnType("int");
+
                     b.Property<bool>("P2Correct")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("P2Critical")
                         .HasColumnType("bit");
 
                     b.Property<int?>("P2Score")
                         .HasColumnType("int");
+
+                    b.Property<double>("P2SpeedMultiplier")
+                        .HasColumnType("float");
 
                     b.Property<DateTime?>("ResolvedAt")
                         .HasColumnType("datetime2");

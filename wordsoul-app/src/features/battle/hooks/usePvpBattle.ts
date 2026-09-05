@@ -58,6 +58,12 @@ function perspectiveRoundResult(data: RoundResultDto, isP1: boolean): RoundResul
         p2AnswerMs: data.p1AnswerMs,
         p1Answer: data.p2Answer,
         p2Answer: data.p1Answer,
+        p1ComboCount: data.p2ComboCount,
+        p2ComboCount: data.p1ComboCount,
+        p1Critical: data.p2Critical,
+        p2Critical: data.p1Critical,
+        p1SpeedMultiplier: data.p2SpeedMultiplier,
+        p2SpeedMultiplier: data.p1SpeedMultiplier,
         p1Pets: data.p2Pets,
         p2Pets: data.p1Pets,
         p1TotalScore: data.p2TotalScore,
@@ -158,7 +164,7 @@ export function usePvpBattle(sessionId: number) {
             onBattleEnded: (data: BattleEndedDto) => {
                 if (!mounted) return;
                 const myIsP1 = isP1Ref.current;
-                const iWon = myIsP1 ? data.p1Won : !data.p1Won;
+                const iWon = data.isDraw ? false : myIsP1 ? data.p1Won : !data.p1Won;
                 const myScore = myIsP1 ? data.p1TotalScore : data.p2TotalScore;
                 const theirScore = myIsP1 ? data.p2TotalScore : data.p1TotalScore;
                 const myCorrect = myIsP1 ? data.p1CorrectCount : data.p2CorrectCount;
@@ -187,6 +193,7 @@ export function usePvpBattle(sessionId: number) {
                 const adjusted: BattleEndedDto = {
                     ...data,
                     p1Won: iWon,
+                    isDraw: false,
                     p1TotalScore: myIsP1 ? data.p1TotalScore : data.p2TotalScore,
                     p2TotalScore: myIsP1 ? data.p2TotalScore : data.p1TotalScore,
                     p1CorrectCount: myIsP1 ? data.p1CorrectCount : data.p2CorrectCount,

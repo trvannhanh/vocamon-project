@@ -8,6 +8,7 @@ namespace WordSoul.Domain.Enums
         Abandoned = 3,
         Paused = 4,
         Defeat = 5,
-        Expired = 6
+        Expired = 6,
+        Draw = 7
     }
 }

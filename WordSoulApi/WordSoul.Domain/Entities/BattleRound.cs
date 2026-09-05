@@ -38,6 +38,14 @@ namespace WordSoul.Domain.Entities
         /// <summary>Hệ số nhân damage dựa trên Type Effectiveness.</summary>
         public double TypeMultiplier { get; set; } = 1.0;
 
+        public DateTime? ActivatedAtUtc { get; set; }
+        public int P1ComboCount { get; set; }
+        public int P2ComboCount { get; set; }
+        public bool P1Critical { get; set; }
+        public bool P2Critical { get; set; }
+        public double P1SpeedMultiplier { get; set; } = 1.0;
+        public double P2SpeedMultiplier { get; set; } = 1.0;
+
         public DateTime StartedAt { get; set; } = DateTime.UtcNow;
         public DateTime? ResolvedAt { get; set; }
     }

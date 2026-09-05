@@ -35,6 +35,7 @@ public static class MatchVocabulary
         BattleStatus.Defeat => "DEFEAT",
         BattleStatus.Abandoned => "ABANDONED",
         BattleStatus.Expired => "EXPIRED",
+        BattleStatus.Draw => "DRAW",
         _ => throw new ArgumentOutOfRangeException(nameof(status), status, "Unsupported persisted battle status.")
     };
 }
