@@ -315,6 +315,7 @@ builder.Services.AddSingleton<IPronunciationOperationalMetrics, PronunciationOpe
 
 // Gym Leader Progression
 builder.Services.AddScoped<IGymLeaderService, GymLeaderService>();
+builder.Services.AddScoped<IRoomUnlockEvaluator, RoomUnlockEvaluator>();
 builder.Services.Configure<BattleFeatureOptions>(
     builder.Configuration.GetSection(BattleFeatureOptions.SectionName));
 builder.Services.AddScoped<ArenaBattleService>();

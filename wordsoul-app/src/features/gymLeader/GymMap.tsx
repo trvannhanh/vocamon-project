@@ -100,14 +100,16 @@ export default function GymMap() {
         {gyms.map(gym => {
           const theme = GYM_THEMES[gym.gymOrder];
           const style = STATUS_STYLE[gym.status] ?? STATUS_STYLE[GymStatus.Locked];
-          const xpPct = Math.min(100, Math.round((gym.currentXp / gym.xpThreshold) * 100));
-          const vocabPct = Math.min(100, Math.round((gym.currentVocabCount / gym.vocabThreshold) * 100));
+          const levelPct = Math.min(100, Math.round((gym.currentLevel / Math.max(1, gym.requiredLevel)) * 100));
+          const masteredPct = gym.requiredSrsMasteredWords === 0
+            ? 100
+            : Math.min(100, Math.round((gym.currentSrsMasteredWords / gym.requiredSrsMasteredWords) * 100));
 
           return (
             <div key={gym.id}
               className={`relative rounded-xl border-2 ${style.border} ${style.opacity} custom-cursor transition-all duration-300 hover:scale-105 hover:shadow-lg overflow-hidden`}
               style={{ background: 'rgba(15,23,42,0.95)', boxShadow: gym.status !== GymStatus.Locked ? `0 0 20px ${theme.color}44` : undefined }}
-              onClick={() => gym.status !== GymStatus.Locked && navigate(`/gym/${gym.id}`)}>
+              onClick={() => navigate(`/gym/${gym.id}`)}>
 
               {/* Gym # badge */}
               <div className="absolute top-2 left-2 font-pixel text-xs px-2 py-1 rounded"
@@ -137,10 +139,15 @@ export default function GymMap() {
               {/* Progress bars */}
               {gym.status !== GymStatus.Defeated && (
                 <div className="px-4 pb-4 space-y-2">
-                  <ProgressBar label="XP" value={xpPct} color={theme.color}
-                    tooltip={`${gym.currentXp.toLocaleString()} / ${gym.xpThreshold.toLocaleString()} XP`} />
-                  <ProgressBar label="Words" value={vocabPct} color={theme.color}
-                    tooltip={`${gym.currentVocabCount} / ${gym.vocabThreshold} words`} />
+                  <ProgressBar label="Level" value={levelPct} color={theme.color}
+                    tooltip={`${gym.currentLevel} / ${gym.requiredLevel}`} />
+                  <ProgressBar label="Mastered" value={masteredPct} color={theme.color}
+                    tooltip={`${gym.currentSrsMasteredWords} / ${gym.requiredSrsMasteredWords} mastered words`} />
+                  {gym.status === GymStatus.Locked && gym.missingPrerequisites.length > 0 && (
+                    <p className="text-[10px] text-red-300 font-noto line-clamp-2">
+                      {gym.missingPrerequisites.map(item => item.message).join(' · ')}
+                    </p>
+                  )}
                 </div>
               )}
 

@@ -4,10 +4,10 @@
 |---|---|
 | Contract ID | `M08-ROOM-UNLOCK-CRITERIA-1.0` |
 | Task | `M08-T006` |
-| Đầu vào | `C0-T002`, `M08-T002`, `M04` |
+| Đầu vào | `C0-T003`, `M08-T002`, `M04`; phát hành staging/live vẫn phụ thuộc `C0-T002` |
 | Phạm vi | Đặc tả các điều kiện tiên quyết (Prerequisites) để mở khóa các phòng thử thách PvE (PvE Dungeon Rooms), bao gồm cấp độ người chơi, số từ vựng đã nhớ (SRS Mastery) và hoàn thành phòng trước đó |
 | Tự kiểm | 2 regression gates, 3 test cases |
-| Phiên bản | 1.0 — 2026-08-24 |
+| Phiên bản | 1.1 — 2026-09-07 |
 
 ---
 
@@ -44,20 +44,22 @@ flowchart TD
 ```csharp
 public class DungeonRoomUnlockCriteriaDto
 {
-    public Guid RoomId { get; set; }
+    public int RoomId { get; set; }
     public string RoomName { get; set; } = string.Empty;
     public int RequiredLevel { get; set; } = 1;
     public int RequiredSrsMasteredWords { get; set; } = 0;
-    public Guid? PrerequisiteRoomId { get; set; }
+    public int? PrerequisiteRoomId { get; set; }
+    public string CriteriaVersion { get; set; } = "M08-ROOM-UNLOCK-CRITERIA-1.0";
     public int StaminaCost { get; set; } = 5;
 }
 
 public class RoomUnlockStatusResponseDto
 {
-    public Guid RoomId { get; set; }
+    public int RoomId { get; set; }
     public bool IsUnlocked { get; set; }
     public string Status { get; set; } = "LOCKED"; // UNLOCKED, LOCKED, COMPLETED
-    public List<string> MissingPrerequisites { get; set; } = new();
+    public DateTime EvaluatedAtUtc { get; set; }
+    public List<RoomUnlockRequirementDto> MissingPrerequisites { get; set; } = new();
 }
 ```
 
@@ -78,7 +80,15 @@ public class RoomUnlockStatusResponseDto
 
 ## 4. Đối chiếu Hiện trạng và Findings
 
-- Đảm bảo gắn kết tiến trình học tập M04 với động lực chinh phục PvE trong M08.
+- `GymLeader` là bản ghi phòng PvE hiện hữu; khóa chính `int` được giữ để tránh tạo mô hình phòng song song.
+- `RoomUnlockEvaluator` đọc trực tiếp nguồn hiện tại, không tin `UserGymProgress.Status = Unlocked` cũ khi dữ liệu nguồn không còn đủ điều kiện.
+- `PLAYER_LEVEL_REQUIRED`: nguồn `Users.XP`, phiên bản `M01-USER-XP-LEVEL-1.0`, công thức `1 + max(0, XP) / 100`; thiếu/XP âm mặc định Level 1.
+- `SRS_MASTERED_WORDS_REQUIRED`: nguồn `UserVocabularyProgress.MemoryState = Mastered`, phiên bản `M04-SRS-MEMORY-STATE-1.0`; không có bản ghi mặc định là 0.
+- `PREREQUISITE_ROOM_REQUIRED`: nguồn `UserGymProgress.Status = Defeated`, phiên bản contract; không có progress mặc định là chưa hoàn thành.
+- Mỗi lần đọc danh sách/chi tiết và mỗi yêu cầu tạo trận đều đánh giá lại, trả `EvaluatedAtUtc`, `CriteriaVersion`, current/required và toàn bộ lý do thiếu.
+- `POST /api/arena/setup` ném `RoomLockedException`; error boundary chuẩn hóa thành HTTP 403 `ROOM_LOCKED` và gắn `missingPrerequisites` vào Problem Details.
+- Migration `20260906165936_AddRoomUnlockCriteria` backfill phòng đầu `(Level 1, Mastered 0, không prerequisite)`; phòng sau dùng threshold cũ và liên kết phòng có `GymOrder - 1`, sau đó mới bật CHECK/FK.
+- Learner web hiển thị Level, số từ Mastered, phòng tiền đề, lý do khóa và thời điểm đánh giá. Việc ghi unlock exactly-once vẫn thuộc M08-T007.
 
 ---
 
@@ -88,4 +98,5 @@ public class RoomUnlockStatusResponseDto
 |---|---|---|
 | Cấu trúc 6 phần | Đạt | Đầy đủ bảng metadata, Flowchart, DTO, gates, findings |
 | Regression gates | Đạt | 2 gates, 3 test cases |
-| Quyết định kiến trúc | `D-420` | Ghi nhận điều kiện mở khóa phòng đa tiêu chí (Level, SRS, Phòng trước) |
+| Quyết định kiến trúc | `D-420`, `D-485` | Ghi nhận evaluator nguồn hiện tại, mã lý do ổn định và authorization fail-closed |
+| Implementation | Đạt | Domain policy, evaluator EF, 403 Problem Details, migration và learner UI đã hiện thực |

@@ -25,6 +25,7 @@ namespace WordSoul.Infrastructure.Persistence
         private readonly IMemoryCache _cache;
         private readonly IPetEffectCatalogService _petEffectCatalogService;
         private readonly ICombatRulesetCatalogService _combatRulesets;
+        private readonly IRoomUnlockEvaluator _roomUnlockEvaluator;
         private readonly ITimeProvider _timeProvider;
         private static readonly Random _rng = new();
 
@@ -34,6 +35,7 @@ namespace WordSoul.Infrastructure.Persistence
             IMemoryCache cache,
             IPetEffectCatalogService petEffectCatalogService,
             ICombatRulesetCatalogService combatRulesets,
+            IRoomUnlockEvaluator roomUnlockEvaluator,
             ITimeProvider timeProvider)
         {
             _db = db;
@@ -41,6 +43,7 @@ namespace WordSoul.Infrastructure.Persistence
             _cache = cache;
             _petEffectCatalogService = petEffectCatalogService;
             _combatRulesets = combatRulesets;
+            _roomUnlockEvaluator = roomUnlockEvaluator;
             _timeProvider = timeProvider;
         }
 
@@ -74,13 +77,12 @@ namespace WordSoul.Infrastructure.Persistence
                 .Select(petId => ownedPets.Single(p => p.PetId == petId))
                 .ToList();
 
-            // 3. Validate: user đã unlock Gym
-            var gymProgress = await _db.UserGymProgresses
-                .AsNoTracking()
-                .FirstOrDefaultAsync(ugp => ugp.UserId == userId && ugp.GymLeaderId == dto.GymLeaderId, ct);
-
-            if (gymProgress == null || gymProgress.Status == GymStatus.Locked)
-                throw new InvalidOperationException("Gym này chưa được mở khóa.");
+            // 3. Authorize from current source data; a stale persisted unlock row is never trusted.
+            var unlockEvaluation = await _roomUnlockEvaluator
+                .EvaluateAsync(userId, dto.GymLeaderId, ct)
+                ?? throw new KeyNotFoundException($"Gym {dto.GymLeaderId} không tồn tại.");
+            if (!unlockEvaluation.IsUnlocked)
+                throw new RoomLockedException(unlockEvaluation);
 
             // 4. Load Gym + GymLeaderPets
             var gym = await _db.GymLeaders

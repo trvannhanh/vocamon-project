@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using WordSoul.Application.DTOs.Gym;
 using WordSoul.Application.Interfaces.Services;
 using WordSoul.Domain.Enums;
+using WordSoul.Domain.Policies;
 
 namespace WordSoul.Infrastructure.Persistence
 {
@@ -13,11 +14,16 @@ namespace WordSoul.Infrastructure.Persistence
     {
         private readonly WordSoulDbContext _db;
         private readonly ILogger<GymLeaderService> _logger;
+        private readonly IRoomUnlockEvaluator _roomUnlockEvaluator;
 
-        public GymLeaderService(WordSoulDbContext db, ILogger<GymLeaderService> logger)
+        public GymLeaderService(
+            WordSoulDbContext db,
+            ILogger<GymLeaderService> logger,
+            IRoomUnlockEvaluator roomUnlockEvaluator)
         {
             _db = db;
             _logger = logger;
+            _roomUnlockEvaluator = roomUnlockEvaluator;
         }
 
         /// <inheritdoc />
@@ -37,14 +43,14 @@ namespace WordSoul.Infrastructure.Persistence
                 .AsNoTracking()
                 .Where(ugp => ugp.UserId == userId)
                 .ToListAsync(ct);
+            var evaluations = await _roomUnlockEvaluator.EvaluateAllAsync(userId, ct);
 
             var result = new List<GymLeaderDto>();
 
             foreach (var gym in gymLeaders)
             {
                 var progress = userProgresses.FirstOrDefault(ugp => ugp.GymLeaderId == gym.Id);
-                var vocabCount = await CountEligibleVocabsAsync(userId, gym, ct);
-                result.Add(MapToDto(gym, progress, user.XP, vocabCount));
+                result.Add(MapToDto(gym, progress, user.XP, evaluations[gym.Id]));
             }
 
             return result;
@@ -63,8 +69,8 @@ namespace WordSoul.Infrastructure.Persistence
                 .AsNoTracking()
                 .FirstOrDefaultAsync(ugp => ugp.UserId == userId && ugp.GymLeaderId == gymId, ct);
 
-            var vocabCount = await CountEligibleVocabsAsync(userId, gym, ct);
-            return MapToDto(gym, progress, user.XP, vocabCount);
+            var evaluation = await _roomUnlockEvaluator.EvaluateAsync(userId, gymId, ct);
+            return MapToDto(gym, progress, user.XP, evaluation!);
         }
 
         /// <inheritdoc />
@@ -75,6 +81,7 @@ namespace WordSoul.Infrastructure.Persistence
 
             var gymLeaders = await _db.GymLeaders.OrderBy(gl => gl.GymOrder).ToListAsync(ct);
             var userProgresses = await _db.UserGymProgresses.Where(ugp => ugp.UserId == userId).ToListAsync(ct);
+            var evaluations = await _roomUnlockEvaluator.EvaluateAllAsync(userId, ct);
 
             bool changed = false;
 
@@ -85,18 +92,7 @@ namespace WordSoul.Infrastructure.Persistence
                 if (progress?.Status == GymStatus.Defeated) continue;
                 if (progress?.Status == GymStatus.Unlocked) continue;
 
-                // Gym trước phải đã Defeated
-                if (gym.GymOrder > 1)
-                {
-                    var prevGym = gymLeaders.First(gl => gl.GymOrder == gym.GymOrder - 1);
-                    var prevProgress = userProgresses.FirstOrDefault(ugp => ugp.GymLeaderId == prevGym.Id);
-                    if (prevProgress?.Status != GymStatus.Defeated) continue;
-                }
-
-                if (user.XP < gym.XpThreshold) continue;
-
-                var vocabCount = await CountEligibleVocabsAsync(userId, gym, ct);
-                if (vocabCount < gym.VocabThreshold) continue;
+                if (!evaluations[gym.Id].IsUnlocked) continue;
 
                 // Unlock!
                 if (progress == null)
@@ -157,31 +153,11 @@ namespace WordSoul.Infrastructure.Persistence
 
         // ── Private Helpers ───────────────────────────────────────────────────
 
-        private async Task<int> CountEligibleVocabsAsync(
-            int userId,
-            Domain.Entities.GymLeader gym,
-            CancellationToken ct)
-        {
-            var eligibleStates = gym.RequiredMemoryState switch
-            {
-                "Review" => new[] { "Review", "Mastered" },
-                _ => new[] { "Learning", "Review", "Mastered" }
-            };
-
-            return await _db.UserVocabularyProgresses
-                .AsNoTracking()
-                .Where(uvp =>
-                    uvp.UserId == userId &&
-                    eligibleStates.Contains(uvp.MemoryState) &&
-                    uvp.Vocabulary!.CEFRLevel == gym.RequiredCefrLevel)
-                .CountAsync(ct);
-        }
-
         private static GymLeaderDto MapToDto(
             Domain.Entities.GymLeader gym,
             Domain.Entities.UserGymProgress? progress,
             int userXp,
-            int currentVocabCount)
+            RoomUnlockEvaluation evaluation)
         {
             bool isOnCooldown = progress?.IsOnCooldown(gym.CooldownHours) ?? false;
             DateTime? cooldownEndsAt = progress?.CooldownEndsAt(gym.CooldownHours);
@@ -201,16 +177,35 @@ namespace WordSoul.Infrastructure.Persistence
                 XpThreshold = gym.XpThreshold,
                 VocabThreshold = gym.VocabThreshold,
                 RequiredMemoryState = gym.RequiredMemoryState,
+                RequiredLevel = gym.RequiredLevel,
+                RequiredSrsMasteredWords = gym.RequiredSrsMasteredWords,
+                PrerequisiteRoomId = gym.PrerequisiteGymLeaderId,
+                UnlockCriteriaVersion = gym.UnlockCriteriaVersion,
                 QuestionCount = gym.QuestionCount,
                 XpReward = gym.XpReward,
-                Status = progress?.Status ?? GymStatus.Locked,
+                Status = evaluation.Status == "COMPLETED"
+                    ? GymStatus.Defeated
+                    : evaluation.IsUnlocked ? GymStatus.Unlocked : GymStatus.Locked,
                 TotalAttempts = progress?.TotalAttempts ?? 0,
                 BestScore = progress?.BestScore ?? 0,
                 DefeatedAt = progress?.DefeatedAt,
                 IsOnCooldown = isOnCooldown,
                 CooldownEndsAt = isOnCooldown ? cooldownEndsAt : null,
                 CurrentXp = userXp,
-                CurrentVocabCount = currentVocabCount,
+                CurrentVocabCount = evaluation.CurrentSrsMasteredWords,
+                CurrentLevel = evaluation.CurrentLevel,
+                CurrentSrsMasteredWords = evaluation.CurrentSrsMasteredWords,
+                IsUnlocked = evaluation.IsUnlocked,
+                UnlockEvaluatedAtUtc = evaluation.EvaluatedAtUtc,
+                MissingPrerequisites = evaluation.MissingPrerequisites.Select(item => new RoomUnlockRequirementDto
+                {
+                    Code = item.Code,
+                    Source = item.Source,
+                    SourceVersion = item.SourceVersion,
+                    Required = item.Required,
+                    Current = item.Current,
+                    Message = item.Message
+                }).ToList(),
             };
         }
 
@@ -230,6 +225,10 @@ namespace WordSoul.Infrastructure.Persistence
                 RequiredCefrLevel = gym.RequiredCefrLevel.ToString(),
                 XpThreshold = gym.XpThreshold,
                 VocabThreshold = gym.VocabThreshold,
+                RequiredLevel = gym.RequiredLevel,
+                RequiredSrsMasteredWords = gym.RequiredSrsMasteredWords,
+                PrerequisiteRoomId = gym.PrerequisiteGymLeaderId,
+                UnlockCriteriaVersion = gym.UnlockCriteriaVersion,
                 QuestionCount = gym.QuestionCount,
                 XpReward = gym.XpReward,
                 GymLeaderPets = gym.GymLeaderPets.Select(gp => new AdminGymLeaderPetDto

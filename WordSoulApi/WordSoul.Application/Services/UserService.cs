@@ -4,6 +4,7 @@ using WordSoul.Application.DTOs.User;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Services;
 using WordSoul.Domain.Enums;
+using WordSoul.Domain.Policies;
 
 namespace WordSoul.Application.Services
 {
@@ -88,7 +89,7 @@ namespace WordSoul.Application.Services
                 TotalXP = user.XP,
                 TotalAP = user.AP,
                 HintBalance = user.HintBalance,
-                Level = user.XP / 100, // 100 XP = 1 level
+                Level = RoomUnlockPolicy.CalculatePlayerLevel(user.XP),
                 StreakDays = streakDays,
                 PetCount = user.UserOwnedPets?.Count ?? 0,
                 AvatarUrl = user.AvatarUrl ?? activePetImageUrl,

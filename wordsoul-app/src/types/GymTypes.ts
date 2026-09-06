@@ -27,6 +27,10 @@ export interface GymLeaderDto {
   xpThreshold: number;
   vocabThreshold: number;
   requiredMemoryState: string;
+  requiredLevel: number;
+  requiredSrsMasteredWords: number;
+  prerequisiteRoomId?: number;
+  unlockCriteriaVersion: string;
 
   // Battle config
   questionCount: number;
@@ -44,6 +48,20 @@ export interface GymLeaderDto {
   // Tiến trình hiện tại
   currentXp: number;
   currentVocabCount: number;
+  currentLevel: number;
+  currentSrsMasteredWords: number;
+  isUnlocked: boolean;
+  unlockEvaluatedAtUtc: string;
+  missingPrerequisites: RoomUnlockRequirement[];
+}
+
+export interface RoomUnlockRequirement {
+  code: 'PLAYER_LEVEL_REQUIRED' | 'SRS_MASTERED_WORDS_REQUIRED' | 'PREREQUISITE_ROOM_REQUIRED';
+  source: string;
+  sourceVersion: string;
+  required: number;
+  current?: number;
+  message: string;
 }
 
 export interface BattleQuizQuestion {

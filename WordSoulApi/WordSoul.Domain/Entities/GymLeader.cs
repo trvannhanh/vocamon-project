@@ -47,6 +47,14 @@ namespace WordSoul.Domain.Entities
         public int XpThreshold { get; set; }              // Tổng XP của user phải đạt
         public int VocabThreshold { get; set; }           // Số từ ≥ RequiredMemoryState phải đạt
 
+        // Explicit, versioned authorization criteria for this PvE room.
+        public int RequiredLevel { get; set; } = 1;
+        public int RequiredSrsMasteredWords { get; set; }
+        public int? PrerequisiteGymLeaderId { get; set; }
+
+        [MaxLength(64)]
+        public string UnlockCriteriaVersion { get; set; } = Policies.RoomUnlockPolicy.ContractVersion;
+
         // Trạng thái MemoryState tối thiểu để đếm từ ("Learning" hoặc "Review")
         [MaxLength(20)]
         public string RequiredMemoryState { get; set; } = "Learning";

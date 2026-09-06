@@ -612,6 +612,23 @@ namespace WordSoul.Infrastructure.Persistence
                 .HasForeignKey(gl => gl.BadgeAchievementId)
                 .OnDelete(DeleteBehavior.SetNull);
 
+            modelBuilder.Entity<GymLeader>()
+                .HasOne<GymLeader>()
+                .WithMany()
+                .HasForeignKey(gl => gl.PrerequisiteGymLeaderId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .IsRequired(false);
+            modelBuilder.Entity<GymLeader>()
+                .Property(gl => gl.UnlockCriteriaVersion)
+                .HasMaxLength(64);
+            modelBuilder.Entity<GymLeader>()
+                .ToTable(table =>
+                {
+                    table.HasCheckConstraint("CK_GymLeaders_RequiredLevel", "[RequiredLevel] >= 1");
+                    table.HasCheckConstraint("CK_GymLeaders_RequiredSrsMasteredWords", "[RequiredSrsMasteredWords] >= 0");
+                    table.HasCheckConstraint("CK_GymLeaders_NoSelfPrerequisite", "[PrerequisiteGymLeaderId] IS NULL OR [PrerequisiteGymLeaderId] <> [Id]");
+                });
+
             // BattleSession: Challenger
             modelBuilder.Entity<BattleSession>()
                 .HasOne(bs => bs.ChallengerUser)

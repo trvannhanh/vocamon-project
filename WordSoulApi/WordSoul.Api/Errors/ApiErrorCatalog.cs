@@ -203,6 +203,11 @@ public static class ApiErrorCatalog
         $"{ProblemTypeBaseUri}/combat-ruleset-unavailable",
         "Combat Ruleset Unavailable",
         "New matches are temporarily unavailable because no verified combat ruleset is active.");
+    public static readonly ApiErrorDescriptor RoomLocked = new(
+        StatusCodes.Status403Forbidden, ErrorCodes.RoomLocked,
+        $"{ProblemTypeBaseUri}/room-locked",
+        "Room Locked",
+        "The selected room cannot be challenged until all prerequisites are met.");
 
     public static readonly ApiErrorDescriptor InternalServerError = new(
         StatusCodes.Status500InternalServerError,
@@ -255,6 +260,7 @@ public static class ApiErrorCatalog
             ,[PetEffectReleaseInvalid.Code] = PetEffectReleaseInvalid
             ,[PetEffectPolicyUnavailable.Code] = PetEffectPolicyUnavailable
             ,[CombatRulesetUnavailable.Code] = CombatRulesetUnavailable
+            ,[RoomLocked.Code] = RoomLocked
         };
 
     public static ApiErrorDescriptor ForApplicationCode(string code) =>

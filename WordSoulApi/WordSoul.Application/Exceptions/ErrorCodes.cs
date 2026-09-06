@@ -16,6 +16,7 @@ public static class ErrorCodes
     public const string InvalidGameAction = "INVALID_GAME_ACTION";
     public const string MatchAlreadyFinalized = "MATCH_ALREADY_FINALIZED";
     public const string CombatRulesetUnavailable = "COMBAT_RULESET_UNAVAILABLE";
+    public const string RoomLocked = "ROOM_LOCKED";
     public const string RateLimitExceeded = "RATE_LIMIT_EXCEEDED";
     public const string VoiceConsentRequired = "VOICE_CONSENT_REQUIRED";
     public const string IdempotencyConflict = "IDEMPOTENCY_CONFLICT";

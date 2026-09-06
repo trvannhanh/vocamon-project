@@ -108,6 +108,14 @@ public sealed class GlobalExceptionMiddleware(
             problem.Extensions["service"] = externalServiceException.ServiceName;
         }
 
+        if (exception is RoomLockedException roomLockedException)
+        {
+            problem.Extensions["roomId"] = roomLockedException.Evaluation.RoomId;
+            problem.Extensions["criteriaVersion"] = roomLockedException.Evaluation.CriteriaVersion;
+            problem.Extensions["evaluatedAtUtc"] = roomLockedException.Evaluation.EvaluatedAtUtc;
+            problem.Extensions["missingPrerequisites"] = roomLockedException.Evaluation.MissingPrerequisites;
+        }
+
         await ApiProblemDetails.WriteAsync(
             context,
             problem,

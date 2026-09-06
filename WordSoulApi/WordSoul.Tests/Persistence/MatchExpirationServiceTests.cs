@@ -31,6 +31,7 @@ public sealed class MatchExpirationServiceTests
             cache,
             Mock.Of<IPetEffectCatalogService>(),
             Mock.Of<ICombatRulesetCatalogService>(),
+            Mock.Of<IRoomUnlockEvaluator>(),
             new FixedTimeProvider(nowUtc));
 
         var action = () => service.SubmitAnswerAsync(

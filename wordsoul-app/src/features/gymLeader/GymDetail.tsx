@@ -120,8 +120,10 @@ export default function GymDetail() {
     </div>
   );
 
-  const xpPct = Math.min(100, Math.round((gym.currentXp / gym.xpThreshold) * 100));
-  const vocabPct = Math.min(100, Math.round((gym.currentVocabCount / gym.vocabThreshold) * 100));
+  const levelPct = Math.min(100, Math.round((gym.currentLevel / Math.max(1, gym.requiredLevel)) * 100));
+  const masteredPct = gym.requiredSrsMasteredWords === 0
+    ? 100
+    : Math.min(100, Math.round((gym.currentSrsMasteredWords / gym.requiredSrsMasteredWords) * 100));
   const canBattle = gym.status === GymStatus.Unlocked && !gym.isOnCooldown;
 
   // Simulate pet hp states round by round for detail view
@@ -275,19 +277,27 @@ export default function GymDetail() {
           <h2 className="font-press text-xs mb-4" style={{ color }}>UNLOCK CONDITIONS</h2>
           <div className="space-y-4">
             <Condition
-              label={`XP — ${gym.currentXp.toLocaleString()} / ${gym.xpThreshold.toLocaleString()}`}
-              pct={xpPct} color={color} met={gym.currentXp >= gym.xpThreshold} />
+              label={`Player level — ${gym.currentLevel} / ${gym.requiredLevel}`}
+              pct={levelPct} color={color} met={gym.currentLevel >= gym.requiredLevel} />
             <Condition
-              label={`${gym.requiredCefrLevel} Words (≥${gym.requiredMemoryState}) — ${gym.currentVocabCount} / ${gym.vocabThreshold}`}
-              pct={vocabPct} color={color} met={gym.currentVocabCount >= gym.vocabThreshold} />
-            {gym.gymOrder > 1 && (
+              label={`SRS mastered words — ${gym.currentSrsMasteredWords} / ${gym.requiredSrsMasteredWords}`}
+              pct={masteredPct} color={color} met={gym.currentSrsMasteredWords >= gym.requiredSrsMasteredWords} />
+            {gym.prerequisiteRoomId != null && (
               <div className="flex items-center gap-2 text-xs font-noto text-gray-400">
-                <span className={gym.status !== GymStatus.Locked ? 'text-green-400' : 'text-red-400'}>
-                  {gym.status !== GymStatus.Locked ? '✓' : '✗'}
+                <span className={!gym.missingPrerequisites.some(item => item.code === 'PREREQUISITE_ROOM_REQUIRED') ? 'text-green-400' : 'text-red-400'}>
+                  {!gym.missingPrerequisites.some(item => item.code === 'PREREQUISITE_ROOM_REQUIRED') ? '✓' : '✗'}
                 </span>
-                Previous Gym defeated
+                Room #{gym.prerequisiteRoomId} defeated
               </div>
             )}
+            {gym.missingPrerequisites.map(requirement => (
+              <p key={requirement.code} className="text-xs text-red-300 font-noto">
+                {requirement.message}
+              </p>
+            ))}
+            <p className="text-[10px] text-gray-600 font-mono">
+              {gym.unlockCriteriaVersion} · evaluated {new Date(gym.unlockEvaluatedAtUtc).toLocaleString()}
+            </p>
           </div>
         </div>
 

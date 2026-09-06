@@ -761,16 +761,25 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int?>("PrerequisiteGymLeaderId")
+                        .HasColumnType("int");
+
                     b.Property<int>("QuestionCount")
                         .HasColumnType("int");
 
                     b.Property<int>("RequiredCefrLevel")
                         .HasColumnType("int");
 
+                    b.Property<int>("RequiredLevel")
+                        .HasColumnType("int");
+
                     b.Property<string>("RequiredMemoryState")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("RequiredSrsMasteredWords")
+                        .HasColumnType("int");
 
                     b.Property<int>("Theme")
                         .HasColumnType("int");
@@ -779,6 +788,11 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("UnlockCriteriaVersion")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<int>("VocabThreshold")
                         .HasColumnType("int");
@@ -793,7 +807,16 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BadgeAchievementId");
 
-                    b.ToTable("GymLeaders");
+                    b.HasIndex("PrerequisiteGymLeaderId");
+
+                    b.ToTable("GymLeaders", t =>
+                        {
+                            t.HasCheckConstraint("CK_GymLeaders_NoSelfPrerequisite", "[PrerequisiteGymLeaderId] IS NULL OR [PrerequisiteGymLeaderId] <> [Id]");
+
+                            t.HasCheckConstraint("CK_GymLeaders_RequiredLevel", "[RequiredLevel] >= 1");
+
+                            t.HasCheckConstraint("CK_GymLeaders_RequiredSrsMasteredWords", "[RequiredSrsMasteredWords] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.GymLeaderPet", b =>
@@ -3833,6 +3856,11 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("BadgeAchievementId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("WordSoul.Domain.Entities.GymLeader", null)
+                        .WithMany()
+                        .HasForeignKey("PrerequisiteGymLeaderId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("BadgeAchievement");
                 });

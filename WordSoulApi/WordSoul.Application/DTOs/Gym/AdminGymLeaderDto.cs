@@ -17,6 +17,10 @@ namespace WordSoul.Application.DTOs.Gym
         public string RequiredCefrLevel { get; set; } = "";
         public int XpThreshold { get; set; }
         public int VocabThreshold { get; set; }
+        public int RequiredLevel { get; set; }
+        public int RequiredSrsMasteredWords { get; set; }
+        public int? PrerequisiteRoomId { get; set; }
+        public string UnlockCriteriaVersion { get; set; } = "";
         public int QuestionCount { get; set; }
         public int XpReward { get; set; }
         public List<AdminGymLeaderPetDto> GymLeaderPets { get; set; } = new();

@@ -23,6 +23,10 @@ namespace WordSoul.Application.DTOs.Gym
         public int XpThreshold { get; set; }
         public int VocabThreshold { get; set; }
         public string RequiredMemoryState { get; set; } = "";
+        public int RequiredLevel { get; set; }
+        public int RequiredSrsMasteredWords { get; set; }
+        public int? PrerequisiteRoomId { get; set; }
+        public string UnlockCriteriaVersion { get; set; } = "";
 
         // Battle config
         public int QuestionCount { get; set; }
@@ -39,5 +43,20 @@ namespace WordSoul.Application.DTOs.Gym
         // Tiến trình hiện tại (dùng để hiển thị progress bar)
         public int CurrentXp { get; set; }
         public int CurrentVocabCount { get; set; }     // Số từ đã đủ MemoryState
+        public int CurrentLevel { get; set; }
+        public int CurrentSrsMasteredWords { get; set; }
+        public bool IsUnlocked { get; set; }
+        public DateTime UnlockEvaluatedAtUtc { get; set; }
+        public List<RoomUnlockRequirementDto> MissingPrerequisites { get; set; } = [];
+    }
+
+    public class RoomUnlockRequirementDto
+    {
+        public string Code { get; set; } = "";
+        public string Source { get; set; } = "";
+        public string SourceVersion { get; set; } = "";
+        public int Required { get; set; }
+        public int? Current { get; set; }
+        public string Message { get; set; } = "";
     }
 }
