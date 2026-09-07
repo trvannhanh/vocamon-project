@@ -1,4 +1,5 @@
 using WordSoul.Domain.Enums;
+using WordSoul.Domain.Policies;
 
 namespace WordSoul.Domain.Entities
 {
@@ -28,6 +29,10 @@ namespace WordSoul.Domain.Entities
 
         // % đúng cao nhất đã đạt được (0–100)
         public int BestScore { get; set; } = 0;
+        public DateTime? RetryAvailableAtUtc { get; private set; }
+        public DateTime? LastBattleOutcomeAtUtc { get; private set; }
+        public string? LastBattleOutcomeCode { get; private set; }
+        public string? RetryPolicyVersion { get; private set; }
 
         // First transition to Unlocked is immutable evidence. Defeated keeps this origin.
         public Guid? UnlockEventId { get; private set; }
@@ -71,15 +76,20 @@ namespace WordSoul.Domain.Entities
             UnlockEvidenceJson = evidenceJson;
         }
 
-        // Computed: còn cooldown không?
-        public bool IsOnCooldown(int cooldownHours)
-            => LastAttemptAt.HasValue
-               && DateTime.UtcNow < LastAttemptAt.Value.AddHours(cooldownHours);
+        public void RecordBattleOutcome(BattleRetryDecision decision)
+        {
+            ArgumentNullException.ThrowIfNull(decision);
+            if (LastBattleOutcomeAtUtc.HasValue && decision.OccurredAtUtc < LastBattleOutcomeAtUtc.Value)
+                throw new InvalidOperationException("A battle outcome cannot move retry state backwards in time.");
 
-        // Computed: thời điểm cooldown hết hạn
-        public DateTime? CooldownEndsAt(int cooldownHours)
-            => LastAttemptAt.HasValue
-               ? LastAttemptAt.Value.AddHours(cooldownHours)
-               : null;
+            LastAttemptAt = decision.OccurredAtUtc;
+            LastBattleOutcomeAtUtc = decision.OccurredAtUtc;
+            LastBattleOutcomeCode = decision.OutcomeCode;
+            RetryAvailableAtUtc = decision.AvailableAtUtc;
+            RetryPolicyVersion = decision.PolicyVersion;
+        }
+
+        public bool IsOnCooldown(DateTime nowUtc) =>
+            RetryAvailableAtUtc.HasValue && nowUtc < RetryAvailableAtUtc.Value;
     }
 }

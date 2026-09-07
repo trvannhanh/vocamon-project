@@ -32,6 +32,11 @@ namespace WordSoul.Domain.Entities
         public DateTime StateChangedAtUtc { get; private set; } = DateTime.UtcNow;
         public DateTime ExpiresAtUtc { get; private set; } = DateTime.UtcNow.Add(MatchLifecycleStateMachine.MatchTimeToLive);
         public DateTime? CompletedAt { get; set; }
+        public string? RetryOutcomeCode { get; private set; }
+        public DateTime? RetryAvailableAtUtc { get; private set; }
+        public string? RetryPolicyVersion { get; private set; }
+        public bool StaminaRefundRequired { get; private set; }
+        public string? ResourceDisposition { get; private set; }
 
         // ── Immutable combat ruleset snapshot ─────────────────────────────
         public string RulesetVersion { get; private set; } = string.Empty;
@@ -130,7 +135,30 @@ namespace WordSoul.Domain.Entities
                 return false;
 
             TransitionTo(BattleStatus.Expired, nowUtc);
+            RecordRetryOutcome(BattleRetryOutcomes.Expired, nowUtc);
             return true;
+        }
+
+        public BattleRetryDecision RecordRetryOutcome(string outcomeCode, DateTime occurredAtUtc)
+        {
+            if (!MatchLifecycleStateMachine.IsTerminal(Status))
+                throw new InvalidOperationException("Retry outcome can only be recorded for a terminal match.");
+            if (RetryOutcomeCode is not null)
+                throw new InvalidOperationException("Retry outcome has already been recorded.");
+
+            var decision = BattleRetryPolicy.Decide(outcomeCode, occurredAtUtc);
+            RetryOutcomeCode = decision.OutcomeCode;
+            RetryAvailableAtUtc = decision.AvailableAtUtc;
+            RetryPolicyVersion = decision.PolicyVersion;
+            StaminaRefundRequired = decision.RequiresStaminaRefund;
+            ResourceDisposition = decision.ResourceDisposition;
+            return decision;
+        }
+
+        public BattleRetryDecision CancelForSystemFault(DateTime occurredAtUtc)
+        {
+            TransitionTo(BattleStatus.Expired, occurredAtUtc);
+            return RecordRetryOutcome(BattleRetryOutcomes.SystemFault, occurredAtUtc);
         }
 
         private static DateTime AsUtc(DateTime value) => value.Kind switch

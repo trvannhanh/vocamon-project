@@ -127,6 +127,11 @@ export const extractApiError = (error: unknown): AppError => {
       retryAtUtc: problem?.retryAtUtc,
       scope: problem?.scope,
       limit: problem?.limit,
+      activeMatchId: problem?.activeMatchId,
+      lifecycleState: problem?.lifecycleState,
+      roomId: problem?.roomId,
+      availableAtUtc: problem?.availableAtUtc,
+      previousOutcomeCode: problem?.previousOutcomeCode,
       isRetryable: status === 408 || status === 429 || status >= 500,
       cause: error,
     });

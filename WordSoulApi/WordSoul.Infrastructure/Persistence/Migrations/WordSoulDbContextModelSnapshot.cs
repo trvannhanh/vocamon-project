@@ -579,6 +579,21 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<bool>("P2Ready")
                         .HasColumnType("bit");
 
+                    b.Property<string>("ResourceDisposition")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("RetryAvailableAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RetryOutcomeCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("RetryPolicyVersion")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<string>("RoomCode")
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
@@ -598,6 +613,9 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
 
+                    b.Property<bool>("StaminaRefundRequired")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime>("StartedAt")
                         .HasColumnType("datetime2");
 
@@ -614,6 +632,11 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ChallengerUserId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_BattleSessions_OneActivePvePerUser")
+                        .HasFilter("[Type] = 0 AND [Status] IN (0, 1, 4)");
 
                     b.HasIndex("GymLeaderId");
 
@@ -3299,6 +3322,20 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("LastAttemptAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LastBattleOutcomeAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LastBattleOutcomeCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime?>("RetryAvailableAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RetryPolicyVersion")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");

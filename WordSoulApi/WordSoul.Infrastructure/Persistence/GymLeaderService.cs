@@ -159,8 +159,8 @@ namespace WordSoul.Infrastructure.Persistence
             int userXp,
             RoomUnlockEvaluation evaluation)
         {
-            bool isOnCooldown = progress?.IsOnCooldown(gym.CooldownHours) ?? false;
-            DateTime? cooldownEndsAt = progress?.CooldownEndsAt(gym.CooldownHours);
+            bool isOnCooldown = progress?.IsOnCooldown(evaluation.EvaluatedAtUtc) ?? false;
+            DateTime? cooldownEndsAt = progress?.RetryAvailableAtUtc;
 
             return new GymLeaderDto
             {

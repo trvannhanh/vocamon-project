@@ -116,6 +116,19 @@ public sealed class GlobalExceptionMiddleware(
             problem.Extensions["missingPrerequisites"] = roomLockedException.Evaluation.MissingPrerequisites;
         }
 
+        if (exception is ActiveMatchExistsException activeMatchExistsException)
+        {
+            problem.Extensions["activeMatchId"] = activeMatchExistsException.ActiveMatchId;
+            problem.Extensions["lifecycleState"] = activeMatchExistsException.LifecycleState;
+        }
+
+        if (exception is RoomCooldownActiveException roomCooldownActiveException)
+        {
+            problem.Extensions["roomId"] = roomCooldownActiveException.RoomId;
+            problem.Extensions["availableAtUtc"] = roomCooldownActiveException.AvailableAtUtc;
+            problem.Extensions["previousOutcomeCode"] = roomCooldownActiveException.PreviousOutcomeCode;
+        }
+
         await ApiProblemDetails.WriteAsync(
             context,
             problem,

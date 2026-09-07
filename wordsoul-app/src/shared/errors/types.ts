@@ -20,6 +20,11 @@ export interface ProblemDetails {
   retryAtUtc?: string;
   scope?: string;
   limit?: number;
+  activeMatchId?: number;
+  lifecycleState?: string;
+  roomId?: number;
+  availableAtUtc?: string;
+  previousOutcomeCode?: string;
   message?: string;
   Message?: string;
 }
@@ -35,6 +40,11 @@ export interface AppErrorOptions {
   retryAtUtc?: string;
   scope?: string;
   limit?: number;
+  activeMatchId?: number;
+  lifecycleState?: string;
+  roomId?: number;
+  availableAtUtc?: string;
+  previousOutcomeCode?: string;
   isRetryable?: boolean;
   cause?: unknown;
 }
@@ -49,6 +59,11 @@ export class AppError extends Error {
   readonly retryAtUtc?: string;
   readonly scope?: string;
   readonly limit?: number;
+  readonly activeMatchId?: number;
+  readonly lifecycleState?: string;
+  readonly roomId?: number;
+  readonly availableAtUtc?: string;
+  readonly previousOutcomeCode?: string;
   readonly isRetryable: boolean;
   readonly cause?: unknown;
 
@@ -64,6 +79,11 @@ export class AppError extends Error {
     this.retryAtUtc = options.retryAtUtc;
     this.scope = options.scope;
     this.limit = options.limit;
+    this.activeMatchId = options.activeMatchId;
+    this.lifecycleState = options.lifecycleState;
+    this.roomId = options.roomId;
+    this.availableAtUtc = options.availableAtUtc;
+    this.previousOutcomeCode = options.previousOutcomeCode;
     this.isRetryable = options.isRetryable ?? false;
     this.cause = options.cause;
   }

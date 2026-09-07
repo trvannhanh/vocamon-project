@@ -95,6 +95,9 @@ export interface BattleEndedDto {
     badgeEarned: boolean;
     badgeName?: string;
     badgeImageUrl?: string;
+    retryOutcomeCode?: 'VICTORY' | 'DEFEAT' | 'ABANDONED' | 'EXPIRED' | 'SYSTEM_FAULT';
+    retryAvailableAtUtc?: string;
+    retryPolicyVersion?: string;
     eloResult?: PvpEloResultDto;    // ELO của P1 (Challenger)
     p2EloResult?: PvpEloResultDto;  // ELO của P2 (Opponent)
 }

@@ -58,7 +58,15 @@ export default function PetSelector() {
             const sessionId = await setupArenaBattle(Number(gymId), selected);
             navigate(`/arena/${sessionId}`);
         } catch (err: unknown) {
-            setError(extractApiError(err).message);
+            const appError = extractApiError(err);
+            if (appError.code === 'ACTIVE_MATCH_EXISTS' && appError.activeMatchId) {
+                setError(`${appError.message} Active match: #${appError.activeMatchId}.`);
+            } else if (appError.code === 'ROOM_COOLDOWN_ACTIVE' && appError.availableAtUtc) {
+                const availableAt = new Date(appError.availableAtUtc).toLocaleTimeString();
+                setError(`${appError.message} Try again at ${availableAt}.`);
+            } else {
+                setError(appError.message);
+            }
             setStarting(false);
         }
     };

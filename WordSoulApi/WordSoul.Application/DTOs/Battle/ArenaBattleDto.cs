@@ -156,6 +156,10 @@ namespace WordSoul.Application.DTOs.Battle
         public bool BadgeEarned { get; set; }
         public string? BadgeName { get; set; }
         public string? BadgeImageUrl { get; set; }
+        /// <summary>Only populated for PvE results; PvP has no room retry policy.</summary>
+        public string? RetryOutcomeCode { get; set; }
+        public DateTime? RetryAvailableAtUtc { get; set; }
+        public string? RetryPolicyVersion { get; set; }
         /// <summary>ELO của P1 (Challenger). Chỉ có giá trị khi trận đấu là PvP.</summary>
         public PvpEloResultDto? EloResult { get; set; }
         /// <summary>ELO của P2 (Opponent). Chỉ có giá trị khi trận đấu là PvP.</summary>

@@ -73,6 +73,33 @@ describe('extractApiError', () => {
     });
   });
 
+  it('preserves battle conflict metadata for recovery UI', () => {
+    const activeMatch = extractApiError(
+      axiosErrorWithResponse(409, {
+        code: 'ACTIVE_MATCH_EXISTS',
+        detail: 'Finish the active match first.',
+        activeMatchId: 42,
+        lifecycleState: 'IN_PROGRESS',
+      }),
+    );
+    const cooldown = extractApiError(
+      axiosErrorWithResponse(409, {
+        code: 'ROOM_COOLDOWN_ACTIVE',
+        detail: 'Wait before retrying.',
+        roomId: 7,
+        availableAtUtc: '2026-09-07T12:00:30Z',
+        previousOutcomeCode: 'DEFEAT',
+      }),
+    );
+
+    expect(activeMatch).toMatchObject({ activeMatchId: 42, lifecycleState: 'IN_PROGRESS' });
+    expect(cooldown).toMatchObject({
+      roomId: 7,
+      availableAtUtc: '2026-09-07T12:00:30Z',
+      previousOutcomeCode: 'DEFEAT',
+    });
+  });
+
   it('supports a legacy message during migration', () => {
     const result = extractApiError(
       axiosErrorWithResponse(409, {

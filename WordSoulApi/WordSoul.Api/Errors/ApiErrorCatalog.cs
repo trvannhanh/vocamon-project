@@ -208,6 +208,16 @@ public static class ApiErrorCatalog
         $"{ProblemTypeBaseUri}/room-locked",
         "Room Locked",
         "The selected room cannot be challenged until all prerequisites are met.");
+    public static readonly ApiErrorDescriptor ActiveMatchExists = new(
+        StatusCodes.Status409Conflict, ErrorCodes.ActiveMatchExists,
+        $"{ProblemTypeBaseUri}/active-match-exists",
+        "Active Match Exists",
+        "Complete or abandon the active PvE match before starting another one.");
+    public static readonly ApiErrorDescriptor RoomCooldownActive = new(
+        StatusCodes.Status409Conflict, ErrorCodes.RoomCooldownActive,
+        $"{ProblemTypeBaseUri}/room-cooldown-active",
+        "Room Cooldown Active",
+        "The selected room is temporarily unavailable after the previous attempt.");
 
     public static readonly ApiErrorDescriptor InternalServerError = new(
         StatusCodes.Status500InternalServerError,
@@ -261,6 +271,8 @@ public static class ApiErrorCatalog
             ,[PetEffectPolicyUnavailable.Code] = PetEffectPolicyUnavailable
             ,[CombatRulesetUnavailable.Code] = CombatRulesetUnavailable
             ,[RoomLocked.Code] = RoomLocked
+            ,[ActiveMatchExists.Code] = ActiveMatchExists
+            ,[RoomCooldownActive.Code] = RoomCooldownActive
         };
 
     public static ApiErrorDescriptor ForApplicationCode(string code) =>

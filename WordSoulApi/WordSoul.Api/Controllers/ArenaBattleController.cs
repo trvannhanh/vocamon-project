@@ -39,11 +39,13 @@ namespace WordSoul.Api.Controllers
         /// Response: { sessionId }
         /// </summary>
         [HttpPost("setup")]
-        public async Task<IActionResult> Setup([FromBody] StartArenaBattleRequestDto dto)
+        public async Task<IActionResult> Setup(
+            [FromBody] StartArenaBattleRequestDto dto,
+            CancellationToken ct)
         {
             try
             {
-                var sessionId = await _pve.CreateSessionAsync(dto, GetUserId());
+                var sessionId = await _pve.CreateSessionAsync(dto, GetUserId(), ct);
                 return Ok(new { sessionId });
             }
             catch (InvalidOperationException ex)

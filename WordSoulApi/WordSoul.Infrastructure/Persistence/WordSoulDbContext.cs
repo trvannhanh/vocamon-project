@@ -721,10 +721,24 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<BattleSession>()
                 .HasIndex(bs => new { bs.ChallengerUserId, bs.Status });
             modelBuilder.Entity<BattleSession>()
+                .HasIndex(bs => bs.ChallengerUserId)
+                .IsUnique()
+                .HasDatabaseName("UX_BattleSessions_OneActivePvePerUser")
+                .HasFilter("[Type] = 0 AND [Status] IN (0, 1, 4)");
+            modelBuilder.Entity<BattleSession>()
                 .HasIndex(bs => new { bs.Status, bs.ExpiresAtUtc });
             modelBuilder.Entity<BattleSession>()
                 .Property(bs => bs.RulesetVersion)
                 .HasMaxLength(32);
+            modelBuilder.Entity<BattleSession>()
+                .Property(bs => bs.RetryOutcomeCode)
+                .HasMaxLength(32);
+            modelBuilder.Entity<BattleSession>()
+                .Property(bs => bs.RetryPolicyVersion)
+                .HasMaxLength(64);
+            modelBuilder.Entity<BattleSession>()
+                .Property(bs => bs.ResourceDisposition)
+                .HasMaxLength(64);
             modelBuilder.Entity<BattleSession>()
                 .Property(bs => bs.RulesetDigest)
                 .HasMaxLength(64)
@@ -758,6 +772,12 @@ namespace WordSoul.Infrastructure.Persistence
                 .HasMaxLength(40);
             modelBuilder.Entity<UserGymProgress>()
                 .Property(ugp => ugp.UnlockCriteriaVersion)
+                .HasMaxLength(64);
+            modelBuilder.Entity<UserGymProgress>()
+                .Property(ugp => ugp.LastBattleOutcomeCode)
+                .HasMaxLength(32);
+            modelBuilder.Entity<UserGymProgress>()
+                .Property(ugp => ugp.RetryPolicyVersion)
                 .HasMaxLength(64);
 
             modelBuilder.Entity<RoomUnlockedOutboxMessage>()

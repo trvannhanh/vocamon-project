@@ -17,6 +17,7 @@ public interface IPveMatchService
 public interface IMatchExpirationService
 {
     Task<int> ExpireDueMatchesAsync(CancellationToken ct = default);
+    Task<bool> CancelPveForSystemFaultAsync(int sessionId, CancellationToken ct = default);
 }
 
 /// <summary>Realtime-only operations for PvP. This boundary is disabled in Phase C.</summary>

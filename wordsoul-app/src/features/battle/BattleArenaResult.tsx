@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { BattleEndedDto } from './types';
 
@@ -7,6 +8,22 @@ export default function BattleArenaResult() {
 
     // Result passed via navigate state
     const result: BattleEndedDto | undefined = location.state?.result;
+    const [retrySeconds, setRetrySeconds] = useState(0);
+
+    useEffect(() => {
+        if (!result?.retryAvailableAtUtc) {
+            setRetrySeconds(0);
+            return;
+        }
+
+        const update = () => setRetrySeconds(Math.max(
+            0,
+            Math.ceil((new Date(result.retryAvailableAtUtc!).getTime() - Date.now()) / 1000),
+        ));
+        update();
+        const timer = window.setInterval(update, 250);
+        return () => window.clearInterval(timer);
+    }, [result?.retryAvailableAtUtc]);
 
     if (!result) {
         return (
@@ -113,9 +130,10 @@ export default function BattleArenaResult() {
                         CONTINUE
                     </button>
                     {!p1Won && (
-                        <button onClick={() => navigate(-1)} // Go back to pet selector ideally
-                            className="w-full py-3 rounded-xl font-pixel text-xs text-gray-400 hover:text-white border border-gray-700 hover:bg-gray-800">
-                            RETRY BATTLE
+                        <button onClick={() => navigate('/gym')}
+                            disabled={retrySeconds > 0}
+                            className="w-full py-3 rounded-xl font-pixel text-xs text-gray-400 hover:text-white border border-gray-700 hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50">
+                            {retrySeconds > 0 ? `RETRY IN ${retrySeconds}s` : 'CHOOSE TEAM AGAIN'}
                         </button>
                     )}
                 </div>

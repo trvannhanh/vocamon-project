@@ -61,6 +61,8 @@ namespace WordSoul.Infrastructure.Persistence
             if (dto.SelectedPetIds.Count != 3)
                 throw new InvalidOperationException("Bạn phải chọn đúng 3 Pokémon.");
 
+            await EnsurePveStartAllowedAsync(userId, dto.GymLeaderId, ct);
+
             // 2. Validate: tất cả pet phải thuộc user
             var ownedPets = await _db.UserOwnedPets
                 .AsNoTracking()
@@ -133,7 +135,19 @@ namespace WordSoul.Infrastructure.Persistence
             session.InitializeLifecycle(snapshottedAtUtc, BattleStatus.InProgress);
 
             _db.BattleSessions.Add(session);
-            await _db.SaveChangesAsync(ct);
+            try
+            {
+                await _db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateException)
+            {
+                _db.ChangeTracker.Clear();
+                var winner = await FindActivePveMatchAsync(userId, ct);
+                if (winner is not null)
+                    throw new ActiveMatchExistsException(
+                        winner.Id, MatchVocabulary.ToLifecycleCode(winner.Status));
+                throw;
+            }
 
             _logger.LogInformation("ArenaBattle session {S} created for user {U} vs gym {G}", session.Id, userId, gym.Id);
             return session.Id;
@@ -321,44 +335,37 @@ namespace WordSoul.Infrastructure.Persistence
                 // Xác định người thắng
                 bool p1Won = allP2Fainted && !allP1Fainted;
                 session.ChallengerWon = p1Won;
-                session.TransitionTo(p1Won ? BattleStatus.Victory : BattleStatus.Defeat, _timeProvider.UtcNow);
+                var outcomeAtUtc = _timeProvider.UtcNow;
+                session.TransitionTo(p1Won ? BattleStatus.Victory : BattleStatus.Defeat, outcomeAtUtc);
+                var retryDecision = session.RecordRetryOutcome(
+                    p1Won ? BattleRetryOutcomes.Victory : BattleRetryOutcomes.Defeat,
+                    outcomeAtUtc);
 
                 int xpEarned = 0;
                 bool badgeEarned = false;
                 string? badgeName = null;
                 string? badgeImageUrl = null;
 
+                var gym = session.GymLeader!;
+                var gymProgress = await GetOrCreateGymProgressAsync(userId, gym.Id, ct);
+                gymProgress.TotalAttempts++;
+                gymProgress.RecordBattleOutcome(retryDecision);
+                int roundsPlayed = dto.RoundIndex + 1;
+                int scoreP = roundsPlayed == 0 ? 0
+                    : (int)Math.Round((double)session.ChallengerCorrect / roundsPlayed * 100);
+                if (scoreP > gymProgress.BestScore) gymProgress.BestScore = scoreP;
+
                 if (p1Won)
                 {
                     // Phát thưởng giống BattleService cũ
-                    var gym = session.GymLeader!;
                     var user = await _db.Users.FindAsync([userId], ct);
                     if (user != null) { user.XP += gym.XpReward; xpEarned = gym.XpReward; }
 
-                    var gymProgress = await _db.UserGymProgresses
-                        .FirstOrDefaultAsync(ugp => ugp.UserId == userId && ugp.GymLeaderId == gym.Id, ct);
-                    if (gymProgress == null)
+                    if (gymProgress.Status != GymStatus.Defeated)
                     {
-                        gymProgress = new UserGymProgress
-                        {
-                            UserId = userId,
-                            GymLeaderId = gym.Id,
-                            Status = GymStatus.Unlocked
-                        };
-                        _db.UserGymProgresses.Add(gymProgress);
+                        gymProgress.Status = GymStatus.Defeated;
+                        gymProgress.DefeatedAt = outcomeAtUtc;
                     }
-                    var ensuredProgress = gymProgress!;
-                    if (ensuredProgress.Status != GymStatus.Defeated)
-                    {
-                        ensuredProgress.Status = GymStatus.Defeated;
-                        ensuredProgress.DefeatedAt = DateTime.UtcNow;
-                    }
-                    ensuredProgress.TotalAttempts++;
-                    ensuredProgress.LastAttemptAt = DateTime.UtcNow;
-                    int roundsPlayed = dto.RoundIndex + 1;
-                    int scoreP = roundsPlayed == 0 ? 0
-                        : (int)Math.Round((double)session.ChallengerCorrect / roundsPlayed * 100);
-                    if (scoreP > ensuredProgress.BestScore) ensuredProgress.BestScore = scoreP;
 
                     // Badge
                     if (gym.BadgeAchievementId.HasValue)
@@ -376,7 +383,7 @@ namespace WordSoul.Infrastructure.Persistence
                                     AchievementId = ach.Id,
                                     ProgressValue = 1,
                                     IsCompleted = true,
-                                    CompletedAt = DateTime.UtcNow
+                                    CompletedAt = outcomeAtUtc
                                 });
                                 badgeEarned = true;
                                 badgeName = ach.Name;
@@ -400,7 +407,10 @@ namespace WordSoul.Infrastructure.Persistence
                     XpEarned = xpEarned,
                     BadgeEarned = badgeEarned,
                     BadgeName = badgeName,
-                    BadgeImageUrl = badgeImageUrl
+                    BadgeImageUrl = badgeImageUrl,
+                    RetryOutcomeCode = retryDecision.OutcomeCode,
+                    RetryAvailableAtUtc = retryDecision.AvailableAtUtc,
+                    RetryPolicyVersion = retryDecision.PolicyVersion
                 };
             }
             else
@@ -1382,7 +1392,15 @@ namespace WordSoul.Infrastructure.Persistence
 
             foreach (var session in sessions)
             {
-                session.TransitionTo(BattleStatus.Abandoned, _timeProvider.UtcNow);
+                var outcomeAtUtc = _timeProvider.UtcNow;
+                session.TransitionTo(BattleStatus.Abandoned, outcomeAtUtc);
+                var decision = session.RecordRetryOutcome(BattleRetryOutcomes.Abandoned, outcomeAtUtc);
+                if (session.GymLeaderId is int gymId)
+                {
+                    var progress = await GetOrCreateGymProgressAsync(userId, gymId, ct);
+                    progress.TotalAttempts++;
+                    progress.RecordBattleOutcome(decision);
+                }
             }
 
             await _db.SaveChangesAsync(ct);
@@ -1394,9 +1412,62 @@ namespace WordSoul.Infrastructure.Persistence
 
         private async Task<bool> ExpireAndPersistIfDueAsync(BattleSession session, CancellationToken ct)
         {
-            if (!session.ExpireIfDue(_timeProvider.UtcNow)) return false;
+            var nowUtc = _timeProvider.UtcNow;
+            if (!session.ExpireIfDue(nowUtc)) return false;
+            if (session.Type == BattleType.GymBattle && session.GymLeaderId is int gymId)
+            {
+                var progress = await GetOrCreateGymProgressAsync(
+                    session.ChallengerUserId, gymId, ct);
+                progress.TotalAttempts++;
+                progress.RecordBattleOutcome(
+                    BattleRetryPolicy.Decide(BattleRetryOutcomes.Expired, nowUtc));
+            }
             await _db.SaveChangesAsync(ct);
             return true;
+        }
+
+        private async Task EnsurePveStartAllowedAsync(int userId, int roomId, CancellationToken ct)
+        {
+            var active = await FindActivePveMatchAsync(userId, ct);
+            if (active is not null)
+                throw new ActiveMatchExistsException(
+                    active.Id, MatchVocabulary.ToLifecycleCode(active.Status));
+
+            var progress = await _db.UserGymProgresses.AsNoTracking()
+                .SingleOrDefaultAsync(item => item.UserId == userId && item.GymLeaderId == roomId, ct);
+            var nowUtc = _timeProvider.UtcNow;
+            if (progress?.RetryAvailableAtUtc is DateTime availableAtUtc && nowUtc < availableAtUtc)
+                throw new RoomCooldownActiveException(
+                    roomId, availableAtUtc, progress.LastBattleOutcomeCode);
+        }
+
+        private Task<BattleSession?> FindActivePveMatchAsync(int userId, CancellationToken ct) =>
+            _db.BattleSessions.AsNoTracking()
+                .Where(session =>
+                    session.ChallengerUserId == userId &&
+                    session.Type == BattleType.GymBattle &&
+                    (session.Status == BattleStatus.MatchInit ||
+                     session.Status == BattleStatus.InProgress ||
+                     session.Status == BattleStatus.Paused))
+                .OrderByDescending(session => session.StartedAt)
+                .ThenByDescending(session => session.Id)
+                .FirstOrDefaultAsync(ct);
+
+        private async Task<UserGymProgress> GetOrCreateGymProgressAsync(
+            int userId, int gymId, CancellationToken ct)
+        {
+            var progress = await _db.UserGymProgresses
+                .SingleOrDefaultAsync(item => item.UserId == userId && item.GymLeaderId == gymId, ct);
+            if (progress is not null) return progress;
+
+            progress = new UserGymProgress
+            {
+                UserId = userId,
+                GymLeaderId = gymId,
+                Status = GymStatus.Unlocked
+            };
+            _db.UserGymProgresses.Add(progress);
+            return progress;
         }
 
         private static MatchAlreadyFinalizedException Finalized(BattleSession session) =>
