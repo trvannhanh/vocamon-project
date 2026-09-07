@@ -180,9 +180,9 @@ namespace WordSoul.Infrastructure.Persistence
                 BattleSessionId = sessionId,
                 TotalRounds = session.TotalQuestions,
                 P1Pets = petStates.Where(p => p.PlayerIndex == 1).OrderBy(p => p.SlotIndex)
-                    .Select(MapPetState).ToList(),
+                    .Select(pet => MapPetState(pet, session.Type)).ToList(),
                 P2Pets = petStates.Where(p => p.PlayerIndex == 2).OrderBy(p => p.SlotIndex)
-                    .Select(MapPetState).ToList(),
+                    .Select(pet => MapPetState(pet, session.Type)).ToList(),
                 FirstQuestion = BuildRoundQuestion(firstRound, firstVocab!,
                     await _db.Vocabularies.AsNoTracking()
                         .Where(v => v.CEFRLevel == firstVocab!.CEFRLevel)
@@ -466,9 +466,9 @@ namespace WordSoul.Infrastructure.Persistence
                 RulesetVersion = session.RulesetVersion,
                 RulesetDigest = session.RulesetDigest,
                 P1Pets = petStates.Where(p => p.PlayerIndex == 1).OrderBy(p => p.SlotIndex)
-                    .Select(MapPetState).ToList(),
+                    .Select(pet => MapPetState(pet, session.Type)).ToList(),
                 P2Pets = petStates.Where(p => p.PlayerIndex == 2).OrderBy(p => p.SlotIndex)
-                    .Select(MapPetState).ToList(),
+                    .Select(pet => MapPetState(pet, session.Type)).ToList(),
                 P1TotalScore = session.ChallengerTotalScore,
                 P2TotalScore = session.OpponentTotalScore
             };
@@ -715,42 +715,46 @@ namespace WordSoul.Infrastructure.Persistence
             }
         }
 
-        private static PetStateDto MapPetState(BattlePetState bps) => new()
+        private static PetStateDto MapPetState(BattlePetState bps, BattleType mode)
         {
-            SlotIndex = bps.SlotIndex,
-            PetIdSnapshot = bps.PetIdSnapshot,
-            LevelSnapshot = bps.LevelSnapshot,
-            RaritySnapshot = bps.RaritySnapshot,
-            SnapshotPolicyVersion = bps.SnapshotPolicyVersion,
-            PetEffectPolicyVersion = bps.PetEffectPolicyVersion,
-            PetEffectCompositionVersion = bps.PetEffectCompositionVersion,
-            PetEffectBoundaryPolicyVersion = bps.PetEffectBoundaryPolicyVersion,
-            PetEffectsEmergencyDisabled = bps.PetEffectsEmergencyDisabled,
-            CombatEffects = bps.PetEffectsEmergencyDisabled
+            var effects = bps.PetEffectsEmergencyDisabled
                 ? []
-                : DeserializeBattleEffects(bps.PetEffectSnapshotJson),
-            SnapshottedAtUtc = bps.SnapshottedAtUtc,
-            DisplayName = bps.DisplayName,
-            ImageUrl = bps.ImageUrl,
-            ImageAssetVersionSnapshot = bps.ImageAssetVersionSnapshot,
-            PetType = bps.PetType.ToString(),
-            SecondaryPetType = bps.SecondaryPetType?.ToString(),
-            MaxHp = bps.MaxHp,
-            CurrentHp = bps.CurrentHp,
-            IsFainted = bps.IsFainted
-        };
-
-        private static IReadOnlyList<BattlePetEffectDto> DeserializeBattleEffects(string? json) =>
-            string.IsNullOrWhiteSpace(json)
-                ? []
-                : (JsonSerializer.Deserialize<List<ComposedPetEffectDto>>(json) ?? [])
-                    .Select(effect => new BattlePetEffectDto
-                    {
-                        EffectCode = effect.EffectCode,
-                        Value = effect.Value,
-                        ApplicationOrder = effect.ApplicationOrder
-                    })
-                    .ToList();
+                : JsonSerializer.Deserialize<List<ComposedPetEffectDto>>(bps.PetEffectSnapshotJson ?? "[]") ?? [];
+            var composition = new PetEffectCompositionDto
+            {
+                ConsumerModule = "M08",
+                PolicyVersion = bps.PetEffectPolicyVersion ?? string.Empty,
+                Effects = effects
+            };
+            return new PetStateDto
+            {
+                SlotIndex = bps.SlotIndex,
+                PetIdSnapshot = bps.PetIdSnapshot,
+                LevelSnapshot = bps.LevelSnapshot,
+                RaritySnapshot = bps.RaritySnapshot,
+                SnapshotPolicyVersion = bps.SnapshotPolicyVersion,
+                PetEffectPolicyVersion = bps.PetEffectPolicyVersion,
+                PetEffectCompositionVersion = bps.PetEffectCompositionVersion,
+                PetEffectBoundaryPolicyVersion = bps.PetEffectBoundaryPolicyVersion,
+                PetEffectsEmergencyDisabled = bps.PetEffectsEmergencyDisabled,
+                CombatEffects = effects.Select(effect => new BattlePetEffectDto
+                {
+                    EffectCode = effect.EffectCode,
+                    Value = effect.Value,
+                    ApplicationOrder = effect.ApplicationOrder
+                }).ToList(),
+                EffectBalance = BattlePetEffectBoundaryPolicy.DescribeBalance(composition, mode),
+                SnapshottedAtUtc = bps.SnapshottedAtUtc,
+                DisplayName = bps.DisplayName,
+                ImageUrl = bps.ImageUrl,
+                ImageAssetVersionSnapshot = bps.ImageAssetVersionSnapshot,
+                PetType = bps.PetType.ToString(),
+                SecondaryPetType = bps.SecondaryPetType?.ToString(),
+                MaxHp = bps.MaxHp,
+                CurrentHp = bps.CurrentHp,
+                IsFainted = bps.IsFainted
+            };
+        }
 
         private async Task<PetEffectCompositionDto> ResolveBattleEffectsAtConsumptionAsync(
             BattlePetState state,
@@ -774,7 +778,7 @@ namespace WordSoul.Infrastructure.Persistence
                     Value = effect.Value
                 }).ToList()
             }, ct);
-            BattlePetEffectBoundaryPolicy.EnsureCompositionAllowed(composition, mode);
+            BattlePetEffectBoundaryPolicy.EnsureRuntimeBalanceAllowed(composition, mode);
             state.PetEffectsEmergencyDisabled = composition.IsEmergencyDisabled;
             return composition;
         }
@@ -1043,8 +1047,8 @@ namespace WordSoul.Infrastructure.Persistence
             {
                 BattleSessionId = sessionId,
                 TotalRounds = session.TotalQuestions,
-                P1Pets = petStates.Where(p => p.PlayerIndex == 1).OrderBy(p => p.SlotIndex).Select(MapPetState).ToList(),
-                P2Pets = petStates.Where(p => p.PlayerIndex == 2).OrderBy(p => p.SlotIndex).Select(MapPetState).ToList(),
+                P1Pets = petStates.Where(p => p.PlayerIndex == 1).OrderBy(p => p.SlotIndex).Select(pet => MapPetState(pet, session.Type)).ToList(),
+                P2Pets = petStates.Where(p => p.PlayerIndex == 2).OrderBy(p => p.SlotIndex).Select(pet => MapPetState(pet, session.Type)).ToList(),
                 FirstQuestion = BuildRoundQuestion(firstRound, firstVocab!, allVocabs, ruleset),
                 Opponent = new OpponentInfoDto
                 {
@@ -1280,8 +1284,8 @@ namespace WordSoul.Infrastructure.Persistence
                     CombatRulesVersion = ruleset.DamageFormulaVersion,
                     RulesetVersion = session.RulesetVersion,
                     RulesetDigest = session.RulesetDigest,
-                    P1Pets = petStates.Where(p => p.PlayerIndex == 1).OrderBy(p => p.SlotIndex).Select(MapPetState).ToList(),
-                    P2Pets = petStates.Where(p => p.PlayerIndex == 2).OrderBy(p => p.SlotIndex).Select(MapPetState).ToList(),
+                    P1Pets = petStates.Where(p => p.PlayerIndex == 1).OrderBy(p => p.SlotIndex).Select(pet => MapPetState(pet, session.Type)).ToList(),
+                    P2Pets = petStates.Where(p => p.PlayerIndex == 2).OrderBy(p => p.SlotIndex).Select(pet => MapPetState(pet, session.Type)).ToList(),
                     P1TotalScore = session.ChallengerTotalScore,
                     P2TotalScore = session.OpponentTotalScore
                 },

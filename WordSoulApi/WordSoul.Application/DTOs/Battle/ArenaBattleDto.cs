@@ -81,6 +81,7 @@ namespace WordSoul.Application.DTOs.Battle
         public string? PetEffectBoundaryPolicyVersion { get; set; }
         public bool PetEffectsEmergencyDisabled { get; set; }
         public IReadOnlyList<BattlePetEffectDto> CombatEffects { get; set; } = [];
+        public BattleEffectBalanceDto EffectBalance { get; set; } = new();
         public DateTime? SnapshottedAtUtc { get; set; }
         public string DisplayName { get; set; } = "";
         public string? ImageUrl { get; set; }

@@ -20,8 +20,10 @@ public static class PetEffectBalanceSimulationPolicy
         {
             Metric("LEARNING", "XP_MULTIPLIER", Value(learning, "LEARNING_XP_MULTIPLIER", 1m), 1.30m),
             Metric("LEARNING", "CATCH_RATE_DELTA", Value(learning, "CATCH_RATE_BONUS", 0m), 0.15m),
-            Metric("PVE", "POWER_INDEX", PowerIndex(pve), 1.60m),
-            Metric("PVP", "POWER_INDEX", PowerIndex(pvp), 1.30m)
+            Metric("PVE", "POWER_INDEX", BattlePetEffectBoundaryPolicy.CalculatePowerIndex(pve),
+                BattlePetEffectBoundaryPolicy.PveMaximumPowerIndex),
+            Metric("PVP", "POWER_INDEX", BattlePetEffectBoundaryPolicy.CalculatePowerIndex(pvp),
+                BattlePetEffectBoundaryPolicy.PvpMaximumPowerIndex)
         };
         var failures = metrics.Where(metric => !metric.Passed)
             .Select(metric => $"{metric.Scenario}_{metric.Metric}_ABOVE_RELEASE_THRESHOLD")
@@ -35,14 +37,6 @@ public static class PetEffectBalanceSimulationPolicy
             Metrics = metrics,
             BlockReasons = failures
         };
-    }
-
-    private static decimal PowerIndex(PetEffectCompositionDto composition)
-    {
-        var hp = Value(composition, BattlePetEffectBoundaryPolicy.MaxHpMultiplier, 1m);
-        var damage = Value(composition, BattlePetEffectBoundaryPolicy.DamageMultiplier, 1m);
-        var reduction = Value(composition, BattlePetEffectBoundaryPolicy.DamageReduction, 0m);
-        return decimal.Round(hp * damage / (1m - reduction), 4, MidpointRounding.AwayFromZero);
     }
 
     private static PetEffectBalanceMetricDto Metric(string scenario, string metric, decimal value, decimal maximum) => new()

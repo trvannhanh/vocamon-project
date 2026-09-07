@@ -5,6 +5,7 @@
 - [Phân tích chuyên sâu](PHAN-TICH-CHUYEN-SAU.md)
 - [Task backlog](TASK-BACKLOG.md)
 - [Quyết định mở](QUYET-DINH-MO.md)
+- [Chốt cân bằng hiệu ứng trận đấu](CHOT-CAN-BANG-HIEU-UNG.md)
 
 ## Mô tả module
 

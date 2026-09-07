@@ -63,7 +63,7 @@ public sealed class PetCombatAssetVerifier(
                     .ToArray()
             }, ct);
         }
-        BattlePetEffectBoundaryPolicy.EnsureCompositionAllowed(composition, request.MatchMode);
+        BattlePetEffectBoundaryPolicy.EnsureRuntimeBalanceAllowed(composition, request.MatchMode);
         var leaseEnd = nowUtc.Add(PetCombatAssetVerificationPolicy.VerificationLease);
         var validUntilUtc = release.EffectiveUntilUtc is { } releaseEnd && releaseEnd < leaseEnd
             ? releaseEnd
