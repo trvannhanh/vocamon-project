@@ -46,6 +46,7 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<GymLeader> GymLeaders { get; set; }
         public DbSet<GymLeaderPet> GymLeaderPets { get; set; }
         public DbSet<UserGymProgress> UserGymProgresses { get; set; }
+        public DbSet<RoomUnlockedOutboxMessage> RoomUnlockedOutboxMessages { get; set; }
         public DbSet<BattleSession> BattleSessions { get; set; }
         public DbSet<BattleRound> BattleRounds { get; set; }
         public DbSet<BattlePetState> BattlePetStates { get; set; }
@@ -743,6 +744,29 @@ namespace WordSoul.Infrastructure.Persistence
                 .HasMaxLength(100);
             modelBuilder.Entity<UserGymProgress>()
                 .HasIndex(ugp => new { ugp.UserId, ugp.Status });
+            modelBuilder.Entity<UserGymProgress>()
+                .HasIndex(ugp => ugp.UnlockEventId)
+                .IsUnique()
+                .HasFilter("[UnlockEventId] IS NOT NULL");
+            modelBuilder.Entity<UserGymProgress>()
+                .Property(ugp => ugp.UnlockTriggerSource)
+                .HasMaxLength(40);
+            modelBuilder.Entity<UserGymProgress>()
+                .Property(ugp => ugp.UnlockCriteriaVersion)
+                .HasMaxLength(64);
+
+            modelBuilder.Entity<RoomUnlockedOutboxMessage>()
+                .HasIndex(message => message.EventId)
+                .IsUnique();
+            modelBuilder.Entity<RoomUnlockedOutboxMessage>()
+                .HasIndex(message => new { message.UserId, message.RoomId })
+                .IsUnique();
+            modelBuilder.Entity<RoomUnlockedOutboxMessage>()
+                .Property(message => message.TriggerSource)
+                .HasMaxLength(40);
+            modelBuilder.Entity<RoomUnlockedOutboxMessage>()
+                .Property(message => message.CriteriaVersion)
+                .HasMaxLength(64);
 
             // ── External Login ────────────────────────────────────
             // Unique index chỉ áp dụng khi Provider không null (filtered index)

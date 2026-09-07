@@ -49,6 +49,7 @@ public sealed class PetContextSnapshotTests : IntegrationTestBase
             new PetEffectCatalogService(_unitOfWork, timeProvider),
             new StaticCombatRulesetCatalogService(),
             new StaticRoomUnlockEvaluator(),
+            new StaticRoomUnlockService(),
             timeProvider);
 
         var oldContext = await service.CreatePvpSessionAsync(
@@ -167,6 +168,7 @@ public sealed class PetContextSnapshotTests : IntegrationTestBase
             new PetEffectCatalogService(_unitOfWork, timeProvider),
             new StaticCombatRulesetCatalogService(),
             new StaticRoomUnlockEvaluator(),
+            new StaticRoomUnlockService(),
             timeProvider);
 
         var action = () => service.StartBattleAsync(session.Id, user.Id);

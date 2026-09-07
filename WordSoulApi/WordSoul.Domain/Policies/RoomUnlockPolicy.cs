@@ -51,6 +51,17 @@ public static class RoomUnlockPolicy
     }
 }
 
+public static class RoomUnlockTriggerSources
+{
+    public const string PveVictory = "PVE_VICTORY";
+    public const string LevelUp = "LEVEL_UP";
+    public const string AdminOverride = "ADMIN_OVERRIDE";
+    public const string ProgressionReconciliation = "PROGRESSION_RECONCILIATION";
+
+    public static bool IsSupported(string value) => value is
+        PveVictory or LevelUp or AdminOverride or ProgressionReconciliation;
+}
+
 public sealed record RoomUnlockCriteria(int RoomId, int RequiredLevel,
     int RequiredSrsMasteredWords, int? PrerequisiteRoomId, string CriteriaVersion);
 

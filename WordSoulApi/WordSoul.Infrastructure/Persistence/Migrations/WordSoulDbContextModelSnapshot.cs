@@ -2462,6 +2462,54 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.ToTable("PronunciationSupportAccessGrants");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.RoomUnlockedOutboxMessage", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("CriteriaVersion")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("DispatchedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("RoomId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TriggerSource")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "RoomId")
+                        .IsUnique();
+
+                    b.ToTable("RoomUnlockedOutboxMessages");
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.SessionVocabulary", b =>
                 {
                     b.Property<int>("LearningSessionId")
@@ -3251,9 +3299,30 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<int>("TotalAttempts")
                         .HasColumnType("int");
 
+                    b.Property<string>("UnlockCriteriaVersion")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid?>("UnlockEventId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UnlockEvidenceJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UnlockTriggerSource")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime?>("UnlockedAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.HasKey("UserId", "GymLeaderId");
 
                     b.HasIndex("GymLeaderId");
+
+                    b.HasIndex("UnlockEventId")
+                        .IsUnique()
+                        .HasFilter("[UnlockEventId] IS NOT NULL");
 
                     b.HasIndex("UserId", "Status");
 

@@ -26,6 +26,7 @@ namespace WordSoul.Infrastructure.Persistence
         private readonly IPetEffectCatalogService _petEffectCatalogService;
         private readonly ICombatRulesetCatalogService _combatRulesets;
         private readonly IRoomUnlockEvaluator _roomUnlockEvaluator;
+        private readonly IRoomUnlockService _roomUnlockService;
         private readonly ITimeProvider _timeProvider;
         private static readonly Random _rng = new();
 
@@ -36,6 +37,7 @@ namespace WordSoul.Infrastructure.Persistence
             IPetEffectCatalogService petEffectCatalogService,
             ICombatRulesetCatalogService combatRulesets,
             IRoomUnlockEvaluator roomUnlockEvaluator,
+            IRoomUnlockService roomUnlockService,
             ITimeProvider timeProvider)
         {
             _db = db;
@@ -44,6 +46,7 @@ namespace WordSoul.Infrastructure.Persistence
             _petEffectCatalogService = petEffectCatalogService;
             _combatRulesets = combatRulesets;
             _roomUnlockEvaluator = roomUnlockEvaluator;
+            _roomUnlockService = roomUnlockService;
             _timeProvider = timeProvider;
         }
 
@@ -83,6 +86,8 @@ namespace WordSoul.Infrastructure.Persistence
                 ?? throw new KeyNotFoundException($"Gym {dto.GymLeaderId} không tồn tại.");
             if (!unlockEvaluation.IsUnlocked)
                 throw new RoomLockedException(unlockEvaluation);
+            await _roomUnlockService.RecordEligibleAsync(
+                userId, dto.GymLeaderId, RoomUnlockTriggerSources.ProgressionReconciliation, ct);
 
             // 4. Load Gym + GymLeaderPets
             var gym = await _db.GymLeaders
@@ -332,17 +337,28 @@ namespace WordSoul.Infrastructure.Persistence
 
                     var gymProgress = await _db.UserGymProgresses
                         .FirstOrDefaultAsync(ugp => ugp.UserId == userId && ugp.GymLeaderId == gym.Id, ct);
-                    if (gymProgress != null && gymProgress.Status != GymStatus.Defeated)
+                    if (gymProgress == null)
                     {
-                        gymProgress.Status = GymStatus.Defeated;
-                        gymProgress.DefeatedAt = DateTime.UtcNow;
+                        gymProgress = new UserGymProgress
+                        {
+                            UserId = userId,
+                            GymLeaderId = gym.Id,
+                            Status = GymStatus.Unlocked
+                        };
+                        _db.UserGymProgresses.Add(gymProgress);
                     }
-                    gymProgress!.TotalAttempts++;
-                    gymProgress.LastAttemptAt = DateTime.UtcNow;
+                    var ensuredProgress = gymProgress!;
+                    if (ensuredProgress.Status != GymStatus.Defeated)
+                    {
+                        ensuredProgress.Status = GymStatus.Defeated;
+                        ensuredProgress.DefeatedAt = DateTime.UtcNow;
+                    }
+                    ensuredProgress.TotalAttempts++;
+                    ensuredProgress.LastAttemptAt = DateTime.UtcNow;
                     int roundsPlayed = dto.RoundIndex + 1;
                     int scoreP = roundsPlayed == 0 ? 0
                         : (int)Math.Round((double)session.ChallengerCorrect / roundsPlayed * 100);
-                    if (scoreP > gymProgress.BestScore) gymProgress.BestScore = scoreP;
+                    if (scoreP > ensuredProgress.BestScore) ensuredProgress.BestScore = scoreP;
 
                     // Badge
                     if (gym.BadgeAchievementId.HasValue)
@@ -403,6 +419,12 @@ namespace WordSoul.Infrastructure.Persistence
             }
 
             await _db.SaveChangesAsync(ct);
+
+            if (battleEnded?.P1Won == true)
+            {
+                await _roomUnlockService.ReconcileEligibleAsync(
+                    userId, RoomUnlockTriggerSources.PveVictory, ct);
+            }
 
             // Build round result
             var roundResult = new RoundResultDto

@@ -15,20 +15,25 @@ namespace WordSoul.Infrastructure.Persistence
         private readonly WordSoulDbContext _db;
         private readonly ILogger<GymLeaderService> _logger;
         private readonly IRoomUnlockEvaluator _roomUnlockEvaluator;
+        private readonly IRoomUnlockService _roomUnlockService;
 
         public GymLeaderService(
             WordSoulDbContext db,
             ILogger<GymLeaderService> logger,
-            IRoomUnlockEvaluator roomUnlockEvaluator)
+            IRoomUnlockEvaluator roomUnlockEvaluator,
+            IRoomUnlockService roomUnlockService)
         {
             _db = db;
             _logger = logger;
             _roomUnlockEvaluator = roomUnlockEvaluator;
+            _roomUnlockService = roomUnlockService;
         }
 
         /// <inheritdoc />
         public async Task<List<GymLeaderDto>> GetAllGymsForUserAsync(int userId, CancellationToken ct = default)
         {
+            await _roomUnlockService.ReconcileEligibleAsync(
+                userId, RoomUnlockTriggerSources.ProgressionReconciliation, ct);
             var user = await _db.Users
                 .AsNoTracking()
                 .FirstOrDefaultAsync(u => u.Id == userId, ct)
@@ -65,6 +70,9 @@ namespace WordSoul.Infrastructure.Persistence
             var gym = await _db.GymLeaders.AsNoTracking().FirstOrDefaultAsync(gl => gl.Id == gymId, ct);
             if (gym == null) return null;
 
+            await _roomUnlockService.RecordEligibleAsync(
+                userId, gymId, RoomUnlockTriggerSources.ProgressionReconciliation, ct);
+
             var progress = await _db.UserGymProgresses
                 .AsNoTracking()
                 .FirstOrDefaultAsync(ugp => ugp.UserId == userId && ugp.GymLeaderId == gymId, ct);
@@ -76,44 +84,8 @@ namespace WordSoul.Infrastructure.Persistence
         /// <inheritdoc />
         public async Task CheckAndUnlockGymsAsync(int userId, CancellationToken ct = default)
         {
-            var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
-            if (user == null) return;
-
-            var gymLeaders = await _db.GymLeaders.OrderBy(gl => gl.GymOrder).ToListAsync(ct);
-            var userProgresses = await _db.UserGymProgresses.Where(ugp => ugp.UserId == userId).ToListAsync(ct);
-            var evaluations = await _roomUnlockEvaluator.EvaluateAllAsync(userId, ct);
-
-            bool changed = false;
-
-            foreach (var gym in gymLeaders)
-            {
-                var progress = userProgresses.FirstOrDefault(ugp => ugp.GymLeaderId == gym.Id);
-
-                if (progress?.Status == GymStatus.Defeated) continue;
-                if (progress?.Status == GymStatus.Unlocked) continue;
-
-                if (!evaluations[gym.Id].IsUnlocked) continue;
-
-                // Unlock!
-                if (progress == null)
-                {
-                    _db.UserGymProgresses.Add(new Domain.Entities.UserGymProgress
-                    {
-                        UserId = userId,
-                        GymLeaderId = gym.Id,
-                        Status = GymStatus.Unlocked
-                    });
-                }
-                else
-                {
-                    progress.Status = GymStatus.Unlocked;
-                }
-
-                _logger.LogInformation("User {UserId} unlocked Gym {GymOrder} - {GymName}", userId, gym.GymOrder, gym.Name);
-                changed = true;
-            }
-
-            if (changed) await _db.SaveChangesAsync(ct);
+            await _roomUnlockService.ReconcileEligibleAsync(
+                userId, RoomUnlockTriggerSources.ProgressionReconciliation, ct);
         }
 
         public async Task<List<AdminGymLeaderDto>> AdminGetAllGymsAsync(CancellationToken ct = default)

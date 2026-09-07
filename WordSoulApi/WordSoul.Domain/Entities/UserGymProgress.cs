@@ -29,6 +29,48 @@ namespace WordSoul.Domain.Entities
         // % đúng cao nhất đã đạt được (0–100)
         public int BestScore { get; set; } = 0;
 
+        // First transition to Unlocked is immutable evidence. Defeated keeps this origin.
+        public Guid? UnlockEventId { get; private set; }
+        public DateTime? UnlockedAtUtc { get; private set; }
+        public string? UnlockTriggerSource { get; private set; }
+        public string? UnlockCriteriaVersion { get; private set; }
+        public string? UnlockEvidenceJson { get; private set; }
+
+        public void RecordUnlock(
+            Guid eventId,
+            DateTime unlockedAtUtc,
+            string triggerSource,
+            string criteriaVersion,
+            string evidenceJson)
+        {
+            if (Status != GymStatus.Locked || UnlockEventId.HasValue)
+                throw new InvalidOperationException("Room unlock has already been recorded.");
+
+            UnlockEventId = eventId;
+            UnlockedAtUtc = unlockedAtUtc;
+            UnlockTriggerSource = triggerSource;
+            UnlockCriteriaVersion = criteriaVersion;
+            UnlockEvidenceJson = evidenceJson;
+            Status = GymStatus.Unlocked;
+        }
+
+        public void BackfillUnlockEvidence(
+            Guid eventId,
+            DateTime unlockedAtUtc,
+            string triggerSource,
+            string criteriaVersion,
+            string evidenceJson)
+        {
+            if (Status == GymStatus.Locked || UnlockEventId.HasValue)
+                throw new InvalidOperationException("Only legacy unlocked progress can be backfilled.");
+
+            UnlockEventId = eventId;
+            UnlockedAtUtc = unlockedAtUtc;
+            UnlockTriggerSource = triggerSource;
+            UnlockCriteriaVersion = criteriaVersion;
+            UnlockEvidenceJson = evidenceJson;
+        }
+
         // Computed: còn cooldown không?
         public bool IsOnCooldown(int cooldownHours)
             => LastAttemptAt.HasValue
