@@ -3,10 +3,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using WordSoul.Application.DTOs.Battle;
+using WordSoul.Application.Exceptions;
 using WordSoul.Application.Policies;
 using WordSoul.Application.Services;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
+using WordSoul.Domain.Policies;
 using WordSoul.Infrastructure.Persistence;
 using WordSoul.IntegrationTests.Fakes;
 
@@ -55,6 +57,25 @@ public sealed class PetContextSnapshotTests : IntegrationTestBase
         var oldContext = await service.CreatePvpSessionAsync(
             new CreatePvpSessionDto { SelectedPetIds = [source.Id, second.Id, third.Id] },
             user.Id);
+        var persistedFormation = await _context.BattleSessions.AsNoTracking()
+            .SingleAsync(x => x.Id == oldContext.SessionId);
+        oldContext.FormationDigest.Should().HaveLength(64);
+        oldContext.FormationPolicyVersion.Should().Be(BattleFormationPolicy.Version);
+        persistedFormation.ChallengerFormationDigest.Should().Be(oldContext.FormationDigest);
+        persistedFormation.FormationPolicyVersion.Should().Be(BattleFormationPolicy.Version);
+
+        var duplicate = () => service.CreatePvpSessionAsync(
+            new CreatePvpSessionDto { SelectedPetIds = [source.Id, source.Id, third.Id] },
+            user.Id);
+        (await duplicate.Should().ThrowAsync<BattleFormationException>())
+            .Which.Code.Should().Be(ErrorCodes.DuplicatePetInFormation);
+
+        var unowned = () => service.CreatePvpSessionAsync(
+            new CreatePvpSessionDto { SelectedPetIds = [source.Id, second.Id, 999_999] },
+            user.Id);
+        var unownedError = (await unowned.Should().ThrowAsync<BattleFormationException>()).Which;
+        unownedError.Code.Should().Be(ErrorCodes.PetNotOwned);
+        unownedError.InvalidCatalogPetIds.Should().Equal(999_999);
         var oldStates = await _context.BattlePetStates.AsNoTracking()
             .Where(x => x.BattleSessionId == oldContext.SessionId)
             .OrderBy(x => x.SlotIndex)

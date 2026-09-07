@@ -38,6 +38,9 @@ export interface BattleStartedDto {
     opponent: OpponentInfoDto;
     rulesetVersion: string;
     rulesetDigest: string;
+    challengerFormationDigest: string;
+    opponentFormationDigest?: string;
+    formationPolicyVersion: string;
     isP1: boolean;  // true = client này là Challenger (P1 trong DB)
 }
 

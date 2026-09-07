@@ -529,6 +529,11 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<int>("ChallengerCorrect")
                         .HasColumnType("int");
 
+                    b.Property<string>("ChallengerFormationDigest")
+                        .HasMaxLength(64)
+                        .HasColumnType("nchar(64)")
+                        .IsFixedLength();
+
                     b.Property<string>("ChallengerPetIds")
                         .HasColumnType("nvarchar(max)");
 
@@ -550,11 +555,20 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("ExpiresAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("FormationPolicyVersion")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<int?>("GymLeaderId")
                         .HasColumnType("int");
 
                     b.Property<int>("OpponentCorrect")
                         .HasColumnType("int");
+
+                    b.Property<string>("OpponentFormationDigest")
+                        .HasMaxLength(64)
+                        .HasColumnType("nchar(64)")
+                        .IsFixedLength();
 
                     b.Property<string>("OpponentPetIds")
                         .HasColumnType("nvarchar(max)");

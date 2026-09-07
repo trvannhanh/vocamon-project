@@ -4,21 +4,21 @@ namespace WordSoul.Application.DTOs.Battle
 
     public class CreatePvpSessionDto
     {
-        /// <summary>3 UserOwnedPet IDs người chơi chọn.</summary>
+        /// <summary>Exactly 3 catalog Pet IDs ordered as MAIN, SUPPORT 1, SUPPORT 2.</summary>
         public List<int> SelectedPetIds { get; set; } = [];
     }
 
     public class JoinPvpSessionDto
     {
         public string RoomCode { get; set; } = "";
-        /// <summary>3 UserOwnedPet IDs của người join.</summary>
+        /// <summary>Exactly 3 catalog Pet IDs ordered as MAIN, SUPPORT 1, SUPPORT 2.</summary>
         public List<int> SelectedPetIds { get; set; } = [];
     }
 
     /// <summary>Yêu cầu vào hàng chờ matchmaking.</summary>
     public class JoinQueueDto
     {
-        /// <summary>3 UserOwnedPet IDs người chơi muốn dùng.</summary>
+        /// <summary>Exactly 3 catalog Pet IDs ordered as MAIN, SUPPORT 1, SUPPORT 2.</summary>
         public List<int> SelectedPetIds { get; set; } = [];
         /// <summary>ConnectionId của BattleHub hiện tại – server dùng để push MatchFound.</summary>
         public string ConnectionId { get; set; } = "";
@@ -30,6 +30,8 @@ namespace WordSoul.Application.DTOs.Battle
     {
         public int SessionId { get; set; }
         public string RoomCode { get; set; } = "";
+        public string FormationDigest { get; set; } = "";
+        public string FormationPolicyVersion { get; set; } = "";
     }
 
     /// <summary>Response khi vào queue thành công.</summary>

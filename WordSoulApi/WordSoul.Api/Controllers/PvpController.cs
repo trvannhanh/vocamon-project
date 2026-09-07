@@ -6,10 +6,13 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Options;
 using System.Security.Claims;
 using WordSoul.Application.DTOs.Battle;
+using WordSoul.Application.Exceptions;
 using WordSoul.Application.Interfaces.Services;
 using WordSoul.Api.Extensions;
 using WordSoul.Api.Hubs;
 using WordSoul.Api.Options;
+using WordSoul.Domain.Enums;
+using WordSoul.Domain.Policies;
 
 namespace WordSoul.Api.Controllers
 {
@@ -134,8 +137,20 @@ namespace WordSoul.Api.Controllers
         {
             var userId = GetUserId();
 
-            if (dto.SelectedPetIds.Count != 3)
-                return BadRequest(new { error = "Bạn phải chọn đúng 3 Pokémon." });
+            var validation = BattleFormationPolicy.Validate(dto.SelectedPetIds);
+            if (!validation.IsValid)
+            {
+                var code = validation.Failure == BattleFormationFailure.DuplicatePet
+                    ? ErrorCodes.DuplicatePetInFormation
+                    : validation.Failure == BattleFormationFailure.SlotCount
+                        ? ErrorCodes.FormationSlotCountInvalid
+                        : ErrorCodes.PetNotEligible;
+                throw new BattleFormationException(
+                    code,
+                    "The matchmaking formation must contain three distinct eligible pet identifiers.",
+                    BattleType.PvP,
+                    validation.InvalidCatalogPetIds);
+            }
 
             // Kiểm tra ConnectionId
             if (string.IsNullOrWhiteSpace(dto.ConnectionId))

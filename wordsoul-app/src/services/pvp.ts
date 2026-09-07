@@ -3,6 +3,8 @@ import { authApi } from './api';
 export interface PvpRoomCreatedDto {
     sessionId: number;
     roomCode: string;
+    formationDigest: string;
+    formationPolicyVersion: string;
 }
 
 export interface PvpRatingDto {

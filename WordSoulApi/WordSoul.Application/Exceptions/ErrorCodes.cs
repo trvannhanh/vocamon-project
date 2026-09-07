@@ -19,6 +19,10 @@ public static class ErrorCodes
     public const string RoomLocked = "ROOM_LOCKED";
     public const string ActiveMatchExists = "ACTIVE_MATCH_EXISTS";
     public const string RoomCooldownActive = "ROOM_COOLDOWN_ACTIVE";
+    public const string FormationSlotCountInvalid = "FORMATION_SLOT_COUNT_INVALID";
+    public const string DuplicatePetInFormation = "DUPLICATE_PET_IN_FORMATION";
+    public const string PetNotOwned = "PET_NOT_OWNED";
+    public const string PetNotEligible = "PET_NOT_ELIGIBLE";
     public const string RateLimitExceeded = "RATE_LIMIT_EXCEEDED";
     public const string VoiceConsentRequired = "VOICE_CONSENT_REQUIRED";
     public const string IdempotencyConflict = "IDEMPOTENCY_CONFLICT";

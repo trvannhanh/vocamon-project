@@ -5,7 +5,7 @@ namespace WordSoul.Application.DTOs.Battle
     public class StartArenaBattleRequestDto
     {
         public int GymLeaderId { get; set; }
-        /// <summary>3 UserOwnedPet IDs người chơi chọn mang vào.</summary>
+        /// <summary>Exactly 3 catalog Pet IDs ordered as MAIN, SUPPORT 1, SUPPORT 2.</summary>
         public List<int> SelectedPetIds { get; set; } = [];
     }
 
@@ -38,6 +38,9 @@ namespace WordSoul.Application.DTOs.Battle
         public OpponentInfoDto Opponent { get; set; } = null!;
         public string RulesetVersion { get; set; } = "";
         public string RulesetDigest { get; set; } = "";
+        public string ChallengerFormationDigest { get; set; } = "";
+        public string? OpponentFormationDigest { get; set; }
+        public string FormationPolicyVersion { get; set; } = "";
         /// <summary>
         /// true = client này là P1 (Challenger). false = client này là P2 (Opponent).
         /// Dùng để frontend biết cách swap P1/P2 data khi hiển thị.

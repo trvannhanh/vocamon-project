@@ -218,6 +218,22 @@ public static class ApiErrorCatalog
         $"{ProblemTypeBaseUri}/room-cooldown-active",
         "Room Cooldown Active",
         "The selected room is temporarily unavailable after the previous attempt.");
+    public static readonly ApiErrorDescriptor FormationSlotCountInvalid = new(
+        StatusCodes.Status422UnprocessableEntity, ErrorCodes.FormationSlotCountInvalid,
+        $"{ProblemTypeBaseUri}/formation-slot-count-invalid", "Formation Slot Count Invalid",
+        "The battle formation must fill every required slot.");
+    public static readonly ApiErrorDescriptor DuplicatePetInFormation = new(
+        StatusCodes.Status422UnprocessableEntity, ErrorCodes.DuplicatePetInFormation,
+        $"{ProblemTypeBaseUri}/duplicate-pet-in-formation", "Duplicate Pet In Formation",
+        "A pet may occupy only one formation slot.");
+    public static readonly ApiErrorDescriptor PetNotOwned = new(
+        StatusCodes.Status422UnprocessableEntity, ErrorCodes.PetNotOwned,
+        $"{ProblemTypeBaseUri}/pet-not-owned", "Pet Not Owned",
+        "One or more selected pets are not owned by the player.");
+    public static readonly ApiErrorDescriptor PetNotEligible = new(
+        StatusCodes.Status422UnprocessableEntity, ErrorCodes.PetNotEligible,
+        $"{ProblemTypeBaseUri}/pet-not-eligible", "Pet Not Eligible",
+        "One or more selected pets are not eligible for battle.");
 
     public static readonly ApiErrorDescriptor InternalServerError = new(
         StatusCodes.Status500InternalServerError,
@@ -273,6 +289,10 @@ public static class ApiErrorCatalog
             ,[RoomLocked.Code] = RoomLocked
             ,[ActiveMatchExists.Code] = ActiveMatchExists
             ,[RoomCooldownActive.Code] = RoomCooldownActive
+            ,[FormationSlotCountInvalid.Code] = FormationSlotCountInvalid
+            ,[DuplicatePetInFormation.Code] = DuplicatePetInFormation
+            ,[PetNotOwned.Code] = PetNotOwned
+            ,[PetNotEligible.Code] = PetNotEligible
         };
 
     public static ApiErrorDescriptor ForApplicationCode(string code) =>

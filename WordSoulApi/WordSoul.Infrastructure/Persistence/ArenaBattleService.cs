@@ -57,30 +57,9 @@ namespace WordSoul.Infrastructure.Persistence
         public async Task<int> CreateSessionAsync(
             StartArenaBattleRequestDto dto, int userId, CancellationToken ct = default)
         {
-            // 1. Validate: người chơi phải chọn đúng 3 pet
-            if (dto.SelectedPetIds.Count != 3)
-                throw new InvalidOperationException("Bạn phải chọn đúng 3 Pokémon.");
-
             await EnsurePveStartAllowedAsync(userId, dto.GymLeaderId, ct);
-
-            // 2. Validate: tất cả pet phải thuộc user
-            var ownedPets = await _db.UserOwnedPets
-                .AsNoTracking()
-                .Where(uop => uop.UserId == userId
-                              && dto.SelectedPetIds.Contains(uop.PetId)
-                              && uop.Pet != null
-                              && uop.Pet.IsActive)
-                .Include(uop => uop.Pet)
-                .ToListAsync(ct);
-
-            // Lấy 1 record UserOwnedPet đại diện cho mỗi PetId (nếu user có nhiều instance trùng PetId)
-            ownedPets = ownedPets.GroupBy(p => p.PetId).Select(g => g.First()).ToList();
-
-            if (ownedPets.Count != 3)
-                throw new InvalidOperationException("Một hoặc nhiều Pokémon không hợp lệ hoặc không thuộc bạn.");
-            ownedPets = dto.SelectedPetIds
-                .Select(petId => ownedPets.Single(p => p.PetId == petId))
-                .ToList();
+            var ownedPets = await ResolveOwnedFormationAsync(
+                userId, dto.SelectedPetIds, BattleType.GymBattle, ct);
 
             // 3. Authorize from current source data; a stale persisted unlock row is never trusted.
             var unlockEvaluation = await _roomUnlockEvaluator
@@ -118,6 +97,8 @@ namespace WordSoul.Infrastructure.Persistence
                 Type = BattleType.GymBattle,
                 TotalQuestions = vocabs.Count,
                 ChallengerPetIds = JsonSerializer.Serialize(ownedPets.Select(p => p.Id).ToList()),
+                ChallengerFormationDigest = ComputeFormationDigest(BattleType.GymBattle, ownedPets),
+                FormationPolicyVersion = BattleFormationPolicy.Version,
                 OpponentPetIds = JsonSerializer.Serialize(gym.GymLeaderPets.OrderBy(p => p.SlotIndex).Select(p => p.Id).ToList()),
                 PetStates = ownedPets.Select((pet, index) =>
                         CreateOwnedPetState(pet, 1, index, snapshottedAtUtc, effectSnapshot, BattleType.GymBattle))
@@ -208,7 +189,10 @@ namespace WordSoul.Infrastructure.Persistence
                     IsBot = true
                 },
                 RulesetVersion = session.RulesetVersion,
-                RulesetDigest = session.RulesetDigest
+                RulesetDigest = session.RulesetDigest,
+                ChallengerFormationDigest = session.ChallengerFormationDigest ?? string.Empty,
+                OpponentFormationDigest = session.OpponentFormationDigest,
+                FormationPolicyVersion = session.FormationPolicyVersion ?? string.Empty
             };
         }
 
@@ -799,22 +783,7 @@ namespace WordSoul.Infrastructure.Persistence
         public async Task<PvpRoomCreatedDto> CreatePvpSessionAsync(
             CreatePvpSessionDto dto, int userId, CancellationToken ct = default)
         {
-            if (dto.SelectedPetIds.Count != 3)
-                throw new InvalidOperationException("Bạn phải chọn đúng 3 Pokémon.");
-
-            var ownedPets = await _db.UserOwnedPets
-                .AsNoTracking()
-                .Where(uop => uop.UserId == userId && dto.SelectedPetIds.Contains(uop.PetId)
-                    && uop.Pet != null && uop.Pet.IsActive)
-                .Include(uop => uop.Pet)
-                .ToListAsync(ct);
-
-            ownedPets = ownedPets.GroupBy(p => p.PetId).Select(g => g.First()).ToList();
-            if (ownedPets.Count != 3)
-                throw new InvalidOperationException("Một hoặc nhiều Pokémon không hợp lệ.");
-            ownedPets = dto.SelectedPetIds
-                .Select(petId => ownedPets.Single(p => p.PetId == petId))
-                .ToList();
+            var ownedPets = await ResolveOwnedFormationAsync(userId, dto.SelectedPetIds, BattleType.PvP, ct);
 
             // Sinh RoomCode 6 ký tự alphanumeric
             string roomCode = GenerateRoomCode();
@@ -828,6 +797,8 @@ namespace WordSoul.Infrastructure.Persistence
                 Type = BattleType.PvP,
                 RoomCode = roomCode,
                 ChallengerPetIds = JsonSerializer.Serialize(ownedPets.Select(p => p.Id).ToList()),
+                ChallengerFormationDigest = ComputeFormationDigest(BattleType.PvP, ownedPets),
+                FormationPolicyVersion = BattleFormationPolicy.Version,
                 PetStates = ownedPets.Select((pet, index) =>
                     CreateOwnedPetState(pet, 1, index, snapshottedAtUtc, effectSnapshot, BattleType.PvP)).ToList()
             };
@@ -838,7 +809,13 @@ namespace WordSoul.Infrastructure.Persistence
             await _db.SaveChangesAsync(ct);
 
             _logger.LogInformation("PvP room {Code} created by user {U}, sessionId={S}", roomCode, userId, session.Id);
-            return new PvpRoomCreatedDto { SessionId = session.Id, RoomCode = roomCode };
+            return new PvpRoomCreatedDto
+            {
+                SessionId = session.Id,
+                RoomCode = roomCode,
+                FormationDigest = session.ChallengerFormationDigest,
+                FormationPolicyVersion = session.FormationPolicyVersion
+            };
         }
 
         // ═══════════════════════════════════════════════════════════
@@ -848,9 +825,6 @@ namespace WordSoul.Infrastructure.Persistence
         public async Task<(int sessionId, int opponentUserId)> JoinPvpSessionAsync(
             JoinPvpSessionDto dto, int userId, CancellationToken ct = default)
         {
-            if (dto.SelectedPetIds.Count != 3)
-                throw new InvalidOperationException("Bạn phải chọn đúng 3 Pokémon.");
-
             var session = await _db.BattleSessions
                 .FirstOrDefaultAsync(s =>
                     s.RoomCode == dto.RoomCode.ToUpper() &&
@@ -861,19 +835,7 @@ namespace WordSoul.Infrastructure.Persistence
             if (session.ChallengerUserId == userId)
                 throw new InvalidOperationException("Bạn không thể tự join phòng của mình.");
 
-            var ownedPets = await _db.UserOwnedPets
-                .AsNoTracking()
-                .Where(uop => uop.UserId == userId && dto.SelectedPetIds.Contains(uop.PetId)
-                    && uop.Pet != null && uop.Pet.IsActive)
-                .Include(uop => uop.Pet)
-                .ToListAsync(ct);
-
-            ownedPets = ownedPets.GroupBy(p => p.PetId).Select(g => g.First()).ToList();
-            if (ownedPets.Count != 3)
-                throw new InvalidOperationException("Một hoặc nhiều Pokémon không hợp lệ.");
-            ownedPets = dto.SelectedPetIds
-                .Select(petId => ownedPets.Single(p => p.PetId == petId))
-                .ToList();
+            var ownedPets = await ResolveOwnedFormationAsync(userId, dto.SelectedPetIds, BattleType.PvP, ct);
 
             // Chọn vocab: 50% từ P1 + 50% từ P2
             var ruleset = session.ReadVerifiedRuleset();
@@ -891,6 +853,8 @@ namespace WordSoul.Infrastructure.Persistence
             session.TransitionTo(BattleStatus.InProgress, _timeProvider.UtcNow);
             session.TotalQuestions = vocabs.Count;
             session.OpponentPetIds = JsonSerializer.Serialize(ownedPets.Select(p => p.Id).ToList());
+            session.OpponentFormationDigest = ComputeFormationDigest(BattleType.PvP, ownedPets);
+            session.FormationPolicyVersion = BattleFormationPolicy.Version;
             var snapshottedAtUtc = _timeProvider.UtcNow;
             var effectSnapshot = await ResolveBattleEffectSnapshotAsync(BattleType.PvP, ct);
 
@@ -1025,7 +989,10 @@ namespace WordSoul.Infrastructure.Persistence
                 P1ConnectionId = session.P1ConnectionId,
                 P2ConnectionId = session.P2ConnectionId,
                 RulesetVersion = session.RulesetVersion,
-                RulesetDigest = session.RulesetDigest
+                RulesetDigest = session.RulesetDigest,
+                ChallengerFormationDigest = session.ChallengerFormationDigest ?? string.Empty,
+                OpponentFormationDigest = session.OpponentFormationDigest,
+                FormationPolicyVersion = session.FormationPolicyVersion ?? string.Empty
             };
         }
 
@@ -1518,6 +1485,65 @@ namespace WordSoul.Infrastructure.Persistence
         // ═══════════════════════════════════════════════════════════
         // PVP Helpers
         // ═══════════════════════════════════════════════════════════
+
+        private async Task<List<UserOwnedPet>> ResolveOwnedFormationAsync(
+            int userId,
+            IReadOnlyList<int>? catalogPetIds,
+            BattleType mode,
+            CancellationToken ct)
+        {
+            var validation = BattleFormationPolicy.Validate(catalogPetIds);
+            if (!validation.IsValid)
+            {
+                var (code, message) = validation.Failure switch
+                {
+                    BattleFormationFailure.SlotCount => (ErrorCodes.FormationSlotCountInvalid,
+                        $"Formation must contain exactly {BattleFormationPolicy.RequiredPetCount} pets."),
+                    BattleFormationFailure.DuplicatePet => (ErrorCodes.DuplicatePetInFormation,
+                        "The same pet cannot occupy more than one formation slot."),
+                    _ => (ErrorCodes.PetNotEligible, "Formation contains an invalid pet identifier.")
+                };
+                throw new BattleFormationException(code, message, mode, validation.InvalidCatalogPetIds);
+            }
+
+            var requestedIds = catalogPetIds!;
+            var candidates = await _db.UserOwnedPets
+                .AsNoTracking()
+                .Where(owned => owned.UserId == userId && requestedIds.Contains(owned.PetId))
+                .Include(owned => owned.Pet)
+                .OrderBy(owned => owned.Id)
+                .ToListAsync(ct);
+
+            var byCatalogId = candidates.GroupBy(owned => owned.PetId)
+                .ToDictionary(group => group.Key, group => group.First());
+            var missingIds = requestedIds.Where(id => !byCatalogId.ContainsKey(id)).Distinct().OrderBy(id => id).ToArray();
+            if (missingIds.Length > 0)
+                throw new BattleFormationException(
+                    ErrorCodes.PetNotOwned,
+                    "One or more selected pets are not owned by the player.",
+                    mode,
+                    missingIds);
+
+            var inactiveIds = requestedIds.Where(id => byCatalogId[id].Pet is not { IsActive: true })
+                .Distinct().OrderBy(id => id).ToArray();
+            if (inactiveIds.Length > 0)
+                throw new BattleFormationException(
+                    ErrorCodes.PetNotEligible,
+                    "One or more selected pets are not currently eligible for battle.",
+                    mode,
+                    inactiveIds);
+
+            return requestedIds.Select(id => byCatalogId[id]).ToList();
+        }
+
+        private static string ComputeFormationDigest(BattleType mode, IReadOnlyList<UserOwnedPet> ownedPets) =>
+            BattleFormationPolicy.ComputeDigest(
+                mode,
+                ownedPets.Select(owned => new BattleFormationMember(
+                    owned.Id,
+                    owned.PetId,
+                    owned.Level,
+                    owned.StarLevel)).ToArray());
 
         private static string GenerateRoomCode()
         {

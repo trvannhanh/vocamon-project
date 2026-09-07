@@ -129,6 +129,13 @@ public sealed class GlobalExceptionMiddleware(
             problem.Extensions["previousOutcomeCode"] = roomCooldownActiveException.PreviousOutcomeCode;
         }
 
+        if (exception is BattleFormationException battleFormationException)
+        {
+            problem.Extensions["mode"] = battleFormationException.Mode.ToString();
+            problem.Extensions["requiredPetCount"] = battleFormationException.RequiredPetCount;
+            problem.Extensions["invalidCatalogPetIds"] = battleFormationException.InvalidCatalogPetIds;
+        }
+
         await ApiProblemDetails.WriteAsync(
             context,
             problem,

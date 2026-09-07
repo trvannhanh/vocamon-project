@@ -107,7 +107,8 @@ export default function PetSelector() {
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 w-full max-w-lg mb-8">
                 {pets.map(pet => {
                     const isSelected = selected.includes(pet.id);
-                    const slotNum = selected.indexOf(pet.id) + 1;
+                    const slotIndex = selected.indexOf(pet.id);
+                    const slotRole = slotIndex === 0 ? 'MAIN' : `S${slotIndex}`;
                     return (
                         <button key={pet.id} onClick={() => toggleSelect(pet.id)}
                             className={`relative rounded-2xl p-4 transition-all duration-200 border-2 flex flex-col items-center gap-2
@@ -115,8 +116,8 @@ export default function PetSelector() {
                                     ? 'border-yellow-400 bg-yellow-400/10 scale-105 shadow-[0_0_20px_rgba(250,204,21,0.5)]'
                                     : 'border-gray-700/60 bg-gray-800/50 hover:border-gray-500 hover:scale-102'}`}>
                             {isSelected && (
-                                <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-yellow-400 text-black text-xs font-press flex items-center justify-center">
-                                    {slotNum}
+                                <div className="absolute top-2 right-2 rounded bg-yellow-400 px-1.5 py-1 text-black text-[8px] font-press">
+                                    {slotRole}
                                 </div>
                             )}
                             {pet.petImageUrl ? (
@@ -135,13 +136,13 @@ export default function PetSelector() {
             {/* Progress indicator */}
             <div className="flex gap-3 mb-6">
                 {[0, 1, 2].map(i => (
-                    <div key={i} className={`w-10 h-10 rounded-full border-2 flex items-center justify-center transition-all
+                    <div key={i} className={`min-w-20 h-10 rounded-lg border-2 px-2 flex items-center justify-center transition-all font-pixel text-[9px]
             ${i < selected.length
                             ? 'border-yellow-400 bg-yellow-400/20'
                             : 'border-gray-700 bg-gray-800/50'}`}>
                         {i < selected.length
-                            ? <span className="text-yellow-400 text-lg">✓</span>
-                            : <span className="text-gray-600 text-lg">?</span>}
+                            ? <span className="text-yellow-400">{i === 0 ? 'MAIN' : `SUPPORT ${i}`}</span>
+                            : <span className="text-gray-600">{i === 0 ? 'MAIN' : `SUPPORT ${i}`}</span>}
                     </div>
                 ))}
             </div>

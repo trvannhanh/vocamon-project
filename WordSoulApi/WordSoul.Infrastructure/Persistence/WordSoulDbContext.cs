@@ -752,6 +752,17 @@ namespace WordSoul.Infrastructure.Persistence
                 .Property(bs => bs.RulesetDigest)
                 .HasMaxLength(64)
                 .IsFixedLength();
+            modelBuilder.Entity<BattleSession>()
+                .Property(bs => bs.ChallengerFormationDigest)
+                .HasMaxLength(64)
+                .IsFixedLength();
+            modelBuilder.Entity<BattleSession>()
+                .Property(bs => bs.OpponentFormationDigest)
+                .HasMaxLength(64)
+                .IsFixedLength();
+            modelBuilder.Entity<BattleSession>()
+                .Property(bs => bs.FormationPolicyVersion)
+                .HasMaxLength(64);
 
             modelBuilder.Entity<CombatRulesetVersion>()
                 .HasIndex(item => item.Version)

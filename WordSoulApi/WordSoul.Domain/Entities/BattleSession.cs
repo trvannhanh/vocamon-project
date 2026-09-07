@@ -55,6 +55,9 @@ namespace WordSoul.Domain.Entities
         // ── Real-time Pet selection (JSON) ────────────────────
         public string? ChallengerPetIds { get; set; }       // e.g. "[5,12,7]"  UserOwnedPet IDs
         public string? OpponentPetIds { get; set; }         // Bot: GymLeaderPet IDs
+        public string? ChallengerFormationDigest { get; set; }
+        public string? OpponentFormationDigest { get; set; }
+        public string? FormationPolicyVersion { get; set; }
 
         // ── PvP-specific ──────────────────────────────────────
         /// <summary>6-char alphanumeric room code (PvP only).</summary>
