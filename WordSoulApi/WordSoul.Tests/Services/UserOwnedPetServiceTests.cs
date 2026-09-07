@@ -340,6 +340,7 @@ public class UserOwnedPetServiceTests
         result.StarLevelBefore.Should().Be(1);
         result.StarLevelAfter.Should().Be(1);
         owned.StarProgress.Should().Be(2);
+        owned.AssetVersion.Should().Be(2);
         claim.State.Should().Be("RESOLVED");
         deps.UserOwnedPetRepo.Verify(r => r.AddDuplicateLedgerEntryAsync(
             It.Is<PetDuplicateLedgerEntry>(x => x.ClaimId == claim.Id && x.AfterValue == 2), default), Times.Once);
@@ -455,6 +456,7 @@ public class UserOwnedPetServiceTests
         result.Level.Should().Be(1);
         result.LifetimeExperience.Should().Be(50);
         result.PolicyVersion.Should().Be(PetLevelPolicy.Version);
+        owned.AssetVersion.Should().Be(2);
         deps.UserOwnedPetRepo.Verify(r => r.AddExperienceLedgerAsync(
             It.Is<PetExperienceLedgerEntry>(x => x.ExperienceAwarded == 50 && x.ExperienceAfter == 50), default),
             Times.Once);
@@ -708,6 +710,7 @@ public class UserOwnedPetServiceTests
         result.Experience.Should().Be(45);
         result.LifetimeExperience.Should().Be(2_500);
         owned.PetId.Should().Be(2);
+        owned.AssetVersion.Should().Be(2);
         inventory.Quantity.Should().Be(1);
         deps.UserOwnedPetRepo.Verify(r => r.AddEvolutionOperationAsync(
             It.Is<PetEvolutionOperation>(x =>

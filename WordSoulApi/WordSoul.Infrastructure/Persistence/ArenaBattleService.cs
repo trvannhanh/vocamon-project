@@ -23,6 +23,7 @@ namespace WordSoul.Infrastructure.Persistence
         private readonly WordSoulDbContext _db;
         private readonly ILogger<ArenaBattleService> _logger;
         private readonly IMemoryCache _cache;
+        private readonly IPetCombatAssetVerifier _petCombatAssetVerifier;
         private readonly IPetEffectCatalogService _petEffectCatalogService;
         private readonly ICombatRulesetCatalogService _combatRulesets;
         private readonly IRoomUnlockEvaluator _roomUnlockEvaluator;
@@ -34,6 +35,7 @@ namespace WordSoul.Infrastructure.Persistence
             WordSoulDbContext db,
             ILogger<ArenaBattleService> logger,
             IMemoryCache cache,
+            IPetCombatAssetVerifier petCombatAssetVerifier,
             IPetEffectCatalogService petEffectCatalogService,
             ICombatRulesetCatalogService combatRulesets,
             IRoomUnlockEvaluator roomUnlockEvaluator,
@@ -43,6 +45,7 @@ namespace WordSoul.Infrastructure.Persistence
             _db = db;
             _logger = logger;
             _cache = cache;
+            _petCombatAssetVerifier = petCombatAssetVerifier;
             _petEffectCatalogService = petEffectCatalogService;
             _combatRulesets = combatRulesets;
             _roomUnlockEvaluator = roomUnlockEvaluator;
@@ -58,8 +61,9 @@ namespace WordSoul.Infrastructure.Persistence
             StartArenaBattleRequestDto dto, int userId, CancellationToken ct = default)
         {
             await EnsurePveStartAllowedAsync(userId, dto.GymLeaderId, ct);
-            var ownedPets = await ResolveOwnedFormationAsync(
+            var verifiedFormation = await ResolveOwnedFormationAsync(
                 userId, dto.SelectedPetIds, BattleType.GymBattle, ct);
+            var ownedPets = verifiedFormation.Units;
 
             // 3. Authorize from current source data; a stale persisted unlock row is never trusted.
             var unlockEvaluation = await _roomUnlockEvaluator
@@ -89,14 +93,14 @@ namespace WordSoul.Infrastructure.Persistence
 
             // 6. Tạo BattleSession cùng pet snapshot tại ranh giới chọn đội hình.
             var snapshottedAtUtc = _timeProvider.UtcNow;
-            var effectSnapshot = await ResolveBattleEffectSnapshotAsync(BattleType.GymBattle, ct);
+            var effectSnapshot = verifiedFormation.EffectComposition!;
             var session = new BattleSession
             {
                 ChallengerUserId = userId,
                 GymLeaderId = gym.Id,
                 Type = BattleType.GymBattle,
                 TotalQuestions = vocabs.Count,
-                ChallengerPetIds = JsonSerializer.Serialize(ownedPets.Select(p => p.Id).ToList()),
+                ChallengerPetIds = JsonSerializer.Serialize(ownedPets.Select(p => p.OwnershipId).ToList()),
                 ChallengerFormationDigest = ComputeFormationDigest(BattleType.GymBattle, ownedPets),
                 FormationPolicyVersion = BattleFormationPolicy.Version,
                 OpponentPetIds = JsonSerializer.Serialize(gym.GymLeaderPets.OrderBy(p => p.SlotIndex).Select(p => p.Id).ToList()),
@@ -479,31 +483,6 @@ namespace WordSoul.Infrastructure.Persistence
         // PRIVATE HELPERS
         // ═══════════════════════════════════════════════════════════
 
-        private static int CalculateMaxHp(PetRarity rarity, int level)
-        {
-            int baseHp = rarity switch
-            {
-                PetRarity.Common => 80,
-                PetRarity.Uncommon => 100,
-                PetRarity.Rare => 120,
-                PetRarity.Epic => 150,
-                PetRarity.Legendary => 180,
-                _ => 100
-            };
-
-            int multiplier = rarity switch
-            {
-                PetRarity.Common => 4,
-                PetRarity.Uncommon => 5,
-                PetRarity.Rare => 6,
-                PetRarity.Epic => 7,
-                PetRarity.Legendary => 9,
-                _ => 5
-            };
-
-            return baseHp + (level * multiplier);
-        }
-
         private static int GetAuthoritativeElapsedMs(BattleRound round, DateTime receivedAtUtc)
         {
             if (!round.ActivatedAtUtc.HasValue)
@@ -531,18 +510,6 @@ namespace WordSoul.Infrastructure.Persistence
             return priorCorrect + 1;
         }
 
-        private async Task<PetEffectCompositionDto> ResolveBattleEffectSnapshotAsync(
-            BattleType mode,
-            CancellationToken ct)
-        {
-            var composition = await _petEffectCatalogService.ComposeAsync(new ComposePetEffectsRequestDto
-            {
-                ConsumerModule = "M08"
-            }, ct);
-            BattlePetEffectBoundaryPolicy.EnsureCompositionAllowed(composition, mode);
-            return composition;
-        }
-
         private static void EnsureCompleteFormationSnapshot(IReadOnlyCollection<BattlePetState> states)
         {
             var hasCompleteSlots = states.Count == 6 &&
@@ -564,25 +531,23 @@ namespace WordSoul.Infrastructure.Persistence
         }
 
         private static BattlePetState CreateOwnedPetState(
-            UserOwnedPet ownership,
+            VerifiedPetCombatUnit ownership,
             int playerIndex,
             int slotIndex,
             DateTime snapshottedAtUtc,
             PetEffectCompositionDto effectSnapshot,
             BattleType mode)
         {
-            var pet = ownership.Pet
-                ?? throw new InvalidOperationException("Pet catalog data is required to snapshot a battle formation.");
             var maxHp = BattlePetEffectBoundaryPolicy.ApplyMaxHp(
-                CalculateMaxHp(pet.Rarity, ownership.Level), effectSnapshot, mode);
+                ownership.BaseMaxHp, effectSnapshot, mode);
             return new BattlePetState
             {
                 PlayerIndex = playerIndex,
                 SlotIndex = slotIndex,
-                UserOwnedPetId = ownership.Id,
-                PetIdSnapshot = pet.Id,
+                UserOwnedPetId = ownership.OwnershipId,
+                PetIdSnapshot = ownership.CatalogPetId,
                 LevelSnapshot = ownership.Level,
-                RaritySnapshot = pet.Rarity.ToString().ToUpperInvariant(),
+                RaritySnapshot = ownership.Rarity.ToString().ToUpperInvariant(),
                 SnapshotPolicyVersion = PetContextSnapshotPolicy.Version,
                 PetEffectPolicyVersion = effectSnapshot.PolicyVersion,
                 PetEffectCompositionVersion = effectSnapshot.ContractVersion,
@@ -590,11 +555,11 @@ namespace WordSoul.Infrastructure.Persistence
                 PetEffectSnapshotJson = JsonSerializer.Serialize(effectSnapshot.Effects),
                 PetEffectsEmergencyDisabled = effectSnapshot.IsEmergencyDisabled,
                 SnapshottedAtUtc = snapshottedAtUtc,
-                DisplayName = pet.Name,
-                ImageUrl = pet.ImageUrl,
-                ImageAssetVersionSnapshot = pet.ImageAssetVersion,
-                PetType = pet.Type,
-                SecondaryPetType = pet.SecondaryType,
+                DisplayName = ownership.DisplayName,
+                ImageUrl = ownership.ImageUrl,
+                ImageAssetVersionSnapshot = ownership.ImageAssetVersion,
+                PetType = ownership.PetType,
+                SecondaryPetType = ownership.SecondaryPetType,
                 MaxHp = maxHp,
                 CurrentHp = maxHp
             };
@@ -609,7 +574,7 @@ namespace WordSoul.Infrastructure.Persistence
             var pet = gymPet.Pet
                 ?? throw new InvalidOperationException("Pet catalog data is required to snapshot a gym formation.");
             var maxHp = BattlePetEffectBoundaryPolicy.ApplyMaxHp(
-                CalculateMaxHp(pet.Rarity, gymPet.Level), effectSnapshot, BattleType.GymBattle);
+                PetCombatStatPolicy.CalculateBaseMaxHp(pet.Rarity, gymPet.Level), effectSnapshot, BattleType.GymBattle);
             return new BattlePetState
             {
                 PlayerIndex = 2,
@@ -783,20 +748,21 @@ namespace WordSoul.Infrastructure.Persistence
         public async Task<PvpRoomCreatedDto> CreatePvpSessionAsync(
             CreatePvpSessionDto dto, int userId, CancellationToken ct = default)
         {
-            var ownedPets = await ResolveOwnedFormationAsync(userId, dto.SelectedPetIds, BattleType.PvP, ct);
+            var verifiedFormation = await ResolveOwnedFormationAsync(userId, dto.SelectedPetIds, BattleType.PvP, ct);
+            var ownedPets = verifiedFormation.Units;
 
             // Sinh RoomCode 6 ký tự alphanumeric
             string roomCode = GenerateRoomCode();
 
             var snapshottedAtUtc = _timeProvider.UtcNow;
             var ruleset = await _combatRulesets.GetActiveSnapshotAsync(ct);
-            var effectSnapshot = await ResolveBattleEffectSnapshotAsync(BattleType.PvP, ct);
+            var effectSnapshot = verifiedFormation.EffectComposition!;
             var session = new BattleSession
             {
                 ChallengerUserId = userId,
                 Type = BattleType.PvP,
                 RoomCode = roomCode,
-                ChallengerPetIds = JsonSerializer.Serialize(ownedPets.Select(p => p.Id).ToList()),
+                ChallengerPetIds = JsonSerializer.Serialize(ownedPets.Select(p => p.OwnershipId).ToList()),
                 ChallengerFormationDigest = ComputeFormationDigest(BattleType.PvP, ownedPets),
                 FormationPolicyVersion = BattleFormationPolicy.Version,
                 PetStates = ownedPets.Select((pet, index) =>
@@ -835,7 +801,8 @@ namespace WordSoul.Infrastructure.Persistence
             if (session.ChallengerUserId == userId)
                 throw new InvalidOperationException("Bạn không thể tự join phòng của mình.");
 
-            var ownedPets = await ResolveOwnedFormationAsync(userId, dto.SelectedPetIds, BattleType.PvP, ct);
+            var verifiedFormation = await ResolveOwnedFormationAsync(userId, dto.SelectedPetIds, BattleType.PvP, ct);
+            var ownedPets = verifiedFormation.Units;
 
             // Chọn vocab: 50% từ P1 + 50% từ P2
             var ruleset = session.ReadVerifiedRuleset();
@@ -852,11 +819,11 @@ namespace WordSoul.Infrastructure.Persistence
             }
             session.TransitionTo(BattleStatus.InProgress, _timeProvider.UtcNow);
             session.TotalQuestions = vocabs.Count;
-            session.OpponentPetIds = JsonSerializer.Serialize(ownedPets.Select(p => p.Id).ToList());
+            session.OpponentPetIds = JsonSerializer.Serialize(ownedPets.Select(p => p.OwnershipId).ToList());
             session.OpponentFormationDigest = ComputeFormationDigest(BattleType.PvP, ownedPets);
             session.FormationPolicyVersion = BattleFormationPolicy.Version;
             var snapshottedAtUtc = _timeProvider.UtcNow;
-            var effectSnapshot = await ResolveBattleEffectSnapshotAsync(BattleType.PvP, ct);
+            var effectSnapshot = verifiedFormation.EffectComposition!;
 
             foreach (var state in ownedPets.Select((pet, index) =>
                          CreateOwnedPetState(pet, 2, index, snapshottedAtUtc, effectSnapshot, BattleType.PvP)))
@@ -1486,7 +1453,7 @@ namespace WordSoul.Infrastructure.Persistence
         // PVP Helpers
         // ═══════════════════════════════════════════════════════════
 
-        private async Task<List<UserOwnedPet>> ResolveOwnedFormationAsync(
+        private async Task<PetCombatAssetVerificationResult> ResolveOwnedFormationAsync(
             int userId,
             IReadOnlyList<int>? catalogPetIds,
             BattleType mode,
@@ -1506,17 +1473,16 @@ namespace WordSoul.Infrastructure.Persistence
                 throw new BattleFormationException(code, message, mode, validation.InvalidCatalogPetIds);
             }
 
-            var requestedIds = catalogPetIds!;
-            var candidates = await _db.UserOwnedPets
-                .AsNoTracking()
-                .Where(owned => owned.UserId == userId && requestedIds.Contains(owned.PetId))
-                .Include(owned => owned.Pet)
-                .OrderBy(owned => owned.Id)
-                .ToListAsync(ct);
-
-            var byCatalogId = candidates.GroupBy(owned => owned.PetId)
-                .ToDictionary(group => group.Key, group => group.First());
-            var missingIds = requestedIds.Where(id => !byCatalogId.ContainsKey(id)).Distinct().OrderBy(id => id).ToArray();
+            var verification = await _petCombatAssetVerifier.VerifyAsync(new VerifyPetCombatAssetsRequest
+            {
+                UserId = userId,
+                MatchMode = mode,
+                OrderedCatalogPetIds = catalogPetIds!
+            }, ct);
+            var missingIds = verification.Failures
+                .Where(failure => failure.ReasonCode == PetCombatAssetVerificationPolicy.NotOwned)
+                .Select(failure => failure.CatalogPetId)
+                .Distinct().OrderBy(id => id).ToArray();
             if (missingIds.Length > 0)
                 throw new BattleFormationException(
                     ErrorCodes.PetNotOwned,
@@ -1524,26 +1490,24 @@ namespace WordSoul.Infrastructure.Persistence
                     mode,
                     missingIds);
 
-            var inactiveIds = requestedIds.Where(id => byCatalogId[id].Pet is not { IsActive: true })
-                .Distinct().OrderBy(id => id).ToArray();
-            if (inactiveIds.Length > 0)
-                throw new BattleFormationException(
-                    ErrorCodes.PetNotEligible,
-                    "One or more selected pets are not currently eligible for battle.",
+            if (!verification.AllAssetsVerified)
+                throw new PetCombatAssetVerificationException(mode, verification.Failures);
+            if (verification.EffectComposition is null || verification.ValidUntilUtc <= _timeProvider.UtcNow)
+                throw new PetCombatAssetVerificationException(
                     mode,
-                    inactiveIds);
-
-            return requestedIds.Select(id => byCatalogId[id]).ToList();
+                    catalogPetIds!.Select(id => new PetCombatAssetFailure(id, "VERIFICATION_EXPIRED")).ToArray());
+            return verification;
         }
 
-        private static string ComputeFormationDigest(BattleType mode, IReadOnlyList<UserOwnedPet> ownedPets) =>
+        private static string ComputeFormationDigest(BattleType mode, IReadOnlyList<VerifiedPetCombatUnit> ownedPets) =>
             BattleFormationPolicy.ComputeDigest(
                 mode,
                 ownedPets.Select(owned => new BattleFormationMember(
-                    owned.Id,
-                    owned.PetId,
+                    owned.OwnershipId,
+                    owned.CatalogPetId,
                     owned.Level,
-                    owned.StarLevel)).ToArray());
+                    owned.StarLevel,
+                    owned.AssetVersion)).ToArray());
 
         private static string GenerateRoomCode()
         {

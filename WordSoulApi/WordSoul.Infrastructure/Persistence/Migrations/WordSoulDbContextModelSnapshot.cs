@@ -3541,8 +3541,19 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<int>("AssetStatus")
+                        .HasColumnType("int");
+
+                    b.Property<long>("AssetVersion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
+
                     b.Property<int>("CollectionPosition")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("CombatEligibleUntilUtc")
+                        .HasColumnType("datetime2");
 
                     b.Property<int>("Experience")
                         .HasColumnType("int");
@@ -3599,7 +3610,10 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId", "PetId")
                         .IsUnique();
 
-                    b.ToTable("UserOwnedPets");
+                    b.ToTable("UserOwnedPets", t =>
+                        {
+                            t.HasCheckConstraint("CK_UserOwnedPets_AssetVersion", "[AssetVersion] >= 1");
+                        });
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.UserVocabularyProgress", b =>

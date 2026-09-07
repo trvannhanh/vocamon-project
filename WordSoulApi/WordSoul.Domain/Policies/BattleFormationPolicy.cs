@@ -44,7 +44,8 @@ public static class BattleFormationPolicy
                 member.OwnershipId.ToString(CultureInfo.InvariantCulture),
                 member.CatalogPetId.ToString(CultureInfo.InvariantCulture),
                 member.Level.ToString(CultureInfo.InvariantCulture),
-                member.StarLevel.ToString(CultureInfo.InvariantCulture))))
+                member.StarLevel.ToString(CultureInfo.InvariantCulture),
+                member.AssetVersion.ToString(CultureInfo.InvariantCulture))))
             + $"|mode:{mode}|policy:{Version}";
 
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical))).ToLowerInvariant();
@@ -60,4 +61,9 @@ public sealed record BattleFormationValidation(bool IsValid, BattleFormationFail
         new(false, failure, invalidCatalogPetIds ?? []);
 }
 
-public sealed record BattleFormationMember(int OwnershipId, int CatalogPetId, int Level, int StarLevel);
+public sealed record BattleFormationMember(
+    int OwnershipId,
+    int CatalogPetId,
+    int Level,
+    int StarLevel,
+    long AssetVersion);

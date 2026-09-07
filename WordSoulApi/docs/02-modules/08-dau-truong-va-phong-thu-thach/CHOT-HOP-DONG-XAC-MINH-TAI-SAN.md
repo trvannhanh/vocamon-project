@@ -2,97 +2,99 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Contract ID | `M08-ASSET-VERIFICATION-CONTRACT-1.0` |
+| Contract ID | `M08-ASSET-VERIFICATION-CONTRACT-1.1` |
 | Task | `M08-T012` |
-| Đầu vào | `C0-T002`, `M08-T011`, `M06` |
-| Phạm vi | Hợp đồng giao tiếp giữa Đấu trường M08 và Kho tài sản thú cưng M06 để truy vấn thông số, kỹ năng và hiệu ứng hợp lệ tại thời điểm bắt đầu trận |
-| Tự kiểm | 2 regression gates, 3 test cases |
-| Phiên bản | 1.0 — 2026-08-24 |
+| Đầu vào local | `C0-T003`, `M08-T011`, `M06` |
+| Release gate | `C0-T002` cho staging/live |
+| Phạm vi | Boundary chỉ đọc M08→M06 để xác minh ownership, trạng thái, version, hạn, stat và hiệu ứng trước khi tạo trận |
+| Phiên bản | 1.1 — 2026-09-07 |
 
----
+## 1. Invariant
 
-## 1. Mục tiêu và Invariant cốt lõi
+- M08 không ghi `UserOwnedPet`, level, XP, star, hình thái, trạng thái tài sản hoặc effect catalog. Verifier dùng query `AsNoTracking`; chỉ luồng M06 mới được tăng `AssetVersion` khi XP/star/evolution thay đổi.
+- Request nội bộ dùng `UserId`, mode và danh sách catalog `PetId` đã được M08-T011 kiểm tra cấu trúc. M06 tự resolve ownership; client không cung cấp `UserOwnedPet.Id` hoặc stat.
+- Asset chỉ hợp lệ khi ownership tồn tại, catalog đang active, `AssetStatus=Available` và `CombatEligibleUntilUtc` chưa hết hạn.
+- `AssetStatus` gồm `Available`, `Locked`, `TransferPending`, `Revoked`. Mọi giá trị không nhận biết đều fail-closed như revoked.
+- Kết quả hợp lệ có lease 30 giây. `ValidUntilUtc` là mốc sớm hơn giữa lease và thời điểm kết thúc effect release; M08 phải tạo snapshot trước mốc này.
+- Trận mới không dùng cache stale khi M06/effect policy lỗi. Snapshot của trận đã tạo được xử lý tại M08-T013 và không phụ thuộc việc xác minh lại giữa trận.
 
-1. **Read-Only Separation of Concerns (M08 Không Sửa Tài Sản)**: Phân hệ M08 chỉ đọc thông tin tài sản từ M06 qua hợp đồng xác minh; M08 tuyệt đối không có quyền tự ý sửa đổi cấp độ, kinh nghiệm, tiến hóa hay xóa thú cưng của người chơi trong lúc thi đấu.
-2. **Immutable Pet Combat Attributes Payload**: Hợp đồng trả về gói dữ liệu chỉ số chiến đấu đầy đủ gồm: `BaseHp`, `AttackBonus`, `ActiveSkillId`, `PassiveSkillId`, `ElementalType` và danh sách hiệu ứng được phép kích hoạt trong chế độ thi đấu cụ thể.
-3. **Graceful Stale Fallback**: Trong trường hợp dịch vụ M06 bị chậm hoặc ngắt kết nối tạm thời, M08 sử dụng bản snapshot gần nhất đã lưu trong cache phiên (TTL 5 phút) để không làm đứt đoạn trải nghiệm thi đấu.
-
----
-
-## 2. DTO Hợp Đồng Xác Minh Tài Sản M08 - M06
+## 2. Hợp đồng runtime
 
 ```mermaid
 sequenceDiagram
-    autonumber
     participant M08 as M08 Match Engine
-    participant M06 as M06 Pet Inventory Service
-
-    M08->>M06: VerifyPetAssetsForCombatQuery (UserId, List<PetId>, MatchMode)
-    M06->>M06: Kiểm tra quyền sở hữu & Tính toán chỉ số thực tế (Base + Equipments)
-    M06-->>M08: Trả về PetCombatVerificationResponseDto
-    M08->>M08: Đóng gói thành FormationSnapshot (M08-T013)
+    participant V as IPetCombatAssetVerifier
+    participant M06 as M06 Pet/Effect Data
+    M08->>V: UserId + ordered catalog PetIds + mode
+    V->>M06: AsNoTracking ownership/catalog query
+    V->>M06: Resolve effective M08 effect release
+    alt mọi asset hợp lệ
+        V-->>M08: units + stats + asset/effect versions + ValidUntilUtc
+        M08->>M08: create immutable battle snapshot
+    else thiếu/khóa/chuyển nhượng/thu hồi/hết hạn
+        V-->>M08: AllAssetsVerified=false + reason per PetId
+        M08-->>M08: reject before BattleSession insert
+    end
 ```
 
 ```csharp
-public class VerifyPetAssetsForCombatQueryDto
-{
-    public Guid UserId { get; set; }
-    public List<Guid> PetIds { get; set; } = new();
-    public string MatchMode { get; set; } = "PVE";
+VerifyPetCombatAssetsRequest {
+    int UserId;
+    BattleType MatchMode;
+    IReadOnlyList<int> OrderedCatalogPetIds;
 }
 
-public class PetCombatVerificationResponseDto
-{
-    public bool AllAssetsVerified { get; set; }
-    public DateTime VerifiedAtUtc { get; set; } = DateTime.UtcNow;
-    public List<VerifiedPetCombatUnitDto> Units { get; set; } = new();
-}
-
-public class VerifiedPetCombatUnitDto
-{
-    public Guid PetId { get; set; }
-    public string SpeciesCode { get; set; } = string.Empty;
-    public int Level { get; set; }
-    public int EvolutionStage { get; set; } // 1, 2, 3
-    public string ElementalType { get; set; } = "FIRE"; // FIRE, WATER, GRASS, ELECTRIC, NEUTRAL
-    public int MaxHp { get; set; }
-    public int AttackPower { get; set; }
-    public List<CombatEffectDescriptorDto> ActiveEffects { get; set; } = new();
-}
-
-public class CombatEffectDescriptorDto
-{
-    public string EffectCode { get; set; } = string.Empty;
-    public string EffectType { get; set; } = "DAMAGE_BOOST";
-    public decimal EffectValue { get; set; }
+PetCombatAssetVerificationResult {
+    string ContractVersion;
+    bool AllAssetsVerified;
+    DateTime VerifiedAtUtc;
+    DateTime ValidUntilUtc;
+    PetEffectCompositionDto? EffectComposition;
+    IReadOnlyList<VerifiedPetCombatUnit> Units;
+    IReadOnlyList<PetCombatAssetFailure> Failures;
 }
 ```
 
----
+Mỗi unit chứa `OwnershipId`, `CatalogPetId`, `AssetVersion`, status/hạn, level/star, rarity/type, ảnh có version, `BaseMaxHp` và `AttackPower`. Stat dùng `M06-PET-COMBAT-STATS-1.0`; M08 không nhận stat từ client. Effect composition ghim release version, composition contract, thời điểm resolve và danh sách effect M08 đã qua boundary policy. Danh sách effect rỗng là hợp lệ khi release hiện hành chưa khai báo contribution M08 hoặc đang emergency-disable an toàn.
 
-## 3. Regression Gates & Test Cases
+## 3. Failure contract
 
-### Regression Gates
-- **`GATE-M08-012-01`**: Nếu `AllAssetsVerified == false`, M08 không được phép khởi tạo trận đấu và phải trả về danh sách thú cưng không hợp lệ.
-- **`GATE-M08-012-02`**: Gói tin phản hồi từ M06 phải chứa đầy đủ các chỉ số `MaxHp`, `AttackPower` và `ElementalType`.
+| Reason | Ý nghĩa |
+|---|---|
+| `NOT_OWNED` | Không có ownership thuộc user |
+| `CATALOG_INACTIVE` | Dạng pet đã ngừng dùng |
+| `LOCKED` | Tài sản đang khóa |
+| `TRANSFER_PENDING` | Tài sản đang chuyển nhượng |
+| `REVOKED` | Ownership bị thu hồi/không nhận biết |
+| `ELIGIBILITY_EXPIRED` | Hạn dùng trong combat đã qua |
 
-### Test Cases
-1. **`TC-M08-012-01` (Complete Asset Verification)**: Truy vấn xác minh 3 thú cưng hợp lệ. Kết quả mong đợi: `AllAssetsVerified = true`, trả về 3 đơn vị chiến đấu với đầy đủ chỉ số.
-2. **`TC-M08-012-02` (Evolved Pet Attribute Scaling)**: Truy vấn Pet ở Stage 2 Evolution. Kết quả mong đợi: `MaxHp` và `AttackPower` phản ánh đúng chỉ số sau tiến hóa từ M06.
-3. **`TC-M08-012-03` (Prohibited Skill in Mode)**: Pet có skill bị cấm trong PvP. Kết quả mong đợi: M06 tự động lọc bỏ skill cấm trong mảng `ActiveEffects` khi `MatchMode = "PVP"`.
+M08 giữ `PET_NOT_OWNED` cho failure ownership và dùng HTTP 422 `PET_NOT_ELIGIBLE` kèm `assetFailures` cho các failure còn lại. Provider/policy unavailable không được chuyển thành đội hình hợp lệ hay stat mặc định.
 
----
+## 4. Stat và version
 
-## 4. Đối chiếu Hiện trạng và Findings
+- Base HP giữ công thức rarity/level vốn đang dùng bởi Arena và được chuyển về policy M06 dùng chung.
+- AttackPower dùng rarity + level + star theo policy version; đây là dữ liệu snapshot được xác minh, không tự thay đổi damage formula của ruleset M08 trong task này.
+- `AssetVersion` bắt đầu từ 1 và tăng có kiểm tra overflow khi XP, star progress hoặc evolution commit. Formation digest bao gồm version này để cùng slot nhưng khác revision không có cùng digest.
+- Migration tăng dần thêm `AssetStatus`, `AssetVersion`, `CombatEligibleUntilUtc`; legacy mặc định `Available`, version 1, không đặt expiry giả.
 
-- Đảm bảo ranh giới rõ ràng giữa quản lý tài sản sở hữu (M06) và động cơ tính toán trận đấu (M08).
+## 5. Regression gates
 
----
+- `GATE-M08-012-01`: failure bất kỳ phải ngăn tạo `BattleSession`, trả reason gắn với catalog PetId.
+- `GATE-M08-012-02`: kết quả hợp lệ phải giữ thứ tự slot, có version/stat/effect policy và không làm entity M06 chuyển sang Added/Modified/Deleted.
+- `GATE-M08-012-03`: lease hết hạn, effect release lỗi hoặc catalog không hợp lệ phải fail-closed; không dùng cache stale.
 
-## 5. Bảng Tự kiểm tra & Lịch sử
+| Case | Kỳ vọng |
+|---|---|
+| Ba asset hợp lệ | Ba unit đúng thứ tự, stat dương, version và lease 30 giây |
+| Locked/transfer/revoked/expired | `AllAssetsVerified=false` cùng reason cụ thể |
+| Pet người khác | `NOT_OWNED`; Arena trả `PET_NOT_OWNED` |
+| Effect ngoài boundary PvP | `PetEffectCompositionInvalidException`, không tạo trận |
+| Verify thành công | Change tracker không có mutation M06 |
+| XP/star/evolution commit | `AssetVersion` tăng đúng một lần; replay không tăng lại |
 
-| Tiêu chí | Kết quả | Ghi chú |
+## 6. Lịch sử
+
+| Phiên bản | Quyết định | Thay đổi |
 |---|---|---|
-| Cấu trúc 6 phần | Đạt | Đầy đủ bảng metadata, Sequence diagram, DTO Schema, gates, findings |
-| Regression gates | Đạt | 2 gates, 3 test cases |
-| Quyết định kiến trúc | `D-426` | Ghi nhận hợp đồng xác minh tài sản read-only giữa M08 và M06 |
+| 1.0 | `D-426` | Baseline read-only, stat/effect payload và cache fallback 5 phút. |
+| 1.1 | `D-491` | Hiện thực verifier nội bộ, asset status/version/expiry, verification lease 30 giây, stat policy và fail-closed thay cache stale. |

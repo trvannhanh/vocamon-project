@@ -136,6 +136,12 @@ public sealed class GlobalExceptionMiddleware(
             problem.Extensions["invalidCatalogPetIds"] = battleFormationException.InvalidCatalogPetIds;
         }
 
+        if (exception is PetCombatAssetVerificationException assetVerificationException)
+        {
+            problem.Extensions["mode"] = assetVerificationException.Mode.ToString();
+            problem.Extensions["assetFailures"] = assetVerificationException.Failures;
+        }
+
         await ApiProblemDetails.WriteAsync(
             context,
             problem,

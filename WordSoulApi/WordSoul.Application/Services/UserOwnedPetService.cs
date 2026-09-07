@@ -271,6 +271,7 @@ namespace WordSoul.Application.Services
                 after = ownership.StarProgress;
                 starLevelAfter = ownership.StarLevel;
                 unitCode = "PET_STAR_PROGRESS";
+                ownership.AssetVersion = checked(ownership.AssetVersion + 1);
             }
             else if (action == "KEEP_VARIANT")
             {
@@ -504,6 +505,7 @@ namespace WordSoul.Application.Services
             }
 
             ownedPet.LevelPolicyVersion = PetLevelPolicy.Version;
+            ownedPet.AssetVersion = checked(ownedPet.AssetVersion + 1);
             var ledger = new PetExperienceLedgerEntry
             {
                 UserId = userId,
@@ -723,6 +725,7 @@ namespace WordSoul.Application.Services
                 userItem.Quantity -= preview.Cost.RequiredQuantity;
                 ownedPet.Pet = null;
                 ownedPet.PetId = targetPetId;
+                ownedPet.AssetVersion = checked(ownedPet.AssetVersion + 1);
 
                 var operation = new PetEvolutionOperation
                 {

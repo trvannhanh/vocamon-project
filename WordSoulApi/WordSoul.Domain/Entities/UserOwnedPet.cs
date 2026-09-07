@@ -24,6 +24,10 @@
         public Guid? AcquisitionOperationId { get; set; }
         public int StarLevel { get; set; } = 1;
         public int StarProgress { get; set; }
+        public WordSoul.Domain.Enums.PetAssetStatus AssetStatus { get; set; } =
+            WordSoul.Domain.Enums.PetAssetStatus.Available;
+        public long AssetVersion { get; set; } = 1;
+        public DateTime? CombatEligibleUntilUtc { get; set; }
 
     }
 }

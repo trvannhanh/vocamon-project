@@ -179,6 +179,13 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<UserOwnedPet>()
                 .Property(uop => uop.LevelPolicyVersion)
                 .HasMaxLength(30);
+            modelBuilder.Entity<UserOwnedPet>()
+                .Property(uop => uop.AssetVersion)
+                .HasDefaultValue(1L);
+            modelBuilder.Entity<UserOwnedPet>()
+                .ToTable(table => table.HasCheckConstraint(
+                    "CK_UserOwnedPets_AssetVersion",
+                    "[AssetVersion] >= 1"));
 
             modelBuilder.Entity<PetExperienceLedgerEntry>()
                 .HasIndex(x => new { x.SourceModule, x.ReferenceEventId })

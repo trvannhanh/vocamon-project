@@ -30,9 +30,9 @@ public sealed class BattleFormationPolicyTests
     {
         BattleFormationMember[] formation =
         [
-            new(101, 1, 5, 1),
-            new(102, 2, 4, 2),
-            new(103, 3, 3, 1)
+            new(101, 1, 5, 1, 1),
+            new(102, 2, 4, 2, 1),
+            new(103, 3, 3, 1, 1)
         ];
 
         var first = BattleFormationPolicy.ComputeDigest(BattleType.GymBattle, formation);
@@ -50,9 +50,9 @@ public sealed class BattleFormationPolicyTests
     public void Digest_ChangesWhenSnapshotInputChanges()
     {
         var baseline = BattleFormationPolicy.ComputeDigest(BattleType.PvP,
-            [new(101, 1, 5, 1), new(102, 2, 4, 2), new(103, 3, 3, 1)]);
+            [new(101, 1, 5, 1, 1), new(102, 2, 4, 2, 1), new(103, 3, 3, 1, 1)]);
         var evolved = BattleFormationPolicy.ComputeDigest(BattleType.PvP,
-            [new(101, 1, 5, 2), new(102, 2, 4, 2), new(103, 3, 3, 1)]);
+            [new(101, 1, 5, 2, 2), new(102, 2, 4, 2, 1), new(103, 3, 3, 1, 1)]);
 
         Assert.NotEqual(baseline, evolved);
     }

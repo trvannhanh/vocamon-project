@@ -44,11 +44,13 @@ public sealed class PetContextSnapshotTests : IntegrationTestBase
             UtcNow = new DateTime(2026, 9, 3, 8, 0, 0, DateTimeKind.Utc)
         };
         var initialSnapshotAtUtc = timeProvider.UtcNow;
+        var petEffectCatalog = new PetEffectCatalogService(_unitOfWork, timeProvider);
         var service = new ArenaBattleService(
             _context,
             NullLogger<ArenaBattleService>.Instance,
             cache,
-            new PetEffectCatalogService(_unitOfWork, timeProvider),
+            new PetCombatAssetVerifier(_context, petEffectCatalog, timeProvider),
+            petEffectCatalog,
             new StaticCombatRulesetCatalogService(),
             new StaticRoomUnlockEvaluator(),
             new StaticRoomUnlockService(),
@@ -76,6 +78,20 @@ public sealed class PetContextSnapshotTests : IntegrationTestBase
         var unownedError = (await unowned.Should().ThrowAsync<BattleFormationException>()).Which;
         unownedError.Code.Should().Be(ErrorCodes.PetNotOwned);
         unownedError.InvalidCatalogPetIds.Should().Equal(999_999);
+
+        ownerships[1].AssetStatus = PetAssetStatus.Locked;
+        await _context.SaveChangesAsync();
+        var sessionCountBeforeLockedAttempt = await _context.BattleSessions.CountAsync();
+        var locked = () => service.CreatePvpSessionAsync(
+            new CreatePvpSessionDto { SelectedPetIds = [source.Id, second.Id, third.Id] },
+            user.Id);
+        var lockedError = (await locked.Should().ThrowAsync<PetCombatAssetVerificationException>()).Which;
+        lockedError.Failures.Should().ContainSingle(failure =>
+            failure.CatalogPetId == second.Id &&
+            failure.ReasonCode == PetCombatAssetVerificationPolicy.Locked);
+        (await _context.BattleSessions.CountAsync()).Should().Be(sessionCountBeforeLockedAttempt);
+        ownerships[1].AssetStatus = PetAssetStatus.Available;
+        await _context.SaveChangesAsync();
         var oldStates = await _context.BattlePetStates.AsNoTracking()
             .Where(x => x.BattleSessionId == oldContext.SessionId)
             .OrderBy(x => x.SlotIndex)
@@ -182,11 +198,13 @@ public sealed class PetContextSnapshotTests : IntegrationTestBase
 
         using var cache = new MemoryCache(new MemoryCacheOptions());
         var timeProvider = new FakeTimeProvider { UtcNow = DateTime.UtcNow };
+        var petEffectCatalog = new PetEffectCatalogService(_unitOfWork, timeProvider);
         var service = new ArenaBattleService(
             _context,
             NullLogger<ArenaBattleService>.Instance,
             cache,
-            new PetEffectCatalogService(_unitOfWork, timeProvider),
+            new PetCombatAssetVerifier(_context, petEffectCatalog, timeProvider),
+            petEffectCatalog,
             new StaticCombatRulesetCatalogService(),
             new StaticRoomUnlockEvaluator(),
             new StaticRoomUnlockService(),
