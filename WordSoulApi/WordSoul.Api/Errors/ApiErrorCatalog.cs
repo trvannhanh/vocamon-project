@@ -238,6 +238,10 @@ public static class ApiErrorCatalog
         StatusCodes.Status409Conflict, ErrorCodes.FormationSnapshotCorrupted,
         $"{ProblemTypeBaseUri}/formation-snapshot-corrupted", "Formation Snapshot Corrupted",
         "The battle cannot continue because its immutable formation snapshot failed verification.");
+    public static readonly ApiErrorDescriptor BattleQuestionSetInvalid = new(
+        StatusCodes.Status422UnprocessableEntity, ErrorCodes.BattleQuestionSetInvalid,
+        $"{ProblemTypeBaseUri}/battle-question-set-invalid", "Battle Question Set Invalid",
+        "A battle cannot start until its question set satisfies the content and grading contract.");
 
     public static readonly ApiErrorDescriptor InternalServerError = new(
         StatusCodes.Status500InternalServerError,
@@ -298,6 +302,7 @@ public static class ApiErrorCatalog
             ,[PetNotOwned.Code] = PetNotOwned
             ,[PetNotEligible.Code] = PetNotEligible
             ,[FormationSnapshotCorrupted.Code] = FormationSnapshotCorrupted
+            ,[BattleQuestionSetInvalid.Code] = BattleQuestionSetInvalid
         };
 
     public static ApiErrorDescriptor ForApplicationCode(string code) =>

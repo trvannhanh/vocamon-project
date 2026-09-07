@@ -6,6 +6,7 @@
 - [Task backlog](TASK-BACKLOG.md)
 - [Quyết định mở](QUYET-DINH-MO.md)
 - [Chốt cân bằng hiệu ứng trận đấu](CHOT-CAN-BANG-HIEU-UNG.md)
+- [Chốt hợp đồng bộ câu hỏi trận đấu](CHOT-HOP-DONG-BO-CAU-HOI.md)
 
 ## Mô tả module
 

@@ -644,6 +644,21 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<bool>("P2Ready")
                         .HasColumnType("bit");
 
+                    b.Property<string>("QuestionGradingPolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("QuestionSetContentVersion")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("QuestionSetContractVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
                     b.Property<string>("ResourceDisposition")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
@@ -714,6 +729,8 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.ToTable("BattleSessions", t =>
                         {
                             t.HasCheckConstraint("CK_BattleSessions_FormationSnapshotBoundary", "[Status] = 0 OR ([FormationSnapshotJson] <> '' AND [FormationSnapshotDigest] <> '' AND [FormationSnapshotVersion] <> '')");
+
+                            t.HasCheckConstraint("CK_BattleSessions_QuestionSetContractBoundary", "[Status] = 0 OR ([QuestionSetContractVersion] <> '' AND [QuestionSetContentVersion] <> '' AND [QuestionGradingPolicyVersion] <> '')");
                         });
                 });
 

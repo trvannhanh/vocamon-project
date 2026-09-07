@@ -38,6 +38,9 @@ namespace WordSoul.Application.DTOs.Battle
         public OpponentInfoDto Opponent { get; set; } = null!;
         public string RulesetVersion { get; set; } = "";
         public string RulesetDigest { get; set; } = "";
+        public string QuestionSetContractVersion { get; set; } = "";
+        public string QuestionSetContentVersion { get; set; } = "";
+        public string QuestionGradingPolicyVersion { get; set; } = "";
         public string ChallengerFormationDigest { get; set; } = "";
         public string? OpponentFormationDigest { get; set; }
         public string FormationPolicyVersion { get; set; } = "";
@@ -98,7 +101,6 @@ namespace WordSoul.Application.DTOs.Battle
         public int RoundIndex { get; set; }
         public int VocabularyId { get; set; }
         public string? Word { get; set; }
-        public string? Meaning { get; set; }
         public string? Pronunciation { get; set; }
         public string? QuestionPrompt { get; set; }     // FillInBlank sentence hoặc null
         public string QuestionType { get; set; } = "";  // "MultipleChoice" | "FillInBlank"

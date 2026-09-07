@@ -320,6 +320,7 @@ builder.Services.AddScoped<IRoomUnlockService, RoomUnlockService>();
 builder.Services.Configure<BattleFeatureOptions>(
     builder.Configuration.GetSection(BattleFeatureOptions.SectionName));
 builder.Services.AddScoped<IPetCombatAssetVerifier, PetCombatAssetVerifier>();
+builder.Services.AddScoped<IBattleQuestionSetProvider, BattleQuestionSetProvider>();
 builder.Services.AddScoped<ArenaBattleService>();
 builder.Services.AddScoped<IArenaBattleService>(sp => sp.GetRequiredService<ArenaBattleService>());
 builder.Services.AddScoped<IPveMatchService>(sp => sp.GetRequiredService<ArenaBattleService>());

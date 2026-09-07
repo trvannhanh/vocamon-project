@@ -43,6 +43,11 @@ namespace WordSoul.Domain.Entities
         public string RulesetSnapshotJson { get; private set; } = string.Empty;
         public string RulesetDigest { get; private set; } = string.Empty;
 
+        // Contract metadata supplied by M02/M03 before the match becomes active.
+        public string QuestionSetContractVersion { get; private set; } = string.Empty;
+        public string QuestionSetContentVersion { get; private set; } = string.Empty;
+        public string QuestionGradingPolicyVersion { get; private set; } = string.Empty;
+
         // ── Kết quả ──────────────────────────────────────
         public int TotalQuestions { get; set; }
         public int CurrentRound { get; set; } = 0;          // Round hiện tại (0-based)
@@ -128,6 +133,22 @@ namespace WordSoul.Domain.Entities
             if (!string.Equals(snapshot.Version, RulesetVersion, StringComparison.Ordinal))
                 throw new InvalidOperationException("The battle ruleset version does not match its snapshot.");
             return snapshot;
+        }
+
+        public void PinQuestionSetContract(
+            string contractVersion,
+            string contentVersion,
+            string gradingPolicyVersion)
+        {
+            if (!string.IsNullOrWhiteSpace(QuestionSetContractVersion))
+                throw new InvalidOperationException("A battle question-set contract is immutable once pinned.");
+            if (string.IsNullOrWhiteSpace(contractVersion) || string.IsNullOrWhiteSpace(contentVersion) ||
+                string.IsNullOrWhiteSpace(gradingPolicyVersion))
+                throw new ArgumentException("Question-set contract metadata is required.");
+
+            QuestionSetContractVersion = contractVersion;
+            QuestionSetContentVersion = contentVersion;
+            QuestionGradingPolicyVersion = gradingPolicyVersion;
         }
 
         public void PinFormationSnapshot(BattleFormationSnapshot snapshot)

@@ -50,6 +50,7 @@ public sealed class PetContextSnapshotTests : IntegrationTestBase
             NullLogger<ArenaBattleService>.Instance,
             cache,
             new PetCombatAssetVerifier(_context, petEffectCatalog, timeProvider),
+            new BattleQuestionSetProvider(_context),
             petEffectCatalog,
             new StaticCombatRulesetCatalogService(),
             new StaticRoomUnlockEvaluator(),

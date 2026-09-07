@@ -142,6 +142,11 @@ public sealed class GlobalExceptionMiddleware(
             problem.Extensions["assetFailures"] = assetVerificationException.Failures;
         }
 
+        if (exception is BattleQuestionSetInvalidException questionSetException)
+        {
+            problem.Extensions["issueCodes"] = questionSetException.IssueCodes;
+        }
+
         await ApiProblemDetails.WriteAsync(
             context,
             problem,

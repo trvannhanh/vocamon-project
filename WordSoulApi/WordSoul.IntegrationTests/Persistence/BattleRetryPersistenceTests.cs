@@ -43,7 +43,18 @@ public sealed class BattleRetryPersistenceTests : IntegrationTestBase
         Assert.Equal(2, await _context.BattleSessions.CountAsync());
     }
 
-    private static BattleSession ActiveMatch(int userId)
+    [Fact]
+    public async Task ActiveMatchWithoutQuestionContract_IsRejectedByDatabase()
+    {
+        var user = new User { Email = "missing-question-contract@example.test" };
+        _context.Users.Add(user);
+        await _context.SaveChangesAsync();
+        _context.BattleSessions.Add(ActiveMatch(user.Id, pinQuestionContract: false));
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => _context.SaveChangesAsync());
+    }
+
+    private static BattleSession ActiveMatch(int userId, bool pinQuestionContract = true)
     {
         var match = new BattleSession
         {
@@ -64,6 +75,11 @@ public sealed class BattleRetryPersistenceTests : IntegrationTestBase
                 index < 3 ? StartedAtUtc : null, index < 3 ? StartedAtUtc.AddSeconds(30) : null,
                 "PET-EFFECTS-1.0.0", "M06-PET-EFFECT-COMBINATION-1.0",
                 "M08-PET-EFFECT-BOUNDARY-1.0", "[]", false)).ToArray()));
+        if (pinQuestionContract)
+            match.PinQuestionSetContract(
+                "M08-BATTLE-QUESTION-SET-1.0",
+                new string('a', 64),
+                "M03-TEXT-ANSWER-NORMALIZATION-1.0");
         match.InitializeLifecycle(StartedAtUtc, BattleStatus.InProgress);
         return match;
     }

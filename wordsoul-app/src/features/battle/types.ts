@@ -21,7 +21,6 @@ export interface RoundQuestionDto {
     roundIndex: number;
     vocabularyId: number;
     word?: string;
-    meaning?: string;
     pronunciation?: string;
     questionPrompt?: string;      // FillInBlank sentence with ___
     questionType: 'MultipleChoice' | 'FillInBlank';
@@ -38,6 +37,9 @@ export interface BattleStartedDto {
     opponent: OpponentInfoDto;
     rulesetVersion: string;
     rulesetDigest: string;
+    questionSetContractVersion: string;
+    questionSetContentVersion: string;
+    questionGradingPolicyVersion: string;
     challengerFormationDigest: string;
     opponentFormationDigest?: string;
     formationPolicyVersion: string;

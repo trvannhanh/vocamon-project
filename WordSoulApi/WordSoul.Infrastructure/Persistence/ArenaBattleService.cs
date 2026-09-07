@@ -24,6 +24,7 @@ namespace WordSoul.Infrastructure.Persistence
         private readonly ILogger<ArenaBattleService> _logger;
         private readonly IMemoryCache _cache;
         private readonly IPetCombatAssetVerifier _petCombatAssetVerifier;
+        private readonly IBattleQuestionSetProvider _battleQuestionSets;
         private readonly IPetEffectCatalogService _petEffectCatalogService;
         private readonly ICombatRulesetCatalogService _combatRulesets;
         private readonly IRoomUnlockEvaluator _roomUnlockEvaluator;
@@ -36,6 +37,7 @@ namespace WordSoul.Infrastructure.Persistence
             ILogger<ArenaBattleService> logger,
             IMemoryCache cache,
             IPetCombatAssetVerifier petCombatAssetVerifier,
+            IBattleQuestionSetProvider battleQuestionSets,
             IPetEffectCatalogService petEffectCatalogService,
             ICombatRulesetCatalogService combatRulesets,
             IRoomUnlockEvaluator roomUnlockEvaluator,
@@ -46,6 +48,7 @@ namespace WordSoul.Infrastructure.Persistence
             _logger = logger;
             _cache = cache;
             _petCombatAssetVerifier = petCombatAssetVerifier;
+            _battleQuestionSets = battleQuestionSets;
             _petEffectCatalogService = petEffectCatalogService;
             _combatRulesets = combatRulesets;
             _roomUnlockEvaluator = roomUnlockEvaluator;
@@ -87,9 +90,8 @@ namespace WordSoul.Infrastructure.Persistence
             // 5. Chọn câu hỏi
             var ruleset = await _combatRulesets.GetActiveSnapshotAsync(ct);
             var requiredRoundCount = ruleset.GetRoundCount(BattleType.GymBattle);
-            var vocabs = await SelectBattleVocabsAsync(userId, gym, requiredRoundCount, ct);
-            if (vocabs.Count != requiredRoundCount)
-                throw new InvalidOperationException($"A PvE match requires exactly {requiredRoundCount} eligible vocabulary questions.");
+            var questionSet = await _battleQuestionSets.CreatePveSetAsync(
+                userId, gym.RequiredCefrLevel, requiredRoundCount, ct);
 
             // 6. Tạo BattleSession cùng pet snapshot tại ranh giới chọn đội hình.
             var snapshottedAtUtc = _timeProvider.UtcNow;
@@ -104,20 +106,24 @@ namespace WordSoul.Infrastructure.Persistence
                 ChallengerUserId = userId,
                 GymLeaderId = gym.Id,
                 Type = BattleType.GymBattle,
-                TotalQuestions = vocabs.Count,
+                TotalQuestions = questionSet.Items.Count,
                 ChallengerPetIds = JsonSerializer.Serialize(ownedPets.Select(p => p.OwnershipId).ToList()),
                 ChallengerFormationDigest = ComputeFormationDigest(BattleType.GymBattle, ownedPets),
                 FormationPolicyVersion = BattleFormationPolicy.Version,
                 OpponentPetIds = JsonSerializer.Serialize(gym.GymLeaderPets.OrderBy(p => p.SlotIndex).Select(p => p.Id).ToList()),
                 PetStates = petStates,
-                Rounds = vocabs.Select((vocabulary, index) => new BattleRound
+                Rounds = questionSet.Items.Select((question, index) => new BattleRound
                 {
                     RoundIndex = index,
-                    VocabularyId = vocabulary.Id,
+                    VocabularyId = question.VocabularyId,
                     StartedAt = snapshottedAtUtc
                     }).ToList()
             };
             session.PinRuleset(ruleset);
+            session.PinQuestionSetContract(
+                questionSet.ContractVersion,
+                questionSet.ContentVersion,
+                questionSet.GradingPolicyVersion);
             session.PinFormationSnapshot(CreateFormationSnapshot(session.Type, snapshottedAtUtc, petStates));
             session.InitializeLifecycle(snapshottedAtUtc, BattleStatus.InProgress);
 
@@ -196,6 +202,9 @@ namespace WordSoul.Infrastructure.Persistence
                 },
                 RulesetVersion = session.RulesetVersion,
                 RulesetDigest = session.RulesetDigest,
+                QuestionSetContractVersion = session.QuestionSetContractVersion,
+                QuestionSetContentVersion = session.QuestionSetContentVersion,
+                QuestionGradingPolicyVersion = session.QuestionGradingPolicyVersion,
                 ChallengerFormationDigest = session.ChallengerFormationDigest ?? string.Empty,
                 OpponentFormationDigest = session.OpponentFormationDigest,
                 FormationPolicyVersion = session.FormationPolicyVersion ?? string.Empty
@@ -803,44 +812,12 @@ namespace WordSoul.Infrastructure.Persistence
                 RoundIndex = round.RoundIndex,
                 VocabularyId = vocab.Id,
                 Word = vocab.Word,
-                Meaning = vocab.Meaning,
                 Pronunciation = vocab.Pronunciation,
                 QuestionPrompt = null, // Không còn Fill In Blank
                 QuestionType = "MultipleChoice",
                 Options = options,
                 TimeLimitMs = ruleset.TurnTimeLimitMs
             };
-        }
-
-        private async Task<List<Vocabulary>> SelectBattleVocabsAsync(
-            int userId, GymLeader gym, int needed, CancellationToken ct)
-        {
-            var priorityStates = new[] { "Learning", "Review", "Mastered" };
-
-            var priority = await _db.UserVocabularyProgresses
-                .AsNoTracking()
-                .Where(uvp => uvp.UserId == userId
-                    && priorityStates.Contains(uvp.MemoryState)
-                    && uvp.Vocabulary!.CEFRLevel == gym.RequiredCefrLevel)
-                .Include(uvp => uvp.Vocabulary)
-                .OrderBy(_ => Guid.NewGuid())
-                .Take(needed)
-                .Select(uvp => uvp.Vocabulary!)
-                .ToListAsync(ct);
-
-            if (priority.Count >= needed) return priority;
-
-            var taken = priority.Select(v => v.Id).ToHashSet();
-            var fallback = await _db.Vocabularies
-                .AsNoTracking()
-                .Where(v => v.CEFRLevel == gym.RequiredCefrLevel
-                    && !taken.Contains(v.Id)) // Removed sv.VocabularySet query
-                .OrderBy(_ => Guid.NewGuid())
-                .Take(needed - priority.Count)
-                .ToListAsync(ct);
-
-            priority.AddRange(fallback);
-            return priority.OrderBy(_ => Guid.NewGuid()).ToList();
         }
 
         // ═══════════════════════════════════════════════════════════
@@ -908,9 +885,8 @@ namespace WordSoul.Infrastructure.Persistence
             // Chọn vocab: 50% từ P1 + 50% từ P2
             var ruleset = session.ReadVerifiedRuleset();
             var requiredRoundCount = ruleset.GetRoundCount(BattleType.PvP);
-            var vocabs = await SelectPvpVocabsAsync(session.ChallengerUserId, userId, requiredRoundCount, ct);
-            if (vocabs.Count != requiredRoundCount)
-                throw new InvalidOperationException($"A PvP match requires exactly {requiredRoundCount} eligible vocabulary questions.");
+            var questionSet = await _battleQuestionSets.CreatePvpSetAsync(
+                session.ChallengerUserId, userId, requiredRoundCount, ct);
 
             session.OpponentUserId = userId;
             if (session.ExpireIfDue(_timeProvider.UtcNow))
@@ -918,7 +894,7 @@ namespace WordSoul.Infrastructure.Persistence
                 await _db.SaveChangesAsync(ct);
                 throw Finalized(session);
             }
-            session.TotalQuestions = vocabs.Count;
+            session.TotalQuestions = questionSet.Items.Count;
             session.OpponentPetIds = JsonSerializer.Serialize(ownedPets.Select(p => p.OwnershipId).ToList());
             session.OpponentFormationDigest = ComputeFormationDigest(BattleType.PvP, ownedPets);
             session.FormationPolicyVersion = BattleFormationPolicy.Version;
@@ -938,16 +914,20 @@ namespace WordSoul.Infrastructure.Persistence
                 .Select(entry => entry.Entity));
             session.PinFormationSnapshot(CreateFormationSnapshot(
                 session.Type, snapshottedAtUtc, completeStates));
+            session.PinQuestionSetContract(
+                questionSet.ContractVersion,
+                questionSet.ContentVersion,
+                questionSet.GradingPolicyVersion);
             session.TransitionTo(BattleStatus.InProgress, snapshottedAtUtc);
 
             // Tạo BattleRounds
-            for (int i = 0; i < vocabs.Count; i++)
+            for (int i = 0; i < questionSet.Items.Count; i++)
             {
                 _db.BattleRounds.Add(new BattleRound
                 {
                     BattleSessionId = session.Id,
                     RoundIndex = i,
-                    VocabularyId = vocabs[i].Id,
+                    VocabularyId = questionSet.Items[i].VocabularyId,
                     StartedAt = snapshottedAtUtc
                 });
             }
@@ -1065,6 +1045,9 @@ namespace WordSoul.Infrastructure.Persistence
                 P2ConnectionId = session.P2ConnectionId,
                 RulesetVersion = session.RulesetVersion,
                 RulesetDigest = session.RulesetDigest,
+                QuestionSetContractVersion = session.QuestionSetContractVersion,
+                QuestionSetContentVersion = session.QuestionSetContentVersion,
+                QuestionGradingPolicyVersion = session.QuestionGradingPolicyVersion,
                 ChallengerFormationDigest = session.ChallengerFormationDigest ?? string.Empty,
                 OpponentFormationDigest = session.OpponentFormationDigest,
                 FormationPolicyVersion = session.FormationPolicyVersion ?? string.Empty
@@ -1684,68 +1667,6 @@ namespace WordSoul.Infrastructure.Persistence
                     NewTier = GetTier(p2.PvpRating)
                 }
             );
-        }
-
-        private async Task<List<Vocabulary>> SelectPvpVocabsAsync(
-            int p1UserId, int p2UserId, int required, CancellationToken ct)
-        {
-            int p1Needed = (required + 1) / 2;
-            int p2Needed = required - p1Needed;
-            var states = new[] { "Learning", "Review", "Mastered" };
-
-            var p1Vocabs = await _db.UserVocabularyProgresses
-                .AsNoTracking()
-                .Where(uvp => uvp.UserId == p1UserId && states.Contains(uvp.MemoryState))
-                .Include(uvp => uvp.Vocabulary)
-                .OrderBy(_ => Guid.NewGuid())
-                .Take(p1Needed)
-                .Select(uvp => uvp.Vocabulary!)
-                .ToListAsync(ct);
-
-            var p2Vocabs = await _db.UserVocabularyProgresses
-                .AsNoTracking()
-                .Where(uvp => uvp.UserId == p2UserId && states.Contains(uvp.MemoryState))
-                .Include(uvp => uvp.Vocabulary)
-                .OrderBy(_ => Guid.NewGuid())
-                .Take(p2Needed)
-                .Select(uvp => uvp.Vocabulary!)
-                .ToListAsync(ct);
-
-            // Fallback nếu thiếu
-            var taken = p1Vocabs.Select(v => v.Id).ToHashSet();
-            if (p1Vocabs.Count < p1Needed)
-            {
-                var fill = await _db.Vocabularies.AsNoTracking()
-                    .Where(v => !taken.Contains(v.Id))
-                    .OrderBy(_ => Guid.NewGuid()).Take(p1Needed - p1Vocabs.Count).ToListAsync(ct);
-                p1Vocabs.AddRange(fill);
-            }
-
-            taken = p2Vocabs.Select(v => v.Id).Union(taken).ToHashSet();
-            if (p2Vocabs.Count < p2Needed)
-            {
-                var fill = await _db.Vocabularies.AsNoTracking()
-                    .Where(v => !taken.Contains(v.Id))
-                    .OrderBy(_ => Guid.NewGuid()).Take(p2Needed - p2Vocabs.Count).ToListAsync(ct);
-                p2Vocabs.AddRange(fill);
-            }
-
-            var combined = p1Vocabs.Concat(p2Vocabs)
-                .DistinctBy(vocabulary => vocabulary.Id)
-                .OrderBy(_ => Guid.NewGuid())
-                .Take(required)
-                .ToList();
-            if (combined.Count < required)
-            {
-                var combinedIds = combined.Select(vocabulary => vocabulary.Id).ToHashSet();
-                var fill = await _db.Vocabularies.AsNoTracking()
-                    .Where(vocabulary => !combinedIds.Contains(vocabulary.Id))
-                    .OrderBy(_ => Guid.NewGuid())
-                    .Take(required - combined.Count)
-                    .ToListAsync(ct);
-                combined.AddRange(fill);
-            }
-            return combined;
         }
 
         // ═══════════════════════════════════════════════════════════

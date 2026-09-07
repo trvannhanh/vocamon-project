@@ -658,6 +658,10 @@ namespace WordSoul.Infrastructure.Persistence
                 .HasForeignKey(bs => bs.ChallengerUserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            modelBuilder.Entity<BattleSession>().Property(bs => bs.QuestionSetContractVersion).HasMaxLength(80);
+            modelBuilder.Entity<BattleSession>().Property(bs => bs.QuestionSetContentVersion).HasMaxLength(64);
+            modelBuilder.Entity<BattleSession>().Property(bs => bs.QuestionGradingPolicyVersion).HasMaxLength(80);
+
             // BattleSession: Opponent (nullable)
             modelBuilder.Entity<BattleSession>()
                 .HasOne(bs => bs.OpponentUser)
@@ -778,9 +782,15 @@ namespace WordSoul.Infrastructure.Persistence
                 .HasMaxLength(64)
                 .IsFixedLength();
             modelBuilder.Entity<BattleSession>()
-                .ToTable(table => table.HasCheckConstraint(
-                    "CK_BattleSessions_FormationSnapshotBoundary",
-                    "[Status] = 0 OR ([FormationSnapshotJson] <> '' AND [FormationSnapshotDigest] <> '' AND [FormationSnapshotVersion] <> '')"));
+                .ToTable(table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_BattleSessions_FormationSnapshotBoundary",
+                        "[Status] = 0 OR ([FormationSnapshotJson] <> '' AND [FormationSnapshotDigest] <> '' AND [FormationSnapshotVersion] <> '')");
+                    table.HasCheckConstraint(
+                        "CK_BattleSessions_QuestionSetContractBoundary",
+                        "[Status] = 0 OR ([QuestionSetContractVersion] <> '' AND [QuestionSetContentVersion] <> '' AND [QuestionGradingPolicyVersion] <> '')");
+                });
 
             modelBuilder.Entity<BattlePetState>()
                 .Property(state => state.AssetStatusSnapshot)
