@@ -2492,6 +2492,71 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.ToTable("PronunciationSupportAccessGrants");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.PveRoomFirstClearedOutboxMessage", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("BattleSessionId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DispatchedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("GymLeaderId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("RewardDisposition")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("ScorePercent")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StarRating")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BattleSessionId")
+                        .IsUnique();
+
+                    b.HasIndex("EventId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "GymLeaderId")
+                        .IsUnique();
+
+                    b.ToTable("PveRoomFirstClearedOutboxMessages", t =>
+                        {
+                            t.HasCheckConstraint("CK_PveRoomFirstClear_Score", "[ScorePercent] >= 0 AND [ScorePercent] <= 100");
+
+                            t.HasCheckConstraint("CK_PveRoomFirstClear_Star", "[StarRating] >= 1 AND [StarRating] <= 3");
+                        });
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.RoomUnlockedOutboxMessage", b =>
                 {
                     b.Property<long>("Id")
@@ -3317,7 +3382,24 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<int>("BestScore")
                         .HasColumnType("int");
 
+                    b.Property<int>("BestStarRating")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ClearPolicyVersion")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<DateTime?>("DefeatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("FirstClearEventId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FirstClearRewardDisposition")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("FirstClearedAtUtc")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("LastAttemptAt")
@@ -3343,6 +3425,9 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<int>("TotalAttempts")
                         .HasColumnType("int");
 
+                    b.Property<int>("TotalClearsCount")
+                        .HasColumnType("int");
+
                     b.Property<string>("UnlockCriteriaVersion")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
@@ -3362,6 +3447,10 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasKey("UserId", "GymLeaderId");
 
+                    b.HasIndex("FirstClearEventId")
+                        .IsUnique()
+                        .HasFilter("[FirstClearEventId] IS NOT NULL");
+
                     b.HasIndex("GymLeaderId");
 
                     b.HasIndex("UnlockEventId")
@@ -3370,7 +3459,16 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId", "Status");
 
-                    b.ToTable("UserGymProgresses");
+                    b.ToTable("UserGymProgresses", t =>
+                        {
+                            t.HasCheckConstraint("CK_UserGymProgresses_BestScore", "[BestScore] >= 0 AND [BestScore] <= 100");
+
+                            t.HasCheckConstraint("CK_UserGymProgresses_BestStarRating", "[BestStarRating] >= 0 AND [BestStarRating] <= 3");
+
+                            t.HasCheckConstraint("CK_UserGymProgresses_FirstClearEvent", "[FirstClearEventId] IS NULL OR [FirstClearedAtUtc] IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_UserGymProgresses_TotalClearsCount", "[TotalClearsCount] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.UserItem", b =>

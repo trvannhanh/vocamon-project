@@ -306,9 +306,11 @@ export default function GymDetail() {
         {gym.totalAttempts > 0 && (
           <div className="grid grid-cols-2 gap-3">
             <Stat label="Attempts" value={gym.totalAttempts.toString()} color={color} />
-            <Stat label="Best Score" value={`${gym.bestScore}%`} color={color} />
-            {gym.defeatedAt && (
-              <Stat label="Defeated On" value={new Date(gym.defeatedAt).toLocaleDateString()} color={color} />
+            <Stat label="High Score" value={`${gym.highScore}%`} color={color} />
+            <Stat label="Best Stars" value={gym.bestStarRating > 0 ? `${'★'.repeat(gym.bestStarRating)}${'☆'.repeat(3 - gym.bestStarRating)}` : '—'} color={color} />
+            <Stat label="Clears" value={gym.totalClearsCount.toString()} color={color} />
+            {gym.firstClearedAtUtc && (
+              <Stat label="First Clear" value={new Date(gym.firstClearedAtUtc).toLocaleDateString()} color={color} />
             )}
             <Stat label="Pass Rate" value={`${gym.passRatePercent}%`} color={color} />
           </div>
@@ -316,7 +318,7 @@ export default function GymDetail() {
 
         {/* Reward preview */}
         <div className="rounded-xl p-4 border border-yellow-500/20 bg-yellow-500/5">
-          <p className="font-pixel text-xs text-yellow-400 mb-2">🏆 VICTORY REWARD</p>
+          <p className="font-pixel text-xs text-yellow-400 mb-2">🏆 CONFIGURED REWARD · PENDING LEDGER</p>
           <div className="flex items-center gap-4 text-sm font-noto text-gray-300">
             <span>+{gym.xpReward} XP</span>
             <span className="flex items-center gap-2">
@@ -325,6 +327,7 @@ export default function GymDetail() {
               {gym.badgeName}
             </span>
           </div>
+          <p className="mt-2 text-xs text-gray-500">Preview only. Assets are delivered after the reward ledger integration is enabled.</p>
         </div>
 
         {/* Cooldown warning */}

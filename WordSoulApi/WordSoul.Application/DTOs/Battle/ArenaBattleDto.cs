@@ -160,10 +160,26 @@ namespace WordSoul.Application.DTOs.Battle
         public string? RetryOutcomeCode { get; set; }
         public DateTime? RetryAvailableAtUtc { get; set; }
         public string? RetryPolicyVersion { get; set; }
+        public bool IsFirstClear { get; set; }
+        public Guid? FirstClearEventId { get; set; }
+        public DateTime? FirstClearedAtUtc { get; set; }
+        public int? HighScore { get; set; }
+        public int? BestStarRating { get; set; }
+        public int? TotalClearsCount { get; set; }
+        public string? FirstClearRewardDisposition { get; set; }
+        public string? RoomProgressPolicyVersion { get; set; }
+        public List<RoomUnlockSignalDto> UnlockedRooms { get; set; } = [];
         /// <summary>ELO của P1 (Challenger). Chỉ có giá trị khi trận đấu là PvP.</summary>
         public PvpEloResultDto? EloResult { get; set; }
         /// <summary>ELO của P2 (Opponent). Chỉ có giá trị khi trận đấu là PvP.</summary>
         public PvpEloResultDto? P2EloResult { get; set; }
+    }
+
+    public sealed class RoomUnlockSignalDto
+    {
+        public int RoomId { get; set; }
+        public Guid EventId { get; set; }
+        public DateTime UnlockedAtUtc { get; set; }
     }
 
     // ── Wrapper returned by SubmitAnswerAsync ─────────────────────────────────

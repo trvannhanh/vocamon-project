@@ -28,7 +28,14 @@ namespace WordSoul.Domain.Entities
         public DateTime? DefeatedAt { get; set; }
 
         // % đúng cao nhất đã đạt được (0–100)
-        public int BestScore { get; set; } = 0;
+        public int BestScore { get; private set; } = 0;
+        public DateTime? FirstClearedAtUtc { get; private set; }
+        public Guid? FirstClearEventId { get; private set; }
+        public int BestStarRating { get; private set; }
+        public int TotalClearsCount { get; private set; }
+        public string? ClearPolicyVersion { get; private set; }
+        public string? FirstClearRewardDisposition { get; private set; }
+        public bool HasCleared => Status == GymStatus.Defeated || FirstClearedAtUtc.HasValue || DefeatedAt.HasValue;
         public DateTime? RetryAvailableAtUtc { get; private set; }
         public DateTime? LastBattleOutcomeAtUtc { get; private set; }
         public string? LastBattleOutcomeCode { get; private set; }
@@ -91,5 +98,59 @@ namespace WordSoul.Domain.Entities
 
         public bool IsOnCooldown(DateTime nowUtc) =>
             RetryAvailableAtUtc.HasValue && nowUtc < RetryAvailableAtUtc.Value;
+
+        public PveRoomVictoryRecord RecordVictory(
+            PveRoomVictoryDecision decision,
+            DateTime clearedAtUtc,
+            Guid? firstClearEventId)
+        {
+            ArgumentNullException.ThrowIfNull(decision);
+            clearedAtUtc = clearedAtUtc.Kind switch
+            {
+                DateTimeKind.Utc => clearedAtUtc,
+                DateTimeKind.Local => clearedAtUtc.ToUniversalTime(),
+                _ => DateTime.SpecifyKind(clearedAtUtc, DateTimeKind.Utc)
+            };
+
+            var alreadyCleared = HasCleared;
+            if (!alreadyCleared && !firstClearEventId.HasValue)
+                throw new ArgumentException("A first-clear event ID is required for a new clear.", nameof(firstClearEventId));
+            if (alreadyCleared && firstClearEventId.HasValue)
+                throw new InvalidOperationException("A first-clear event cannot be replaced or emitted twice.");
+
+            var isFirstClear = !alreadyCleared;
+            if (isFirstClear)
+            {
+                FirstClearedAtUtc = clearedAtUtc;
+                DefeatedAt = clearedAtUtc;
+                FirstClearEventId = firstClearEventId;
+                FirstClearRewardDisposition = PveRoomProgressPolicy.RewardDispositionPending;
+            }
+            else if (!FirstClearedAtUtc.HasValue)
+            {
+                FirstClearedAtUtc = DefeatedAt;
+                FirstClearRewardDisposition ??= PveRoomProgressPolicy.RewardDispositionLegacy;
+            }
+
+            Status = GymStatus.Defeated;
+            TotalClearsCount++;
+            var highScoreImproved = decision.ScorePercent > BestScore;
+            if (highScoreImproved) BestScore = decision.ScorePercent;
+            var bestStarImproved = decision.StarRating > BestStarRating;
+            if (bestStarImproved) BestStarRating = decision.StarRating;
+            ClearPolicyVersion = decision.PolicyVersion;
+
+            return new(
+                isFirstClear,
+                highScoreImproved,
+                bestStarImproved,
+                FirstClearEventId,
+                FirstClearedAtUtc,
+                BestScore,
+                BestStarRating,
+                TotalClearsCount,
+                FirstClearRewardDisposition ?? PveRoomProgressPolicy.RewardDispositionLegacy,
+                ClearPolicyVersion);
+        }
     }
 }

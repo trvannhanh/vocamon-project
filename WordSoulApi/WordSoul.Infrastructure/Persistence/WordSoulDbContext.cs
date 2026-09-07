@@ -47,6 +47,7 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<GymLeaderPet> GymLeaderPets { get; set; }
         public DbSet<UserGymProgress> UserGymProgresses { get; set; }
         public DbSet<RoomUnlockedOutboxMessage> RoomUnlockedOutboxMessages { get; set; }
+        public DbSet<PveRoomFirstClearedOutboxMessage> PveRoomFirstClearedOutboxMessages { get; set; }
         public DbSet<BattleSession> BattleSessions { get; set; }
         public DbSet<BattleRound> BattleRounds { get; set; }
         public DbSet<BattlePetState> BattlePetStates { get; set; }
@@ -605,6 +606,14 @@ namespace WordSoul.Infrastructure.Persistence
                 .WithMany(gl => gl.UserGymProgresses)
                 .HasForeignKey(ugp => ugp.GymLeaderId)
                 .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<UserGymProgress>()
+                .ToTable(table =>
+                {
+                    table.HasCheckConstraint("CK_UserGymProgresses_BestScore", "[BestScore] >= 0 AND [BestScore] <= 100");
+                    table.HasCheckConstraint("CK_UserGymProgresses_BestStarRating", "[BestStarRating] >= 0 AND [BestStarRating] <= 3");
+                    table.HasCheckConstraint("CK_UserGymProgresses_TotalClearsCount", "[TotalClearsCount] >= 0");
+                    table.HasCheckConstraint("CK_UserGymProgresses_FirstClearEvent", "[FirstClearEventId] IS NULL OR [FirstClearedAtUtc] IS NOT NULL");
+                });
 
             // GymLeader → Achievement (badge)
             modelBuilder.Entity<GymLeader>()
@@ -779,6 +788,16 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<UserGymProgress>()
                 .Property(ugp => ugp.RetryPolicyVersion)
                 .HasMaxLength(64);
+            modelBuilder.Entity<UserGymProgress>()
+                .HasIndex(ugp => ugp.FirstClearEventId)
+                .IsUnique()
+                .HasFilter("[FirstClearEventId] IS NOT NULL");
+            modelBuilder.Entity<UserGymProgress>()
+                .Property(ugp => ugp.ClearPolicyVersion)
+                .HasMaxLength(64);
+            modelBuilder.Entity<UserGymProgress>()
+                .Property(ugp => ugp.FirstClearRewardDisposition)
+                .HasMaxLength(64);
 
             modelBuilder.Entity<RoomUnlockedOutboxMessage>()
                 .HasIndex(message => message.EventId)
@@ -792,6 +811,28 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<RoomUnlockedOutboxMessage>()
                 .Property(message => message.CriteriaVersion)
                 .HasMaxLength(64);
+
+            modelBuilder.Entity<PveRoomFirstClearedOutboxMessage>()
+                .HasIndex(message => message.EventId)
+                .IsUnique();
+            modelBuilder.Entity<PveRoomFirstClearedOutboxMessage>()
+                .HasIndex(message => new { message.UserId, message.GymLeaderId })
+                .IsUnique();
+            modelBuilder.Entity<PveRoomFirstClearedOutboxMessage>()
+                .HasIndex(message => message.BattleSessionId)
+                .IsUnique();
+            modelBuilder.Entity<PveRoomFirstClearedOutboxMessage>()
+                .Property(message => message.PolicyVersion)
+                .HasMaxLength(64);
+            modelBuilder.Entity<PveRoomFirstClearedOutboxMessage>()
+                .Property(message => message.RewardDisposition)
+                .HasMaxLength(64);
+            modelBuilder.Entity<PveRoomFirstClearedOutboxMessage>()
+                .ToTable(table =>
+                {
+                    table.HasCheckConstraint("CK_PveRoomFirstClear_Score", "[ScorePercent] >= 0 AND [ScorePercent] <= 100");
+                    table.HasCheckConstraint("CK_PveRoomFirstClear_Star", "[StarRating] >= 1 AND [StarRating] <= 3");
+                });
 
             // ── External Login ────────────────────────────────────
             // Unique index chỉ áp dụng khi Provider không null (filtered index)

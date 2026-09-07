@@ -40,6 +40,12 @@ namespace WordSoul.Application.DTOs.Gym
         public int TotalAttempts { get; set; }
         public int BestScore { get; set; }
         public DateTime? DefeatedAt { get; set; }
+        public DateTime? FirstClearedAtUtc { get; set; }
+        public int HighScore { get; set; }
+        public int BestStarRating { get; set; }
+        public int TotalClearsCount { get; set; }
+        public string? ClearPolicyVersion { get; set; }
+        public string? FirstClearRewardDisposition { get; set; }
         public DateTime? CooldownEndsAt { get; set; }  // null = không bị cooldown
         public bool IsOnCooldown { get; set; }
 

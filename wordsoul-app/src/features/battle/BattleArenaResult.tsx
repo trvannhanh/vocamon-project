@@ -46,7 +46,13 @@ export default function BattleArenaResult() {
         xpEarned,
         badgeEarned,
         badgeName,
-        badgeImageUrl
+        badgeImageUrl,
+        isFirstClear,
+        firstClearEventId,
+        highScore,
+        bestStarRating,
+        totalClearsCount,
+        unlockedRooms = [],
     } = result;
 
     const mainColor = p1Won ? '#facc15' : '#f87171'; // yellow for win, red for lose
@@ -92,6 +98,34 @@ export default function BattleArenaResult() {
                         <p className="font-press text-white">{p1CorrectCount}/{totalRounds}</p>
                     </div>
                 </div>
+
+                {p1Won && bestStarRating && (
+                    <div className="mb-6 rounded-xl border border-yellow-500/30 bg-yellow-500/10 p-4">
+                        <div className="mb-2 text-2xl tracking-widest" aria-label={`${bestStarRating} star rating`}>
+                            {'★'.repeat(bestStarRating)}{'☆'.repeat(3 - bestStarRating)}
+                        </div>
+                        <p className="font-pixel text-[10px] text-yellow-300">
+                            HIGH SCORE {highScore ?? 0}% · {totalClearsCount ?? 1} CLEAR{totalClearsCount === 1 ? '' : 'S'}
+                        </p>
+                        {isFirstClear && (
+                            <p className="mt-3 font-noto text-xs text-gray-300">
+                                First clear recorded. Reward entitlement is pending the reward ledger.
+                                {firstClearEventId && <span className="block mt-1 text-gray-500">Event {firstClearEventId}</span>}
+                            </p>
+                        )}
+                    </div>
+                )}
+
+                {unlockedRooms.length > 0 && (
+                    <div className="mb-6 rounded-xl border border-green-500/30 bg-green-500/10 p-4 text-left">
+                        <p className="font-pixel text-[10px] text-green-300">NEW ROOM UNLOCKED</p>
+                        {unlockedRooms.map(room => (
+                            <p key={room.eventId} className="mt-2 font-noto text-xs text-gray-300">
+                                Room #{room.roomId} · Event {room.eventId}
+                            </p>
+                        ))}
+                    </div>
+                )}
 
                 {/* Rewards */}
                 {(xpEarned > 0 || badgeEarned) && (

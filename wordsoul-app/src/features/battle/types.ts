@@ -98,8 +98,23 @@ export interface BattleEndedDto {
     retryOutcomeCode?: 'VICTORY' | 'DEFEAT' | 'ABANDONED' | 'EXPIRED' | 'SYSTEM_FAULT';
     retryAvailableAtUtc?: string;
     retryPolicyVersion?: string;
+    isFirstClear: boolean;
+    firstClearEventId?: string;
+    firstClearedAtUtc?: string;
+    highScore?: number;
+    bestStarRating?: number;
+    totalClearsCount?: number;
+    firstClearRewardDisposition?: string;
+    roomProgressPolicyVersion?: string;
+    unlockedRooms: RoomUnlockSignalDto[];
     eloResult?: PvpEloResultDto;    // ELO của P1 (Challenger)
     p2EloResult?: PvpEloResultDto;  // ELO của P2 (Opponent)
+}
+
+export interface RoomUnlockSignalDto {
+    roomId: number;
+    eventId: string;
+    unlockedAtUtc: string;
 }
 
 export interface MatchLifecycleDto {

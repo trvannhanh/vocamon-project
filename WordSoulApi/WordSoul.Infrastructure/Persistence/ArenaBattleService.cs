@@ -341,11 +341,6 @@ namespace WordSoul.Infrastructure.Persistence
                     p1Won ? BattleRetryOutcomes.Victory : BattleRetryOutcomes.Defeat,
                     outcomeAtUtc);
 
-                int xpEarned = 0;
-                bool badgeEarned = false;
-                string? badgeName = null;
-                string? badgeImageUrl = null;
-
                 var gym = session.GymLeader!;
                 var gymProgress = await GetOrCreateGymProgressAsync(userId, gym.Id, ct);
                 gymProgress.TotalAttempts++;
@@ -353,43 +348,47 @@ namespace WordSoul.Infrastructure.Persistence
                 int roundsPlayed = dto.RoundIndex + 1;
                 int scoreP = roundsPlayed == 0 ? 0
                     : (int)Math.Round((double)session.ChallengerCorrect / roundsPlayed * 100);
-                if (scoreP > gymProgress.BestScore) gymProgress.BestScore = scoreP;
+                PveRoomVictoryRecord? victoryRecord = null;
 
                 if (p1Won)
                 {
-                    // Phát thưởng giống BattleService cũ
-                    var user = await _db.Users.FindAsync([userId], ct);
-                    if (user != null) { user.XP += gym.XpReward; xpEarned = gym.XpReward; }
+                    var playerPets = petStates.Where(pet => pet.PlayerIndex == 1).ToList();
+                    var progressDecision = PveRoomProgressPolicy.EvaluateVictory(
+                        scoreP,
+                        playerPets.Sum(pet => pet.CurrentHp),
+                        playerPets.Sum(pet => pet.MaxHp));
+                    Guid? firstClearEventId = gymProgress.HasCleared
+                        ? null
+                        : Guid.NewGuid();
+                    victoryRecord = gymProgress.RecordVictory(
+                        progressDecision, outcomeAtUtc, firstClearEventId);
 
-                    if (gymProgress.Status != GymStatus.Defeated)
+                    if (victoryRecord.IsFirstClear)
                     {
-                        gymProgress.Status = GymStatus.Defeated;
-                        gymProgress.DefeatedAt = outcomeAtUtc;
-                    }
-
-                    // Badge
-                    if (gym.BadgeAchievementId.HasValue)
-                    {
-                        var ach = await _db.Achievements.FindAsync([gym.BadgeAchievementId.Value], ct);
-                        if (ach != null)
+                        var payloadJson = JsonSerializer.Serialize(new
                         {
-                            var exists = await _db.UserAchievements.AnyAsync(
-                                ua => ua.UserId == userId && ua.AchievementId == ach.Id, ct);
-                            if (!exists)
-                            {
-                                _db.UserAchievements.Add(new UserAchievement
-                                {
-                                    UserId = userId,
-                                    AchievementId = ach.Id,
-                                    ProgressValue = 1,
-                                    IsCompleted = true,
-                                    CompletedAt = outcomeAtUtc
-                                });
-                                badgeEarned = true;
-                                badgeName = ach.Name;
-                                badgeImageUrl = gym.BadgeImageUrl;
-                            }
-                        }
+                            eventId = victoryRecord.FirstClearEventId,
+                            userId,
+                            roomId = gym.Id,
+                            battleSessionId = session.Id,
+                            occurredAtUtc = outcomeAtUtc,
+                            scorePercent = victoryRecord.HighScore,
+                            starRating = victoryRecord.BestStarRating,
+                            policyVersion = victoryRecord.PolicyVersion,
+                            rewardDisposition = victoryRecord.RewardDisposition
+                        });
+                        _db.PveRoomFirstClearedOutboxMessages.Add(
+                            PveRoomFirstClearedOutboxMessage.Create(
+                                victoryRecord.FirstClearEventId!.Value,
+                                userId,
+                                gym.Id,
+                                session.Id,
+                                outcomeAtUtc,
+                                victoryRecord.HighScore,
+                                victoryRecord.BestStarRating,
+                                victoryRecord.PolicyVersion,
+                                victoryRecord.RewardDisposition,
+                                payloadJson));
                     }
                 }
 
@@ -404,13 +403,20 @@ namespace WordSoul.Infrastructure.Persistence
                     P1CorrectCount = session.ChallengerCorrect,
                     P2CorrectCount = session.OpponentCorrect,
                     TotalRounds = dto.RoundIndex + 1,
-                    XpEarned = xpEarned,
-                    BadgeEarned = badgeEarned,
-                    BadgeName = badgeName,
-                    BadgeImageUrl = badgeImageUrl,
+                    // M08 owns progress signals, not XP/items/achievement assets.
+                    XpEarned = 0,
+                    BadgeEarned = false,
                     RetryOutcomeCode = retryDecision.OutcomeCode,
                     RetryAvailableAtUtc = retryDecision.AvailableAtUtc,
-                    RetryPolicyVersion = retryDecision.PolicyVersion
+                    RetryPolicyVersion = retryDecision.PolicyVersion,
+                    IsFirstClear = victoryRecord?.IsFirstClear ?? false,
+                    FirstClearEventId = victoryRecord?.FirstClearEventId,
+                    FirstClearedAtUtc = victoryRecord?.FirstClearedAtUtc,
+                    HighScore = victoryRecord?.HighScore,
+                    BestStarRating = victoryRecord?.BestStarRating,
+                    TotalClearsCount = victoryRecord?.TotalClearsCount,
+                    FirstClearRewardDisposition = victoryRecord?.RewardDisposition,
+                    RoomProgressPolicyVersion = victoryRecord?.PolicyVersion
                 };
             }
             else
@@ -432,8 +438,17 @@ namespace WordSoul.Infrastructure.Persistence
 
             if (battleEnded?.P1Won == true)
             {
-                await _roomUnlockService.ReconcileEligibleAsync(
+                var unlockResults = await _roomUnlockService.ReconcileEligibleAsync(
                     userId, RoomUnlockTriggerSources.PveVictory, ct);
+                battleEnded.UnlockedRooms = unlockResults
+                    .Where(result => result.Status == "NEWLY_UNLOCKED" && result.EventId.HasValue && result.UnlockedAtUtc.HasValue)
+                    .Select(result => new RoomUnlockSignalDto
+                    {
+                        RoomId = result.RoomId,
+                        EventId = result.EventId!.Value,
+                        UnlockedAtUtc = result.UnlockedAtUtc!.Value
+                    })
+                    .ToList();
             }
 
             // Build round result

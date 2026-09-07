@@ -2,84 +2,87 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Contract ID | `M08-FIRST-CLEAR-HIGH-SCORE-1.0` |
+| Contract ID | `M08-FIRST-CLEAR-HIGH-SCORE-1.1` |
 | Task | `M08-T010` |
-| Đầu vào | `C0-T002`, `M08-T004`, `M08-T007`–`M08-T009` |
-| Phạm vi | Cơ chế ghi nhận chiến tích lần đầu vượt ải (First Clear Bonus) đúng một lần duy nhất và quản trị điểm số kỷ lục (High Score Tracker) cho từng phòng PvE |
-| Tự kiểm | 2 regression gates, 3 test cases |
-| Phiên bản | 1.0 — 2026-08-24 |
+| Đầu vào implementation local | `C0-T003`, `M08-T004`, `M08-T007`–`M08-T009` |
+| Cổng phát hành | `C0-T002`; tích hợp reward ledger thuộc `M08-T039`/M06 |
+| Phạm vi | First clear, high score, sao, số lần clear và tín hiệu mở phòng PvE |
+| Tự kiểm | 5 regression gates, unit + persistence + learner tests |
+| Phiên bản | 1.1 — 2026-09-07 |
 
 ---
 
-## 1. Mục tiêu và Invariant cốt lõi
+## 1. Invariant
 
-1. **First Clear Bonus Exactly-Once**: Phần thưởng lần đầu vượt ải (`FirstClearRewardPackage`) bao gồm kim cương/vật phẩm quý chỉ được cấp đúng một lần duy nhất cho mỗi `(UserId, RoomId)`. Các lần vượt ải lặp lại sau đó chỉ nhận phần thưởng thường (`RepeatClearReward`).
-2. **Monotonic High Score Invariant (Điểm kỷ lục đơn điệu không giảm)**: Điểm số kỷ lục của người chơi tại mỗi phòng (`HighScore`) chỉ được cập nhật khi điểm của trận đấu mới $\text{Score}_{\text{new}} > \text{HighScore}_{\text{current}}$. Tuyệt đối không có trường hợp điểm kỷ lục bị giảm khi chơi lại đạt điểm thấp hơn.
-3. **Star Rating System**: Xếp hạng sao $[1, 3]$ dựa trên tỷ lệ HP còn lại và thời gian hoàn thành:
-   - ⭐⭐⭐ (3 sao): Thắng trận + $\text{RemainingHP} \ge 80\%$.
-   - ⭐⭐ (2 sao): Thắng trận + $50\% \le \text{RemainingHP} < 80\%$.
-   - ⭐ (1 sao): Thắng trận + $\text{RemainingHP} < 50\%$.
+1. Một `(UserId, RoomId)` chỉ có tối đa một first-clear identity và một first-clear outbox signal. Chơi lại không thay ID hoặc thời điểm first clear.
+2. `HighScore` là phần trăm trả lời đúng trong trận thắng, thuộc `[0,100]`, chỉ tăng khi điểm mới lớn hơn giá trị hiện tại.
+3. `BestStarRating` thuộc `[0,3]`, chỉ tăng. Trận thắng mới có 1–3 sao; `0` nghĩa là chưa có dữ liệu sao đáng tin.
+4. `TotalClearsCount` chỉ tăng khi thắng; defeat/abandon/expired/system fault không được tính clear.
+5. M08 ghi tiến trình và entitlement signal nhưng không sửa XP, item, gem hoặc achievement. Việc cấp reward thật cần contract/ledger M06 ở M08-T039.
+6. Sau chiến thắng, việc mở phòng tiếp theo dùng evaluator/outbox của M08-T007; response trả room ID, event ID và thời điểm cho mọi phòng vừa mở.
 
----
+## 2. Chính sách điểm và sao
 
-## 2. Mô Hình Ghi Nhận Thành Tích PvE
+Điểm chuẩn của implementation hiện tại là:
+
+`ScorePercent = round(ChallengerCorrect / RoundsPlayed × 100)`
+
+Sao dựa trên tổng HP còn lại của ba pet người chơi so với tổng max HP đã snapshot:
+
+| Remaining HP ratio | Sao |
+|---:|---:|
+| `>= 80%` | 3 |
+| `>= 50%` và `< 80%` | 2 |
+| `< 50%` | 1 |
+
+Ranh giới 80% và 50% là inclusive. Dữ liệu HP/max HP không hợp lệ fail-closed; client không tự tính hoặc gửi sao.
+
+## 3. Luồng ghi nhận
 
 ```mermaid
 flowchart TD
-    Victory[Chiến thắng Phòng K] --> CheckFirstClear{FirstClearedAtUtc == null?}
-    
-    CheckFirstClear -- Đúng (Lần đầu) --> GrantFirstBonus[Cấp First Clear Bonus: 50 Gems + Item Hiếm]
-    GrantFirstBonus --> SetFirstClearFlag[Ghi FirstClearedAtUtc = UtcNow]
-    
-    CheckFirstClear -- Sai (Chơi lại) --> GrantRepeatBonus[Cấp Repeat Bonus: 10 Gold + Exp nhỏ]
-    
-    GrantFirstBonus --> CheckHighScore{Score > CurrentHighScore?}
-    GrantRepeatBonus --> CheckHighScore
-    
-    CheckHighScore -- Đúng --> UpdateHighScore[Cập nhật HighScore mới & BestStarRating]
-    CheckHighScore -- Không --> KeepHighScore[Giữ nguyên HighScore cũ]
+    Victory[Battle chuyển VICTORY] --> Evaluate[Tính score percent và star từ snapshot]
+    Evaluate --> First{Đã từng clear?}
+    First -- Chưa --> Identity[Tạo FirstClearEventId]
+    Identity --> Outbox[Ghi first-clear outbox trong cùng SaveChanges]
+    First -- Rồi --> Repeat[Giữ nguyên identity, không tạo outbox]
+    Outbox --> Best[Max high score và best stars]
+    Repeat --> Best
+    Best --> Unlock[Reconcile phòng đủ điều kiện]
+    Unlock --> Response[Trả first clear + high score + unlock event IDs]
 ```
 
-### DTO Thành Tích Phòng PvE
+First-clear outbox lưu `EventId`, `UserId`, `GymLeaderId`, `BattleSessionId`, UTC, score, star, policy version, reward disposition và payload tối thiểu. Unique index áp dụng độc lập cho event, battle và cặp user/phòng.
 
-```csharp
-public class UserDungeonRoomRecordDto
-{
-    public Guid UserId { get; set; }
-    public Guid RoomId { get; set; }
-    public bool IsCleared { get; set; }
-    public DateTime? FirstClearedAtUtc { get; set; }
-    public int HighScore { get; set; }
-    public int BestStarRating { get; set; } // 1..3
-    public int TotalClearsCount { get; set; }
-}
-```
+`PENDING_M06_REWARD_CONTRACT` là entitlement chưa được cấp. Không được hiển thị như XP/gem/item đã nhận. Khi M08-T039 bổ sung consumer, consumer phải idempotent theo `EventId` và chỉ đánh dấu dispatched sau khi ledger xác nhận.
 
----
+## 4. API, learner và legacy
 
-## 3. Regression Gates & Test Cases
+- Kết quả PvE trả `IsFirstClear`, `FirstClearEventId`, `FirstClearedAtUtc`, `HighScore`, `BestStarRating`, `TotalClearsCount`, disposition/version và `UnlockedRooms`.
+- Danh sách/chi tiết gym trả cùng high score, sao, số clear và first-clear metadata; `BestScore` cũ vẫn được giữ để tương thích nhưng cùng nguồn với `HighScore`.
+- Learner hiển thị sao, high score, số clear, first-clear event và room-unlock event. Entitlement pending được mô tả là đang chờ reward ledger.
+- Migration kẹp `BestScore` legacy về `[0,100]`. Progress có `Status=Defeated` được backfill `TotalClearsCount=1`, disposition `LEGACY_CLEAR_NO_REPLAY` và giữ `FirstClearedAtUtc` nullable nếu lịch sử không có timestamp.
+- Không tạo event hoặc reward hồi tố cho clear legacy; chơi lại một phòng legacy không được coi là first clear mới.
 
-### Regression Gates
-- **`GATE-M08-010-01`**: Thao tác hoàn thành phòng lần 2 trở đi không được phát sinh sự kiện `FirstClearRewardGrantedEvent`.
-- **`GATE-M08-010-02`**: Điểm số `HighScore` trong cơ sở dữ liệu sau khi kết thúc trận phải luôn thỏa mãn $\text{HighScore} \ge \text{PreviousHighScore}$.
+## 5. Regression gates
 
-### Test Cases
-1. **`TC-M08-010-01` (First Clear Award)**: Vượt qua phòng 1 lần đầu với 1200 điểm. Kết quả mong đợi: Nhận First Clear Bonus, `FirstClearedAtUtc` được gán mốc thời gian, `HighScore = 1200`.
-2. **`TC-M08-010-02` (Repeat Clear Lower Score)**: Chơi lại phòng 1 đạt 800 điểm. Kết quả mong đợi: Chỉ nhận thưởng lặp lại, `HighScore` vẫn giữ nguyên 1200, không nhận thêm First Clear Bonus.
-3. **`TC-M08-010-03` (Repeat Clear Higher Score)**: Chơi lại phòng 1 đạt 1500 điểm (3 sao). Kết quả mong đợi: `HighScore` tăng lên 1500, `BestStarRating = 3`.
+- `GATE-M08-010-01`: first victory ghi progress và đúng một outbox signal với cùng `FirstClearEventId`.
+- `GATE-M08-010-02`: repeat victory không tạo signal thứ hai và không đổi identity first clear.
+- `GATE-M08-010-03`: điểm thấp hơn/sao thấp hơn không làm giảm best; từng giá trị có thể tăng độc lập.
+- `GATE-M08-010-04`: first-clear flow không sửa XP/item/achievement; reward vẫn pending tới M08-T039/M06.
+- `GATE-M08-010-05`: phòng vừa mở trả signal có `RoomId`, `EventId`, `UnlockedAtUtc`; replay mở phòng không tạo identity mới theo D-486.
 
----
+Test bao phủ chính xác ranh giới sao, first/repeat/legacy clear, monotonic values, unique persistence và absence of asset mutation; toàn bộ regression API và learner phải tiếp tục đạt.
 
-## 4. Đối chiếu Hiện trạng và Findings
-
-- Đảm bảo cân bằng kinh tế game, chống lạm phát gem/item qua cơ chế farm lặp.
-
----
-
-## 5. Bảng Tự kiểm tra & Lịch sử
+## 6. Tự kiểm và lịch sử
 
 | Tiêu chí | Kết quả | Ghi chú |
 |---|---|---|
-| Cấu trúc 6 phần | Đạt | Đầy đủ bảng metadata, Flowchart, DTO, Star Rating rules, gates |
-| Regression gates | Đạt | 2 gates, 3 test cases |
-| Quyết định kiến trúc | `D-424` | Ghi nhận cơ chế First Clear Bonus Exactly-once và High Score đơn điệu |
+| First clear exactly-once | Đạt local | Domain guard + unique outbox indexes |
+| High score/star monotonic | Đạt local | Setter high score bị khóa, mutation qua policy |
+| Room unlock có định danh | Đạt local | Tái sử dụng D-486 và trả signal trong response |
+| Reward side effect | Hoãn có chủ đích | Chỉ ghi entitlement pending, không tạo tài sản giả |
+| Release evidence | Chưa đóng | `C0-T002` vẫn là staging/live gate |
+| Quyết định | `D-424`, `D-489` | D-489 hòa giải thang điểm và ranh giới reward |
+
+Phiên bản 1.1 thay ví dụ điểm 1200/1500 bằng thang phần trăm hiện hành, tách first-clear entitlement khỏi việc cấp tài sản và bảo tồn trạng thái legacy không chắc chắn.

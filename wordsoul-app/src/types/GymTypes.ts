@@ -45,6 +45,12 @@ export interface GymLeaderDto {
   totalAttempts: number;
   bestScore: number;
   defeatedAt?: string;
+  firstClearedAtUtc?: string;
+  highScore: number;
+  bestStarRating: number;
+  totalClearsCount: number;
+  clearPolicyVersion?: string;
+  firstClearRewardDisposition?: string;
   cooldownEndsAt?: string;
   isOnCooldown: boolean;
 
