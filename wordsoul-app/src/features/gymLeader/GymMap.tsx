@@ -99,7 +99,9 @@ export default function GymMap() {
       <div className="max-w-5xl mx-auto px-4 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {gyms.map(gym => {
           const theme = GYM_THEMES[gym.gymOrder];
-          const style = STATUS_STYLE[gym.status] ?? STATUS_STYLE[GymStatus.Locked];
+          const style = gym.isActive
+            ? STATUS_STYLE[gym.status] ?? STATUS_STYLE[GymStatus.Locked]
+            : STATUS_STYLE[GymStatus.Locked];
           const levelPct = Math.min(100, Math.round((gym.currentLevel / Math.max(1, gym.requiredLevel)) * 100));
           const masteredPct = gym.requiredSrsMasteredWords === 0
             ? 100
@@ -119,7 +121,7 @@ export default function GymMap() {
 
               {/* Status badge */}
               <div className={`absolute top-2 right-2 text-xs font-pixel px-2 py-1 rounded ${style.badge}`}>
-                {gym.status === GymStatus.Defeated ? '✓' : gym.status === GymStatus.Unlocked ? '!' : '🔒'}
+                {!gym.isActive ? '⏸' : gym.status === GymStatus.Defeated ? '✓' : gym.status === GymStatus.Unlocked ? '!' : '🔒'}
               </div>
 
               {/* Avatar area */}
@@ -154,16 +156,16 @@ export default function GymMap() {
               {/* Action button */}
               <div className="px-4 pb-4">
                 <button
-                  disabled={gym.status === GymStatus.Locked}
+                  disabled={!gym.isActive || gym.status === GymStatus.Locked}
                   onClick={e => { e.stopPropagation(); navigate(`/gym/${gym.id}`); }}
-                  className={`w-full py-2 rounded font-pixel text-xs transition-all ${gym.status === GymStatus.Locked
+                  className={`w-full py-2 rounded font-pixel text-xs transition-all ${!gym.isActive || gym.status === GymStatus.Locked
                     ? 'bg-gray-700 text-gray-500 cursor-not-allowed'
                     : gym.status === GymStatus.Defeated
                       ? 'bg-green-700 hover:bg-green-600 text-white'
                       : 'text-black hover:opacity-90 custom-cursor'
                     }`}
                   style={gym.status === GymStatus.Unlocked ? { background: theme.color } : undefined}>
-                  {STATUS_LABEL[gym.status]}
+                  {!gym.isActive ? '⏸ UNAVAILABLE' : STATUS_LABEL[gym.status]}
                 </button>
               </div>
             </div>

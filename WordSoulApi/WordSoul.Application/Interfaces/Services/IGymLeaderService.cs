@@ -23,6 +23,8 @@ namespace WordSoul.Application.Interfaces.Services
         // Admin Methods
         Task<List<AdminGymLeaderDto>> AdminGetAllGymsAsync(CancellationToken ct = default);
         Task<AdminGymLeaderDto> AdminUpdateGymAsync(int id, GymUpdateDto dto, CancellationToken ct = default);
+        Task<AdminGymLeaderDto> AdminUpdateRoomDependencyAsync(
+            int id, RoomDependencyUpdateDto dto, CancellationToken ct = default);
 
     }
 }

@@ -73,6 +73,33 @@ public sealed class RoomUnlockEvaluatorTests : IntegrationTestBase
         Assert.Empty(result.MissingPrerequisites);
     }
 
+    [Fact]
+    public async Task InactivePrerequisite_IsBypassedToActiveAncestor()
+    {
+        var user = new User { Email = "room-bypass@example.test", XP = 900 };
+        var root = Room(921, 1, 1, 0, null);
+        var inactive = Room(922, 2, 1, 0, root.Id);
+        inactive.IsActive = false;
+        var child = Room(923, 3, 1, 0, inactive.Id);
+        _context.AddRange(user, root, inactive, child);
+        await _context.SaveChangesAsync();
+        _context.UserGymProgresses.Add(new UserGymProgress
+        {
+            UserId = user.Id,
+            GymLeaderId = root.Id,
+            Status = GymStatus.Defeated
+        });
+        await _context.SaveChangesAsync();
+
+        var evaluator = new RoomUnlockEvaluator(_context, new FakeTimeProvider());
+        var result = await evaluator.EvaluateAsync(user.Id, child.Id);
+
+        Assert.NotNull(result);
+        Assert.True(result.IsUnlocked);
+        Assert.Equal(inactive.Id, result.ConfiguredPrerequisiteRoomId);
+        Assert.Equal(root.Id, result.EffectivePrerequisiteRoomId);
+    }
+
     private static GymLeader Room(int id, int order, int level, int mastered, int? prerequisiteId) => new()
     {
         Id = id,

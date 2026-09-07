@@ -34,6 +34,12 @@ public sealed class RoomUnlockEvaluator(
             .AsNoTracking()
             .OrderBy(room => room.GymOrder)
             .ToListAsync(ct);
+        var graph = RoomDependencyGraphPolicy.Analyze(rooms.Select(room =>
+            new RoomDependencyNode(
+                room.Id,
+                room.GymOrder,
+                room.IsActive,
+                room.PrerequisiteGymLeaderId)));
 
         var masteredWords = await db.UserVocabularyProgresses
             .AsNoTracking()
@@ -61,6 +67,8 @@ public sealed class RoomUnlockEvaluator(
                     room.RequiredLevel,
                     room.RequiredSrsMasteredWords,
                     room.PrerequisiteGymLeaderId,
+                    graph.EffectivePrerequisiteByRoomId[room.Id],
+                    room.IsActive,
                     room.UnlockCriteriaVersion),
                 new RoomUnlockContext(
                     playerLevel,

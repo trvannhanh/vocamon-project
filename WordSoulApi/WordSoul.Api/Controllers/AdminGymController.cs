@@ -42,5 +42,24 @@ namespace WordSoul.Api.Controllers
                 return NotFound(ex.Message);
             }
         }
+
+        [HttpPut("{id}/dependency")]
+        public async Task<IActionResult> UpdateRoomDependency(
+            int id,
+            [FromBody] RoomDependencyUpdateDto dto)
+        {
+            try
+            {
+                return Ok(await _gymService.AdminUpdateRoomDependencyAsync(id, dto));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (WordSoul.Domain.Policies.RoomDependencyGraphValidationException ex)
+            {
+                return Conflict(new { ex.Code, ex.Message, ex.RoomIds });
+            }
+        }
     }
 }

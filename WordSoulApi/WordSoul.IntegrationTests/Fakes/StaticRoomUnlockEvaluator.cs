@@ -7,7 +7,7 @@ public sealed class StaticRoomUnlockEvaluator : IRoomUnlockEvaluator
 {
     private readonly RoomUnlockEvaluation _evaluation = new(
         1, "UNLOCKED", true, RoomUnlockPolicy.ContractVersion,
-        DateTime.UnixEpoch, 1, 0, []);
+        DateTime.UnixEpoch, 1, 0, null, null, []);
 
     public Task<RoomUnlockEvaluation?> EvaluateAsync(
         int userId, int roomId, CancellationToken ct = default) =>

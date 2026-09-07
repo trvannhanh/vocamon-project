@@ -11,7 +11,7 @@ public sealed class RoomUnlockPolicyTests
     public void FirstRoom_WithMissingProgress_DefaultsToUnlocked()
     {
         var result = RoomUnlockPolicy.Evaluate(
-            new RoomUnlockCriteria(1, 1, 0, null, RoomUnlockPolicy.ContractVersion),
+            new RoomUnlockCriteria(1, 1, 0, null, null, true, RoomUnlockPolicy.ContractVersion),
             new RoomUnlockContext(1, 0, new HashSet<int>(), false, EvaluatedAtUtc));
 
         Assert.True(result.IsUnlocked);
@@ -24,7 +24,7 @@ public sealed class RoomUnlockPolicyTests
     public void MissingCriteria_ReturnsEveryStableReasonWithSourcesAndVersions()
     {
         var result = RoomUnlockPolicy.Evaluate(
-            new RoomUnlockCriteria(3, 10, 50, 2, RoomUnlockPolicy.ContractVersion),
+            new RoomUnlockCriteria(3, 10, 50, 2, 2, true, RoomUnlockPolicy.ContractVersion),
             new RoomUnlockContext(4, 30, new HashSet<int>(), false, EvaluatedAtUtc));
 
         Assert.False(result.IsUnlocked);
@@ -39,11 +39,23 @@ public sealed class RoomUnlockPolicyTests
     public void AllCriteriaMet_ReturnsUnlocked()
     {
         var result = RoomUnlockPolicy.Evaluate(
-            new RoomUnlockCriteria(3, 10, 100, 2, RoomUnlockPolicy.ContractVersion),
+            new RoomUnlockCriteria(3, 10, 100, 2, 2, true, RoomUnlockPolicy.ContractVersion),
             new RoomUnlockContext(10, 100, new HashSet<int> { 2 }, false, EvaluatedAtUtc));
 
         Assert.True(result.IsUnlocked);
         Assert.Empty(result.MissingPrerequisites);
+    }
+
+    [Fact]
+    public void InactiveRoom_IsUnavailableEvenWhenOtherCriteriaAreMet()
+    {
+        var result = RoomUnlockPolicy.Evaluate(
+            new RoomUnlockCriteria(3, 1, 0, 2, 1, false, RoomUnlockPolicy.ContractVersion),
+            new RoomUnlockContext(10, 100, new HashSet<int> { 1 }, false, EvaluatedAtUtc));
+
+        Assert.False(result.IsUnlocked);
+        Assert.Equal("UNAVAILABLE", result.Status);
+        Assert.Equal("ROOM_INACTIVE", Assert.Single(result.MissingPrerequisites).Code);
     }
 
     [Theory]

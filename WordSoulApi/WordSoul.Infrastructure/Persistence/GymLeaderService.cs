@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using WordSoul.Application.DTOs.Gym;
@@ -122,6 +123,33 @@ namespace WordSoul.Infrastructure.Persistence
             return MapToAdminDto(gym);
         }
 
+        public async Task<AdminGymLeaderDto> AdminUpdateRoomDependencyAsync(
+            int id,
+            RoomDependencyUpdateDto dto,
+            CancellationToken ct = default)
+        {
+            await using var transaction = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+            var gyms = await _db.GymLeaders
+                .Include(gym => gym.GymLeaderPets)
+                    .ThenInclude(link => link.Pet)
+                .OrderBy(gym => gym.GymOrder)
+                .ToListAsync(ct);
+            var target = gyms.SingleOrDefault(gym => gym.Id == id)
+                ?? throw new KeyNotFoundException($"Gym Leader {id} not found");
+
+            target.PrerequisiteGymLeaderId = dto.PrerequisiteRoomId;
+            target.IsActive = dto.IsActive;
+            RoomDependencyGraphPolicy.Analyze(gyms.Select(gym => new RoomDependencyNode(
+                gym.Id,
+                gym.GymOrder,
+                gym.IsActive,
+                gym.PrerequisiteGymLeaderId)));
+
+            await _db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+            return MapToAdminDto(target);
+        }
+
 
         // ── Private Helpers ───────────────────────────────────────────────────
 
@@ -152,6 +180,9 @@ namespace WordSoul.Infrastructure.Persistence
                 RequiredLevel = gym.RequiredLevel,
                 RequiredSrsMasteredWords = gym.RequiredSrsMasteredWords,
                 PrerequisiteRoomId = gym.PrerequisiteGymLeaderId,
+                EffectivePrerequisiteRoomId = evaluation.EffectivePrerequisiteRoomId,
+                IsActive = gym.IsActive,
+                DependencyGraphVersion = RoomDependencyGraphPolicy.ContractVersion,
                 UnlockCriteriaVersion = gym.UnlockCriteriaVersion,
                 QuestionCount = gym.QuestionCount,
                 XpReward = gym.XpReward,
@@ -200,6 +231,8 @@ namespace WordSoul.Infrastructure.Persistence
                 RequiredLevel = gym.RequiredLevel,
                 RequiredSrsMasteredWords = gym.RequiredSrsMasteredWords,
                 PrerequisiteRoomId = gym.PrerequisiteGymLeaderId,
+                IsActive = gym.IsActive,
+                DependencyGraphVersion = RoomDependencyGraphPolicy.ContractVersion,
                 UnlockCriteriaVersion = gym.UnlockCriteriaVersion,
                 QuestionCount = gym.QuestionCount,
                 XpReward = gym.XpReward,

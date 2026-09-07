@@ -4,99 +4,73 @@
 |---|---|
 | Contract ID | `M08-ROOM-DEPENDENCY-GRAPH-1.0` |
 | Task | `M08-T008` |
-| Đầu vào | `C0-T002`, `M08-T006` |
-| Phạm vi | Mô hình đồ thị phụ thuộc có hướng không chu trình (DAG - Directed Acyclic Graph) của các phòng thử thách PvE và cơ chế xử lý khi có phòng bị vô hiệu hóa / deprecate |
-| Tự kiểm | 2 regression gates, 3 test cases |
-| Phiên bản | 1.0 — 2026-08-24 |
+| Đầu vào implementation local | `C0-T003`, `M08-T006` |
+| Release/runtime gate | `C0-T002` |
+| Phạm vi | DAG một prerequisite trực tiếp cho mỗi phòng, kiểm tra cấu hình và bypass phòng inactive; không mở rộng sang nhiều prerequisite cho một phòng |
+| Tự kiểm | 2 regression gates, 3 policy cases, 3 integration cases |
+| Phiên bản | 1.1 — 2026-09-07 |
 
 ---
 
-## 1. Mục tiêu và Invariant cốt lõi
+## 1. Invariant
 
-1. **Acyclic Dependency Invariant (Cấm phụ thuộc vòng)**: Đồ thị cây phụ thuộc giữa các phòng đấu (`DungeonRoomGraph`) phải là DAG hoàn chỉnh. Nghiêm cấm mọi cấu hình tạo vòng lặp (ví dụ: Phòng A phụ thuộc B, B phụ thuộc C, C phụ thuộc A).
-2. **Deprecated Room Bypass Policy**: Nếu một phòng đấu bị vô hiệu hóa (`IsDeprecated = true` hoặc `IsActive = false`) do bảo trì hoặc thay đổi cốt truyện, các phòng con phụ thuộc vào nó sẽ tự động được chuyển tiếp phụ thuộc lên phòng cha trước đó (Bypass Node) để không làm tắc nghẽn hành trình người chơi.
-3. **Graph Validation on Seed/Migration**: Mọi thay đổi cấu hình danh mục phòng đấu phải chạy thuật toán kiểm tra chu trình (Cycle Detection / Topological Sort) trước khi commit vào DB.
+1. Mỗi phòng có không quá một `PrerequisiteGymLeaderId`; một phòng cha có thể có nhiều phòng con. Mô hình này tạo DAG dạng forest phân nhánh và tương thích schema hiện tại.
+2. Mọi prerequisite phải tồn tại, không được tự tham chiếu và toàn catalog không được có chu trình.
+3. Thứ tự topo luôn xác định: node sẵn sàng được xếp theo `(GymOrder, RoomId)`. `GymOrder` là thứ tự trình bày, không thay thế cạnh dependency.
+4. Phòng `IsActive = false` không thể bắt đầu trận. Với phòng active phụ thuộc qua một chuỗi inactive, prerequisite hiệu lực là tổ tiên active gần nhất; nếu không còn tổ tiên active thì phòng trở thành root hiệu lực.
+5. API trả đồng thời prerequisite cấu hình và prerequisite hiệu lực, cùng `M08-ROOM-DEPENDENCY-GRAPH-1.0`, để learner giải thích chính xác lý do khóa/bypass.
+6. Trạng thái progress đã lưu không tự cấp quyền. Mỗi lần list/detail/create battle vẫn đánh giá catalog hiện tại; bật lại một phòng có thể làm dependency hiệu lực quay về node đó.
 
----
-
-## 2. Mô Hình Đồ Thị Cây Phòng Thử Thách (DAG)
+## 2. Đồ thị và bypass
 
 ```mermaid
 graph TD
-    R1["Phòng 1: Rừng Khởi Đầu (Root)"] --> R2["Phòng 2: Hang Động Gió"]
-    R2 --> R3["Phòng 3: Thung Lũng Sương Mù"]
-    R3 --> R4A["Phòng 4A: Đỉnh Núi Băng (Nhánh 1)"]
-    R3 --> R4B["Phòng 4B: Hầm Mỏ Lửa (Nhánh 2)"]
-    R4A --> R5["Phòng 5: Lâu Đài Hắc Ám (Boss Cuối)"]
-    R4B --> R5
+    R1[Room 1 active] --> R2[Room 2 inactive]
+    R2 --> R3[Room 3 inactive]
+    R3 --> R4[Room 4 active]
+    R1 -. effective prerequisite after bypass .-> R4
 ```
 
-### Thuật Toán Kiểm Tra Vòng Phụ Thuộc (Topological Sort)
+`RoomDependencyGraphPolicy.Analyze` dùng Kahn topological sort để kiểm tra DAG. Sau khi graph hợp lệ, resolver đi ngược chuỗi prerequisite của từng phòng và bỏ qua node inactive cho tới tổ tiên active gần nhất. Resolver không chạy trên graph chưa được kiểm tra, nên không có vòng lặp vô hạn.
 
-```csharp
-public class DungeonGraphValidator
-{
-    public static bool HasCycle(List<DungeonRoomConfigDto> rooms)
-    {
-        var adj = new Dictionary<Guid, List<Guid>>();
-        var inDegree = new Dictionary<Guid, int>();
-        
-        foreach (var r in rooms)
-        {
-            adj[r.RoomId] = new List<Guid>();
-            inDegree[r.RoomId] = 0;
-        }
-        
-        foreach (var r in rooms.Where(x => x.PrerequisiteRoomId.HasValue))
-        {
-            adj[r.PrerequisiteRoomId!.Value].Add(r.RoomId);
-            inDegree[r.RoomId]++;
-        }
-        
-        var queue = new Queue<Guid>(inDegree.Where(kv => kv.Value == 0).Select(kv => kv.Key));
-        int visitedCount = 0;
-        
-        while (queue.Count > 0)
-        {
-            var u = queue.Dequeue();
-            visitedCount++;
-            foreach (var v in adj[u])
-            {
-                inDegree[v]--;
-                if (inDegree[v] == 0) queue.Enqueue(v);
-            }
-        }
-        
-        return visitedCount != rooms.Count; // Nếu != tổng số node -> có chu trình
-    }
-}
-```
+## 3. Mutation quản trị
 
----
+- `PUT /api/admin/gyms/{id}/dependency` nhận trọn cấu hình cạnh của phòng: `PrerequisiteRoomId` nullable và `IsActive`.
+- Endpoint giữ role `Admin,SuperAdmin` từ controller.
+- Service mở transaction `Serializable`, đọc toàn catalog, áp dụng thay đổi trong memory, chạy validator rồi mới `SaveChanges` và commit.
+- Cấu hình vòng, self-reference hoặc tham chiếu phòng không tồn tại trả HTTP 409 với code ổn định và danh sách room ID liên quan; transaction không lưu một phần.
+- Update thông tin gym cũ không thay đổi cạnh dependency. Seed/migration dùng cùng invariant trong policy tests; migration tăng dần thêm `IsActive=true` cho dữ liệu hiện hữu.
 
-## 3. Regression Gates & Test Cases
+## 4. Hành vi learner và battle
 
-### Regression Gates
-- **`GATE-M08-008-01`**: Seed data hoặc API cập nhật phòng đấu phải bị từ chối nếu `DungeonGraphValidator.HasCycle(...) == true`.
-- **`GATE-M08-008-02`**: Khi một phòng bị vô hiệu hóa (`IsActive = false`), người chơi đã hoàn thành phòng trước đó phải có quyền truy cập trực tiếp phòng kế tiếp.
+- Response learner có `IsActive`, `PrerequisiteRoomId`, `EffectivePrerequisiteRoomId` và `DependencyGraphVersion`.
+- Phòng inactive trả requirement `ROOM_INACTIVE` từ `GymLeaders.IsActive`, không được ghi unlock mới và không thể tạo battle.
+- Phòng con active dùng prerequisite hiệu lực khi đánh giá. Nếu tổ tiên hiệu lực đã `Defeated`, phòng con có thể mở mà không yêu cầu hoàn thành node inactive.
+- Gym map/detail hiển thị `UNAVAILABLE`, vô hiệu nút battle và ghi chú khi một dependency inactive đã được bypass.
+- Phòng inactive đã từng hoàn thành vẫn giữ lịch sử/badge, nhưng rematch bị khóa trong thời gian inactive.
 
-### Test Cases
-1. **`TC-M08-008-01` (Cycle Detection Rejection)**: Cấu hình thử nghiệm Phòng 1 $\rightarrow$ Phòng 2 $\rightarrow$ Phòng 3 $\rightarrow$ Phòng 1. Kết quả mong đợi: `HasCycle` trả về `true`, chặn lưu cấu hình.
-2. **`TC-M08-008-02` (Valid Branching Graph)**: Cấu hình đồ thị phân nhánh (như sơ đồ trên). Kết quả mong đợi: `HasCycle = false`, thứ tự mở khóa xác định.
-3. **`TC-M08-008-03` (Bypass Deprecated Room)**: Phòng 3 bị tắt hoạt động. Người chơi đã qua Phòng 2. Kết quả mong đợi: Phòng 4A và 4B mở khóa bình thường.
+## 5. Regression gates và test cases
 
----
+### Regression gates
 
-## 4. Đối chiếu Hiện trạng và Findings
+- `GATE-M08-008-01`: validator từ chối cycle/self/missing prerequisite trước khi mutation quản trị được commit.
+- `GATE-M08-008-02`: phòng active sau chuỗi inactive dùng đúng tổ tiên active gần nhất và không bị chặn hành trình; chính node inactive vẫn không thể battle.
 
-- Đảm bảo hành trình khám phá PvE mạch lạc, linh hoạt mở rộng và không bị kẹt deadlock.
+### Test cases
 
----
+1. `TC-M08-008-01`: graph `1 → 2 → 3 → 1` trả `DEPENDENCY_CYCLE` và admin service không lưu cạnh tạo vòng.
+2. `TC-M08-008-02`: graph phân nhánh hợp lệ trả topo order xác định theo `(GymOrder, RoomId)`.
+3. `TC-M08-008-03`: chuỗi active root → inactive → inactive → active child resolve child về root; evaluator mở child khi root đã bị đánh bại.
+4. `TC-M08-008-04`: admin có thể deactivate phòng khi graph sau thay đổi vẫn hợp lệ.
+5. `TC-M08-008-05`: policy phòng inactive trả `UNAVAILABLE`/`ROOM_INACTIVE` dù các điều kiện học tập đã đạt.
 
-## 5. Bảng Tự kiểm tra & Lịch sử
+## 6. Giới hạn và đối chiếu quyết định
 
-| Tiêu chí | Kết quả | Ghi chú |
-|---|---|---|
-| Cấu trúc 6 phần | Đạt | Đầy đủ bảng metadata, Sơ đồ DAG Mermaid, C# Topological Sort, gates |
-| Regression gates | Đạt | 2 gates, 3 test cases |
-| Quyết định kiến trúc | `D-422` | Ghi nhận đồ thị DAG không chu trình và chính sách bypass phòng ngừng dùng |
+- Contract lịch sử minh họa một node có hai prerequisite nhưng đồng thời dùng DTO prerequisite số ít. Implementation khóa theo schema số ít hiện có; quan hệ nhiều prerequisite cần contract/schema version mới nếu sản phẩm yêu cầu.
+- SQL Server không có constraint đơn giản để chứng minh toàn graph acyclic. Correctness của mutation runtime nằm ở service transaction + validator; thay đổi trực tiếp ngoài service phải chạy cùng validator trong pipeline seed/migration.
+- Local policy/SQLite tests không thay thế tải đồng thời, quyền admin và staging/live evidence theo `C0-T002`.
+
+| Quyết định | Nội dung |
+|---|---|
+| `D-422` | Giữ DAG, topological validation và bypass phòng ngừng dùng. |
+| `D-487` | Hiện thực DAG một cha theo schema hiện tại, `IsActive` bền vững, prerequisite hiệu lực và mutation quản trị `Serializable` fail-closed. |

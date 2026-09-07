@@ -22,5 +22,14 @@ namespace WordSoul.IntegrationTests.Fakes
 
         public Task<AdminGymLeaderDto> AdminUpdateGymAsync(int id, GymUpdateDto dto, CancellationToken ct = default)
             => Task.FromResult(new AdminGymLeaderDto());
+
+        public Task<AdminGymLeaderDto> AdminUpdateRoomDependencyAsync(
+            int id, RoomDependencyUpdateDto dto, CancellationToken ct = default)
+            => Task.FromResult(new AdminGymLeaderDto
+            {
+                Id = id,
+                IsActive = dto.IsActive,
+                PrerequisiteRoomId = dto.PrerequisiteRoomId
+            });
     }
 }

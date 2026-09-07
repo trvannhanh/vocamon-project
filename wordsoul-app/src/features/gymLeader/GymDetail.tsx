@@ -124,7 +124,7 @@ export default function GymDetail() {
   const masteredPct = gym.requiredSrsMasteredWords === 0
     ? 100
     : Math.min(100, Math.round((gym.currentSrsMasteredWords / gym.requiredSrsMasteredWords) * 100));
-  const canBattle = gym.status === GymStatus.Unlocked && !gym.isOnCooldown;
+  const canBattle = gym.isActive && gym.status === GymStatus.Unlocked && !gym.isOnCooldown;
 
   // Simulate pet hp states round by round for detail view
   const renderRoundSummaryList = (detail: BattleHistoryDetailDto) => {
@@ -246,7 +246,7 @@ export default function GymDetail() {
         <span className={`inline-block px-3 py-1 rounded-full text-xs font-pixel ${gym.status === GymStatus.Defeated ? 'bg-green-500/20 text-green-400 border border-green-500/40'
           : gym.status === GymStatus.Unlocked ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/40'
             : 'bg-gray-700/50 text-gray-400 border border-gray-600/40'}`}>
-          {gym.status === GymStatus.Defeated ? 'DEFEATED' : gym.status === GymStatus.Unlocked ? 'UNLOCKED' : 'LOCKED'}
+          {!gym.isActive ? 'UNAVAILABLE' : gym.status === GymStatus.Defeated ? 'DEFEATED' : gym.status === GymStatus.Unlocked ? 'UNLOCKED' : 'LOCKED'}
         </span>
       </div>
 
@@ -282,12 +282,13 @@ export default function GymDetail() {
             <Condition
               label={`SRS mastered words — ${gym.currentSrsMasteredWords} / ${gym.requiredSrsMasteredWords}`}
               pct={masteredPct} color={color} met={gym.currentSrsMasteredWords >= gym.requiredSrsMasteredWords} />
-            {gym.prerequisiteRoomId != null && (
+            {gym.effectivePrerequisiteRoomId != null && (
               <div className="flex items-center gap-2 text-xs font-noto text-gray-400">
                 <span className={!gym.missingPrerequisites.some(item => item.code === 'PREREQUISITE_ROOM_REQUIRED') ? 'text-green-400' : 'text-red-400'}>
                   {!gym.missingPrerequisites.some(item => item.code === 'PREREQUISITE_ROOM_REQUIRED') ? '✓' : '✗'}
                 </span>
-                Room #{gym.prerequisiteRoomId} defeated
+                Room #{gym.effectivePrerequisiteRoomId} defeated
+                {gym.prerequisiteRoomId !== gym.effectivePrerequisiteRoomId && ' (inactive room bypassed)'}
               </div>
             )}
             {gym.missingPrerequisites.map(requirement => (
@@ -442,12 +443,17 @@ export default function GymDetail() {
         )}
 
         {/* Action button */}
-        {gym.status === GymStatus.Locked && (
+        {!gym.isActive && (
+          <button disabled className="w-full py-4 rounded-xl font-pixel text-sm text-gray-500 bg-gray-800 cursor-not-allowed border border-gray-700">
+            ⏸ UNAVAILABLE — Your journey continues through active rooms
+          </button>
+        )}
+        {gym.isActive && gym.status === GymStatus.Locked && (
           <button disabled className="w-full py-4 rounded-xl font-pixel text-sm text-gray-500 bg-gray-800 cursor-not-allowed border border-gray-700">
             🔒 LOCKED — Meet the conditions first
           </button>
         )}
-        {gym.status === GymStatus.Defeated && (
+        {gym.isActive && gym.status === GymStatus.Defeated && (
           <button onClick={handleStart}
             className="w-full py-4 rounded-xl font-pixel text-sm text-white bg-green-700 hover:bg-green-600 transition-colors border border-green-500/30">
             🔁 REMATCH
@@ -460,7 +466,7 @@ export default function GymDetail() {
             ⚔️ CHALLENGE {gym.name.toUpperCase()}!
           </button>
         )}
-        {gym.status === GymStatus.Unlocked && gym.isOnCooldown && (
+        {gym.isActive && gym.status === GymStatus.Unlocked && gym.isOnCooldown && (
           <button disabled className="w-full py-4 rounded-xl font-pixel text-sm text-gray-500 bg-gray-800 cursor-not-allowed border border-gray-700">
             ⏳ On Cooldown
           </button>

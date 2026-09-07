@@ -623,6 +623,11 @@ namespace WordSoul.Infrastructure.Persistence
                 .Property(gl => gl.UnlockCriteriaVersion)
                 .HasMaxLength(64);
             modelBuilder.Entity<GymLeader>()
+                .Property(gl => gl.IsActive)
+                .HasDefaultValue(true);
+            modelBuilder.Entity<GymLeader>()
+                .HasIndex(gl => new { gl.IsActive, gl.GymOrder });
+            modelBuilder.Entity<GymLeader>()
                 .ToTable(table =>
                 {
                     table.HasCheckConstraint("CK_GymLeaders_RequiredLevel", "[RequiredLevel] >= 1");

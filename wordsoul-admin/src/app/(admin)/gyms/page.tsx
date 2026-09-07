@@ -1,39 +1,87 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Table, Button, Modal, Form, Input, InputNumber, App } from 'antd';
+import { Table, Button, Modal, Form, Input, InputNumber, App, Switch, Tag } from 'antd';
 import { EditOutlined } from '@ant-design/icons';
 import { authApi, endpoints } from '@/services/api';
 
+interface AdminPet {
+  id: number;
+  name: string;
+  imageUrl?: string;
+}
+
+interface AdminGymLeaderPet {
+  id: number;
+  level: number;
+  botAccuracy: number;
+  botAvgResponseMs: number;
+  pet?: AdminPet;
+}
+
+interface AdminGymLeader {
+  id: number;
+  name: string;
+  description: string;
+  badgeImageUrl?: string;
+  xpThreshold: number;
+  prerequisiteRoomId?: number;
+  isActive: boolean;
+  gymLeaderPets: AdminGymLeaderPet[];
+}
+
+interface GymFormValues {
+  name: string;
+  description: string;
+  xpThreshold: number;
+  aiReactionTimeMs: number;
+  botAccuracy: number;
+  prerequisiteRoomId?: number;
+  isActive: boolean;
+}
+
 export default function GymsPage() {
-  const [gyms, setGyms] = useState([]);
+  const [gyms, setGyms] = useState<AdminGymLeader[]>([]);
   const [loading, setLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingGym, setEditingGym] = useState<any>(null);
+  const [editingGym, setEditingGym] = useState<AdminGymLeader | null>(null);
   const [form] = Form.useForm();
   const { message } = App.useApp();
 
   const fetchGyms = async () => {
     setLoading(true);
     try {
-      const res = await authApi.get(endpoints.adminGyms);
+      const res = await authApi.get<AdminGymLeader[]>(endpoints.adminGyms);
       setGyms(res.data);
     } catch { message.error('Failed to fetch gyms'); }
     finally { setLoading(false); }
   };
 
-  useEffect(() => { fetchGyms(); }, []);
+  useEffect(() => {
+    let cancelled = false;
+    authApi.get<AdminGymLeader[]>(endpoints.adminGyms)
+      .then(res => { if (!cancelled) setGyms(res.data); })
+      .catch(() => { if (!cancelled) message.error('Failed to fetch gyms'); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [message]);
 
-  const handleUpdate = async (values: any) => {
+  const handleUpdate = async (values: GymFormValues) => {
+    if (!editingGym) return;
     try {
-      await authApi.put(`${endpoints.adminGyms}/${editingGym.id}`, values);
+      const { prerequisiteRoomId, isActive, ...gymValues } = values;
+      await authApi.put(`${endpoints.adminGyms}/${editingGym.id}/dependency`, {
+        prerequisiteRoomId: prerequisiteRoomId ?? null,
+        isActive,
+      });
+      await authApi.put(`${endpoints.adminGyms}/${editingGym.id}`, gymValues);
       message.success('Gym updated');
       setIsModalOpen(false);
       fetchGyms();
     } catch { message.error('Failed to update gym'); }
   };
 
-  const openEdit = (record: any) => {
+  const openEdit = (record: AdminGymLeader) => {
     setEditingGym(record);
     form.setFieldsValue({
       ...record,
@@ -60,6 +108,20 @@ export default function GymsPage() {
       render: (v: string) => <span style={{ fontWeight: 500, fontSize: 13 }}>{v}</span>,
     },
     {
+      title: 'Status',
+      dataIndex: 'isActive',
+      key: 'isActive',
+      width: 90,
+      render: (active: boolean) => <Tag color={active ? 'green' : 'default'}>{active ? 'ACTIVE' : 'PAUSED'}</Tag>,
+    },
+    {
+      title: 'Requires',
+      dataIndex: 'prerequisiteRoomId',
+      key: 'prerequisiteRoomId',
+      width: 90,
+      render: (id?: number) => id == null ? 'Root' : `#${id}`,
+    },
+    {
       title: 'Required XP',
       dataIndex: 'xpThreshold',
       key: 'xpThreshold',
@@ -70,7 +132,7 @@ export default function GymsPage() {
       title: 'AI Reaction Time',
       key: 'aiReactionTimeMs',
       width: 140,
-      render: (_: any, record: any) => {
+      render: (_: unknown, record: AdminGymLeader) => {
         const ms = record.gymLeaderPets?.[0]?.botAvgResponseMs;
         return ms != null
           ? <span style={{ fontSize: 12, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>{ms}ms</span>
@@ -81,7 +143,7 @@ export default function GymsPage() {
       title: 'Bot Accuracy',
       key: 'botAccuracy',
       width: 110,
-      render: (_: any, record: any) => {
+      render: (_: unknown, record: AdminGymLeader) => {
         const acc = record.gymLeaderPets?.[0]?.botAccuracy;
         if (acc == null) return <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>—</span>;
         const pct = Math.round(acc * 100);
@@ -99,7 +161,7 @@ export default function GymsPage() {
       title: '',
       key: 'action',
       width: 60,
-      render: (_: any, record: any) => (
+      render: (_: unknown, record: AdminGymLeader) => (
         <Button
           type="text"
           size="small"
@@ -131,13 +193,13 @@ export default function GymsPage() {
           size="small"
           pagination={false}
           expandable={{
-            expandedRowRender: (record: any) => (
+            expandedRowRender: (record: AdminGymLeader) => (
               <div style={{ padding: '12px 16px', background: 'var(--bg-muted)', borderTop: '1px solid var(--border)' }}>
                 <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 10 }}>
                   Boss Lineup
                 </div>
                 <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                  {record.gymLeaderPets?.map((gp: any) => (
+                  {record.gymLeaderPets?.map((gp: AdminGymLeaderPet) => (
                     <div
                       key={gp.id}
                       style={{
@@ -168,7 +230,7 @@ export default function GymsPage() {
                 </div>
               </div>
             ),
-            rowExpandable: (record: any) => record.gymLeaderPets?.length > 0,
+            rowExpandable: (record: AdminGymLeader) => record.gymLeaderPets?.length > 0,
           }}
         />
       </div>
@@ -187,6 +249,12 @@ export default function GymsPage() {
           <Form.Item name="description" label="Description"><Input.TextArea rows={2} /></Form.Item>
           <Form.Item name="xpThreshold" label="Required XP">
             <InputNumber style={{ width: '100%' }} min={0} />
+          </Form.Item>
+          <Form.Item name="prerequisiteRoomId" label="Prerequisite Room ID" extra="Leave empty for a root room. Cycles are rejected by the API.">
+            <InputNumber style={{ width: '100%' }} min={1} />
+          </Form.Item>
+          <Form.Item name="isActive" label="Available for battles" valuePropName="checked">
+            <Switch />
           </Form.Item>
           <Form.Item
             name="aiReactionTimeMs"

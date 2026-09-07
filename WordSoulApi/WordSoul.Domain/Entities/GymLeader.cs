@@ -51,6 +51,7 @@ namespace WordSoul.Domain.Entities
         public int RequiredLevel { get; set; } = 1;
         public int RequiredSrsMasteredWords { get; set; }
         public int? PrerequisiteGymLeaderId { get; set; }
+        public bool IsActive { get; set; } = true;
 
         [MaxLength(64)]
         public string UnlockCriteriaVersion { get; set; } = Policies.RoomUnlockPolicy.ContractVersion;

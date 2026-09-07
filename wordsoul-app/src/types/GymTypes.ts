@@ -30,6 +30,9 @@ export interface GymLeaderDto {
   requiredLevel: number;
   requiredSrsMasteredWords: number;
   prerequisiteRoomId?: number;
+  effectivePrerequisiteRoomId?: number;
+  isActive: boolean;
+  dependencyGraphVersion: string;
   unlockCriteriaVersion: string;
 
   // Battle config
@@ -56,7 +59,7 @@ export interface GymLeaderDto {
 }
 
 export interface RoomUnlockRequirement {
-  code: 'PLAYER_LEVEL_REQUIRED' | 'SRS_MASTERED_WORDS_REQUIRED' | 'PREREQUISITE_ROOM_REQUIRED';
+  code: 'PLAYER_LEVEL_REQUIRED' | 'SRS_MASTERED_WORDS_REQUIRED' | 'PREREQUISITE_ROOM_REQUIRED' | 'ROOM_INACTIVE';
   source: string;
   sourceVersion: string;
   required: number;

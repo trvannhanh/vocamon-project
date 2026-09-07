@@ -756,6 +756,11 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<int>("GymOrder")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -808,6 +813,8 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.HasIndex("BadgeAchievementId");
 
                     b.HasIndex("PrerequisiteGymLeaderId");
+
+                    b.HasIndex("IsActive", "GymOrder");
 
                     b.ToTable("GymLeaders", t =>
                         {

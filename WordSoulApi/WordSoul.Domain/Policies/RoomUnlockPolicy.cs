@@ -23,6 +23,24 @@ public static class RoomUnlockPolicy
             throw new InvalidOperationException($"Unsupported room unlock criteria version '{criteria.CriteriaVersion}'.");
 
         var missing = new List<RoomUnlockRequirement>();
+        if (!criteria.IsActive)
+        {
+            missing.Add(new("ROOM_INACTIVE", "GymLeaders.IsActive",
+                RoomDependencyGraphPolicy.ContractVersion, 1, 0,
+                "This room is temporarily unavailable; dependent active rooms bypass it."));
+            return new(
+                criteria.RoomId,
+                context.IsCompleted ? "COMPLETED" : "UNAVAILABLE",
+                false,
+                criteria.CriteriaVersion,
+                context.EvaluatedAtUtc,
+                context.PlayerLevel,
+                context.SrsMasteredWords,
+                criteria.ConfiguredPrerequisiteRoomId,
+                criteria.EffectivePrerequisiteRoomId,
+                missing);
+        }
+
         if (context.PlayerLevel < criteria.RequiredLevel)
             missing.Add(new("PLAYER_LEVEL_REQUIRED", "Users.XP", PlayerLevelPolicyVersion,
                 criteria.RequiredLevel, context.PlayerLevel,
@@ -33,10 +51,10 @@ public static class RoomUnlockPolicy
                 SrsMasteryPolicyVersion, criteria.RequiredSrsMasteredWords, context.SrsMasteredWords,
                 $"Master at least {criteria.RequiredSrsMasteredWords} vocabulary words (current: {context.SrsMasteredWords})."));
 
-        if (criteria.PrerequisiteRoomId is int prerequisiteRoomId
+        if (criteria.EffectivePrerequisiteRoomId is int prerequisiteRoomId
             && !context.DefeatedRoomIds.Contains(prerequisiteRoomId))
             missing.Add(new("PREREQUISITE_ROOM_REQUIRED", "UserGymProgress.Status=Defeated",
-                ContractVersion, prerequisiteRoomId, null,
+                RoomDependencyGraphPolicy.ContractVersion, prerequisiteRoomId, null,
                 $"Defeat prerequisite room {prerequisiteRoomId}."));
 
         return new(
@@ -47,6 +65,8 @@ public static class RoomUnlockPolicy
             context.EvaluatedAtUtc,
             context.PlayerLevel,
             context.SrsMasteredWords,
+            criteria.ConfiguredPrerequisiteRoomId,
+            criteria.EffectivePrerequisiteRoomId,
             missing);
     }
 }
@@ -63,7 +83,8 @@ public static class RoomUnlockTriggerSources
 }
 
 public sealed record RoomUnlockCriteria(int RoomId, int RequiredLevel,
-    int RequiredSrsMasteredWords, int? PrerequisiteRoomId, string CriteriaVersion);
+    int RequiredSrsMasteredWords, int? ConfiguredPrerequisiteRoomId,
+    int? EffectivePrerequisiteRoomId, bool IsActive, string CriteriaVersion);
 
 public sealed record RoomUnlockContext(int PlayerLevel, int SrsMasteredWords,
     IReadOnlySet<int> DefeatedRoomIds, bool IsCompleted, DateTime EvaluatedAtUtc);
@@ -73,4 +94,6 @@ public sealed record RoomUnlockRequirement(string Code, string Source, string So
 
 public sealed record RoomUnlockEvaluation(int RoomId, string Status, bool IsUnlocked,
     string CriteriaVersion, DateTime EvaluatedAtUtc, int CurrentLevel,
-    int CurrentSrsMasteredWords, IReadOnlyList<RoomUnlockRequirement> MissingPrerequisites);
+    int CurrentSrsMasteredWords, int? ConfiguredPrerequisiteRoomId,
+    int? EffectivePrerequisiteRoomId,
+    IReadOnlyList<RoomUnlockRequirement> MissingPrerequisites);

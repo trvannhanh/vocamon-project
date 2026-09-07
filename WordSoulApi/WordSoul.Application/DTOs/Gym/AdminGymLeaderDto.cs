@@ -20,6 +20,8 @@ namespace WordSoul.Application.DTOs.Gym
         public int RequiredLevel { get; set; }
         public int RequiredSrsMasteredWords { get; set; }
         public int? PrerequisiteRoomId { get; set; }
+        public bool IsActive { get; set; }
+        public string DependencyGraphVersion { get; set; } = "";
         public string UnlockCriteriaVersion { get; set; } = "";
         public int QuestionCount { get; set; }
         public int XpReward { get; set; }
