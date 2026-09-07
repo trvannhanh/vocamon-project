@@ -7,6 +7,7 @@ public interface IBattleQuestionSetProvider
 {
     Task<BattleQuestionSetDto> CreatePveSetAsync(
         int userId,
+        VocabularySetTheme theme,
         CEFRLevel difficulty,
         int requiredCount,
         CancellationToken ct = default);

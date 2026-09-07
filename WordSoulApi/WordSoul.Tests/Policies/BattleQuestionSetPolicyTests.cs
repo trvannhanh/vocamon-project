@@ -120,6 +120,59 @@ public sealed class BattleQuestionSetPolicyTests
         session.QuestionSetContentVersion.Should().Be("content-v1");
     }
 
+    [Fact]
+    public void PveScope_ValidLearnedAndFallbackEvidence_IsAccepted()
+    {
+        var set = PveSet(2, 1, 1);
+
+        var action = () => PveQuestionScopePolicy.EnsureValid(set, 2);
+
+        action.Should().NotThrow();
+    }
+
+    [Fact]
+    public void PveScope_MissingItemsOrMismatchedEvidence_FailsClosed()
+    {
+        var set = PveSet(1, 1, 1);
+
+        var error = ((Action)(() => PveQuestionScopePolicy.EnsureValid(set, 2)))
+            .Should().Throw<BattleQuestionSetInvalidException>().Which;
+
+        error.IssueCodes.Should().Contain([
+            "PVE_SCOPE_INSUFFICIENT_CONTENT",
+            "PVE_SCOPE_EVIDENCE_MISMATCH"
+        ]);
+    }
+
+    private static BattleQuestionSetDto PveSet(int itemCount, int learnedCount, int fallbackCount) => new()
+    {
+        ContractVersion = BattleQuestionSetPolicy.ContractVersion,
+        ContentVersion = "content-v1",
+        GradingPolicyVersion = BattleQuestionSetPolicy.GradingPolicyVersion,
+        PveScope = new PveQuestionScopeDto
+        {
+            PolicyVersion = PveQuestionScopePolicy.Version,
+            ThemeCode = "DailyLife",
+            DifficultyCode = "A1",
+            FallbackPolicyCode = PveQuestionScopePolicy.FallbackPolicy,
+            LearnedItemCount = learnedCount,
+            UnlearnedItemCount = fallbackCount
+        },
+        Items = Enumerable.Range(1, itemCount).Select(index => new BattleQuestionItemDto
+        {
+            VocabularyId = index,
+            Word = $"word-{index}",
+            CorrectAnswer = $"answer-{index}",
+            DifficultyCode = "A1",
+            QuestionType = BattleQuestionSetPolicy.MultipleChoice,
+            ContentRevision = $"revision-{index}",
+            IsPublished = true,
+            SelectionSource = index <= learnedCount
+                ? PveQuestionScopePolicy.Learned
+                : PveQuestionScopePolicy.UnlearnedFallback
+        }).ToList()
+    };
+
     private static BattleQuestionSetDto ValidSet(int count) => new()
     {
         ContractVersion = BattleQuestionSetPolicy.ContractVersion,

@@ -91,7 +91,7 @@ namespace WordSoul.Infrastructure.Persistence
             var ruleset = await _combatRulesets.GetActiveSnapshotAsync(ct);
             var requiredRoundCount = ruleset.GetRoundCount(BattleType.GymBattle);
             var questionSet = await _battleQuestionSets.CreatePveSetAsync(
-                userId, gym.RequiredCefrLevel, requiredRoundCount, ct);
+                userId, gym.Theme, gym.RequiredCefrLevel, requiredRoundCount, ct);
 
             // 6. Tạo BattleSession cùng pet snapshot tại ranh giới chọn đội hình.
             var snapshottedAtUtc = _timeProvider.UtcNow;

@@ -16,24 +16,58 @@ public sealed class BattleQuestionSetProvider(WordSoulDbContext db) : IBattleQue
 
     public async Task<BattleQuestionSetDto> CreatePveSetAsync(
         int userId,
+        VocabularySetTheme theme,
         CEFRLevel difficulty,
         int requiredCount,
         CancellationToken ct = default)
     {
-        var selected = await db.UserVocabularyProgresses
+        var inRoomScope = db.Vocabularies
             .AsNoTracking()
-            .Where(progress => progress.UserId == userId &&
-                EligibleMemoryStates.Contains(progress.MemoryState) &&
-                progress.Vocabulary!.PublicationStatus == VocabularyPublicationStatus.Published &&
-                progress.Vocabulary.CEFRLevel == difficulty)
-            .Select(progress => progress.Vocabulary!)
+            .Where(vocabulary =>
+                vocabulary.PublicationStatus == VocabularyPublicationStatus.Published &&
+                vocabulary.CEFRLevel == difficulty &&
+                vocabulary.SetVocabularies.Any(link =>
+                    link.VocabularySet!.IsActive &&
+                    link.VocabularySet.IsPublic &&
+                    link.VocabularySet.Theme == theme));
+
+        var learned = await inRoomScope
+            .Where(vocabulary => vocabulary.UserVocabularyProgresses.Any(progress =>
+                progress.UserId == userId && EligibleMemoryStates.Contains(progress.MemoryState)))
             .OrderBy(vocabulary => vocabulary.Id)
             .Take(requiredCount)
             .ToListAsync(ct);
 
-        await FillAsync(selected, requiredCount,
-            vocabulary => vocabulary.CEFRLevel == difficulty, ct);
-        return BuildValidated(selected, requiredCount);
+        var selected = learned.ToList();
+        if (selected.Count < requiredCount)
+        {
+            var selectedIds = selected.Select(vocabulary => vocabulary.Id).ToArray();
+            var fallback = await inRoomScope
+                .Where(vocabulary => !selectedIds.Contains(vocabulary.Id))
+                .OrderBy(vocabulary => vocabulary.Id)
+                .Take(requiredCount - selected.Count)
+                .ToListAsync(ct);
+            selected.AddRange(fallback);
+        }
+
+        var result = BuildValidated(
+            selected,
+            requiredCount,
+            vocabulary => learned.Any(item => item.Id == vocabulary.Id)
+                ? PveQuestionScopePolicy.Learned
+                : PveQuestionScopePolicy.UnlearnedFallback,
+            new PveQuestionScopeDto
+            {
+                PolicyVersion = PveQuestionScopePolicy.Version,
+                ThemeCode = theme.ToString(),
+                DifficultyCode = difficulty.ToString(),
+                FallbackPolicyCode = PveQuestionScopePolicy.FallbackPolicy,
+                LearnedItemCount = learned.Count,
+                UnlearnedItemCount = selected.Count - learned.Count
+            });
+        PveQuestionScopePolicy.EnsureValid(result, requiredCount);
+        BattleQuestionSetPolicy.EnsureValid(result, requiredCount);
+        return result;
     }
 
     public async Task<BattleQuestionSetDto> CreatePvpSetAsync(
@@ -51,7 +85,9 @@ public sealed class BattleQuestionSetProvider(WordSoulDbContext db) : IBattleQue
         var selected = challenger.Concat(opponent).DistinctBy(vocabulary => vocabulary.Id).ToList();
 
         await FillAsync(selected, requiredCount, _ => true, ct);
-        return BuildValidated(selected, requiredCount);
+        var result = BuildValidated(selected, requiredCount, _ => "PVP_USER_POOL", null);
+        BattleQuestionSetPolicy.EnsureValid(result, requiredCount);
+        return result;
     }
 
     private async Task<List<Vocabulary>> SelectUserItemsAsync(
@@ -91,7 +127,9 @@ public sealed class BattleQuestionSetProvider(WordSoulDbContext db) : IBattleQue
 
     private static BattleQuestionSetDto BuildValidated(
         IReadOnlyList<Vocabulary> vocabularies,
-        int requiredCount)
+        int requiredCount,
+        Func<Vocabulary, string> selectionSource,
+        PveQuestionScopeDto? pveScope)
     {
         var items = vocabularies.Select(vocabulary => new BattleQuestionItemDto
         {
@@ -102,23 +140,31 @@ public sealed class BattleQuestionSetProvider(WordSoulDbContext db) : IBattleQue
             DifficultyCode = vocabulary.CEFRLevel?.ToString() ?? string.Empty,
             QuestionType = BattleQuestionSetPolicy.MultipleChoice,
             ContentRevision = ContentRevision(vocabulary),
-            IsPublished = vocabulary.PublicationStatus == VocabularyPublicationStatus.Published
+            IsPublished = vocabulary.PublicationStatus == VocabularyPublicationStatus.Published,
+            SelectionSource = selectionSource(vocabulary)
         }).ToList();
         var contentVersion = Digest(JsonSerializer.Serialize(items.Select(item => new
         {
             item.VocabularyId,
             item.ContentRevision,
             item.DifficultyCode,
-            item.QuestionType
+            item.QuestionType,
+            item.SelectionSource,
+            PveScopePolicy = pveScope?.PolicyVersion,
+            PveScopeTheme = pveScope?.ThemeCode,
+            PveScopeDifficulty = pveScope?.DifficultyCode,
+            PveScopeFallback = pveScope?.FallbackPolicyCode,
+            PveScopeLearnedCount = pveScope?.LearnedItemCount,
+            PveScopeUnlearnedCount = pveScope?.UnlearnedItemCount
         })));
         var result = new BattleQuestionSetDto
         {
             ContractVersion = BattleQuestionSetPolicy.ContractVersion,
             ContentVersion = contentVersion,
             GradingPolicyVersion = BattleQuestionSetPolicy.GradingPolicyVersion,
+            PveScope = pveScope,
             Items = items
         };
-        BattleQuestionSetPolicy.EnsureValid(result, requiredCount);
         return result;
     }
 

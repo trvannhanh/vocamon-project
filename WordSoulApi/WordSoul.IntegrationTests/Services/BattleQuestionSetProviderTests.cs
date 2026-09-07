@@ -17,12 +17,12 @@ public sealed class BattleQuestionSetProviderTests : IntegrationTestBase
         var published = Enumerable.Range(1, 3).Select(index => Vocabulary(
             $"word-{index}", $"meaning-{index}", VocabularyPublicationStatus.Published)).ToList();
         var recalled = Vocabulary("recalled", "must-not-appear", VocabularyPublicationStatus.Recalled);
-        _context.AddRange(published.Append(recalled));
+        AddSet(VocabularySetTheme.DailyLife, true, true, [.. published, recalled]);
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
 
         var result = await new BattleQuestionSetProvider(_context)
-            .CreatePveSetAsync(123, CEFRLevel.A1, 3);
+            .CreatePveSetAsync(123, VocabularySetTheme.DailyLife, CEFRLevel.A1, 3);
 
         result.ContractVersion.Should().Be(BattleQuestionSetPolicy.ContractVersion);
         result.GradingPolicyVersion.Should().Be(BattleQuestionSetPolicy.GradingPolicyVersion);
@@ -30,21 +30,83 @@ public sealed class BattleQuestionSetProviderTests : IntegrationTestBase
         result.Items.Should().HaveCount(3).And.OnlyContain(item => item.IsPublished);
         result.Items.Should().NotContain(item => item.CorrectAnswer == "must-not-appear");
         result.Items.Should().OnlyContain(item => item.ContentRevision.Length == 64 && item.DifficultyCode == "A1");
+        result.PveScope.Should().NotBeNull();
+        result.PveScope!.PolicyVersion.Should().Be(PveQuestionScopePolicy.Version);
+        result.PveScope.ThemeCode.Should().Be(nameof(VocabularySetTheme.DailyLife));
+        result.PveScope.UnlearnedItemCount.Should().Be(3);
         _context.ChangeTracker.Entries().Should().OnlyContain(entry => entry.State == EntityState.Unchanged);
+    }
+
+    [Fact]
+    public async Task CreatePveSet_PrioritizesLearnedThenFallsBackOnlyWithinRoomScope()
+    {
+        var user = await _dataBuilder.CreateUserAsync("pve-scope-user");
+        var learned = Vocabulary("learned", "known", VocabularyPublicationStatus.Published);
+        var sameScopeFallback = Vocabulary("fallback", "new", VocabularyPublicationStatus.Published);
+        var wrongTheme = Vocabulary("technology", "wrong-theme", VocabularyPublicationStatus.Published);
+        var inactive = Vocabulary("inactive", "retired-set", VocabularyPublicationStatus.Published);
+        var privateWord = Vocabulary("private", "private-set", VocabularyPublicationStatus.Published);
+        AddSet(VocabularySetTheme.DailyLife, true, true, learned, sameScopeFallback);
+        AddSet(VocabularySetTheme.Technology, true, true, wrongTheme);
+        AddSet(VocabularySetTheme.DailyLife, false, true, inactive);
+        AddSet(VocabularySetTheme.DailyLife, true, false, privateWord);
+        await _context.SaveChangesAsync();
+        _context.UserVocabularyProgresses.Add(new UserVocabularyProgress
+        {
+            UserId = user.Id,
+            VocabularyId = learned.Id,
+            MemoryState = "Review",
+            NextReviewTime = DateTime.UtcNow
+        });
+        await _context.SaveChangesAsync();
+
+        var result = await new BattleQuestionSetProvider(_context)
+            .CreatePveSetAsync(user.Id, VocabularySetTheme.DailyLife, CEFRLevel.A1, 2);
+
+        result.Items.Select(item => item.Word).Should().Equal("learned", "fallback");
+        result.Items.Select(item => item.SelectionSource).Should().Equal(
+            PveQuestionScopePolicy.Learned,
+            PveQuestionScopePolicy.UnlearnedFallback);
+        result.PveScope!.LearnedItemCount.Should().Be(1);
+        result.PveScope.UnlearnedItemCount.Should().Be(1);
+        result.PveScope.FallbackPolicyCode.Should().Be(PveQuestionScopePolicy.FallbackPolicy);
     }
 
     [Fact]
     public async Task CreatePveSet_InsufficientEligibleContent_FailsBeforeMatchCanStart()
     {
-        _context.Vocabularies.Add(Vocabulary(
-            "only", "one", VocabularyPublicationStatus.Published));
+        AddSet(VocabularySetTheme.DailyLife, true, true,
+            Vocabulary("only", "one", VocabularyPublicationStatus.Published));
         await _context.SaveChangesAsync();
 
         var action = () => new BattleQuestionSetProvider(_context)
-            .CreatePveSetAsync(123, CEFRLevel.A1, 2);
+            .CreatePveSetAsync(123, VocabularySetTheme.DailyLife, CEFRLevel.A1, 2);
 
         var error = await action.Should().ThrowAsync<BattleQuestionSetInvalidException>();
-        error.Which.IssueCodes.Should().Contain("QUESTION_SET_COUNT_MISMATCH");
+        error.Which.IssueCodes.Should().Contain("PVE_SCOPE_INSUFFICIENT_CONTENT");
+    }
+
+    private void AddSet(
+        VocabularySetTheme theme,
+        bool active,
+        bool isPublic,
+        params Vocabulary[] vocabularies)
+    {
+        var set = new VocabularySet
+        {
+            Title = $"{theme}-{Guid.NewGuid():N}",
+            Theme = theme,
+            DifficultyLevel = VocabularyDifficultyLevel.Easy,
+            IsActive = active,
+            IsPublic = isPublic
+        };
+        set.SetVocabularies = vocabularies.Select((vocabulary, index) => new SetVocabulary
+        {
+            VocabularySet = set,
+            Vocabulary = vocabulary,
+            Order = index
+        }).ToList();
+        _context.VocabularySets.Add(set);
     }
 
     private static Vocabulary Vocabulary(

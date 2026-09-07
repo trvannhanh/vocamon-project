@@ -7,6 +7,7 @@
 - [Quyết định mở](QUYET-DINH-MO.md)
 - [Chốt cân bằng hiệu ứng trận đấu](CHOT-CAN-BANG-HIEU-UNG.md)
 - [Chốt hợp đồng bộ câu hỏi trận đấu](CHOT-HOP-DONG-BO-CAU-HOI.md)
+- [Thiết kế phạm vi câu hỏi PvE](THIET-KE-PHAM-VI-CAU-HOI-PVE.md)
 
 ## Mô tả module
 
