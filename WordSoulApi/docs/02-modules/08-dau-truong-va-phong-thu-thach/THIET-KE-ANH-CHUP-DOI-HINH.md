@@ -2,92 +2,70 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Contract ID | `M08-FORMATION-SNAPSHOT-ENGINE-1.0` |
+| Contract ID | `M08-FORMATION-SNAPSHOT-ENGINE-1.1` |
 | Task | `M08-T013` |
-| Đầu vào | `C0-T002`, `M08-T005`, `M08-T012` |
-| Phạm vi | Cơ chế tạo và lưu trữ ảnh chụp đội hình bất biến (`FormationSnapshotJson`) gắn liền với phiên trận đấu, cô lập hoàn toàn khỏi mọi biến động tài sản bên ngoài trong lúc trận diễn ra |
-| Tự kiểm | 2 regression gates, 3 test cases |
-| Phiên bản | 1.0 — 2026-08-24 |
+| Đầu vào implementation | `C0-T003`, `M08-T005`, `M08-T012` |
+| Release gate | `C0-T002` |
+| Phạm vi | Snapshot đầy đủ hai đội, bất biến và truy vết được tại ranh giới `IN_PROGRESS` |
+| Phiên bản | 1.1 — 2026-09-07 |
 
 ---
 
-## 1. Mục tiêu và Invariant cốt lõi
+## 1. Invariant
 
-1. **Mid-Match Mutation Immunity (Bất biến trong suốt trận đấu)**: Khi trận đấu bắt đầu (`MatchState = IN_PROGRESS`), dữ liệu đội hình được chụp lại dưới dạng JSON bất biến (`FormationSnapshotJson`). Mọi hành vi nâng cấp cấp độ, tiến hóa, trang bị thêm đồ hay bán thú cưng diễn ra ở màn hình khác/thiết bị khác trong lúc trận đấu đang diễn ra đều tuyệt đối không làm thay đổi các chỉ số của đội hình trong trận đấu hiện tại.
-2. **Auditability & Replay Integrity**: `FormationSnapshotJson` được lưu trữ vĩnh viễn trong bản ghi trận đấu `MatchSession` để phục vụ tính năng phát lại (Replay), kiểm toán kết quả và chống gian lận.
-3. **Deterministic Combat Initialization**: Động cơ trận đấu chỉ khởi tạo HP ban đầu và kỹ năng từ `FormationSnapshotJson`.
+1. `FormationSnapshotJson`, version, SHA-256 digest và `FormationSnapshottedAtUtc` được ghim đúng một lần trên `BattleSession` trước khi chuyển sang `IN_PROGRESS`.
+2. PvE ghim cả đội người chơi và đội Gym lúc tạo trận. PvP được phép tồn tại ở `MATCH_INIT` với đội challenger; snapshot đầy đủ chỉ được ghim khi opponent tham gia và đủ sáu slot.
+3. Snapshot là baseline khởi tạo bất biến. `BattlePetState.CurrentHp`, `IsFainted` và thời điểm hạ gục là trạng thái runtime riêng; thay đổi level, star, tiến hóa, trạng thái hoặc phiên bản tài sản bên ngoài không sửa baseline của trận.
+4. Không dùng dữ liệu ownership/catalog hiện tại làm fallback khi snapshot thiếu hoặc sai digest. Trận fail-closed bằng `SNAPSHOT_CORRUPTED`.
 
----
+## 2. Nội dung và truy vết
 
-## 2. Mô Hình Đóng Gói Ảnh Chụp Đội Hình
+JSON canonical sắp xếp theo `playerIndex`, rồi `slotIndex`, gồm:
+
+- nguồn `USER_OWNED` hoặc `GYM_CATALOG`, source record ID và catalog Pet ID;
+- asset version/status/hạn đủ điều kiện, level, star, rarity và type tại thời điểm chụp;
+- display/image version, base HP, max HP sau effect và attack power;
+- version của pet-context, stat, asset-verification, effect catalog/composition/boundary;
+- thời điểm xác minh tài sản, hạn verification lease và snapshot effect đã áp dụng.
+
+Digest là cột đồng hành, không tự nhúng vào JSON để tránh vòng lặp tự băm. Serialization dùng camelCase, enum dạng chuỗi và thứ tự unit xác định.
+
+## 3. Persistence và lifecycle
+
+- Các cột snapshot trên `BattleSessions` là `NOT NULL`; migration dùng chuỗi rỗng cho dữ liệu legacy nhưng check constraint chỉ cho phép chuỗi rỗng khi `Status = MATCH_INIT`. Legacy không hợp lệ phải fail-closed, không backfill bằng trạng thái hiện tại.
+- Check constraint bắt buộc mọi trạng thái ngoài `MATCH_INIT` có JSON/version/digest; SQL Server trigger từ chối sửa bốn trường snapshot sau khi phiên đã rời `MATCH_INIT`.
+- Domain method từ chối ghim lần hai và xác minh digest bằng so sánh constant-time.
+- Khi bắt đầu/reconnect, service đối chiếu snapshot với sáu `BattlePetState`, slot, max HP và các policy version. Runtime chỉ tiếp tục khi hai nguồn khớp.
+
+## 4. Luồng
 
 ```mermaid
-flowchart TD
-    VerifiedUnits[Dữ liệu đơn vị xác minh từ M08-T012] --> SnapshotEngine[Formation Snapshot Engine]
-    SnapshotEngine --> Serialize[JSON Serialization + Sắp xếp trường xác định]
-    Serialize --> CalcHash[Tính mã băm FormationDigest]
-    CalcHash --> StoreSession[(Lưu vào MatchSession.FormationSnapshotJson)]
-    
-    subgraph Trận đấu đang diễn ra (In-Progress Match)
-        StoreSession --> CombatEngine[Server Combat Engine đọc Snapshot]
-        ExternalChange[Người chơi Nâng cấp/Tiến hóa Pet ở Tab khác] -.->|Bị Chặn / Không Ảnh Hưởng| CombatEngine
-    end
+flowchart LR
+    Verify[M08-T012 verified assets] --> States[Create immutable baseline states]
+    Gym[Gym catalog source] --> States
+    States --> Canonical[Canonical six-unit JSON]
+    Canonical --> Hash[SHA-256 digest]
+    Hash --> Pin[Pin once on BattleSession]
+    Pin --> InProgress[Transition IN_PROGRESS]
+    External[Upgrade/evolve/revoke outside match] -. no mutation .-> Pin
+    Pin --> VerifyRead[Verify digest and HP baseline]
+    VerifyRead --> Combat[Combat runtime state]
 ```
 
-### Cấu Trúc JSON Snapshot
+## 5. Regression gates và test cases
 
-```json
-{
-  "snapshotVersion": "1.0",
-  "capturedAtUtc": "2026-08-24T07:15:00Z",
-  "formationDigest": "a6b8c9...d4e5f6",
-  "units": [
-    {
-      "slot": "MAIN",
-      "petId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-      "speciesCode": "FLAME_DRAGON",
-      "level": 25,
-      "evolutionStage": 2,
-      "elementalType": "FIRE",
-      "maxHp": 1500,
-      "attackPower": 320,
-      "activeSkills": [
-        {
-          "skillId": "SKILL_FIRE_BLAST",
-          "cooldownTurns": 3,
-          "damageMultiplier": 1.5
-        }
-      ]
-    }
-  ]
-}
-```
+- `GATE-M08-013-01`: persistence từ chối phiên ngoài `MATCH_INIT` nếu thiếu JSON/version/digest và trigger từ chối update snapshot đã ghim; domain cũng từ chối repin.
+- `GATE-M08-013-02`: tổng `MaxHp` của combat state phải bằng tổng `maxHp` trong snapshot; sai khác hoặc digest sai trả `SNAPSHOT_CORRUPTED`.
+- `TC-M08-013-01`: tiến hóa/thay đổi pet sau khi tạo context không đổi pet/level/type/effect snapshot cũ; context mới đọc revision mới.
+- `TC-M08-013-02`: serialize → deserialize → serialize cho cùng JSON/digest và đủ nguồn, version, thời điểm để replay.
+- `TC-M08-013-03`: sửa payload JSON làm kiểm tra digest thất bại; snapshot không đầy đủ không được khởi tạo trận.
 
----
+## 6. Kết quả implementation
 
-## 3. Regression Gates & Test Cases
+- `BattleFormationSnapshot` cung cấp validate, canonical serialization và SHA-256 digest.
+- `BattleSession` ghim/đọc snapshot có xác minh; `BattlePetState` giữ source revision, stat và verification timestamps.
+- Migration `AddBattleFormationSnapshots` thêm schema và check constraint tăng dần, không rewrite migration cũ.
+- Unit/integration regression bao phủ canonical digest, pin-once, tampering, đủ hai đội, persistence gate và cô lập evolution.
+- Provider/live release vẫn phụ thuộc `C0-T002`; áp dụng LocalDB phải chạy dưới tài khoản Windows sở hữu instance.
 
-### Regression Gates
-- **`GATE-M08-013-01`**: Cột `FormationSnapshotJson` trong bảng `MatchSessions` phải là trường `NOT NULL` và không được phép cập nhật (`UPDATE`) sau khi trận chuyển sang `IN_PROGRESS`.
-- **`GATE-M08-013-02`**: Điểm HP tối đa khởi đầu của người chơi trong trận đấu phải bằng đúng tổng `maxHp` của các đơn vị trong snapshot.
-
-### Test Cases
-1. **`TC-M08-013-01` (Mid-match Pet Evolution Isolation)**: Bắt đầu trận đấu với Pet Level 10. Trong lúc trận đang chạy, người chơi nâng cấp Pet lên Level 20 ở tab khác. Kết quả mong đợi: Trong trận đấu, Pet vẫn giữ nguyên Level 10 và chỉ số ban đầu.
-2. **`TC-M08-013-02` (Replay Verification from Snapshot)**: Tải lại trận đấu đã kết thúc từ 3 ngày trước để xem phát lại. Kết quả mong đợi: Tái tạo lại chính xác đội hình và chỉ số tại thời điểm thi đấu.
-3. **`TC-M08-013-03` (Snapshot Hash Tampering Detection)**: Giả lập sửa đổi chuỗi JSON snapshot trong bộ nhớ. Kết quả mong đợi: `FormationDigest` không khớp, trận đấu bị hủy với lỗi `SNAPSHOT_CORRUPTED`.
-
----
-
-## 4. Đối chiếu Hiện trạng và Findings
-
-- Hoàn tất bộ đặc tả đội hình tham chiến và cô lập tài sản cho phân hệ M08.
-
----
-
-## 5. Bảng Tự kiểm tra & Lịch sử
-
-| Tiêu chí | Kết quả | Ghi chú |
-|---|---|---|
-| Cấu trúc 6 phần | Đạt | Đầy đủ bảng metadata, Flowchart, JSON Schema, gates, findings |
-| Regression gates | Đạt | 2 gates, 3 test cases |
-| Quyết định kiến trúc | `D-427` | Ghi nhận cơ chế FormationSnapshotJson bất biến trong phiên trận đấu |
+Quyết định implementation: `D-492`.

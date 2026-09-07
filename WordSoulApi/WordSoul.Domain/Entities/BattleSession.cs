@@ -59,6 +59,12 @@ namespace WordSoul.Domain.Entities
         public string? OpponentFormationDigest { get; set; }
         public string? FormationPolicyVersion { get; set; }
 
+        // Immutable, complete two-side formation captured at the IN_PROGRESS boundary.
+        public string FormationSnapshotVersion { get; private set; } = string.Empty;
+        public string FormationSnapshotJson { get; private set; } = string.Empty;
+        public string FormationSnapshotDigest { get; private set; } = string.Empty;
+        public DateTime FormationSnapshottedAtUtc { get; private set; }
+
         // ── PvP-specific ──────────────────────────────────────
         /// <summary>6-char alphanumeric room code (PvP only).</summary>
         [System.ComponentModel.DataAnnotations.MaxLength(10)]
@@ -121,6 +127,37 @@ namespace WordSoul.Domain.Entities
             var snapshot = CombatRulesetSnapshot.FromJson(RulesetSnapshotJson);
             if (!string.Equals(snapshot.Version, RulesetVersion, StringComparison.Ordinal))
                 throw new InvalidOperationException("The battle ruleset version does not match its snapshot.");
+            return snapshot;
+        }
+
+        public void PinFormationSnapshot(BattleFormationSnapshot snapshot)
+        {
+            ArgumentNullException.ThrowIfNull(snapshot);
+            if (!string.IsNullOrEmpty(FormationSnapshotJson))
+                throw new InvalidOperationException("A battle formation snapshot is immutable once pinned.");
+
+            var snapshotJson = snapshot.ToCanonicalJson();
+            FormationSnapshotVersion = snapshot.SnapshotVersion;
+            FormationSnapshotJson = snapshotJson;
+            FormationSnapshotDigest = BattleFormationSnapshot.ComputeDigest(snapshotJson);
+            FormationSnapshottedAtUtc = snapshot.CapturedAtUtc;
+        }
+
+        public BattleFormationSnapshot ReadVerifiedFormationSnapshot()
+        {
+            if (string.IsNullOrWhiteSpace(FormationSnapshotJson) ||
+                string.IsNullOrWhiteSpace(FormationSnapshotVersion) ||
+                string.IsNullOrWhiteSpace(FormationSnapshotDigest))
+                throw new InvalidOperationException("The battle does not have a complete formation snapshot.");
+
+            var actualDigest = BattleFormationSnapshot.ComputeDigest(FormationSnapshotJson);
+            if (!CryptographicEquals(FormationSnapshotDigest, actualDigest))
+                throw new InvalidOperationException("The battle formation snapshot failed digest verification.");
+
+            var snapshot = BattleFormationSnapshot.FromJson(FormationSnapshotJson);
+            if (!string.Equals(snapshot.SnapshotVersion, FormationSnapshotVersion, StringComparison.Ordinal) ||
+                snapshot.CapturedAtUtc != FormationSnapshottedAtUtc)
+                throw new InvalidOperationException("The battle formation snapshot metadata is inconsistent.");
             return snapshot;
         }
 

@@ -176,7 +176,7 @@ public sealed class PetContextSnapshotTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task StartBattle_MissingFormationSnapshot_FailsClosed()
+    public async Task Persistence_InProgressWithoutFormationSnapshot_FailsClosed()
     {
         var user = new User { Email = "missing-snapshot@example.test" };
         var gym = new GymLeader
@@ -194,28 +194,11 @@ public sealed class PetContextSnapshotTests : IntegrationTestBase
         };
         session.InitializeLifecycle(DateTime.UtcNow, BattleStatus.InProgress);
         _context.Add(session);
-        await _context.SaveChangesAsync();
 
-        using var cache = new MemoryCache(new MemoryCacheOptions());
-        var timeProvider = new FakeTimeProvider { UtcNow = DateTime.UtcNow };
-        var petEffectCatalog = new PetEffectCatalogService(_unitOfWork, timeProvider);
-        var service = new ArenaBattleService(
-            _context,
-            NullLogger<ArenaBattleService>.Instance,
-            cache,
-            new PetCombatAssetVerifier(_context, petEffectCatalog, timeProvider),
-            petEffectCatalog,
-            new StaticCombatRulesetCatalogService(),
-            new StaticRoomUnlockEvaluator(),
-            new StaticRoomUnlockService(),
-            timeProvider);
+        var action = () => _context.SaveChangesAsync();
 
-        var action = () => service.StartBattleAsync(session.Id, user.Id);
-
-        await action.Should().ThrowAsync<InvalidOperationException>()
-            .WithMessage("*snapshot is missing or incomplete*");
-        (await _context.BattlePetStates.CountAsync(x => x.BattleSessionId == session.Id))
-            .Should().Be(0);
+        await action.Should().ThrowAsync<DbUpdateException>()
+            .WithMessage("*entity changes*");
     }
 
     private static Pet Pet(int id, string name, PetType type, PetRarity rarity) => new()

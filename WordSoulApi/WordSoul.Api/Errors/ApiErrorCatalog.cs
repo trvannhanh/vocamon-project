@@ -234,6 +234,10 @@ public static class ApiErrorCatalog
         StatusCodes.Status422UnprocessableEntity, ErrorCodes.PetNotEligible,
         $"{ProblemTypeBaseUri}/pet-not-eligible", "Pet Not Eligible",
         "One or more selected pets are not eligible for battle.");
+    public static readonly ApiErrorDescriptor FormationSnapshotCorrupted = new(
+        StatusCodes.Status409Conflict, ErrorCodes.FormationSnapshotCorrupted,
+        $"{ProblemTypeBaseUri}/formation-snapshot-corrupted", "Formation Snapshot Corrupted",
+        "The battle cannot continue because its immutable formation snapshot failed verification.");
 
     public static readonly ApiErrorDescriptor InternalServerError = new(
         StatusCodes.Status500InternalServerError,
@@ -293,6 +297,7 @@ public static class ApiErrorCatalog
             ,[DuplicatePetInFormation.Code] = DuplicatePetInFormation
             ,[PetNotOwned.Code] = PetNotOwned
             ,[PetNotEligible.Code] = PetNotEligible
+            ,[FormationSnapshotCorrupted.Code] = FormationSnapshotCorrupted
         };
 
     public static ApiErrorDescriptor ForApplicationCode(string code) =>

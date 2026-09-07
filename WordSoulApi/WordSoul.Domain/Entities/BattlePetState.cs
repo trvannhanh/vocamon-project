@@ -32,10 +32,23 @@ namespace WordSoul.Domain.Entities
         /// <summary>Catalog form captured when the player locks this battle context.</summary>
         public int? PetIdSnapshot { get; set; }
         public int? LevelSnapshot { get; set; }
+        public int StarLevelSnapshot { get; set; }
+        public long? AssetVersionSnapshot { get; set; }
+        [System.ComponentModel.DataAnnotations.MaxLength(30)]
+        public string? AssetStatusSnapshot { get; set; }
+        public DateTime? CombatEligibleUntilUtcSnapshot { get; set; }
+        public int BaseMaxHpSnapshot { get; set; }
+        public int AttackPowerSnapshot { get; set; }
         [System.ComponentModel.DataAnnotations.MaxLength(20)]
         public string? RaritySnapshot { get; set; }
         [System.ComponentModel.DataAnnotations.MaxLength(50)]
         public string? SnapshotPolicyVersion { get; set; }
+        [System.ComponentModel.DataAnnotations.MaxLength(50)]
+        public string? StatPolicyVersion { get; set; }
+        [System.ComponentModel.DataAnnotations.MaxLength(64)]
+        public string? AssetVerificationContractVersion { get; set; }
+        public DateTime? AssetVerifiedAtUtc { get; set; }
+        public DateTime? AssetVerificationValidUntilUtc { get; set; }
         [System.ComponentModel.DataAnnotations.MaxLength(30)]
         public string? PetEffectPolicyVersion { get; set; }
         [System.ComponentModel.DataAnnotations.MaxLength(50)]

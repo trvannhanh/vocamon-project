@@ -340,8 +340,34 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AssetStatusSnapshot")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("AssetVerificationContractVersion")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("AssetVerificationValidUntilUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("AssetVerifiedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("AssetVersionSnapshot")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("AttackPowerSnapshot")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BaseMaxHpSnapshot")
+                        .HasColumnType("int");
+
                     b.Property<int>("BattleSessionId")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("CombatEligibleUntilUtcSnapshot")
+                        .HasColumnType("datetime2");
 
                     b.Property<int>("CurrentHp")
                         .HasColumnType("int");
@@ -415,6 +441,13 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("SnapshottedAtUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<int>("StarLevelSnapshot")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StatPolicyVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<int?>("UserOwnedPetId")
                         .HasColumnType("int");
@@ -559,6 +592,24 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
+                    b.Property<string>("FormationSnapshotDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nchar(64)")
+                        .IsFixedLength();
+
+                    b.Property<string>("FormationSnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FormationSnapshotVersion")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime>("FormationSnapshottedAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<int?>("GymLeaderId")
                         .HasColumnType("int");
 
@@ -660,7 +711,10 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Status", "ExpiresAtUtc");
 
-                    b.ToTable("BattleSessions");
+                    b.ToTable("BattleSessions", t =>
+                        {
+                            t.HasCheckConstraint("CK_BattleSessions_FormationSnapshotBoundary", "[Status] = 0 OR ([FormationSnapshotJson] <> '' AND [FormationSnapshotDigest] <> '' AND [FormationSnapshotVersion] <> '')");
+                        });
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.CombatRulesetVersion", b =>

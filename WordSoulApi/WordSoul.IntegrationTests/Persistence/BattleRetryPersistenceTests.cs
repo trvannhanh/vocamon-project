@@ -50,6 +50,20 @@ public sealed class BattleRetryPersistenceTests : IntegrationTestBase
             ChallengerUserId = userId,
             Type = BattleType.GymBattle
         };
+        match.PinFormationSnapshot(new BattleFormationSnapshot(
+            BattleFormationSnapshot.CurrentVersion,
+            StartedAtUtc,
+            BattleType.GymBattle,
+            Enumerable.Range(0, 6).Select(index => new BattleFormationSnapshotUnit(
+                index / 3 + 1, index % 3, index < 3 ? "USER_OWNED" : "GYM_CATALOG",
+                index + 1, index + 1, index < 3 ? 1 : null,
+                index < 3 ? "AVAILABLE" : "CATALOG_ACTIVE", null,
+                1, 0, "COMMON", PetType.Normal, null, $"Pet {index}", null, 1,
+                100, 100, 10, "M06-PET-CONTEXT-SNAPSHOT-1.0", "M06-PET-COMBAT-STATS-1.0",
+                index < 3 ? "M08-ASSET-VERIFICATION-CONTRACT-1.1" : null,
+                index < 3 ? StartedAtUtc : null, index < 3 ? StartedAtUtc.AddSeconds(30) : null,
+                "PET-EFFECTS-1.0.0", "M06-PET-EFFECT-COMBINATION-1.0",
+                "M08-PET-EFFECT-BOUNDARY-1.0", "[]", false)).ToArray()));
         match.InitializeLifecycle(StartedAtUtc, BattleStatus.InProgress);
         return match;
     }

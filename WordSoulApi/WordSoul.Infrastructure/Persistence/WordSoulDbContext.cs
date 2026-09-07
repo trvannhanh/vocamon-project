@@ -770,6 +770,27 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<BattleSession>()
                 .Property(bs => bs.FormationPolicyVersion)
                 .HasMaxLength(64);
+            modelBuilder.Entity<BattleSession>()
+                .Property(bs => bs.FormationSnapshotVersion)
+                .HasMaxLength(32);
+            modelBuilder.Entity<BattleSession>()
+                .Property(bs => bs.FormationSnapshotDigest)
+                .HasMaxLength(64)
+                .IsFixedLength();
+            modelBuilder.Entity<BattleSession>()
+                .ToTable(table => table.HasCheckConstraint(
+                    "CK_BattleSessions_FormationSnapshotBoundary",
+                    "[Status] = 0 OR ([FormationSnapshotJson] <> '' AND [FormationSnapshotDigest] <> '' AND [FormationSnapshotVersion] <> '')"));
+
+            modelBuilder.Entity<BattlePetState>()
+                .Property(state => state.AssetStatusSnapshot)
+                .HasMaxLength(30);
+            modelBuilder.Entity<BattlePetState>()
+                .Property(state => state.StatPolicyVersion)
+                .HasMaxLength(50);
+            modelBuilder.Entity<BattlePetState>()
+                .Property(state => state.AssetVerificationContractVersion)
+                .HasMaxLength(64);
 
             modelBuilder.Entity<CombatRulesetVersion>()
                 .HasIndex(item => item.Version)

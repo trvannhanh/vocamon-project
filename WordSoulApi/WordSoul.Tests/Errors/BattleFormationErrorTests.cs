@@ -18,4 +18,14 @@ public sealed class BattleFormationErrorTests
         Assert.Equal(code, descriptor.Code);
         Assert.Equal(StatusCodes.Status422UnprocessableEntity, descriptor.Status);
     }
+
+    [Fact]
+    public void CorruptedSnapshot_HasStableHttp409Contract()
+    {
+        var exception = new FormationSnapshotCorruptedException();
+        var descriptor = ApiErrorCatalog.ForApplicationCode(exception.Code);
+
+        Assert.Equal("SNAPSHOT_CORRUPTED", descriptor.Code);
+        Assert.Equal(StatusCodes.Status409Conflict, descriptor.Status);
+    }
 }
