@@ -14,7 +14,6 @@ namespace WordSoul.Application.Services
         private readonly ILogger<VocabularySetService> _logger;
         private readonly IAiVocabularyContentService _aiVocabularyContentService;
         private readonly IAzureSpeechService _azureSpeechService;
-        private readonly IUnsplashService _unsplashService;
         private readonly IVocabularyAiCacheService _aiCache;
         private readonly IAiContentModerationService _aiContentModerationService;
 
@@ -23,7 +22,6 @@ namespace WordSoul.Application.Services
             ILogger<VocabularySetService> logger,
             IAiVocabularyContentService aiVocabularyContentService,
             IAzureSpeechService azureSpeechService,
-            IUnsplashService unsplashService,
             IVocabularyAiCacheService aiCache,
             IAiContentModerationService aiContentModerationService)
         {
@@ -31,7 +29,6 @@ namespace WordSoul.Application.Services
             _logger = logger;
             _aiVocabularyContentService = aiVocabularyContentService;
             _azureSpeechService = azureSpeechService;
-            _unsplashService = unsplashService;
             _aiCache = aiCache;
             _aiContentModerationService = aiContentModerationService;
         }
@@ -384,9 +381,6 @@ namespace WordSoul.Application.Services
 
                 try
                 {
-                    // Unsplash image
-                    var fetchedImageUrl = await _unsplashService.GetFirstImageUrlAsync(effectivePreview.Word, cancellationToken);
-
                     // Azure TTS - word audio
                     var wordAudioBlobName = $"{wordKey}-word.mp3";
                     var wordAudioUrl = await _azureSpeechService.SynthesizeAndUploadAsync(
@@ -413,7 +407,9 @@ namespace WordSoul.Application.Services
                         CEFRLevel = cefrLevel,
                         Description = effectivePreview.Description?.Trim(),
                         ExampleSentence = effectivePreview.ExampleSentence?.Trim(),
-                        ImageUrl = fetchedImageUrl,
+                        // Search candidates are never hotlinked or auto-published. A managed
+                        // AssetId may be attached only after the M12 ingestion/rights workflow.
+                        ImageUrl = null,
                         PronunciationUrl = wordAudioUrl,
                         ExampleSentenceAudioUrl = exampleAudioUrl,
                         PublicationStatus = aiContentRecordId.HasValue
@@ -428,8 +424,8 @@ namespace WordSoul.Application.Services
                     if (aiContentRecordId.HasValue)
                         stagedContentLinks.Add((vocabulary, aiContentRecordId.Value));
 
-                    _logger.LogDebug("Created vocabulary: '{Word}' (image={HasImage}, audio={HasAudio}, exAudio={HasExAudio})",
-                        vocabPreview.Word, fetchedImageUrl != null, wordAudioUrl != null, exampleAudioUrl != null);
+                    _logger.LogDebug("Created vocabulary: '{Word}' (audio={HasAudio}, exAudio={HasExAudio})",
+                        vocabPreview.Word, wordAudioUrl != null, exampleAudioUrl != null);
                 }
                 catch (UnauthorizedAccessException) { throw; }
                 catch (Exception ex)
@@ -801,7 +797,8 @@ namespace WordSoul.Application.Services
         // ============================================================================
 
         /// <summary>
-        /// Tạo từ vựng mới (với ảnh Unsplash + audio Azure TTS) và thêm ngay vào bộ. Chỉ owner mới được gọi.
+        /// Tạo từ vựng mới với audio TTS và thêm ngay vào bộ. Candidate ảnh ngoài không được
+        /// tự gắn trước managed ingestion và rights review. Chỉ owner mới được gọi.
         /// </summary>
         public async Task<AdminVocabularyDto> AddNewVocabularyToSetAsync(
             int setId,
@@ -831,8 +828,6 @@ namespace WordSoul.Application.Services
 
             var wordKey = effectiveDto.Word.Trim().ToLowerInvariant();
 
-            var imageUrl = await _unsplashService.GetFirstImageUrlAsync(effectiveDto.Word, cancellationToken);
-
             var wordAudioUrl = await _azureSpeechService.SynthesizeAndUploadAsync(
                 effectiveDto.Word, $"{wordKey}-word.mp3", cancellationToken);
 
@@ -852,7 +847,7 @@ namespace WordSoul.Application.Services
                 CEFRLevel = MapCefrLevel(effectiveDto.CefrLevel ?? ""),
                 Description = effectiveDto.Description?.Trim(),
                 ExampleSentence = effectiveDto.ExampleSentence?.Trim(),
-                ImageUrl = imageUrl,
+                ImageUrl = null,
                 PronunciationUrl = wordAudioUrl,
                 ExampleSentenceAudioUrl = exampleAudioUrl,
                 PublicationStatus = aiContentRecordId.HasValue

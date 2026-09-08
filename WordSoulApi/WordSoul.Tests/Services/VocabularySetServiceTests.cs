@@ -26,7 +26,6 @@ public class VocabularySetServiceTests
         Mock<ISystemConfigurationRepository> SysConfigRepo,
         Mock<IAiVocabularyContentService>    AiContent,
         Mock<IAzureSpeechService>            Speech,
-        Mock<IUnsplashService>               Unsplash,
         Mock<IVocabularyAiCacheService>      AiCache,
         Mock<IAiContentModerationService>    AiModeration);
 
@@ -42,7 +41,6 @@ public class VocabularySetServiceTests
         var sysConfigRepo    = new Mock<ISystemConfigurationRepository>();
         var aiContent        = new Mock<IAiVocabularyContentService>();
         var speech           = new Mock<IAzureSpeechService>();
-        var unsplash         = new Mock<IUnsplashService>();
         var aiCache          = new Mock<IVocabularyAiCacheService>();
         var aiModeration     = new Mock<IAiContentModerationService>();
         aiContent.SetupGet(service => service.GenerationProfile).Returns(new AiVocabularyGenerationProfile(
@@ -66,12 +64,11 @@ public class VocabularySetServiceTests
             new Mock<ILogger<VocabularySetService>>().Object,
             aiContent.Object,
             speech.Object,
-            unsplash.Object,
             aiCache.Object,
             aiModeration.Object);
 
         return (service, new Deps(uow, vocabSetRepo, vocabRepo, userRepo, petRepo,
-            userVocabSetRepo, sysConfigRepo, aiContent, speech, unsplash, aiCache, aiModeration));
+            userVocabSetRepo, sysConfigRepo, aiContent, speech, aiCache, aiModeration));
     }
 
     // ─── Entity helpers ────────────────────────────────────────────────────────
@@ -725,8 +722,6 @@ public class VocabularySetServiceTests
         deps.UserRepo.Setup(repo => repo.GetUserByIdAsync(7, It.IsAny<CancellationToken>()))
             .ReturnsAsync(MakeUser(7));
         SetupPetRepo(deps.PetRepo);
-        deps.Unsplash.Setup(service => service.GetFirstImageUrlAsync("hello", It.IsAny<CancellationToken>()))
-            .ReturnsAsync("https://example.test/hello.jpg");
         deps.Speech.Setup(service => service.SynthesizeAndUploadAsync(
                 It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("https://example.test/audio.mp3");
@@ -767,8 +762,7 @@ public class VocabularySetServiceTests
         createdVocabulary.Should().NotBeNull();
         createdVocabulary!.Word.Should().Be("hello");
         createdVocabulary.Meaning.Should().Be("xin chào");
-        deps.Unsplash.Verify(service => service.GetFirstImageUrlAsync(
-            "client-tampered-word", It.IsAny<CancellationToken>()), Times.Never);
+        createdVocabulary.ImageUrl.Should().BeNull("search candidates must pass managed ingestion and rights review");
         deps.AiModeration.Verify(service => service.LinkVocabularyAsync(
             contentRecordId, 33, It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -799,7 +793,6 @@ public class VocabularySetServiceTests
 
         await action.Should().ThrowAsync<UnauthorizedAccessException>()
             .WithMessage("UNAUTHORIZED_AI_PUBLISH");
-        deps.Unsplash.VerifyNoOtherCalls();
         deps.Speech.VerifyNoOtherCalls();
         deps.VocabRepo.Verify(repo => repo.CreateVocabularyAsync(
             It.IsAny<Vocabulary>(), It.IsAny<CancellationToken>()), Times.Never);

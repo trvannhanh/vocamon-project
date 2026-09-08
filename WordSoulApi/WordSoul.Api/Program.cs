@@ -389,7 +389,14 @@ else
 // External AI & Media Services
 builder.Services.AddHttpClient<IAiVocabularyContentService, GeminiAiService>();
 builder.Services.AddScoped<IAiContentModerationService, AiContentModerationService>();
-builder.Services.AddHttpClient<IUnsplashService, UnsplashService>();
+var imageSearchLiveEnabled = builder.Configuration.GetValue<bool>(
+    "Features:ExternalProviders:ImageSearchLiveEnabled");
+var providerReleaseGateSatisfied = builder.Configuration.GetValue<bool>(
+    "Features:ReleaseGates:C0T002Satisfied");
+if (imageSearchLiveEnabled && providerReleaseGateSatisfied)
+    builder.Services.AddHttpClient<IImageSearchService, UnsplashImageSearchService>();
+else
+    builder.Services.AddSingleton<IImageSearchService, DisabledImageSearchService>();
 builder.Services.AddScoped<IGoogleOAuthService, GoogleOAuthService>();
 builder.Services.AddSingleton<IAzureSpeechService, AzureSpeechService>();
 

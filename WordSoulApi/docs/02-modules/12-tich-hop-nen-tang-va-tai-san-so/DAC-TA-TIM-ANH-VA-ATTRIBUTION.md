@@ -17,7 +17,8 @@ Tài liệu này chuẩn hóa việc tìm kiếm và quản lý bản quyền h�
   - Mọi hình ảnh lấy từ bên ngoài BẮT BUỘC lưu kèm metadata: `AuthorName`, `AuthorProfileUrl`, `SourcePlatform`, `LicenseType` (ví dụ: Unsplash License, CC0), `OriginalDownloadUrl`.
   - Nghiêm cấm sử dụng ảnh không rõ nguồn gốc hoặc thiếu thông tin bản quyền.
 - **Tải Về Và Lưu Trữ Cục Bộ (`Asset Ingestion & Local Mirroring`)**:
-  - Hình ảnh được chọn phải được tải về, tối ưu định dạng WebP, lưu vào S3/MinIO và cấp `AssetId` nội bộ; không hotlink trực tiếp từ server bên ngoài trong môi trường học.
+  - Kết quả discovery chỉ là candidate và luôn có `CanPublish=false`, `RightsCleared=false`, `RequiresManagedIngestion=true`.
+  - Hình ảnh được chọn chỉ được liên kết sau khi tải về kho managed asset, tối ưu WebP khi license cho phép và cấp `AssetId` cùng rights ledger; không hotlink trực tiếp từ server bên ngoài trong môi trường học. Ingestion/persistence thuộc `M12-T021` và `M12-T044-A`, không được giả lập trong task discovery.
 
 ## 2. Luồng Tìm Kiếm & Nhập Ảnh Bản Quyền (Image Attribution Pipeline)
 
@@ -55,7 +56,19 @@ graph TD
 - Chốt quy trình bắt buộc attribution, chuyển đổi WebP và ghi sổ bản quyền.
 - Ghi nhận 2 Regression Gates (`IA-G01`–`IA-G02`) và 3 Test Cases (`IA15-01`–`IA15-03`).
 
-## 6. Lịch sử
+## 6. Hiện thực local
+
+- `IImageSearchService` là boundary trung lập nhà cung cấp; response dùng `M12-IMAGE-SEARCH-ATTRIBUTION-1.0` và tách `SUCCEEDED`, `NO_RESULTS`, `PROVIDER_UNAVAILABLE`, `MALFORMED_RESPONSE`, `DISABLED` cùng `Retryable`.
+- Candidate bắt buộc có relevance rank, provider high safety filter, thumbnail/preview/original/source/download tracking URL HTTPS, provider asset ID, author/profile, platform và license URL/type. Thiếu attribution làm response malformed, không trả candidate thiếu dữ liệu.
+- Unsplash credential truyền bằng `Authorization: Client-ID`, không nằm trong URL hoặc log. Query/raw provider payload/URL kết quả không được log hay lưu bền vững trong discovery.
+- `GET /api/image-search` có authentication, role allowlist và cost-sensitive rate limit. `NO_RESULTS` trả 200 có status riêng; malformed provider trả 502; provider unavailable/disabled trả 503.
+- Live adapter chỉ được đăng ký khi đồng thời bật `Features:ExternalProviders:ImageSearchLiveEnabled` và `Features:ReleaseGates:C0T002Satisfied`; mặc định dùng implementation disabled/no-egress.
+- Các đường AI-create/add-word đã bỏ gọi Unsplash và không tự gắn external URL. Candidate chỉ có thể đi tiếp khi managed ingestion/rights ledger của `M12-T021/M12-T044-A` tồn tại.
+- Unit evidence bao phủ attribution/license/safety/relevance, credential header, high content filter, no-result, provider failure, malformed attribution và local disabled.
+- `IA15-02` managed WebP/AssetId/rights ledger và `IA15-03` recall webhook vẫn là acceptance của các task asset lifecycle kế tiếp; `M12-T015` đóng discovery boundary nhưng không tuyên bố hai runtime path này đã hoàn thành.
+
+## 7. Lịch sử
 | Ngày | Phiên bản | Thay đổi | Người tự kiểm |
 |---|---|---|---|
 | 2026-08-24 | 1.0 | Tạo mới đặc tả tìm ảnh và attribution M12-T015 | WSA-7K2 |
+| 2026-09-08 | 1.1 | Hiện thực provider-neutral discovery, attribution fail-closed, no-egress default và loại hotlink tự động | Codex |
