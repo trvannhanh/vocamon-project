@@ -22,7 +22,9 @@ public sealed class AiVocabularyGenerationResultDto
     public string ProviderCode { get; init; } = string.Empty;
     public string ModelVersion { get; init; } = string.Empty;
     public string PromptVersion { get; init; } = AiVocabularyContentContract.PromptVersion;
+    public string QualityPolicyVersion { get; init; } = string.Empty;
     public string Status { get; init; } = AiVocabularyContentContract.Failed;
+    public bool IsSafetyRejected { get; init; }
     public int UnexpectedItemCount { get; init; }
     public IReadOnlyList<string> IssueCodes { get; init; } = [];
     public IReadOnlyList<AiVocabularyItemResultDto> Items { get; init; } = [];
@@ -35,5 +37,7 @@ public sealed class AiVocabularyItemResultDto
     public string Status { get; init; } = AiVocabularyContentContract.Failed;
     public string? ReasonCode { get; init; }
     public decimal? Confidence { get; init; }
+    public bool IsSafetyRejected { get; init; }
+    public IReadOnlyList<string> QualityFlags { get; init; } = [];
     public AiGeneratedVocabularyDto? Content { get; init; }
 }

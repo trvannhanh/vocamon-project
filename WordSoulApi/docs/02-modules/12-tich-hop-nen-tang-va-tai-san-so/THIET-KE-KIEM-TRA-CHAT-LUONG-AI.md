@@ -54,7 +54,18 @@ graph TD
 - Chốt ngưỡng an toàn HarmCategory và cơ chế phòng chống prompt injection.
 - Ghi nhận 2 Regression Gates (`QG-G01`–`QG-G02`) và 3 Test Cases (`QG12-01`–`QG12-03`).
 
+### 5.1. Hiện thực local
+
+- Request Gemini cấu hình bốn harm category với `BLOCK_LOW_AND_ABOVE`; chỉ khi đủ cả bốn rating và tất cả là `NEGLIGIBLE` mới được đi tiếp. Thiếu/không xác định safety metadata đóng fail bằng `AI_SAFETY_METADATA_MISSING`.
+- Prompt input chỉ chứa `requestItemId` tổng hợp và headword đã kiểm tra, được JSON encode bên trong `<user_word_context>`. Chuỗi có dấu hiệu đổi system/developer instruction bị chặn trước network bằng `AI_PROMPT_INJECTION_REJECTED`.
+- `AiVocabularyQualityPolicy` kiểm tra output sau provider: marker độc hại/prompt injection, IPA, ví dụ phải chứa headword hoặc biến thể cơ bản, độ dài trường và control character.
+- Kết quả bị chặn không mang `Content`, có `QualityPolicyVersion`, `IsSafetyRejected`, `ReasonCode` và `QualityFlags`. Preview truyền các cờ này ra client và chỉ cache item `SUCCEEDED`.
+- Endpoint AI preview không ghi `Vocabulary` hoặc `VocabularySet`; việc tạo/xuất bản cần mutation riêng của người dùng. Provenance bền vững và quyết định duyệt từng trường thuộc M12-T013.
+
+Kiểm thử local dùng HTTP handler giả, không gọi provider thật. Staging/live tiếp tục phụ thuộc `C0-T002` và bộ corpus an toàn/canary của M12-T047.
+
 ## 6. Lịch sử
 | Ngày | Phiên bản | Thay đổi | Người tự kiểm |
 |---|---|---|---|
 | 2026-08-24 | 1.0 | Tạo mới thiết kế kiểm tra chất lượng AI M12-T012 | WSA-7K2 |
+| 2026-09-08 | 1.1 | Hiện thực safety settings, quality policy, prompt isolation và cờ từ chối | WSA-7K2 |

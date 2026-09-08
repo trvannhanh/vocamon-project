@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using WordSoul.Application.DTOs.Vocabulary;
 using WordSoul.Application.Interfaces.Services;
+using WordSoul.Application.Policies;
 
 namespace WordSoul.Infrastructure.ExternalServices;
 
@@ -22,6 +23,13 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
     {
         "A1", "A2", "B1", "B2", "C1", "C2"
     };
+    private static readonly string[] SafetyCategories =
+    [
+        "HARM_CATEGORY_HARASSMENT",
+        "HARM_CATEGORY_HATE_SPEECH",
+        "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+        "HARM_CATEGORY_DANGEROUS_CONTENT"
+    ];
     private static readonly JsonSerializerOptions StrictJson = new()
     {
         PropertyNameCaseInsensitive = false,
@@ -34,6 +42,7 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
     private readonly string _model;
     private readonly int _batchSize;
     private readonly int _delayMs;
+    private readonly string _safetyThreshold;
 
     public GeminiAiService(HttpClient httpClient, IConfiguration configuration, ILogger<GeminiAiService> logger)
     {
@@ -45,6 +54,9 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
         _model = configuration["GeminiApi:Model"] ?? "gemini-2.5-flash";
         _batchSize = ReadPositiveInt(configuration["GeminiApi:BatchSize"], 10);
         _delayMs = ReadNonNegativeInt(configuration["GeminiApi:DelayBetweenBatchesMs"], 5000);
+        _safetyThreshold = configuration["GeminiApi:SafetyThreshold"] ?? "BLOCK_LOW_AND_ABOVE";
+        if (_safetyThreshold != "BLOCK_LOW_AND_ABOVE")
+            throw new InvalidOperationException("GeminiApi:SafetyThreshold must be BLOCK_LOW_AND_ABOVE.");
     }
 
     public async Task<AiVocabularyGenerationResultDto> GenerateVocabularyMetadataAsync(
@@ -127,10 +139,21 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
         try
         {
             using var outer = JsonDocument.Parse(responseJson);
+            if (outer.RootElement.TryGetProperty("promptFeedback", out var promptFeedback) &&
+                promptFeedback.TryGetProperty("blockReason", out var blockReason) &&
+                !string.IsNullOrWhiteSpace(blockReason.GetString()))
+                return SafetyRejectedBatch(requested, "PROVIDER_PROMPT_BLOCKED");
+
             var candidate = outer.RootElement.GetProperty("candidates")[0];
             if (candidate.TryGetProperty("finishReason", out var finishReason) &&
                 finishReason.GetString() == "MAX_TOKENS")
                 return FailedBatch(requested, "AI_PAYLOAD_TRUNCATED");
+
+            var safetyDecision = ReadSafetyDecision(candidate);
+            if (safetyDecision == ProviderSafetyDecision.Missing)
+                return FailedBatch(requested, "AI_SAFETY_METADATA_MISSING");
+            if (safetyDecision == ProviderSafetyDecision.Rejected)
+                return SafetyRejectedBatch(requested, "PROVIDER_SAFETY_RATING_REJECTED");
 
             var text = candidate.GetProperty("content").GetProperty("parts")[0]
                 .GetProperty("text").GetString();
@@ -196,23 +219,32 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
                 continue;
             }
 
-            mapped.Add(new AiVocabularyItemResultDto
+            var content = new AiGeneratedVocabularyDto
             {
-                RequestItemId = request.RequestItemId,
-                Headword = request.Headword,
-                Status = AiVocabularyContentContract.Succeeded,
-                Confidence = item.Confidence,
-                Content = new AiGeneratedVocabularyDto
+                Word = item.Headword,
+                Meaning = item.Meaning,
+                Pronunciation = item.Pronunciation,
+                PartOfSpeech = item.PartOfSpeech,
+                CefrLevel = item.CefrLevel,
+                Description = item.Description,
+                ExampleSentence = item.ExampleSentence
+            };
+            var quality = AiVocabularyQualityPolicy.EvaluateOutput(request.Headword, content);
+            mapped.Add(quality.IsAccepted
+                ? new AiVocabularyItemResultDto
                 {
-                    Word = item.Headword,
-                    Meaning = item.Meaning,
-                    Pronunciation = item.Pronunciation,
-                    PartOfSpeech = item.PartOfSpeech,
-                    CefrLevel = item.CefrLevel,
-                    Description = item.Description,
-                    ExampleSentence = item.ExampleSentence
+                    RequestItemId = request.RequestItemId,
+                    Headword = request.Headword,
+                    Status = AiVocabularyContentContract.Succeeded,
+                    Confidence = item.Confidence,
+                    Content = content
                 }
-            });
+                : Failure(
+                    request,
+                    AiVocabularyContentContract.Rejected,
+                    quality.ReasonCode!,
+                    quality.IsSafetyRejected,
+                    quality.Flags));
         }
         return BuildResult(mapped, issues, unexpectedCount);
     }
@@ -227,14 +259,18 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
 
         foreach (var item in items)
         {
-            var valid = SafeRequestItemId().IsMatch(item.RequestItemId) &&
+            var quality = AiVocabularyQualityPolicy.EvaluateInput(item.Headword);
+            var valid = quality.IsAccepted && SafeRequestItemId().IsMatch(item.RequestItemId) &&
                 !duplicateIds.Contains(item.RequestItemId) && SafeHeadword().IsMatch(item.Headword);
             if (valid)
                 accepted.Add(item);
             else
             {
                 issues.Add("AI_INPUT_REJECTED");
-                rejected.Add(Failure(item, AiVocabularyContentContract.Rejected, "AI_INPUT_NOT_SAFE"));
+                rejected.Add(quality.IsAccepted
+                    ? Failure(item, AiVocabularyContentContract.Rejected, "AI_INPUT_NOT_SAFE")
+                    : Failure(item, AiVocabularyContentContract.Rejected, quality.ReasonCode!,
+                        quality.IsSafetyRejected, quality.Flags));
             }
         }
         return new InputValidationResult(accepted, rejected, issues);
@@ -250,6 +286,30 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
         !string.IsNullOrWhiteSpace(item.Description) &&
         !string.IsNullOrWhiteSpace(item.ExampleSentence);
 
+    private static ProviderSafetyDecision ReadSafetyDecision(JsonElement candidate)
+    {
+        if (!candidate.TryGetProperty("safetyRatings", out var ratings) ||
+            ratings.ValueKind != JsonValueKind.Array || ratings.GetArrayLength() == 0)
+            return ProviderSafetyDecision.Missing;
+
+        var seenCategories = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var rating in ratings.EnumerateArray())
+        {
+            if (!rating.TryGetProperty("category", out var category) ||
+                !rating.TryGetProperty("probability", out var probability))
+                return ProviderSafetyDecision.Missing;
+            var categoryCode = category.GetString();
+            if (categoryCode is null || !SafetyCategories.Contains(categoryCode, StringComparer.Ordinal))
+                return ProviderSafetyDecision.Missing;
+            seenCategories.Add(categoryCode);
+            if (probability.GetString() != "NEGLIGIBLE")
+                return ProviderSafetyDecision.Rejected;
+        }
+        return SafetyCategories.All(seenCategories.Contains)
+            ? ProviderSafetyDecision.Accepted
+            : ProviderSafetyDecision.Missing;
+    }
+
     private static AiVocabularyGenerationResultDto FailedBatch(
         IReadOnlyList<AiVocabularyGenerationItemDto> items,
         string reasonCode) => BuildResult(
@@ -257,15 +317,31 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
             [reasonCode],
             0);
 
+    private static AiVocabularyGenerationResultDto SafetyRejectedBatch(
+        IReadOnlyList<AiVocabularyGenerationItemDto> items,
+        string qualityFlag) => BuildResult(
+            items.Select(item => Failure(
+                item,
+                AiVocabularyContentContract.Rejected,
+                AiVocabularyQualityPolicy.SafetyRejected,
+                true,
+                [qualityFlag])).ToList(),
+            [AiVocabularyQualityPolicy.SafetyRejected],
+            0);
+
     private static AiVocabularyItemResultDto Failure(
         AiVocabularyGenerationItemDto item,
         string status,
-        string reasonCode) => new()
+        string reasonCode,
+        bool isSafetyRejected = false,
+        IReadOnlyList<string>? qualityFlags = null) => new()
         {
             RequestItemId = item.RequestItemId,
             Headword = item.Headword,
             Status = status,
-            ReasonCode = reasonCode
+            ReasonCode = reasonCode,
+            IsSafetyRejected = isSafetyRejected,
+            QualityFlags = qualityFlags ?? []
         };
 
     private static AiVocabularyGenerationResultDto BuildResult(
@@ -284,7 +360,9 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
         {
             ProviderCode = ProviderCode,
             ModelVersion = modelVersion,
+            QualityPolicyVersion = AiVocabularyQualityPolicy.Version,
             Status = status,
+            IsSafetyRejected = items.Any(item => item.IsSafetyRejected),
             UnexpectedItemCount = unexpectedItemCount,
             IssueCodes = issueCodes.Distinct(StringComparer.Ordinal).Order().ToList(),
             Items = items
@@ -294,6 +372,11 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
     private object BuildProviderRequest(IReadOnlyList<AiVocabularyGenerationItemDto> items) => new
     {
         system_instruction = new { parts = new[] { new { text = SystemInstruction } } },
+        safetySettings = SafetyCategories.Select(category => new
+        {
+            category,
+            threshold = _safetyThreshold
+        }).ToArray(),
         contents = new[]
         {
             new
@@ -302,14 +385,14 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
                 {
                     new
                     {
-                        text = JsonSerializer.Serialize(new
+                        text = $"<user_word_context>{JsonSerializer.Serialize(new
                         {
                             items = items.Select(item => new
                             {
                                 requestItemId = item.RequestItemId,
                                 headword = item.Headword
                             })
-                        })
+                        })}</user_word_context>"
                     }
                 }
             }
@@ -376,6 +459,13 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
         IReadOnlyList<AiVocabularyGenerationItemDto> Accepted,
         IReadOnlyList<AiVocabularyItemResultDto> Rejected,
         IReadOnlySet<string> IssueCodes);
+
+    private enum ProviderSafetyDecision
+    {
+        Missing,
+        Accepted,
+        Rejected
+    }
 
     private sealed class ProviderEnvelope
     {

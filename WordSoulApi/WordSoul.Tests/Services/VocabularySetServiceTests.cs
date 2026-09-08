@@ -6,6 +6,7 @@ using WordSoul.Application.DTOs.VocabularySet;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Repositories;
 using WordSoul.Application.Interfaces.Services;
+using WordSoul.Application.Policies;
 using WordSoul.Application.Services;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
@@ -556,6 +557,8 @@ public class VocabularySetServiceTests
             {
                 ProviderCode = "FAKE",
                 ModelVersion = "model-v1",
+                QualityPolicyVersion = AiVocabularyQualityPolicy.Version,
+                IsSafetyRejected = true,
                 Status = AiVocabularyContentContract.PartialSuccess,
                 Items =
                 [
@@ -582,7 +585,9 @@ public class VocabularySetServiceTests
                         Headword = "adaptability",
                         Status = AiVocabularyContentContract.Uncertain,
                         ReasonCode = "AI_ITEM_LOW_CONFIDENCE",
-                        Confidence = 0.42m
+                        Confidence = 0.42m,
+                        IsSafetyRejected = true,
+                        QualityFlags = ["PROVIDER_SAFETY_RATING_REJECTED"]
                     }
                 ]
             });
@@ -598,9 +603,16 @@ public class VocabularySetServiceTests
         result[1].IsAiGenerated.Should().BeFalse();
         result[1].AiStatus.Should().Be(AiVocabularyContentContract.Uncertain);
         result[1].AiReasonCode.Should().Be("AI_ITEM_LOW_CONFIDENCE");
+        result[1].AiSafetyRejected.Should().BeTrue();
+        result[1].AiQualityPolicyVersion.Should().Be(AiVocabularyQualityPolicy.Version);
+        result[1].AiQualityFlags.Should().Contain("PROVIDER_SAFETY_RATING_REJECTED");
         deps.AiCache.Verify(cache => cache.SetAsync(
             "resilience", It.IsAny<VocabularyPreviewDto>(), It.IsAny<CancellationToken>()), Times.Once);
         deps.AiCache.Verify(cache => cache.SetAsync(
             "adaptability", It.IsAny<VocabularyPreviewDto>(), It.IsAny<CancellationToken>()), Times.Never);
+        deps.VocabRepo.Verify(repo => repo.CreateVocabularyAsync(
+            It.IsAny<Vocabulary>(), It.IsAny<CancellationToken>()), Times.Never);
+        deps.VocabSetRepo.Verify(repo => repo.CreateVocabularySetAsync(
+            It.IsAny<VocabularySet>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }

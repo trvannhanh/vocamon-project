@@ -37,5 +37,8 @@ namespace WordSoul.Application.DTOs.VocabularySet
         public string? AiProviderCode { get; set; }
         public string? AiModelVersion { get; set; }
         public string? AiPromptVersion { get; set; }
+        public string? AiQualityPolicyVersion { get; set; }
+        public bool AiSafetyRejected { get; set; }
+        public IReadOnlyList<string> AiQualityFlags { get; set; } = [];
     }
 }

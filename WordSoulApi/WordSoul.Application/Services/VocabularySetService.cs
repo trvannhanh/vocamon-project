@@ -235,7 +235,10 @@ namespace WordSoul.Application.Services
                             AiContractVersion = aiBatch.ContractVersion,
                             AiProviderCode = aiBatch.ProviderCode,
                             AiModelVersion = aiBatch.ModelVersion,
-                            AiPromptVersion = aiBatch.PromptVersion
+                            AiPromptVersion = aiBatch.PromptVersion,
+                            AiQualityPolicyVersion = aiBatch.QualityPolicyVersion,
+                            AiSafetyRejected = itemResult.IsSafetyRejected,
+                            AiQualityFlags = itemResult.QualityFlags
                         };
                         
                         resultsMap[wordKey] = previewDto;
@@ -258,7 +261,10 @@ namespace WordSoul.Application.Services
                             AiContractVersion = aiBatch.ContractVersion,
                             AiProviderCode = aiBatch.ProviderCode,
                             AiModelVersion = aiBatch.ModelVersion,
-                            AiPromptVersion = aiBatch.PromptVersion
+                            AiPromptVersion = aiBatch.PromptVersion,
+                            AiQualityPolicyVersion = aiBatch.QualityPolicyVersion,
+                            AiSafetyRejected = itemResult.IsSafetyRejected,
+                            AiQualityFlags = itemResult.QualityFlags
                         };
                     }
                 }
