@@ -16,6 +16,13 @@ public static class AiVocabularyContentContract
 
 public sealed record AiVocabularyGenerationItemDto(string RequestItemId, string Headword);
 
+public sealed record AiVocabularyGenerationProfile(
+    string ProviderCode,
+    string ModelVersion,
+    string PromptVersion,
+    string ContractVersion,
+    string QualityPolicyVersion);
+
 public sealed class AiVocabularyGenerationResultDto
 {
     public string ContractVersion { get; init; } = AiVocabularyContentContract.Version;

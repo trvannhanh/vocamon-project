@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WordSoul.Api.Extensions;
 using WordSoul.Application.DTOs.Vocabulary;
+using WordSoul.Application.DTOs.VocabularySet;
 using WordSoul.Application.Interfaces.Services;
 
 namespace WordSoul.Api.Controllers;
@@ -9,7 +10,10 @@ namespace WordSoul.Api.Controllers;
 [ApiController]
 [Route("api/admin/ai-content")]
 [Authorize(Roles = "Admin,SuperAdmin")]
-public sealed class AiContentModerationController(IAiContentModerationService service) : ControllerBase
+public sealed class AiContentModerationController(
+    IAiContentModerationService service,
+    IVocabularyAiCacheService aiCache,
+    IAiVocabularyContentService aiContent) : ControllerBase
 {
     [HttpGet("pending")]
     public async Task<IActionResult> GetPending(CancellationToken cancellationToken)
@@ -39,6 +43,32 @@ public sealed class AiContentModerationController(IAiContentModerationService se
         RejectAiContentRequestDto request,
         CancellationToken cancellationToken) => await ExecuteAsync(actorUserId =>
             service.RejectAsync(id, actorUserId, request.ExpectedRevision, cancellationToken));
+
+    [HttpDelete("cache")]
+    public async Task<IActionResult> InvalidateSemanticCache(
+        [FromBody] AiSemanticCacheInvalidationRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        if (User.GetUserId() == 0) return Unauthorized();
+        try
+        {
+            await aiCache.InvalidateAsync(new AiVocabularySemanticCacheRequest(
+                request.Headword,
+                request.TargetCulture,
+                request.PartOfSpeech,
+                request.SenseKey,
+                aiContent.GenerationProfile), cancellationToken);
+            return NoContent();
+        }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(new { Code = "AI_CACHE_IDENTITY_INVALID", Detail = exception.Message });
+        }
+        catch (InvalidOperationException exception)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { Code = exception.Message });
+        }
+    }
 
     private async Task<IActionResult> ExecuteAsync(Func<int, Task<AiContentModerationDto>> action)
     {

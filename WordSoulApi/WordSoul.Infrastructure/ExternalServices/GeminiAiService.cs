@@ -44,6 +44,13 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
     private readonly int _delayMs;
     private readonly string _safetyThreshold;
 
+    public AiVocabularyGenerationProfile GenerationProfile => new(
+        ProviderCode,
+        _model,
+        AiVocabularyContentContract.PromptVersion,
+        AiVocabularyContentContract.Version,
+        AiVocabularyQualityPolicy.Version);
+
     public GeminiAiService(HttpClient httpClient, IConfiguration configuration, ILogger<GeminiAiService> logger)
     {
         _httpClient = httpClient;

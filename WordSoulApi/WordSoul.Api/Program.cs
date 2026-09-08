@@ -192,7 +192,11 @@ builder.Services.AddLogging();
 // Add Redis cache (IDistributedCache)
 builder.Services.AddStackExchangeRedisCache(options =>
 {
-    options.Configuration = builder.Configuration["Redis:ConnectionString"];
+    var configuration = ConfigurationOptions.Parse(
+        builder.Configuration["Redis:ConnectionString"] ?? "localhost:6379");
+    configuration.DefaultDatabase = builder.Configuration.GetValue<int?>(
+        "Redis:AiSemanticCacheDatabase") ?? 3;
+    options.ConfigurationOptions = configuration;
     options.InstanceName = "wordsoul:";
 });
 

@@ -44,5 +44,17 @@ namespace WordSoul.Application.DTOs.VocabularySet
         public DateTime? AiGeneratedAtUtc { get; set; }
         public int? AiGenerationCostTokens { get; set; }
         public string? AiModerationStatus { get; set; }
+        public string? AiCacheStatus { get; set; }
+        public DateTime? AiCacheStoredAtUtc { get; set; }
+        public string? AiCacheReasonCode { get; set; }
+    }
+
+    public sealed class AiSemanticCacheInvalidationRequestDto
+    {
+        [Required]
+        public string Headword { get; set; } = string.Empty;
+        public string TargetCulture { get; set; } = "vi-vn";
+        public string PartOfSpeech { get; set; } = "any";
+        public string SenseKey { get; set; } = "primary";
     }
 }

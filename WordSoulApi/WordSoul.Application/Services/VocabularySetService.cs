@@ -170,6 +170,7 @@ namespace WordSoul.Application.Services
                 .ToList();
 
             var resultsMap = new Dictionary<string, VocabularyPreviewDto>();
+            var cacheStatuses = new Dictionary<string, AiVocabularySemanticCacheReadResult>();
 
             // 1. Thêm các từ đã có vào map
             foreach (var vocab in existingVocabs)
@@ -194,10 +195,15 @@ namespace WordSoul.Application.Services
             var wordsNotCached = new List<string>();
             foreach (var word in missingWords)
             {
-                var cached = await _aiCache.GetAsync(word, cancellationToken);
-                if (cached != null && (!cached.IsAiGenerated || HasCompleteAiProvenance(cached)))
+                var cacheRequest = BuildAiCacheRequest(word);
+                var cacheRead = await _aiCache.GetAsync(cacheRequest, cancellationToken);
+                if (cacheRead.Status == AiVocabularySemanticCacheContract.Hit &&
+                    cacheRead.Preview is { } cached &&
+                    HasCompleteAiProvenance(cached))
                 {
                     var requestPreview = ClonePreview(cached);
+                    requestPreview.AiCacheStatus = cacheRead.Status;
+                    requestPreview.AiCacheStoredAtUtc = cacheRead.StoredAtUtc;
                     if (requestPreview.IsAiGenerated)
                     {
                         requestPreview.AiContentRecordId = await _aiContentModerationService.StageAsync(
@@ -208,6 +214,7 @@ namespace WordSoul.Application.Services
                 }
                 else
                 {
+                    cacheStatuses[word] = cacheRead;
                     wordsNotCached.Add(word);
                 }
             }
@@ -257,7 +264,10 @@ namespace WordSoul.Application.Services
                                 ? 0
                                 : aiBatch.GenerationCostTokens / successfulItemCount +
                                   (successfulItemIndex++ < aiBatch.GenerationCostTokens % successfulItemCount ? 1 : 0),
-                            AiModerationStatus = AiContentModerationStatus.PendingReview.ToString()
+                            AiModerationStatus = AiContentModerationStatus.PendingReview.ToString(),
+                            AiCacheStatus = cacheStatuses.GetValueOrDefault(wordKey)?.Status
+                                ?? AiVocabularySemanticCacheContract.Miss,
+                            AiCacheReasonCode = cacheStatuses.GetValueOrDefault(wordKey)?.ReasonCode
                         };
                         
                         previewDto.AiContentRecordId = await _aiContentModerationService.StageAsync(
@@ -265,7 +275,10 @@ namespace WordSoul.Application.Services
                         resultsMap[wordKey] = previewDto;
                         
                         // Lưu item hợp lệ để lần sau không gọi lại AI provider.
-                        await _aiCache.SetAsync(wordKey, ClonePreview(previewDto), cancellationToken);
+                        await _aiCache.SetAsync(
+                            BuildAiCacheRequest(wordKey),
+                            ClonePreview(previewDto),
+                            cancellationToken);
                     }
 
                     foreach (var itemResult in aiBatch.Items.Where(item =>
@@ -285,7 +298,9 @@ namespace WordSoul.Application.Services
                             AiPromptVersion = aiBatch.PromptVersion,
                             AiQualityPolicyVersion = aiBatch.QualityPolicyVersion,
                             AiSafetyRejected = itemResult.IsSafetyRejected,
-                            AiQualityFlags = itemResult.QualityFlags
+                            AiQualityFlags = itemResult.QualityFlags,
+                            AiCacheStatus = cacheStatuses.GetValueOrDefault(itemResult.Headword.ToLowerInvariant())?.Status,
+                            AiCacheReasonCode = cacheStatuses.GetValueOrDefault(itemResult.Headword.ToLowerInvariant())?.ReasonCode
                         };
                     }
                 }
@@ -677,6 +692,13 @@ namespace WordSoul.Application.Services
             preview.AiGeneratedAtUtc is not null &&
             preview.AiGenerationCostTokens is >= 0;
 
+        private AiVocabularySemanticCacheRequest BuildAiCacheRequest(string headword) => new(
+            headword,
+            "vi-vn",
+            "any",
+            "primary",
+            _aiVocabularyContentService.GenerationProfile);
+
         private static VocabularyPreviewDto FromApprovedContent(
             AiGeneratedVocabularyDto content,
             Guid contentRecordId) => new()
@@ -718,7 +740,10 @@ namespace WordSoul.Application.Services
             AiQualityFlags = source.AiQualityFlags,
             AiGeneratedAtUtc = source.AiGeneratedAtUtc,
             AiGenerationCostTokens = source.AiGenerationCostTokens,
-            AiModerationStatus = source.AiModerationStatus
+            AiModerationStatus = source.AiModerationStatus,
+            AiCacheStatus = source.AiCacheStatus,
+            AiCacheStoredAtUtc = source.AiCacheStoredAtUtc,
+            AiCacheReasonCode = source.AiCacheReasonCode
         };
 
         /// <summary>

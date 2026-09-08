@@ -58,7 +58,20 @@ graph TD
 - Chốt cấu trúc cache key ngữ nghĩa, TTL 30 ngày và cơ chế cache eviction.
 - Ghi nhận 2 Regression Gates (`SC-G01`–`SC-G02`) và 3 Test Cases (`SC14-01`–`SC14-03`).
 
-## 6. Lịch sử
+## 6. Hiện thực local
+
+- `IAiVocabularyContentService.GenerationProfile` công bố bộ version đang chạy gồm provider, model, prompt, output contract và quality policy. Cache lookup luôn pin toàn bộ profile này.
+- Semantic identity mặc định của API hiện tại là `(normalized headword, vi-vn, any, primary)`. `any/primary` có nghĩa là primary dictionary sense do đúng generation profile chọn; yêu cầu POS/sense cụ thể phải tạo identity khác, không được dùng lại entry mặc định.
+- Runtime key là `wordsoul:ai:vocab:{culture}:{pos}:{sha256}`. SHA-256 bao phủ headword, culture, POS, sense, cache contract và toàn bộ generation profile; key không chứa headword, user ID hay request metadata dạng rõ.
+- Redis AI cache dùng database `3`, TTL tuyệt đối 30 ngày. Value là envelope allowlist riêng, không serialize `VocabularyPreviewDto` trực tiếp và không chứa record ID, moderation ID hay user metadata.
+- Read result phân biệt `HIT`, `MISS`, `STALE`, `DEGRADED`. Envelope hỏng/hết hạn/sai version bị xóa và trả `STALE`; Redis outage trả `DEGRADED` để application gọi provider mà không giả thành cache miss.
+- Chỉ item `SUCCEEDED`, qua safety guard và có provenance khớp generation profile mới được ghi cache. Cache hit vẫn tạo moderation staging record mới theo requester; cache không phải source of truth hay bằng chứng phê duyệt.
+- `DELETE /api/admin/ai-content/cache` cho Admin/SuperAdmin xóa exact semantic identity và publish `wordsoul:ai:vocab:invalidate`; lỗi invalidation trả `503 AI_CACHE_INVALIDATION_UNAVAILABLE` thay vì báo thành công giả.
+- Unit evidence bao phủ key không lộ headword, version/POS isolation, TTL/envelope allowlist, stale cleanup, degraded read, version mismatch, invalidation Pub/Sub và hai user dùng cùng identity chỉ gọi provider một lần.
+- Đo SLA Redis thật `< 15 ms` và propagation `<= 1 s` là runtime/staging evidence, tiếp tục bị khóa bởi `C0-T002`; test local không tự đóng release gate này.
+
+## 7. Lịch sử
 | Ngày | Phiên bản | Thay đổi | Người tự kiểm |
 |---|---|---|---|
 | 2026-08-24 | 1.0 | Tạo mới thiết kế cache AI theo ngữ nghĩa M12-T014 | WSA-7K2 |
+| 2026-09-08 | 1.1 | Hiện thực semantic key/version envelope, Redis db 3, trạng thái stale/degraded, invalidation và unit evidence | Codex |

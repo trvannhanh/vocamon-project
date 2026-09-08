@@ -45,6 +45,12 @@ public class VocabularySetServiceTests
         var unsplash         = new Mock<IUnsplashService>();
         var aiCache          = new Mock<IVocabularyAiCacheService>();
         var aiModeration     = new Mock<IAiContentModerationService>();
+        aiContent.SetupGet(service => service.GenerationProfile).Returns(new AiVocabularyGenerationProfile(
+            "FAKE",
+            "model-v1",
+            AiVocabularyContentContract.PromptVersion,
+            AiVocabularyContentContract.Version,
+            AiVocabularyQualityPolicy.Version));
 
         uow.Setup(u => u.VocabularySet).Returns(vocabSetRepo.Object);
         uow.Setup(u => u.Vocabulary).Returns(vocabRepo.Object);
@@ -552,8 +558,9 @@ public class VocabularySetServiceTests
         deps.VocabRepo.Setup(repo => repo.GetVocabulariesByWordsAsync(
                 It.IsAny<List<string>>(), 7, It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
-        deps.AiCache.Setup(cache => cache.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((VocabularyPreviewDto?)null);
+        deps.AiCache.Setup(cache => cache.GetAsync(
+                It.IsAny<AiVocabularySemanticCacheRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiVocabularySemanticCacheReadResult(AiVocabularySemanticCacheContract.Miss));
         deps.AiModeration.Setup(service => service.StageAsync(
                 7, "item-001", It.IsAny<VocabularyPreviewDto>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(contentRecordId);
@@ -616,13 +623,86 @@ public class VocabularySetServiceTests
         result[1].AiQualityPolicyVersion.Should().Be(AiVocabularyQualityPolicy.Version);
         result[1].AiQualityFlags.Should().Contain("PROVIDER_SAFETY_RATING_REJECTED");
         deps.AiCache.Verify(cache => cache.SetAsync(
-            "resilience", It.IsAny<VocabularyPreviewDto>(), It.IsAny<CancellationToken>()), Times.Once);
+            It.Is<AiVocabularySemanticCacheRequest>(request => request.Headword == "resilience"),
+            It.IsAny<VocabularyPreviewDto>(), It.IsAny<CancellationToken>()), Times.Once);
         deps.AiCache.Verify(cache => cache.SetAsync(
-            "adaptability", It.IsAny<VocabularyPreviewDto>(), It.IsAny<CancellationToken>()), Times.Never);
+            It.Is<AiVocabularySemanticCacheRequest>(request => request.Headword == "adaptability"),
+            It.IsAny<VocabularyPreviewDto>(), It.IsAny<CancellationToken>()), Times.Never);
         deps.VocabRepo.Verify(repo => repo.CreateVocabularyAsync(
             It.IsAny<Vocabulary>(), It.IsAny<CancellationToken>()), Times.Never);
         deps.VocabSetRepo.Verify(repo => repo.CreateVocabularySetAsync(
             It.IsAny<VocabularySet>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task AiPreview_SameSemanticRequestAcrossUsers_CallsProviderOnlyOnce()
+    {
+        var (service, deps) = CreateService();
+        VocabularyPreviewDto? storedPreview = null;
+        deps.VocabRepo.Setup(repo => repo.GetVocabulariesByWordsAsync(
+                It.IsAny<List<string>>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        deps.AiCache.Setup(cache => cache.GetAsync(
+                It.IsAny<AiVocabularySemanticCacheRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => storedPreview is null
+                ? new AiVocabularySemanticCacheReadResult(AiVocabularySemanticCacheContract.Miss)
+                : new AiVocabularySemanticCacheReadResult(
+                    AiVocabularySemanticCacheContract.Hit, storedPreview, DateTime.UtcNow));
+        deps.AiCache.Setup(cache => cache.SetAsync(
+                It.IsAny<AiVocabularySemanticCacheRequest>(),
+                It.IsAny<VocabularyPreviewDto>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<AiVocabularySemanticCacheRequest, VocabularyPreviewDto, CancellationToken>(
+                (_, preview, _) => storedPreview = preview)
+            .ReturnsAsync(true);
+        deps.AiModeration.Setup(moderation => moderation.StageAsync(
+                It.IsAny<int>(), It.IsAny<string>(), It.IsAny<VocabularyPreviewDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => Guid.NewGuid());
+        deps.AiContent.Setup(ai => ai.GenerateVocabularyMetadataAsync(
+                It.IsAny<IReadOnlyList<AiVocabularyGenerationItemDto>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiVocabularyGenerationResultDto
+            {
+                ProviderCode = "FAKE",
+                ModelVersion = "model-v1",
+                QualityPolicyVersion = AiVocabularyQualityPolicy.Version,
+                Status = AiVocabularyContentContract.Succeeded,
+                GenerationCostTokens = 25,
+                Items =
+                [
+                    new AiVocabularyItemResultDto
+                    {
+                        RequestItemId = "item-001",
+                        Headword = "ubiquitous",
+                        Status = AiVocabularyContentContract.Succeeded,
+                        Confidence = 0.98m,
+                        Content = new AiGeneratedVocabularyDto
+                        {
+                            Word = "ubiquitous",
+                            Meaning = "phổ biến khắp nơi",
+                            Pronunciation = "/juːˈbɪkwɪtəs/",
+                            PartOfSpeech = "adjective",
+                            CefrLevel = "C1",
+                            Description = "Present everywhere.",
+                            ExampleSentence = "Mobile devices are ubiquitous."
+                        }
+                    }
+                ]
+            });
+
+        var first = await service.AiPreviewVocabularySetAsync(
+            new AiPreviewRequestDto { Words = ["ubiquitous"] }, 7);
+        var second = await service.AiPreviewVocabularySetAsync(
+            new AiPreviewRequestDto { Words = ["ubiquitous"] }, 8);
+
+        first.Single().AiCacheStatus.Should().Be(AiVocabularySemanticCacheContract.Miss);
+        second.Single().AiCacheStatus.Should().Be(AiVocabularySemanticCacheContract.Hit);
+        deps.AiContent.Verify(ai => ai.GenerateVocabularyMetadataAsync(
+            It.IsAny<IReadOnlyList<AiVocabularyGenerationItemDto>>(),
+            It.IsAny<CancellationToken>()), Times.Once);
+        deps.AiModeration.Verify(moderation => moderation.StageAsync(
+            It.IsAny<int>(), It.IsAny<string>(), It.IsAny<VocabularyPreviewDto>(), It.IsAny<CancellationToken>()),
+            Times.Exactly(2));
     }
 
     [Fact]
