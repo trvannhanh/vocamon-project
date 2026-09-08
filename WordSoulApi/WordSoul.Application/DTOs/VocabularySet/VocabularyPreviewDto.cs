@@ -7,7 +7,7 @@ namespace WordSoul.Application.DTOs.VocabularySet
         [Required(ErrorMessage = "At least one word is required")]
         public List<string> Words { get; set; } = [];
 
-        /// <summary>Nếu false, bỏ qua bước gọi Gemini – các từ thiếu sẽ để trống cho user tự điền.</summary>
+        /// <summary>Nếu false, bỏ qua bước gọi AI provider – các từ thiếu sẽ để trống cho user tự điền.</summary>
         public bool UseAi { get; set; } = true;
     }
 
@@ -30,5 +30,12 @@ namespace WordSoul.Application.DTOs.VocabularySet
         public string? CefrLevel { get; set; }
         public string? Description { get; set; }
         public string? ExampleSentence { get; set; }
+        public string? AiStatus { get; set; }
+        public string? AiReasonCode { get; set; }
+        public decimal? AiConfidence { get; set; }
+        public string? AiContractVersion { get; set; }
+        public string? AiProviderCode { get; set; }
+        public string? AiModelVersion { get; set; }
+        public string? AiPromptVersion { get; set; }
     }
 }

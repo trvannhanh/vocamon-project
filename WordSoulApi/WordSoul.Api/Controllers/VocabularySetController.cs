@@ -110,7 +110,7 @@ namespace WordSoul.Api.Controllers
         // POST: api/vocabulary-sets/ai-preview : Xem trước dữ liệu tạo từ vựng
         [HttpPost("ai-preview")]
         [Authorize(Roles = "Admin,SuperAdmin,User")]
-        [EnableRateLimiting(RateLimitingExtensions.AiVocabulary)] // Token Bucket 20/+5 per 30s — Gemini quota protection
+        [EnableRateLimiting(RateLimitingExtensions.AiVocabulary)] // Token Bucket 20/+5 per 30s — AI provider quota protection
         public async Task<IActionResult> AiPreviewVocabularySet([FromBody] AiPreviewRequestDto dto)
         {
             if (dto == null || dto.Words == null || !dto.Words.Any())
@@ -141,7 +141,7 @@ namespace WordSoul.Api.Controllers
         // POST: api/vocabulary-sets/ai-create : Tạo bộ từ vựng mới với AI hỗ trợ
         [HttpPost("ai-create")]
         [Authorize(Roles = "Admin,SuperAdmin,User")]
-        [EnableRateLimiting(RateLimitingExtensions.AiVocabulary)] // Token Bucket 20/+5 per 30s — Gemini quota protection
+        [EnableRateLimiting(RateLimitingExtensions.AiVocabulary)] // Token Bucket 20/+5 per 30s — AI provider quota protection
         public async Task<IActionResult> AiCreateVocabularySet([FromForm] AiCreateVocabularySetDto createDto)
         {
             if (createDto == null)

@@ -23,7 +23,7 @@ public class VocabularySetServiceTests
         Mock<IPetRepository>                 PetRepo,
         Mock<IUserVocabularySetRepository>   UserVocabSetRepo,
         Mock<ISystemConfigurationRepository> SysConfigRepo,
-        Mock<IGeminiAiService>               Gemini,
+        Mock<IAiVocabularyContentService>    AiContent,
         Mock<IAzureSpeechService>            Speech,
         Mock<IUnsplashService>               Unsplash,
         Mock<IVocabularyAiCacheService>      AiCache);
@@ -38,7 +38,7 @@ public class VocabularySetServiceTests
         var petRepo          = new Mock<IPetRepository>();
         var userVocabSetRepo = new Mock<IUserVocabularySetRepository>();
         var sysConfigRepo    = new Mock<ISystemConfigurationRepository>();
-        var gemini           = new Mock<IGeminiAiService>();
+        var aiContent        = new Mock<IAiVocabularyContentService>();
         var speech           = new Mock<IAzureSpeechService>();
         var unsplash         = new Mock<IUnsplashService>();
         var aiCache          = new Mock<IVocabularyAiCacheService>();
@@ -55,13 +55,13 @@ public class VocabularySetServiceTests
         var service = new VocabularySetService(
             uow.Object,
             new Mock<ILogger<VocabularySetService>>().Object,
-            gemini.Object,
+            aiContent.Object,
             speech.Object,
             unsplash.Object,
             aiCache.Object);
 
         return (service, new Deps(uow, vocabSetRepo, vocabRepo, userRepo, petRepo,
-            userVocabSetRepo, sysConfigRepo, gemini, speech, unsplash, aiCache));
+            userVocabSetRepo, sysConfigRepo, aiContent, speech, unsplash, aiCache));
     }
 
     // ─── Entity helpers ────────────────────────────────────────────────────────
@@ -538,5 +538,69 @@ public class VocabularySetServiceTests
         result.Should().NotBeNull();
         result!.Word.Should().Be("world");
         deps.Uow.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task AiPreview_PartialContractResult_ExposesPerItemStatusAndCachesOnlySuccess()
+    {
+        var (service, deps) = CreateService();
+        deps.VocabRepo.Setup(repo => repo.GetVocabulariesByWordsAsync(
+                It.IsAny<List<string>>(), 7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        deps.AiCache.Setup(cache => cache.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((VocabularyPreviewDto?)null);
+        deps.AiContent.Setup(ai => ai.GenerateVocabularyMetadataAsync(
+                It.IsAny<IReadOnlyList<AiVocabularyGenerationItemDto>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiVocabularyGenerationResultDto
+            {
+                ProviderCode = "FAKE",
+                ModelVersion = "model-v1",
+                Status = AiVocabularyContentContract.PartialSuccess,
+                Items =
+                [
+                    new AiVocabularyItemResultDto
+                    {
+                        RequestItemId = "item-001",
+                        Headword = "resilience",
+                        Status = AiVocabularyContentContract.Succeeded,
+                        Confidence = 0.95m,
+                        Content = new AiGeneratedVocabularyDto
+                        {
+                            Word = "resilience",
+                            Meaning = "khả năng phục hồi",
+                            Pronunciation = "/rɪˈzɪliəns/",
+                            PartOfSpeech = "noun",
+                            CefrLevel = "B2",
+                            Description = "The ability to recover quickly.",
+                            ExampleSentence = "Her resilience inspired everyone."
+                        }
+                    },
+                    new AiVocabularyItemResultDto
+                    {
+                        RequestItemId = "item-002",
+                        Headword = "adaptability",
+                        Status = AiVocabularyContentContract.Uncertain,
+                        ReasonCode = "AI_ITEM_LOW_CONFIDENCE",
+                        Confidence = 0.42m
+                    }
+                ]
+            });
+
+        var result = await service.AiPreviewVocabularySetAsync(new AiPreviewRequestDto
+        {
+            Words = ["resilience", "adaptability"]
+        }, 7);
+
+        result[0].IsAiGenerated.Should().BeTrue();
+        result[0].AiContractVersion.Should().Be(AiVocabularyContentContract.Version);
+        result[0].AiProviderCode.Should().Be("FAKE");
+        result[1].IsAiGenerated.Should().BeFalse();
+        result[1].AiStatus.Should().Be(AiVocabularyContentContract.Uncertain);
+        result[1].AiReasonCode.Should().Be("AI_ITEM_LOW_CONFIDENCE");
+        deps.AiCache.Verify(cache => cache.SetAsync(
+            "resilience", It.IsAny<VocabularyPreviewDto>(), It.IsAny<CancellationToken>()), Times.Once);
+        deps.AiCache.Verify(cache => cache.SetAsync(
+            "adaptability", It.IsAny<VocabularyPreviewDto>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }

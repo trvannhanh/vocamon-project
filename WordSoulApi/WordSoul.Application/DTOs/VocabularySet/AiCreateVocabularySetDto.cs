@@ -7,7 +7,7 @@ namespace WordSoul.Application.DTOs.VocabularySet
     /// <summary>
     /// DTO cho endpoint POST /api/vocabulary-sets/ai-create.
     /// Admin chỉ cần cung cấp danh sách từ và thông tin bộ từ vựng;
-    /// hệ thống tự động sinh metadata qua Gemini AI, ảnh Unsplash, audio Azure TTS.
+    /// hệ thống tự động sinh metadata qua AI content boundary, ảnh Unsplash, audio Azure TTS.
     /// </summary>
     public class AiCreateVocabularySetDto
     {

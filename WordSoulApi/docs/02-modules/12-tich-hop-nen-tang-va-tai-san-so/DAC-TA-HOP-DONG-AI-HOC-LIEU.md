@@ -58,7 +58,19 @@ graph TD
 - Chốt schema JSON strict, zero PII và cơ chế partial success.
 - Ghi nhận 2 Regression Gates (`AI-G01`–`AI-G02`) và 3 Test Cases (`AI11-01`–`AI11-03`).
 
+### 5.1. Hiện thực local
+
+- Application dùng boundary provider-neutral `IAiVocabularyContentService`; tên Gemini chỉ còn ở adapter Infrastructure và composition root.
+- Request gồm `requestItemId` tổng hợp cục bộ và `headword`; không nhận hay gửi user ID, email, IP hoặc context hồ sơ.
+- Adapter yêu cầu `responseMimeType = application/json` và `responseSchema` với danh sách trường bắt buộc, enum part-of-speech/CEFR và confidence `[0,1]`.
+- Parser strict phân biệt `SUCCEEDED`, `PARTIAL_SUCCESS`, `FAILED` ở batch và `SUCCEEDED`, `MISSING`, `INVALID`, `UNCERTAIN`, `REJECTED` ở từng item.
+- Item thừa, thiếu, trùng, confidence dưới `0.60`, output Markdown, JSON sai cấu trúc và response bị cắt đều có reason code; không bị thu gọn thành danh sách rỗng.
+- Kết quả preview công bố contract/provider/model/prompt version và chỉ cache item thành công. Adapter không log raw prompt, raw provider response hoặc API key; credential đi trong header `x-goog-api-key`, không nằm trong URL.
+
+Provider thật và release staging/live vẫn bị khóa bởi `C0-T002`; kiểm thử local dùng HTTP handler giả lập và không cần credential.
+
 ## 6. Lịch sử
 | Ngày | Phiên bản | Thay đổi | Người tự kiểm |
 |---|---|---|---|
 | 2026-08-24 | 1.0 | Tạo mới đặc tả hợp đồng AI học liệu M12-T011 | WSA-7K2 |
+| 2026-09-08 | 1.1 | Hiện thực boundary provider-neutral, strict schema, provenance và kết quả từng item | WSA-7K2 |

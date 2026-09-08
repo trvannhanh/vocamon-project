@@ -12,7 +12,7 @@ namespace WordSoul.Application.Services
     {
         private readonly IUnitOfWork _uow;
         private readonly ILogger<VocabularySetService> _logger;
-        private readonly IGeminiAiService _geminiAiService;
+        private readonly IAiVocabularyContentService _aiVocabularyContentService;
         private readonly IAzureSpeechService _azureSpeechService;
         private readonly IUnsplashService _unsplashService;
         private readonly IVocabularyAiCacheService _aiCache;
@@ -20,14 +20,14 @@ namespace WordSoul.Application.Services
         public VocabularySetService(
             IUnitOfWork uow,
             ILogger<VocabularySetService> logger,
-            IGeminiAiService geminiAiService,
+            IAiVocabularyContentService aiVocabularyContentService,
             IAzureSpeechService azureSpeechService,
             IUnsplashService unsplashService,
             IVocabularyAiCacheService aiCache)
         {
             _uow = uow;
             _logger = logger;
-            _geminiAiService = geminiAiService;
+            _aiVocabularyContentService = aiVocabularyContentService;
             _azureSpeechService = azureSpeechService;
             _unsplashService = unsplashService;
             _aiCache = aiCache;
@@ -202,15 +202,21 @@ namespace WordSoul.Application.Services
                 }
             }
 
-            // 3. Gọi Gemini cho các từ thực sự chưa có (nếu UseAi = true)
+            // 3. Gọi AI content boundary cho các từ thực sự chưa có (nếu UseAi = true)
             if (wordsNotCached.Count > 0)
             {
                 if (dto.UseAi)
                 {
-                    var aiResults = await _geminiAiService.GenerateVocabularyMetadataAsync(wordsNotCached, cancellationToken);
+                    var requestItems = wordsNotCached.Select((word, index) =>
+                        new AiVocabularyGenerationItemDto($"item-{index + 1:D3}", word)).ToList();
+                    var aiBatch = await _aiVocabularyContentService
+                        .GenerateVocabularyMetadataAsync(requestItems, cancellationToken);
                     
-                    foreach (var aiResult in aiResults)
+                    foreach (var itemResult in aiBatch.Items)
                     {
+                        if (itemResult.Status != AiVocabularyContentContract.Succeeded || itemResult.Content is null)
+                            continue;
+                        var aiResult = itemResult.Content;
                         var wordKey = aiResult.Word.ToLowerInvariant();
                         var previewDto = new VocabularyPreviewDto
                         {
@@ -223,13 +229,37 @@ namespace WordSoul.Application.Services
                             PartOfSpeech = aiResult.PartOfSpeech ?? "",
                             CefrLevel = aiResult.CefrLevel ?? "",
                             Description = aiResult.Description ?? "",
-                            ExampleSentence = aiResult.ExampleSentence ?? ""
+                            ExampleSentence = aiResult.ExampleSentence ?? "",
+                            AiStatus = itemResult.Status,
+                            AiConfidence = itemResult.Confidence,
+                            AiContractVersion = aiBatch.ContractVersion,
+                            AiProviderCode = aiBatch.ProviderCode,
+                            AiModelVersion = aiBatch.ModelVersion,
+                            AiPromptVersion = aiBatch.PromptVersion
                         };
                         
                         resultsMap[wordKey] = previewDto;
                         
-                        // Lưu vào cache để lần sau không gọi lại Gemini
+                        // Lưu item hợp lệ để lần sau không gọi lại AI provider.
                         await _aiCache.SetAsync(wordKey, previewDto, cancellationToken);
+                    }
+
+                    foreach (var itemResult in aiBatch.Items.Where(item =>
+                        item.Status != AiVocabularyContentContract.Succeeded))
+                    {
+                        resultsMap[itemResult.Headword.ToLowerInvariant()] = new VocabularyPreviewDto
+                        {
+                            IsExisting = false,
+                            IsAiGenerated = false,
+                            Word = itemResult.Headword,
+                            AiStatus = itemResult.Status,
+                            AiReasonCode = itemResult.ReasonCode,
+                            AiConfidence = itemResult.Confidence,
+                            AiContractVersion = aiBatch.ContractVersion,
+                            AiProviderCode = aiBatch.ProviderCode,
+                            AiModelVersion = aiBatch.ModelVersion,
+                            AiPromptVersion = aiBatch.PromptVersion
+                        };
                     }
                 }
             }

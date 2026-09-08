@@ -4,7 +4,7 @@ namespace WordSoul.Application.Interfaces.Services
 {
     /// <summary>
     /// Service cache kết quả AI sinh metadata từ vựng vào Redis.
-    /// Giúp tránh gọi lại Gemini cho những từ đã được xử lý.
+    /// Giúp tránh gọi lại AI provider cho những từ đã được xử lý.
     /// </summary>
     public interface IVocabularyAiCacheService
     {
