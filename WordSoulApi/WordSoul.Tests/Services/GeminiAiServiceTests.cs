@@ -29,6 +29,8 @@ public sealed class GeminiAiServiceTests
         result.ProviderCode.Should().Be("GOOGLE_GEMINI");
         result.ModelVersion.Should().Be("test-model");
         result.PromptVersion.Should().Be(AiVocabularyContentContract.PromptVersion);
+        result.GeneratedAtUtc.Should().NotBe(default);
+        result.GenerationCostTokens.Should().Be(42);
         result.Items.Single().Content!.Word.Should().Be("resilience");
         handler.LastRequest!.RequestUri!.Query.Should().BeEmpty();
         handler.LastRequest.Headers.GetValues("x-goog-api-key").Should().ContainSingle("test-key");
@@ -213,6 +215,7 @@ public sealed class GeminiAiServiceTests
 
     private static string ProviderResponse(string innerJson) => JsonSerializer.Serialize(new
     {
+        usageMetadata = new { totalTokenCount = 42 },
         candidates = new[]
         {
             new

@@ -52,12 +52,23 @@ graph TD
 |---|---|---|---|
 | `M12-PM-F01` | Thêm bảng `AiGenerationLogs` trong CSDL để lưu trữ token cost | Hỗ trợ đối soát chi phí | M12-T013 |
 
-## 5. Tự kiểm M12-T013
+## 5. Hiện thực
+
+- `AiVocabularyContentRecords` là kho staging phía server: giữ nguyên snapshot AI, SHA-256, contract/provider/model/prompt/quality version, `GeneratedAtUtc`, tổng token và trạng thái kiểm duyệt. Bản ghi liên kết một-một với `Vocabulary` sau khi được dùng.
+- `AiVocabularyContentRevisions` là lịch sử append-only cho `GENERATED`, `EDITED`, `APPROVED` và `REJECTED`; mỗi revision có actor, thời điểm, snapshot và digest. Chỉnh sửa không ghi đè snapshot AI gốc.
+- API quản trị `/api/admin/ai-content` chỉ dành cho Admin/SuperAdmin. Duyệt yêu cầu đúng revision, `RightsCleared == true` và người duyệt khác requester.
+- AI preview chỉ trả `AiContentRecordId` thuộc requester. AI-create bỏ qua toàn bộ trường nội dung AI do client gửi lại, đọc snapshot đã duyệt từ server và fail-closed bằng `UNAUTHORIZED_AI_PUBLISH` nếu pending, sai owner hoặc thiếu chữ ký duyệt.
+- Gemini adapter ghi nhận `usageMetadata.totalTokenCount`; không lưu raw provider response. Migration tăng dần `AddAiContentProvenanceModeration` tạo hai bảng và chỉ mục liên quan.
+
+## 6. Tự kiểm M12-T013
 - Đã hoàn thành đặc tả `M12-AI-PROVENANCE-MODERATION-1.0`.
 - Chốt cấu trúc Provenance metadata, Human-in-the-loop và cấm auto-publish.
 - Ghi nhận 2 Regression Gates (`PM-G01`–`PM-G02`) và 3 Test Cases (`PM13-01`–`PM13-03`).
+- Hiện thực đã đạt 786 unit test, 85 integration test, API build, EF no-drift, sinh script migration idempotent và secret pattern scan sạch; không gọi provider thật.
+- Migration local phải được áp dụng từ tài khoản Windows sở hữu LocalDB (`Nhanh\tranv`); `C0-T002` tiếp tục là release/runtime gate.
 
-## 6. Lịch sử
+## 7. Lịch sử
 | Ngày | Phiên bản | Thay đổi | Người tự kiểm |
 |---|---|---|---|
 | 2026-08-24 | 1.0 | Tạo mới chốt kiểm duyệt và truy xuất nguồn AI M12-T013 | WSA-7K2 |
+| 2026-09-08 | 1.1 | Hiện thực staging server-side, revision append-only, API duyệt và chặn payload client không đáng tin | WSA-7K2 |

@@ -28,6 +28,8 @@ public sealed class AiVocabularyGenerationResultDto
     public int UnexpectedItemCount { get; init; }
     public IReadOnlyList<string> IssueCodes { get; init; } = [];
     public IReadOnlyList<AiVocabularyItemResultDto> Items { get; init; } = [];
+    public DateTime GeneratedAtUtc { get; init; } = DateTime.UtcNow;
+    public int GenerationCostTokens { get; init; }
 }
 
 public sealed class AiVocabularyItemResultDto

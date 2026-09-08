@@ -16,6 +16,7 @@ namespace WordSoul.Application.Services
         private readonly IAzureSpeechService _azureSpeechService;
         private readonly IUnsplashService _unsplashService;
         private readonly IVocabularyAiCacheService _aiCache;
+        private readonly IAiContentModerationService _aiContentModerationService;
 
         public VocabularySetService(
             IUnitOfWork uow,
@@ -23,7 +24,8 @@ namespace WordSoul.Application.Services
             IAiVocabularyContentService aiVocabularyContentService,
             IAzureSpeechService azureSpeechService,
             IUnsplashService unsplashService,
-            IVocabularyAiCacheService aiCache)
+            IVocabularyAiCacheService aiCache,
+            IAiContentModerationService aiContentModerationService)
         {
             _uow = uow;
             _logger = logger;
@@ -31,6 +33,7 @@ namespace WordSoul.Application.Services
             _azureSpeechService = azureSpeechService;
             _unsplashService = unsplashService;
             _aiCache = aiCache;
+            _aiContentModerationService = aiContentModerationService;
         }
 
         // ============================================================================
@@ -192,9 +195,16 @@ namespace WordSoul.Application.Services
             foreach (var word in missingWords)
             {
                 var cached = await _aiCache.GetAsync(word, cancellationToken);
-                if (cached != null)
+                if (cached != null && (!cached.IsAiGenerated || HasCompleteAiProvenance(cached)))
                 {
-                    resultsMap[word] = cached;
+                    var requestPreview = ClonePreview(cached);
+                    if (requestPreview.IsAiGenerated)
+                    {
+                        requestPreview.AiContentRecordId = await _aiContentModerationService.StageAsync(
+                            userId, $"cache-{Guid.NewGuid():N}", requestPreview, cancellationToken);
+                        requestPreview.AiModerationStatus = AiContentModerationStatus.PendingReview.ToString();
+                    }
+                    resultsMap[word] = requestPreview;
                 }
                 else
                 {
@@ -211,7 +221,10 @@ namespace WordSoul.Application.Services
                         new AiVocabularyGenerationItemDto($"item-{index + 1:D3}", word)).ToList();
                     var aiBatch = await _aiVocabularyContentService
                         .GenerateVocabularyMetadataAsync(requestItems, cancellationToken);
-                    
+                    var successfulItemCount = aiBatch.Items.Count(item =>
+                        item.Status == AiVocabularyContentContract.Succeeded && item.Content is not null);
+                    var successfulItemIndex = 0;
+
                     foreach (var itemResult in aiBatch.Items)
                     {
                         if (itemResult.Status != AiVocabularyContentContract.Succeeded || itemResult.Content is null)
@@ -238,13 +251,21 @@ namespace WordSoul.Application.Services
                             AiPromptVersion = aiBatch.PromptVersion,
                             AiQualityPolicyVersion = aiBatch.QualityPolicyVersion,
                             AiSafetyRejected = itemResult.IsSafetyRejected,
-                            AiQualityFlags = itemResult.QualityFlags
+                            AiQualityFlags = itemResult.QualityFlags,
+                            AiGeneratedAtUtc = aiBatch.GeneratedAtUtc,
+                            AiGenerationCostTokens = successfulItemCount == 0
+                                ? 0
+                                : aiBatch.GenerationCostTokens / successfulItemCount +
+                                  (successfulItemIndex++ < aiBatch.GenerationCostTokens % successfulItemCount ? 1 : 0),
+                            AiModerationStatus = AiContentModerationStatus.PendingReview.ToString()
                         };
                         
+                        previewDto.AiContentRecordId = await _aiContentModerationService.StageAsync(
+                            userId, itemResult.RequestItemId, previewDto, cancellationToken);
                         resultsMap[wordKey] = previewDto;
                         
                         // Lưu item hợp lệ để lần sau không gọi lại AI provider.
-                        await _aiCache.SetAsync(wordKey, previewDto, cancellationToken);
+                        await _aiCache.SetAsync(wordKey, ClonePreview(previewDto), cancellationToken);
                     }
 
                     foreach (var itemResult in aiBatch.Items.Where(item =>
@@ -310,6 +331,7 @@ namespace WordSoul.Application.Services
                 userId, dto.Title, dto.Vocabularies.Count);
 
             var newlyCreatedVocabs = new List<Vocabulary>();
+            var stagedContentLinks = new List<(Vocabulary Vocabulary, Guid ContentRecordId)>();
             var failedWords = new List<string>();
             var allVocabIds = new List<int>();
             int existedCount = 0;
@@ -333,50 +355,68 @@ namespace WordSoul.Application.Services
                 }
 
                 // Từ mới -> Gọi API hình ảnh và âm thanh
+                var effectivePreview = vocabPreview;
+                Guid? aiContentRecordId = null;
+                if (vocabPreview.IsAiGenerated)
+                {
+                    aiContentRecordId = vocabPreview.AiContentRecordId
+                        ?? throw new UnauthorizedAccessException("UNAUTHORIZED_AI_PUBLISH");
+                    var approved = await _aiContentModerationService.ResolveApprovedContentAsync(
+                        aiContentRecordId.Value, userId, cancellationToken);
+                    effectivePreview = FromApprovedContent(approved, aiContentRecordId.Value);
+                    wordKey = approved.Word.ToLowerInvariant().Trim();
+                }
+
                 try
                 {
                     // Unsplash image
-                    var fetchedImageUrl = await _unsplashService.GetFirstImageUrlAsync(vocabPreview.Word, cancellationToken);
+                    var fetchedImageUrl = await _unsplashService.GetFirstImageUrlAsync(effectivePreview.Word, cancellationToken);
 
                     // Azure TTS - word audio
                     var wordAudioBlobName = $"{wordKey}-word.mp3";
                     var wordAudioUrl = await _azureSpeechService.SynthesizeAndUploadAsync(
-                        vocabPreview.Word, wordAudioBlobName, cancellationToken);
+                        effectivePreview.Word, wordAudioBlobName, cancellationToken);
 
                     // Azure TTS - example sentence audio
                     string? exampleAudioUrl = null;
-                    if (!string.IsNullOrWhiteSpace(vocabPreview.ExampleSentence))
+                    if (!string.IsNullOrWhiteSpace(effectivePreview.ExampleSentence))
                     {
                         var exampleBlobName = $"{wordKey}-example.mp3";
                         exampleAudioUrl = await _azureSpeechService.SynthesizeAndUploadAsync(
-                            vocabPreview.ExampleSentence, exampleBlobName, cancellationToken);
+                            effectivePreview.ExampleSentence, exampleBlobName, cancellationToken);
                     }
 
-                    var partOfSpeech = MapPartOfSpeech(vocabPreview.PartOfSpeech);
-                    var cefrLevel = MapCefrLevel(vocabPreview.CefrLevel);
+                    var partOfSpeech = MapPartOfSpeech(effectivePreview.PartOfSpeech);
+                    var cefrLevel = MapCefrLevel(effectivePreview.CefrLevel);
 
                     var vocabulary = new Vocabulary
                     {
-                        Word = vocabPreview.Word.Trim(),
-                        Meaning = vocabPreview.Meaning?.Trim(),
-                        Pronunciation = vocabPreview.Pronunciation?.Trim(),
+                        Word = effectivePreview.Word.Trim(),
+                        Meaning = effectivePreview.Meaning?.Trim(),
+                        Pronunciation = effectivePreview.Pronunciation?.Trim(),
                         PartOfSpeech = partOfSpeech,
                         CEFRLevel = cefrLevel,
-                        Description = vocabPreview.Description?.Trim(),
-                        ExampleSentence = vocabPreview.ExampleSentence?.Trim(),
+                        Description = effectivePreview.Description?.Trim(),
+                        ExampleSentence = effectivePreview.ExampleSentence?.Trim(),
                         ImageUrl = fetchedImageUrl,
                         PronunciationUrl = wordAudioUrl,
                         ExampleSentenceAudioUrl = exampleAudioUrl,
-                        IsCustom = vocabPreview.IsCustom || !vocabPreview.IsAiGenerated, // Tự điền thủ công hoặc AI không sinh được
+                        PublicationStatus = aiContentRecordId.HasValue
+                            ? VocabularyPublicationStatus.Published
+                            : VocabularyPublicationStatus.Draft,
+                        IsCustom = effectivePreview.IsCustom || !effectivePreview.IsAiGenerated,
                         CreatorId = userId
                     };
 
                     await _uow.Vocabulary.CreateVocabularyAsync(vocabulary, cancellationToken);
                     newlyCreatedVocabs.Add(vocabulary);
+                    if (aiContentRecordId.HasValue)
+                        stagedContentLinks.Add((vocabulary, aiContentRecordId.Value));
 
                     _logger.LogDebug("Created vocabulary: '{Word}' (image={HasImage}, audio={HasAudio}, exAudio={HasExAudio})",
                         vocabPreview.Word, fetchedImageUrl != null, wordAudioUrl != null, exampleAudioUrl != null);
                 }
+                catch (UnauthorizedAccessException) { throw; }
                 catch (Exception ex)
                 {
                     _logger.LogError(ex, "Failed to process word '{Word}' — skipping", vocabPreview.Word);
@@ -389,6 +429,9 @@ namespace WordSoul.Application.Services
                 await _uow.SaveChangesAsync(cancellationToken);
                 _logger.LogInformation("Created {Count} new vocabularies", newlyCreatedVocabs.Count);
                 allVocabIds.AddRange(newlyCreatedVocabs.Select(v => v.Id));
+                foreach (var (vocabulary, contentRecordId) in stagedContentLinks)
+                    await _aiContentModerationService.LinkVocabularyAsync(
+                        contentRecordId, vocabulary.Id, cancellationToken);
             }
 
             allVocabIds = allVocabIds.Distinct().ToList();
@@ -625,6 +668,59 @@ namespace WordSoul.Application.Services
         // PRIVATE HELPERS
         // ============================================================================
 
+        private static bool HasCompleteAiProvenance(VocabularyPreviewDto preview) =>
+            !string.IsNullOrWhiteSpace(preview.AiContractVersion) &&
+            !string.IsNullOrWhiteSpace(preview.AiProviderCode) &&
+            !string.IsNullOrWhiteSpace(preview.AiModelVersion) &&
+            !string.IsNullOrWhiteSpace(preview.AiPromptVersion) &&
+            !string.IsNullOrWhiteSpace(preview.AiQualityPolicyVersion) &&
+            preview.AiGeneratedAtUtc is not null &&
+            preview.AiGenerationCostTokens is >= 0;
+
+        private static VocabularyPreviewDto FromApprovedContent(
+            AiGeneratedVocabularyDto content,
+            Guid contentRecordId) => new()
+        {
+            IsAiGenerated = true,
+            Word = content.Word,
+            Meaning = content.Meaning,
+            Pronunciation = content.Pronunciation,
+            PartOfSpeech = content.PartOfSpeech,
+            CefrLevel = content.CefrLevel,
+            Description = content.Description,
+            ExampleSentence = content.ExampleSentence,
+            AiContentRecordId = contentRecordId,
+            AiModerationStatus = AiContentModerationStatus.Approved.ToString()
+        };
+
+        private static VocabularyPreviewDto ClonePreview(VocabularyPreviewDto source) => new()
+        {
+            Id = source.Id,
+            IsExisting = source.IsExisting,
+            IsAiGenerated = source.IsAiGenerated,
+            IsCustom = source.IsCustom,
+            Word = source.Word,
+            Meaning = source.Meaning,
+            Pronunciation = source.Pronunciation,
+            PartOfSpeech = source.PartOfSpeech,
+            CefrLevel = source.CefrLevel,
+            Description = source.Description,
+            ExampleSentence = source.ExampleSentence,
+            AiStatus = source.AiStatus,
+            AiReasonCode = source.AiReasonCode,
+            AiConfidence = source.AiConfidence,
+            AiContractVersion = source.AiContractVersion,
+            AiProviderCode = source.AiProviderCode,
+            AiModelVersion = source.AiModelVersion,
+            AiPromptVersion = source.AiPromptVersion,
+            AiQualityPolicyVersion = source.AiQualityPolicyVersion,
+            AiSafetyRejected = source.AiSafetyRejected,
+            AiQualityFlags = source.AiQualityFlags,
+            AiGeneratedAtUtc = source.AiGeneratedAtUtc,
+            AiGenerationCostTokens = source.AiGenerationCostTokens,
+            AiModerationStatus = source.AiModerationStatus
+        };
+
         /// <summary>
         /// Mapping từ VocabularySetTheme → danh sách PetType ưu tiên.
         /// Khi tạo set, hệ thống sẽ ưu tiên chọn pet có type khớp với theme.
@@ -697,39 +793,56 @@ namespace WordSoul.Application.Services
             if (string.IsNullOrWhiteSpace(dto.Word))
                 throw new ArgumentException("Từ vựng không được để trống.");
 
-            var wordKey = dto.Word.Trim().ToLowerInvariant();
+            var effectiveDto = dto;
+            Guid? aiContentRecordId = null;
+            if (dto.IsAiGenerated)
+            {
+                aiContentRecordId = dto.AiContentRecordId
+                    ?? throw new UnauthorizedAccessException("UNAUTHORIZED_AI_PUBLISH");
+                var approved = await _aiContentModerationService.ResolveApprovedContentAsync(
+                    aiContentRecordId.Value, userId, cancellationToken);
+                effectiveDto = FromApprovedContent(approved, aiContentRecordId.Value);
+            }
 
-            var imageUrl = await _unsplashService.GetFirstImageUrlAsync(dto.Word, cancellationToken);
+            var wordKey = effectiveDto.Word.Trim().ToLowerInvariant();
+
+            var imageUrl = await _unsplashService.GetFirstImageUrlAsync(effectiveDto.Word, cancellationToken);
 
             var wordAudioUrl = await _azureSpeechService.SynthesizeAndUploadAsync(
-                dto.Word, $"{wordKey}-word.mp3", cancellationToken);
+                effectiveDto.Word, $"{wordKey}-word.mp3", cancellationToken);
 
             string? exampleAudioUrl = null;
-            if (!string.IsNullOrWhiteSpace(dto.ExampleSentence))
+            if (!string.IsNullOrWhiteSpace(effectiveDto.ExampleSentence))
             {
                 exampleAudioUrl = await _azureSpeechService.SynthesizeAndUploadAsync(
-                    dto.ExampleSentence, $"{wordKey}-example.mp3", cancellationToken);
+                    effectiveDto.ExampleSentence, $"{wordKey}-example.mp3", cancellationToken);
             }
 
             var vocabulary = new Vocabulary
             {
-                Word = dto.Word.Trim(),
-                Meaning = dto.Meaning?.Trim(),
-                Pronunciation = dto.Pronunciation?.Trim(),
-                PartOfSpeech = MapPartOfSpeech(dto.PartOfSpeech ?? ""),
-                CEFRLevel = MapCefrLevel(dto.CefrLevel ?? ""),
-                Description = dto.Description?.Trim(),
-                ExampleSentence = dto.ExampleSentence?.Trim(),
+                Word = effectiveDto.Word.Trim(),
+                Meaning = effectiveDto.Meaning?.Trim(),
+                Pronunciation = effectiveDto.Pronunciation?.Trim(),
+                PartOfSpeech = MapPartOfSpeech(effectiveDto.PartOfSpeech ?? ""),
+                CEFRLevel = MapCefrLevel(effectiveDto.CefrLevel ?? ""),
+                Description = effectiveDto.Description?.Trim(),
+                ExampleSentence = effectiveDto.ExampleSentence?.Trim(),
                 ImageUrl = imageUrl,
                 PronunciationUrl = wordAudioUrl,
                 ExampleSentenceAudioUrl = exampleAudioUrl,
-                IsCustom = true,
+                PublicationStatus = aiContentRecordId.HasValue
+                    ? VocabularyPublicationStatus.Published
+                    : VocabularyPublicationStatus.Draft,
+                IsCustom = !aiContentRecordId.HasValue,
                 CreatorId = userId,
             };
 
             await _uow.Vocabulary.CreateVocabularyAsync(vocabulary, cancellationToken);
             // ← Save first so EF assigns vocabulary.Id before we use it as FK
             await _uow.SaveChangesAsync(cancellationToken);
+            if (aiContentRecordId.HasValue)
+                await _aiContentModerationService.LinkVocabularyAsync(
+                    aiContentRecordId.Value, vocabulary.Id, cancellationToken);
 
             var maxOrder = await _uow.SetVocabulary.GetVocabularyOrderMaxAsync(setId, cancellationToken);
             var setVocabulary = new SetVocabulary
@@ -783,6 +896,9 @@ namespace WordSoul.Application.Services
                 throw new UnauthorizedAccessException("Bạn chỉ có thể chỉnh sửa từ vựng do chính mình tạo.");
 
             // Cập nhật các trường được cung cấp
+            await _aiContentModerationService.EnsureVocabularyIsNotAiManagedAsync(
+                vocabId, cancellationToken);
+
             if (!string.IsNullOrWhiteSpace(dto.Word))
                 vocab.Word = dto.Word.Trim();
             if (dto.Meaning != null)

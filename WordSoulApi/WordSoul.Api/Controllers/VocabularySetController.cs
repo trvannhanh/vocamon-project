@@ -198,6 +198,11 @@ namespace WordSoul.Api.Controllers
                 _logger.LogError(ex, "Operation error in AiCreateVocabularySet for user {UserId}", userId);
                 return BadRequest(ex.Message);
             }
+            catch (UnauthorizedAccessException ex)
+            {
+                _logger.LogWarning("AI content publication denied for user {UserId}: {ReasonCode}", userId, ex.Message);
+                return StatusCode(StatusCodes.Status403Forbidden, new { Code = ex.Message });
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Internal error in AiCreateVocabularySet for user {UserId}", userId);

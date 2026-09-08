@@ -69,6 +69,8 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<PronunciationSkillEvidence> PronunciationSkillEvidences { get; set; }
         public DbSet<PronunciationSkillInboxClaim> PronunciationSkillInboxClaims { get; set; }
         public DbSet<PronunciationSkillQuarantineRecord> PronunciationSkillQuarantineRecords { get; set; }
+        public DbSet<AiVocabularyContentRecord> AiVocabularyContentRecords { get; set; }
+        public DbSet<AiVocabularyContentRevision> AiVocabularyContentRevisions { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -98,6 +100,42 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<Vocabulary>().Property(v => v.PronunciationAudioLicenseUrl).HasMaxLength(300);
             modelBuilder.Entity<Vocabulary>().Property(v => v.PronunciationAudioAttribution).HasMaxLength(300);
             modelBuilder.Entity<Vocabulary>().Property(v => v.PronunciationAudioSourceSha1).HasMaxLength(40);
+
+            modelBuilder.Entity<AiVocabularyContentRecord>(entity =>
+            {
+                entity.HasKey(record => record.Id);
+                entity.Property(record => record.RequestItemId).HasMaxLength(64).IsRequired();
+                entity.Property(record => record.Headword).HasMaxLength(80).IsRequired();
+                entity.Property(record => record.OriginalContentJson).IsRequired();
+                entity.Property(record => record.CurrentContentJson).IsRequired();
+                entity.Property(record => record.OriginalContentSha256).HasMaxLength(64).IsFixedLength().IsRequired();
+                entity.Property(record => record.CurrentContentSha256).HasMaxLength(64).IsFixedLength().IsRequired();
+                entity.Property(record => record.ContractVersion).HasMaxLength(100).IsRequired();
+                entity.Property(record => record.ModelName).HasMaxLength(100).IsRequired();
+                entity.Property(record => record.ModelVersion).HasMaxLength(100).IsRequired();
+                entity.Property(record => record.PromptTemplateId).HasMaxLength(100).IsRequired();
+                entity.Property(record => record.QualityPolicyVersion).HasMaxLength(100).IsRequired();
+                entity.Property(record => record.RowVersion).IsRowVersion();
+                entity.HasIndex(record => new { record.ModerationStatus, record.GeneratedAtUtc });
+                entity.HasIndex(record => record.VocabularyId).IsUnique().HasFilter("[VocabularyId] IS NOT NULL");
+                entity.HasMany(record => record.Revisions)
+                    .WithOne(revision => revision.Record)
+                    .HasForeignKey(revision => revision.AiVocabularyContentRecordId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne<Vocabulary>()
+                    .WithOne(vocabulary => vocabulary.AiVocabularyContentRecord)
+                    .HasForeignKey<AiVocabularyContentRecord>(record => record.VocabularyId)
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            modelBuilder.Entity<AiVocabularyContentRevision>(entity =>
+            {
+                entity.HasKey(revision => revision.Id);
+                entity.Property(revision => revision.Action).HasMaxLength(20).IsRequired();
+                entity.Property(revision => revision.ContentSnapshotJson).IsRequired();
+                entity.Property(revision => revision.ContentSha256).HasMaxLength(64).IsFixedLength().IsRequired();
+                entity.HasIndex(revision => new { revision.AiVocabularyContentRecordId, revision.RevisionNumber }).IsUnique();
+            });
 
             //LearningSession 1 - N AnswerRecord relationship
             modelBuilder.Entity<LearningSession>()

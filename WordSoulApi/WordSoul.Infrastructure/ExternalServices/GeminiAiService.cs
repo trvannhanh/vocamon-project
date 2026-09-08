@@ -70,6 +70,8 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
         var results = preflight.Rejected.ToList();
         var issues = new HashSet<string>(preflight.IssueCodes, StringComparer.Ordinal);
         var unexpectedCount = 0;
+        var generationCostTokens = 0;
+        var generatedAtUtc = DateTime.UtcNow;
         var batches = preflight.Accepted.Chunk(_batchSize).ToList();
 
         _logger.LogInformation(
@@ -83,6 +85,7 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
             results.AddRange(batch.Items);
             issues.UnionWith(batch.IssueCodes);
             unexpectedCount += batch.UnexpectedItemCount;
+            generationCostTokens += batch.GenerationCostTokens;
 
             if (index < batches.Count - 1 && _delayMs > 0)
                 await Task.Delay(_delayMs, cancellationToken);
@@ -90,7 +93,7 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
 
         var ordered = items.Select(item => results.First(result =>
             result.RequestItemId == item.RequestItemId && result.Headword == item.Headword)).ToList();
-        var final = BuildResult(ordered, issues, unexpectedCount, _model);
+        var final = BuildResult(ordered, issues, unexpectedCount, _model, generatedAtUtc, generationCostTokens);
         _logger.LogInformation(
             "AI vocabulary generation completed with status {Status}: {SucceededCount}/{TotalCount}",
             final.Status,
@@ -163,7 +166,11 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
             var envelope = JsonSerializer.Deserialize<ProviderEnvelope>(text, StrictJson);
             if (envelope?.Items is null)
                 return FailedBatch(requested, "AI_RESPONSE_MALFORMED");
-            return MapProviderItems(envelope.Items, requested);
+            var generationCostTokens = outer.RootElement.TryGetProperty("usageMetadata", out var usage) &&
+                usage.TryGetProperty("totalTokenCount", out var totalTokens) && totalTokens.TryGetInt32(out var tokenCount)
+                    ? Math.Max(0, tokenCount)
+                    : 0;
+            return MapProviderItems(envelope.Items, requested, generationCostTokens);
         }
         catch (Exception exception) when (exception is JsonException or KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException)
         {
@@ -174,7 +181,8 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
 
     private static AiVocabularyGenerationResultDto MapProviderItems(
         IReadOnlyList<ProviderItem> providerItems,
-        IReadOnlyList<AiVocabularyGenerationItemDto> requested)
+        IReadOnlyList<AiVocabularyGenerationItemDto> requested,
+        int generationCostTokens)
     {
         var requestedIds = requested.Select(item => item.RequestItemId).ToHashSet(StringComparer.Ordinal);
         var unexpectedCount = providerItems.Count(item => !requestedIds.Contains(item.RequestItemId));
@@ -246,7 +254,7 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
                     quality.IsSafetyRejected,
                     quality.Flags));
         }
-        return BuildResult(mapped, issues, unexpectedCount);
+        return BuildResult(mapped, issues, unexpectedCount, generationCostTokens: generationCostTokens);
     }
 
     private static InputValidationResult ValidateInput(IReadOnlyList<AiVocabularyGenerationItemDto> items)
@@ -348,7 +356,9 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
         IReadOnlyList<AiVocabularyItemResultDto> items,
         IEnumerable<string> issueCodes,
         int unexpectedItemCount,
-        string modelVersion = "")
+        string modelVersion = "",
+        DateTime? generatedAtUtc = null,
+        int generationCostTokens = 0)
     {
         var succeeded = items.Count(item => item.Status == AiVocabularyContentContract.Succeeded);
         var status = items.Count > 0 && succeeded == items.Count && unexpectedItemCount == 0
@@ -365,7 +375,9 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
             IsSafetyRejected = items.Any(item => item.IsSafetyRejected),
             UnexpectedItemCount = unexpectedItemCount,
             IssueCodes = issueCodes.Distinct(StringComparer.Ordinal).Order().ToList(),
-            Items = items
+            Items = items,
+            GeneratedAtUtc = generatedAtUtc ?? DateTime.UtcNow,
+            GenerationCostTokens = generationCostTokens
         };
     }
 

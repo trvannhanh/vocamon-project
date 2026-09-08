@@ -384,6 +384,7 @@ else
 
 // External AI & Media Services
 builder.Services.AddHttpClient<IAiVocabularyContentService, GeminiAiService>();
+builder.Services.AddScoped<IAiContentModerationService, AiContentModerationService>();
 builder.Services.AddHttpClient<IUnsplashService, UnsplashService>();
 builder.Services.AddScoped<IGoogleOAuthService, GoogleOAuthService>();
 builder.Services.AddSingleton<IAzureSpeechService, AzureSpeechService>();

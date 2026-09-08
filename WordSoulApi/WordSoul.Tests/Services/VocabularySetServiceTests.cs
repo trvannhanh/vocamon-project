@@ -27,7 +27,8 @@ public class VocabularySetServiceTests
         Mock<IAiVocabularyContentService>    AiContent,
         Mock<IAzureSpeechService>            Speech,
         Mock<IUnsplashService>               Unsplash,
-        Mock<IVocabularyAiCacheService>      AiCache);
+        Mock<IVocabularyAiCacheService>      AiCache,
+        Mock<IAiContentModerationService>    AiModeration);
 
     // ─── Factory ───────────────────────────────────────────────────────────────
     private static (VocabularySetService service, Deps deps) CreateService()
@@ -43,6 +44,7 @@ public class VocabularySetServiceTests
         var speech           = new Mock<IAzureSpeechService>();
         var unsplash         = new Mock<IUnsplashService>();
         var aiCache          = new Mock<IVocabularyAiCacheService>();
+        var aiModeration     = new Mock<IAiContentModerationService>();
 
         uow.Setup(u => u.VocabularySet).Returns(vocabSetRepo.Object);
         uow.Setup(u => u.Vocabulary).Returns(vocabRepo.Object);
@@ -59,10 +61,11 @@ public class VocabularySetServiceTests
             aiContent.Object,
             speech.Object,
             unsplash.Object,
-            aiCache.Object);
+            aiCache.Object,
+            aiModeration.Object);
 
         return (service, new Deps(uow, vocabSetRepo, vocabRepo, userRepo, petRepo,
-            userVocabSetRepo, sysConfigRepo, aiContent, speech, unsplash, aiCache));
+            userVocabSetRepo, sysConfigRepo, aiContent, speech, unsplash, aiCache, aiModeration));
     }
 
     // ─── Entity helpers ────────────────────────────────────────────────────────
@@ -545,11 +548,15 @@ public class VocabularySetServiceTests
     public async Task AiPreview_PartialContractResult_ExposesPerItemStatusAndCachesOnlySuccess()
     {
         var (service, deps) = CreateService();
+        var contentRecordId = Guid.NewGuid();
         deps.VocabRepo.Setup(repo => repo.GetVocabulariesByWordsAsync(
                 It.IsAny<List<string>>(), 7, It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
         deps.AiCache.Setup(cache => cache.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((VocabularyPreviewDto?)null);
+        deps.AiModeration.Setup(service => service.StageAsync(
+                7, "item-001", It.IsAny<VocabularyPreviewDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(contentRecordId);
         deps.AiContent.Setup(ai => ai.GenerateVocabularyMetadataAsync(
                 It.IsAny<IReadOnlyList<AiVocabularyGenerationItemDto>>(),
                 It.IsAny<CancellationToken>()))
@@ -600,6 +607,8 @@ public class VocabularySetServiceTests
         result[0].IsAiGenerated.Should().BeTrue();
         result[0].AiContractVersion.Should().Be(AiVocabularyContentContract.Version);
         result[0].AiProviderCode.Should().Be("FAKE");
+        result[0].AiContentRecordId.Should().Be(contentRecordId);
+        result[0].AiModerationStatus.Should().Be(nameof(AiContentModerationStatus.PendingReview));
         result[1].IsAiGenerated.Should().BeFalse();
         result[1].AiStatus.Should().Be(AiVocabularyContentContract.Uncertain);
         result[1].AiReasonCode.Should().Be("AI_ITEM_LOW_CONFIDENCE");
@@ -614,5 +623,105 @@ public class VocabularySetServiceTests
             It.IsAny<Vocabulary>(), It.IsAny<CancellationToken>()), Times.Never);
         deps.VocabSetRepo.Verify(repo => repo.CreateVocabularySetAsync(
             It.IsAny<VocabularySet>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task AiCreate_UsesApprovedServerSnapshotInsteadOfClientPayload()
+    {
+        var (service, deps) = CreateService();
+        var contentRecordId = Guid.NewGuid();
+        deps.AiModeration.Setup(service => service.ResolveApprovedContentAsync(
+                contentRecordId, 7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiGeneratedVocabularyDto
+            {
+                Word = "hello",
+                Meaning = "xin chào",
+                Pronunciation = "/həˈləʊ/",
+                PartOfSpeech = "interjection",
+                CefrLevel = "A1",
+                Description = "A greeting used when meeting someone.",
+                ExampleSentence = "Hello, it is good to see you."
+            });
+        deps.UserRepo.Setup(repo => repo.GetUserByIdAsync(7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(MakeUser(7));
+        SetupPetRepo(deps.PetRepo);
+        deps.Unsplash.Setup(service => service.GetFirstImageUrlAsync("hello", It.IsAny<CancellationToken>()))
+            .ReturnsAsync("https://example.test/hello.jpg");
+        deps.Speech.Setup(service => service.SynthesizeAndUploadAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("https://example.test/audio.mp3");
+        Vocabulary? createdVocabulary = null;
+        deps.VocabRepo.Setup(repo => repo.CreateVocabularyAsync(
+                It.IsAny<Vocabulary>(), It.IsAny<CancellationToken>()))
+            .Callback<Vocabulary, CancellationToken>((vocabulary, _) =>
+            {
+                vocabulary.Id = 33;
+                createdVocabulary = vocabulary;
+            })
+            .ReturnsAsync((Vocabulary vocabulary, CancellationToken _) => vocabulary);
+        deps.VocabRepo.Setup(repo => repo.GetVocabularyByIdAsync(33, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => createdVocabulary);
+        deps.VocabSetRepo.Setup(repo => repo.CreateVocabularySetAsync(
+                It.IsAny<VocabularySet>(), It.IsAny<CancellationToken>()))
+            .Callback<VocabularySet, CancellationToken>((set, _) => set.Id = 9)
+            .ReturnsAsync((VocabularySet set, CancellationToken _) => set);
+
+        await service.AiCreateVocabularySetAsync(new AiCreateVocabularySetDto
+        {
+            Title = "Approved AI set",
+            Theme = VocabularySetTheme.DailyLife,
+            IsPublic = false,
+            Vocabularies =
+            [
+                new VocabularyPreviewDto
+                {
+                    IsAiGenerated = true,
+                    AiContentRecordId = contentRecordId,
+                    Word = "client-tampered-word",
+                    Meaning = "client-tampered-meaning",
+                    ExampleSentence = "client tampered sentence"
+                }
+            ]
+        }, null, 7);
+
+        createdVocabulary.Should().NotBeNull();
+        createdVocabulary!.Word.Should().Be("hello");
+        createdVocabulary.Meaning.Should().Be("xin chào");
+        deps.Unsplash.Verify(service => service.GetFirstImageUrlAsync(
+            "client-tampered-word", It.IsAny<CancellationToken>()), Times.Never);
+        deps.AiModeration.Verify(service => service.LinkVocabularyAsync(
+            contentRecordId, 33, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task AiCreate_PendingContentFailsClosedBeforeMediaOrPersistence()
+    {
+        var (service, deps) = CreateService();
+        var contentRecordId = Guid.NewGuid();
+        deps.AiModeration.Setup(service => service.ResolveApprovedContentAsync(
+                contentRecordId, 7, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new UnauthorizedAccessException("UNAUTHORIZED_AI_PUBLISH"));
+
+        var action = () => service.AiCreateVocabularySetAsync(new AiCreateVocabularySetDto
+        {
+            Title = "Pending set",
+            Theme = VocabularySetTheme.DailyLife,
+            Vocabularies =
+            [
+                new VocabularyPreviewDto
+                {
+                    IsAiGenerated = true,
+                    AiContentRecordId = contentRecordId,
+                    Word = "hello"
+                }
+            ]
+        }, null, 7);
+
+        await action.Should().ThrowAsync<UnauthorizedAccessException>()
+            .WithMessage("UNAUTHORIZED_AI_PUBLISH");
+        deps.Unsplash.VerifyNoOtherCalls();
+        deps.Speech.VerifyNoOtherCalls();
+        deps.VocabRepo.Verify(repo => repo.CreateVocabularyAsync(
+            It.IsAny<Vocabulary>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }

@@ -24,6 +24,7 @@ namespace WordSoul.Domain.Entities
         public string? PronunciationAudioAttribution { get; set; }
         public string? PronunciationAudioSourceSha1 { get; set; }
         public string? ExampleSentenceAudioUrl { get; set; } // Audio MP3 of example sentence (Azure TTS)
+        public AiVocabularyContentRecord? AiVocabularyContentRecord { get; set; }
 
         public bool IsCustom { get; set; } = false; // Đánh dấu từ vựng do người dùng tạo
         public int? CreatorId { get; set; } // Người tạo (nếu IsCustom = true)

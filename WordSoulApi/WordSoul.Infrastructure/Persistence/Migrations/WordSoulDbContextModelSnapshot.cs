@@ -246,6 +246,157 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.ToTable("ActivityLogs");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.AiVocabularyContentRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("ApprovedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ContractVersion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CurrentContentJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CurrentContentSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nchar(64)")
+                        .IsFixedLength();
+
+                    b.Property<int>("CurrentRevision")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("GeneratedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("GenerationCostTokens")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Headword")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("ModelName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ModelVersion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("ModerationStatus")
+                        .HasColumnType("int");
+
+                    b.Property<string>("OriginalContentJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("OriginalContentSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nchar(64)")
+                        .IsFixedLength();
+
+                    b.Property<string>("PromptTemplateId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("QualityPolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("RequestItemId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("RequestedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ReviewedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("RightsCleared")
+                        .HasColumnType("bit");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int?>("VocabularyId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VocabularyId")
+                        .IsUnique()
+                        .HasFilter("[VocabularyId] IS NOT NULL");
+
+                    b.HasIndex("ModerationStatus", "GeneratedAtUtc");
+
+                    b.ToTable("AiVocabularyContentRecords");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.AiVocabularyContentRevision", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("ActorUserId")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("AiVocabularyContentRecordId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nchar(64)")
+                        .IsFixedLength();
+
+                    b.Property<string>("ContentSnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RevisionNumber")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("RightsCleared")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AiVocabularyContentRecordId", "RevisionNumber")
+                        .IsUnique();
+
+                    b.ToTable("AiVocabularyContentRevisions");
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.AnswerRecord", b =>
                 {
                     b.Property<int>("Id")
@@ -4072,6 +4223,25 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.AiVocabularyContentRecord", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.Vocabulary", null)
+                        .WithOne("AiVocabularyContentRecord")
+                        .HasForeignKey("WordSoul.Domain.Entities.AiVocabularyContentRecord", "VocabularyId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.AiVocabularyContentRevision", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.AiVocabularyContentRecord", "Record")
+                        .WithMany("Revisions")
+                        .HasForeignKey("AiVocabularyContentRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Record");
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.AnswerRecord", b =>
                 {
                     b.HasOne("WordSoul.Domain.Entities.LearningSession", "LearningSession")
@@ -4672,6 +4842,11 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Navigation("UserAchievements");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.AiVocabularyContentRecord", b =>
+                {
+                    b.Navigation("Revisions");
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.BattleSession", b =>
                 {
                     b.Navigation("PetStates");
@@ -4749,6 +4924,8 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("WordSoul.Domain.Entities.Vocabulary", b =>
                 {
+                    b.Navigation("AiVocabularyContentRecord");
+
                     b.Navigation("AnswerRecords");
 
                     b.Navigation("SessionVocabularies");

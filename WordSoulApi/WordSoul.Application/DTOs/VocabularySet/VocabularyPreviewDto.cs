@@ -40,5 +40,9 @@ namespace WordSoul.Application.DTOs.VocabularySet
         public string? AiQualityPolicyVersion { get; set; }
         public bool AiSafetyRejected { get; set; }
         public IReadOnlyList<string> AiQualityFlags { get; set; } = [];
+        public Guid? AiContentRecordId { get; set; }
+        public DateTime? AiGeneratedAtUtc { get; set; }
+        public int? AiGenerationCostTokens { get; set; }
+        public string? AiModerationStatus { get; set; }
     }
 }
