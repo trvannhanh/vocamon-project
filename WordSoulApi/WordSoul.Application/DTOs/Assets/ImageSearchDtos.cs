@@ -1,3 +1,5 @@
+using WordSoul.Application.DTOs.Vocabulary;
+
 namespace WordSoul.Application.DTOs.Assets;
 
 public static class ImageSearchContract
@@ -19,6 +21,10 @@ public sealed class ImageSearchResultDto
     public string? ReasonCode { get; init; }
     public bool Retryable { get; init; }
     public IReadOnlyList<ImageSearchCandidateDto> Candidates { get; init; } = [];
+    public string DegradationMode { get; init; } = ExternalCapabilityDegradationContract.None;
+    public string? FallbackAssetKey { get; init; }
+    public bool ManualUploadAllowed { get; init; }
+    public string? UserMessageCode { get; init; }
 }
 
 public sealed class ImageSearchCandidateDto

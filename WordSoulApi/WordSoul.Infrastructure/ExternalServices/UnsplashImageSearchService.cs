@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using WordSoul.Application.DTOs.Assets;
+using WordSoul.Application.DTOs.Vocabulary;
 using WordSoul.Application.Interfaces.Services;
 
 namespace WordSoul.Infrastructure.ExternalServices;
@@ -67,7 +68,7 @@ public sealed class UnsplashImageSearchService : IImageSearchService
         {
             throw;
         }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+        catch (Exception exception)
         {
             _logger.LogWarning(
                 "Image search provider unavailable due to {FailureType}",
@@ -93,7 +94,11 @@ public sealed class UnsplashImageSearchService : IImageSearchService
                 {
                     ProviderCode = ProviderCode,
                     ProviderVersion = ProviderVersion,
-                    Status = ImageSearchContract.NoResults
+                    Status = ImageSearchContract.NoResults,
+                    DegradationMode = ExternalCapabilityDegradationContract.SystemDefaultGraphic,
+                    FallbackAssetKey = "pos-generic",
+                    ManualUploadAllowed = true,
+                    UserMessageCode = "IMAGE_SEARCH_NO_RESULTS"
                 };
 
             var candidates = new List<ImageSearchCandidateDto>();
@@ -195,6 +200,10 @@ public sealed class UnsplashImageSearchService : IImageSearchService
         ProviderVersion = ProviderVersion,
         Status = status,
         ReasonCode = reasonCode,
-        Retryable = retryable
+        Retryable = retryable,
+        DegradationMode = ExternalCapabilityDegradationContract.SystemDefaultGraphic,
+        FallbackAssetKey = "pos-generic",
+        ManualUploadAllowed = true,
+        UserMessageCode = "IMAGE_SEARCH_TEMPORARILY_UNAVAILABLE"
     };
 }

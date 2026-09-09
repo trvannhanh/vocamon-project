@@ -387,14 +387,21 @@ else
 }
 
 // External AI & Media Services
-builder.Services.AddHttpClient<IAiVocabularyContentService, GeminiAiService>();
-builder.Services.AddScoped<IAiContentModerationService, AiContentModerationService>();
-var imageSearchLiveEnabled = builder.Configuration.GetValue<bool>(
-    "Features:ExternalProviders:ImageSearchLiveEnabled");
 var providerReleaseGateSatisfied = builder.Configuration.GetValue<bool>(
     "Features:ReleaseGates:C0T002Satisfied");
+var aiVocabularyLiveEnabled = builder.Configuration.GetValue<bool>(
+    "Features:ExternalProviders:AiVocabularyLiveEnabled");
+var imageSearchLiveEnabled = builder.Configuration.GetValue<bool>(
+    "Features:ExternalProviders:ImageSearchLiveEnabled");
+if (aiVocabularyLiveEnabled && providerReleaseGateSatisfied)
+    builder.Services.AddHttpClient<IAiVocabularyContentService, GeminiAiService>()
+        .AddWordSoulExternalProviderResilience("ai-vocabulary-provider");
+else
+    builder.Services.AddSingleton<IAiVocabularyContentService, DisabledAiVocabularyContentService>();
+builder.Services.AddScoped<IAiContentModerationService, AiContentModerationService>();
 if (imageSearchLiveEnabled && providerReleaseGateSatisfied)
-    builder.Services.AddHttpClient<IImageSearchService, UnsplashImageSearchService>();
+    builder.Services.AddHttpClient<IImageSearchService, UnsplashImageSearchService>()
+        .AddWordSoulExternalProviderResilience("image-search-provider");
 else
     builder.Services.AddSingleton<IImageSearchService, DisabledImageSearchService>();
 builder.Services.AddScoped<IGoogleOAuthService, GoogleOAuthService>();

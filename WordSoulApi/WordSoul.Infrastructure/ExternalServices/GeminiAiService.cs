@@ -135,7 +135,7 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
         {
             throw;
         }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+        catch (Exception exception)
         {
             _logger.LogWarning("AI provider request failed with {FailureType}", exception.GetType().Name);
             return FailedBatch(items, "AI_PROVIDER_UNAVAILABLE");
@@ -373,6 +373,11 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
             : succeeded > 0
                 ? AiVocabularyContentContract.PartialSuccess
                 : AiVocabularyContentContract.Failed;
+        var normalizedIssues = issueCodes.Distinct(StringComparer.Ordinal).Order().ToList();
+        var providerUnavailable = normalizedIssues.Any(code =>
+            code.StartsWith("AI_PROVIDER", StringComparison.Ordinal) ||
+            code.StartsWith("AI_RESPONSE", StringComparison.Ordinal) ||
+            code.StartsWith("AI_PAYLOAD", StringComparison.Ordinal));
         return new AiVocabularyGenerationResultDto
         {
             ProviderCode = ProviderCode,
@@ -381,10 +386,19 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
             Status = status,
             IsSafetyRejected = items.Any(item => item.IsSafetyRejected),
             UnexpectedItemCount = unexpectedItemCount,
-            IssueCodes = issueCodes.Distinct(StringComparer.Ordinal).Order().ToList(),
+            IssueCodes = normalizedIssues,
             Items = items,
             GeneratedAtUtc = generatedAtUtc ?? DateTime.UtcNow,
-            GenerationCostTokens = generationCostTokens
+            GenerationCostTokens = generationCostTokens,
+            DegradationMode = status == AiVocabularyContentContract.Failed
+                ? ExternalCapabilityDegradationContract.ManualEntryOnly
+                : ExternalCapabilityDegradationContract.None,
+            ManualEntryAllowed = status != AiVocabularyContentContract.Succeeded,
+            UserMessageCode = status == AiVocabularyContentContract.Failed
+                ? providerUnavailable
+                    ? ExternalCapabilityDegradationContract.TemporarilyUnavailable
+                    : "AI_GENERATION_REQUIRES_MANUAL_ENTRY"
+                : null
         };
     }
 

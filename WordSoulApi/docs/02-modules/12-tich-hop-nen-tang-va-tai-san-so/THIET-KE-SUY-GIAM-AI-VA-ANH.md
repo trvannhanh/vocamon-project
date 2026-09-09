@@ -55,12 +55,33 @@ graph TD
 |---|---|---|---|
 | `M12-AID-F01` | Tích hợp Polly Circuit Breaker cho `GeminiHttpClient` và `UnsplashHttpClient` | Chuẩn hóa cấu hình resilience | M12-T016 |
 
+### 4.1. Hiện thực local 2026-09-09
+
+- `IAiVocabularyContentService` và `IImageSearchService` mặc định dùng implementation disabled/no-egress. Provider thật chỉ được đăng ký khi cả feature flag tương ứng và `Features:ReleaseGates:C0T002Satisfied` cùng bật.
+- Hai typed HTTP client dùng chung resilience pipeline: timeout 3 giây; circuit breaker mở 5 phút khi tỷ lệ lỗi từ 50% trong cửa sổ 30 giây với tối thiểu 4 request; `408`, `429`, `5xx` và lỗi transport được tính là lỗi.
+- Pipeline cố ý không có automatic retry. Retry do người dùng chủ động thực hiện và vẫn chịu circuit breaker, tránh vòng lặp gọi provider/hết quota.
+- AI lỗi trả `MANUAL_ENTRY_ONLY`, `ManualEntryAllowed=true` và mã hiển thị `AI_TEMPORARILY_UNAVAILABLE`; kết quả lỗi không được stage kiểm duyệt hoặc ghi semantic cache. Học liệu đã có tiếp tục được trả mà không gọi provider.
+- Ảnh lỗi, không có kết quả hoặc capability bị tắt trả `SYSTEM_DEFAULT_GRAPHIC`, `FallbackAssetKey=pos-generic` và vẫn cho phép upload thủ công. Candidate ngoài không được tự xuất bản theo M12-T015.
+- Polly transport breaker chỉ là lớp bảo vệ runtime. Việc bật provider live và phục hồi phát hành vẫn cần `C0-T002`, health/contract probe và canary theo D-025; test phục hồi ba request của `AID16-03` là evidence staging, không được suy diễn từ test local.
+
+### 4.2. Bằng chứng tự động local
+
+| Phạm vi | Kết quả |
+|---|---|
+| Gemini 429/disabled | Trả fallback nhập tay; một request không tự retry |
+| Image no-result/provider failure/disabled | Trả graphic hệ thống và cho phép upload thủ công |
+| Circuit breaker | 4 lỗi liên tiếp mở circuit; request kế tiếp không chạm handler/provider |
+| Content continuity | Học liệu hiện hữu không gọi AI; AI lỗi không stage/cache |
+| Regression | 807 unit + 85 integration đạt; solution build đạt |
+
 ## 5. Tự kiểm M12-T016
-- Đã hoàn thành đặc tả `M12-AI-IMAGE-DEGRADATION-1.0`.
-- Chốt 3 tầng fallback, circuit breaker và đảm bảo tính liên tục của luồng nhập thủ công.
+- Đã hoàn thành đặc tả và hiện thực local `M12-AI-IMAGE-DEGRADATION-1.0`.
+- Chốt 3 tầng fallback, feature/release gate, timeout, circuit breaker không automatic retry và tính liên tục của luồng nhập thủ công/học liệu hiện hữu.
 - Ghi nhận 2 Regression Gates (`AID-G01`–`AID-G02`) và 3 Test Cases (`AID16-01`–`AID16-03`).
+- `AID16-03` và SLA provider thật tiếp tục chờ evidence staging/live của `C0-T002`; không dùng local fake để đóng release gate.
 
 ## 6. Lịch sử
 | Ngày | Phiên bản | Thay đổi | Người tự kiểm |
 |---|---|---|---|
 | 2026-08-24 | 1.0 | Tạo mới thiết kế suy giảm AI và ảnh M12-T016 | WSA-7K2 |
+| 2026-09-09 | 1.1 | Hiện thực no-egress default, release gate, timeout/circuit breaker không retry và response degradation có thể hiển thị | Codex |

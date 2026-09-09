@@ -632,6 +632,77 @@ public class VocabularySetServiceTests
     }
 
     [Fact]
+    public async Task AiPreview_ProviderFailureExposesManualEntryStateAndDoesNotStageOrCache()
+    {
+        var (service, deps) = CreateService();
+        deps.VocabRepo.Setup(repo => repo.GetVocabulariesByWordsAsync(
+                It.IsAny<List<string>>(), 7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        deps.AiCache.Setup(cache => cache.GetAsync(
+                It.IsAny<AiVocabularySemanticCacheRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiVocabularySemanticCacheReadResult(AiVocabularySemanticCacheContract.Miss));
+        deps.AiContent.Setup(ai => ai.GenerateVocabularyMetadataAsync(
+                It.IsAny<IReadOnlyList<AiVocabularyGenerationItemDto>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiVocabularyGenerationResultDto
+            {
+                ProviderCode = "FAKE",
+                ModelVersion = "model-v1",
+                QualityPolicyVersion = AiVocabularyQualityPolicy.Version,
+                Status = AiVocabularyContentContract.Failed,
+                DegradationMode = ExternalCapabilityDegradationContract.ManualEntryOnly,
+                ManualEntryAllowed = true,
+                UserMessageCode = ExternalCapabilityDegradationContract.TemporarilyUnavailable,
+                Items =
+                [
+                    new AiVocabularyItemResultDto
+                    {
+                        RequestItemId = "item-001",
+                        Headword = "resilience",
+                        Status = AiVocabularyContentContract.Invalid,
+                        ReasonCode = "AI_PROVIDER_UNAVAILABLE"
+                    }
+                ]
+            });
+
+        var result = await service.AiPreviewVocabularySetAsync(
+            new AiPreviewRequestDto { Words = ["resilience"] }, 7);
+
+        result.Single().IsAiGenerated.Should().BeFalse();
+        result.Single().AiDegradationMode.Should().Be(ExternalCapabilityDegradationContract.ManualEntryOnly);
+        result.Single().AiManualEntryAllowed.Should().BeTrue();
+        result.Single().AiUserMessageCode.Should().Be(ExternalCapabilityDegradationContract.TemporarilyUnavailable);
+        deps.AiCache.Verify(cache => cache.SetAsync(
+            It.IsAny<AiVocabularySemanticCacheRequest>(),
+            It.IsAny<VocabularyPreviewDto>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+        deps.AiModeration.Verify(moderation => moderation.StageAsync(
+            It.IsAny<int>(), It.IsAny<string>(), It.IsAny<VocabularyPreviewDto>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task AiPreview_ExistingContentContinuesWithoutCallingExternalCapability()
+    {
+        var (service, deps) = CreateService();
+        var existing = MakeVocab(id: 42, word: "resilience");
+        existing.Meaning = "ability to recover";
+        deps.VocabRepo.Setup(repo => repo.GetVocabulariesByWordsAsync(
+                It.IsAny<List<string>>(), 7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([existing]);
+
+        var result = await service.AiPreviewVocabularySetAsync(
+            new AiPreviewRequestDto { Words = ["resilience"] }, 7);
+
+        result.Single().Id.Should().Be(42);
+        result.Single().IsExisting.Should().BeTrue();
+        result.Single().Meaning.Should().Be("ability to recover");
+        deps.AiContent.Verify(ai => ai.GenerateVocabularyMetadataAsync(
+            It.IsAny<IReadOnlyList<AiVocabularyGenerationItemDto>>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task AiPreview_SameSemanticRequestAcrossUsers_CallsProviderOnlyOnce()
     {
         var (service, deps) = CreateService();

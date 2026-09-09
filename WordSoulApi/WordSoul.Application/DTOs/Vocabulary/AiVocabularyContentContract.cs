@@ -14,6 +14,15 @@ public static class AiVocabularyContentContract
     public const string Rejected = "REJECTED";
 }
 
+public static class ExternalCapabilityDegradationContract
+{
+    public const string None = "NONE";
+    public const string Cached = "SEMANTIC_CACHE";
+    public const string SystemDefaultGraphic = "SYSTEM_DEFAULT_GRAPHIC";
+    public const string ManualEntryOnly = "MANUAL_ENTRY_ONLY";
+    public const string TemporarilyUnavailable = "AI_TEMPORARILY_UNAVAILABLE";
+}
+
 public sealed record AiVocabularyGenerationItemDto(string RequestItemId, string Headword);
 
 public sealed record AiVocabularyGenerationProfile(
@@ -37,6 +46,9 @@ public sealed class AiVocabularyGenerationResultDto
     public IReadOnlyList<AiVocabularyItemResultDto> Items { get; init; } = [];
     public DateTime GeneratedAtUtc { get; init; } = DateTime.UtcNow;
     public int GenerationCostTokens { get; init; }
+    public string DegradationMode { get; init; } = ExternalCapabilityDegradationContract.None;
+    public bool ManualEntryAllowed { get; init; }
+    public string? UserMessageCode { get; init; }
 }
 
 public sealed class AiVocabularyItemResultDto

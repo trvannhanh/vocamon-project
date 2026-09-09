@@ -89,6 +89,38 @@ public sealed class GeminiAiServiceTests
     }
 
     [Fact]
+    public async Task Generate_ProviderQuotaFailureReturnsManualFallbackWithoutRetrying()
+    {
+        var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.TooManyRequests));
+        var service = CreateService(handler);
+
+        var result = await service.GenerateVocabularyMetadataAsync(
+            [new("item-001", "resilience")]);
+
+        handler.CallCount.Should().Be(1);
+        result.Status.Should().Be(AiVocabularyContentContract.Failed);
+        result.DegradationMode.Should().Be(ExternalCapabilityDegradationContract.ManualEntryOnly);
+        result.ManualEntryAllowed.Should().BeTrue();
+        result.UserMessageCode.Should().Be(ExternalCapabilityDegradationContract.TemporarilyUnavailable);
+        result.Items.Single().ReasonCode.Should().Be("AI_PROVIDER_UNAVAILABLE");
+    }
+
+    [Fact]
+    public async Task DisabledProviderReturnsManualFallbackWithoutNetworkDependency()
+    {
+        var service = new DisabledAiVocabularyContentService();
+
+        var result = await service.GenerateVocabularyMetadataAsync(
+            [new("item-001", "resilience")]);
+
+        result.ProviderCode.Should().Be("DISABLED_LOCAL");
+        result.DegradationMode.Should().Be(ExternalCapabilityDegradationContract.ManualEntryOnly);
+        result.ManualEntryAllowed.Should().BeTrue();
+        result.UserMessageCode.Should().Be(ExternalCapabilityDegradationContract.TemporarilyUnavailable);
+        result.Items.Single().ReasonCode.Should().Be(ExternalCapabilityDegradationContract.TemporarilyUnavailable);
+    }
+
+    [Fact]
     public async Task Generate_PiiShapedInput_IsRejectedBeforeNetworkCall()
     {
         var handler = new StubHandler(_ => throw new InvalidOperationException("Network must not be called."));

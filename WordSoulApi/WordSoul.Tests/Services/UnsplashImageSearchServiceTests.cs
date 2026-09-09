@@ -3,7 +3,9 @@ using System.Text;
 using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
+using Polly.CircuitBreaker;
 using WordSoul.Application.DTOs.Assets;
+using WordSoul.Application.DTOs.Vocabulary;
 using WordSoul.Infrastructure.ExternalServices;
 
 namespace WordSoul.Tests.Services;
@@ -66,6 +68,9 @@ public sealed class UnsplashImageSearchServiceTests
         result.Status.Should().Be(ImageSearchContract.NoResults);
         result.Retryable.Should().BeFalse();
         result.Candidates.Should().BeEmpty();
+        result.DegradationMode.Should().Be(ExternalCapabilityDegradationContract.SystemDefaultGraphic);
+        result.FallbackAssetKey.Should().Be("pos-generic");
+        result.ManualUploadAllowed.Should().BeTrue();
     }
 
     [Fact]
@@ -77,6 +82,22 @@ public sealed class UnsplashImageSearchServiceTests
 
         result.Status.Should().Be(ImageSearchContract.ProviderUnavailable);
         result.ReasonCode.Should().Be("IMAGE_PROVIDER_HTTP_ERROR");
+        result.Retryable.Should().BeTrue();
+        result.DegradationMode.Should().Be(ExternalCapabilityDegradationContract.SystemDefaultGraphic);
+        result.FallbackAssetKey.Should().Be("pos-generic");
+        result.ManualUploadAllowed.Should().BeTrue();
+        result.UserMessageCode.Should().Be("IMAGE_SEARCH_TEMPORARILY_UNAVAILABLE");
+    }
+
+    [Fact]
+    public async Task Search_OpenCircuitIsMappedToFallbackInsteadOfEscapingAsServerError()
+    {
+        var service = CreateService(new ThrowingHandler(new BrokenCircuitException()));
+
+        var result = await service.SearchAsync("mountain");
+
+        result.Status.Should().Be(ImageSearchContract.ProviderUnavailable);
+        result.DegradationMode.Should().Be(ExternalCapabilityDegradationContract.SystemDefaultGraphic);
         result.Retryable.Should().BeTrue();
     }
 
@@ -114,6 +135,9 @@ public sealed class UnsplashImageSearchServiceTests
         result.Status.Should().Be(ImageSearchContract.Disabled);
         result.ReasonCode.Should().Be("IMAGE_SEARCH_LIVE_DISABLED");
         result.Candidates.Should().BeEmpty();
+        result.DegradationMode.Should().Be(ExternalCapabilityDegradationContract.SystemDefaultGraphic);
+        result.FallbackAssetKey.Should().Be("pos-generic");
+        result.ManualUploadAllowed.Should().BeTrue();
     }
 
     private static UnsplashImageSearchService CreateService(HttpMessageHandler handler)
@@ -146,5 +170,12 @@ public sealed class UnsplashImageSearchServiceTests
                 Content = new StringContent(payload, Encoding.UTF8, "application/json")
             });
         }
+    }
+
+    private sealed class ThrowingHandler(Exception exception) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken) => Task.FromException<HttpResponseMessage>(exception);
     }
 }

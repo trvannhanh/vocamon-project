@@ -1,4 +1,5 @@
 using WordSoul.Application.DTOs.Assets;
+using WordSoul.Application.DTOs.Vocabulary;
 using WordSoul.Application.Interfaces.Services;
 
 namespace WordSoul.Infrastructure.ExternalServices;
@@ -19,7 +20,11 @@ public sealed class DisabledImageSearchService : IImageSearchService
             ProviderVersion = "1",
             Status = ImageSearchContract.Disabled,
             ReasonCode = "IMAGE_SEARCH_LIVE_DISABLED",
-            Retryable = false
+            Retryable = false,
+            DegradationMode = ExternalCapabilityDegradationContract.SystemDefaultGraphic,
+            FallbackAssetKey = "pos-generic",
+            ManualUploadAllowed = true,
+            UserMessageCode = "IMAGE_SEARCH_TEMPORARILY_UNAVAILABLE"
         });
     }
 }

@@ -297,7 +297,10 @@ namespace WordSoul.Application.Services
                             AiSafetyRejected = itemResult.IsSafetyRejected,
                             AiQualityFlags = itemResult.QualityFlags,
                             AiCacheStatus = cacheStatuses.GetValueOrDefault(itemResult.Headword.ToLowerInvariant())?.Status,
-                            AiCacheReasonCode = cacheStatuses.GetValueOrDefault(itemResult.Headword.ToLowerInvariant())?.ReasonCode
+                            AiCacheReasonCode = cacheStatuses.GetValueOrDefault(itemResult.Headword.ToLowerInvariant())?.ReasonCode,
+                            AiDegradationMode = aiBatch.DegradationMode,
+                            AiManualEntryAllowed = aiBatch.ManualEntryAllowed,
+                            AiUserMessageCode = aiBatch.UserMessageCode
                         };
                     }
                 }
@@ -319,7 +322,16 @@ namespace WordSoul.Application.Services
                         Id = null,
                         IsExisting = false,
                         IsAiGenerated = false,
-                        Word = word
+                        Word = word,
+                        AiStatus = AiVocabularyContentContract.Failed,
+                        AiReasonCode = dto.UseAi
+                            ? "AI_ITEM_RESULT_MISSING"
+                            : "AI_DISABLED_BY_REQUEST",
+                        AiDegradationMode = ExternalCapabilityDegradationContract.ManualEntryOnly,
+                        AiManualEntryAllowed = true,
+                        AiUserMessageCode = dto.UseAi
+                            ? ExternalCapabilityDegradationContract.TemporarilyUnavailable
+                            : "MANUAL_ENTRY_REQUESTED"
                     });
                 }
             }
@@ -739,7 +751,10 @@ namespace WordSoul.Application.Services
             AiModerationStatus = source.AiModerationStatus,
             AiCacheStatus = source.AiCacheStatus,
             AiCacheStoredAtUtc = source.AiCacheStoredAtUtc,
-            AiCacheReasonCode = source.AiCacheReasonCode
+            AiCacheReasonCode = source.AiCacheReasonCode,
+            AiDegradationMode = source.AiDegradationMode,
+            AiManualEntryAllowed = source.AiManualEntryAllowed,
+            AiUserMessageCode = source.AiUserMessageCode
         };
 
         /// <summary>

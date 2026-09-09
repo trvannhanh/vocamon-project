@@ -47,6 +47,9 @@ namespace WordSoul.Application.DTOs.VocabularySet
         public string? AiCacheStatus { get; set; }
         public DateTime? AiCacheStoredAtUtc { get; set; }
         public string? AiCacheReasonCode { get; set; }
+        public string? AiDegradationMode { get; set; }
+        public bool AiManualEntryAllowed { get; set; }
+        public string? AiUserMessageCode { get; set; }
     }
 
     public sealed class AiSemanticCacheInvalidationRequestDto
