@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Moq;
+using WordSoul.Application.DTOs.Assets;
 using WordSoul.Application.DTOs.Vocabulary;
 using WordSoul.Application.DTOs.VocabularySet;
 using WordSoul.Application.Interfaces;
@@ -25,7 +26,7 @@ public class VocabularySetServiceTests
         Mock<IUserVocabularySetRepository>   UserVocabSetRepo,
         Mock<ISystemConfigurationRepository> SysConfigRepo,
         Mock<IAiVocabularyContentService>    AiContent,
-        Mock<IAzureSpeechService>            Speech,
+        Mock<ITtsSynthesisService>           Speech,
         Mock<IVocabularyAiCacheService>      AiCache,
         Mock<IAiContentModerationService>    AiModeration);
 
@@ -40,7 +41,7 @@ public class VocabularySetServiceTests
         var userVocabSetRepo = new Mock<IUserVocabularySetRepository>();
         var sysConfigRepo    = new Mock<ISystemConfigurationRepository>();
         var aiContent        = new Mock<IAiVocabularyContentService>();
-        var speech           = new Mock<IAzureSpeechService>();
+        var speech           = new Mock<ITtsSynthesisService>();
         var aiCache          = new Mock<IVocabularyAiCacheService>();
         var aiModeration     = new Mock<IAiContentModerationService>();
         aiContent.SetupGet(service => service.GenerationProfile).Returns(new AiVocabularyGenerationProfile(
@@ -793,9 +794,13 @@ public class VocabularySetServiceTests
         deps.UserRepo.Setup(repo => repo.GetUserByIdAsync(7, It.IsAny<CancellationToken>()))
             .ReturnsAsync(MakeUser(7));
         SetupPetRepo(deps.PetRepo);
-        deps.Speech.Setup(service => service.SynthesizeAndUploadAsync(
-                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync("https://example.test/audio.mp3");
+        deps.Speech.Setup(service => service.SynthesizeAsync(
+                It.IsAny<TtsSynthesisRequestDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TtsSynthesisResultDto
+            {
+                Status = TtsSynthesisContract.Succeeded,
+                AssetUrl = "https://example.test/audio.mp3"
+            });
         Vocabulary? createdVocabulary = null;
         deps.VocabRepo.Setup(repo => repo.CreateVocabularyAsync(
                 It.IsAny<Vocabulary>(), It.IsAny<CancellationToken>()))
@@ -867,5 +872,45 @@ public class VocabularySetServiceTests
         deps.Speech.VerifyNoOtherCalls();
         deps.VocabRepo.Verify(repo => repo.CreateVocabularyAsync(
             It.IsAny<Vocabulary>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task AddNewVocabulary_TtsDisabledStillCreatesManualContentWithoutAudio()
+    {
+        var (service, deps) = CreateService();
+        var setVocabularyRepository = new Mock<ISetVocabularyRepository>();
+        deps.Uow.SetupGet(unit => unit.SetVocabulary).Returns(setVocabularyRepository.Object);
+        deps.VocabSetRepo.Setup(repo => repo.GetVocabularySetByIdAsync(9, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(MakeSet(9, createdById: 7));
+        deps.Speech.Setup(tts => tts.SynthesizeAsync(
+                It.IsAny<TtsSynthesisRequestDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TtsSynthesisResultDto
+            {
+                Status = TtsSynthesisContract.Disabled,
+                FailureCode = "TTS_LIVE_DISABLED"
+            });
+        deps.VocabRepo.Setup(repo => repo.CreateVocabularyAsync(
+                It.IsAny<Vocabulary>(), It.IsAny<CancellationToken>()))
+            .Callback<Vocabulary, CancellationToken>((vocabulary, _) => vocabulary.Id = 44)
+            .ReturnsAsync((Vocabulary vocabulary, CancellationToken _) => vocabulary);
+        setVocabularyRepository.Setup(repo => repo.GetVocabularyOrderMaxAsync(9, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0);
+        setVocabularyRepository.Setup(repo => repo.CreateSetVocabularyAsync(
+                It.IsAny<SetVocabulary>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((SetVocabulary relation, CancellationToken _) => relation);
+
+        var result = await service.AddNewVocabularyToSetAsync(9, new VocabularyPreviewDto
+        {
+            Word = "eloquent",
+            Meaning = "fluent or persuasive",
+            PartOfSpeech = "adjective",
+            CefrLevel = "C1"
+        }, 7);
+
+        result.Id.Should().Be(44);
+        result.PronunciationUrl.Should().BeNull();
+        deps.VocabRepo.Verify(repo => repo.CreateVocabularyAsync(
+            It.Is<Vocabulary>(vocabulary => vocabulary.Word == "eloquent" && vocabulary.PronunciationUrl == null),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 }

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using WordSoul.Application.DTOs.Assets;
 using WordSoul.Application.DTOs.Vocabulary;
 using WordSoul.Application.DTOs.VocabularySet;
 using WordSoul.Application.Interfaces;
@@ -13,7 +14,7 @@ namespace WordSoul.Application.Services
         private readonly IUnitOfWork _uow;
         private readonly ILogger<VocabularySetService> _logger;
         private readonly IAiVocabularyContentService _aiVocabularyContentService;
-        private readonly IAzureSpeechService _azureSpeechService;
+        private readonly ITtsSynthesisService _ttsSynthesisService;
         private readonly IVocabularyAiCacheService _aiCache;
         private readonly IAiContentModerationService _aiContentModerationService;
 
@@ -21,14 +22,14 @@ namespace WordSoul.Application.Services
             IUnitOfWork uow,
             ILogger<VocabularySetService> logger,
             IAiVocabularyContentService aiVocabularyContentService,
-            IAzureSpeechService azureSpeechService,
+            ITtsSynthesisService ttsSynthesisService,
             IVocabularyAiCacheService aiCache,
             IAiContentModerationService aiContentModerationService)
         {
             _uow = uow;
             _logger = logger;
             _aiVocabularyContentService = aiVocabularyContentService;
-            _azureSpeechService = azureSpeechService;
+            _ttsSynthesisService = ttsSynthesisService;
             _aiCache = aiCache;
             _aiContentModerationService = aiContentModerationService;
         }
@@ -393,18 +394,22 @@ namespace WordSoul.Application.Services
 
                 try
                 {
-                    // Azure TTS - word audio
-                    var wordAudioBlobName = $"{wordKey}-word.mp3";
-                    var wordAudioUrl = await _azureSpeechService.SynthesizeAndUploadAsync(
-                        effectivePreview.Word, wordAudioBlobName, cancellationToken);
+                    // Provider-neutral TTS; missing audio must not block content creation.
+                    var wordAudio = await _ttsSynthesisService.SynthesizeAsync(
+                        new TtsSynthesisRequestDto(effectivePreview.Word), cancellationToken);
+                    var wordAudioUrl = wordAudio.Status == TtsSynthesisContract.Succeeded
+                        ? wordAudio.AssetUrl
+                        : null;
 
                     // Azure TTS - example sentence audio
                     string? exampleAudioUrl = null;
                     if (!string.IsNullOrWhiteSpace(effectivePreview.ExampleSentence))
                     {
-                        var exampleBlobName = $"{wordKey}-example.mp3";
-                        exampleAudioUrl = await _azureSpeechService.SynthesizeAndUploadAsync(
-                            effectivePreview.ExampleSentence, exampleBlobName, cancellationToken);
+                        var exampleAudio = await _ttsSynthesisService.SynthesizeAsync(
+                            new TtsSynthesisRequestDto(effectivePreview.ExampleSentence), cancellationToken);
+                        exampleAudioUrl = exampleAudio.Status == TtsSynthesisContract.Succeeded
+                            ? exampleAudio.AssetUrl
+                            : null;
                     }
 
                     var partOfSpeech = MapPartOfSpeech(effectivePreview.PartOfSpeech);
@@ -841,16 +846,20 @@ namespace WordSoul.Application.Services
                 effectiveDto = FromApprovedContent(approved, aiContentRecordId.Value);
             }
 
-            var wordKey = effectiveDto.Word.Trim().ToLowerInvariant();
-
-            var wordAudioUrl = await _azureSpeechService.SynthesizeAndUploadAsync(
-                effectiveDto.Word, $"{wordKey}-word.mp3", cancellationToken);
+            var wordAudio = await _ttsSynthesisService.SynthesizeAsync(
+                new TtsSynthesisRequestDto(effectiveDto.Word), cancellationToken);
+            var wordAudioUrl = wordAudio.Status == TtsSynthesisContract.Succeeded
+                ? wordAudio.AssetUrl
+                : null;
 
             string? exampleAudioUrl = null;
             if (!string.IsNullOrWhiteSpace(effectiveDto.ExampleSentence))
             {
-                exampleAudioUrl = await _azureSpeechService.SynthesizeAndUploadAsync(
-                    effectiveDto.ExampleSentence, $"{wordKey}-example.mp3", cancellationToken);
+                var exampleAudio = await _ttsSynthesisService.SynthesizeAsync(
+                    new TtsSynthesisRequestDto(effectiveDto.ExampleSentence), cancellationToken);
+                exampleAudioUrl = exampleAudio.Status == TtsSynthesisContract.Succeeded
+                    ? exampleAudio.AssetUrl
+                    : null;
             }
 
             var vocabulary = new Vocabulary

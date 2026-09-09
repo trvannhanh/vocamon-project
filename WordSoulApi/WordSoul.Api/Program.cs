@@ -393,6 +393,8 @@ var aiVocabularyLiveEnabled = builder.Configuration.GetValue<bool>(
     "Features:ExternalProviders:AiVocabularyLiveEnabled");
 var imageSearchLiveEnabled = builder.Configuration.GetValue<bool>(
     "Features:ExternalProviders:ImageSearchLiveEnabled");
+var ttsLiveEnabled = builder.Configuration.GetValue<bool>(
+    "Features:ExternalProviders:TtsLiveEnabled");
 if (aiVocabularyLiveEnabled && providerReleaseGateSatisfied)
     builder.Services.AddHttpClient<IAiVocabularyContentService, GeminiAiService>()
         .AddWordSoulExternalProviderResilience("ai-vocabulary-provider");
@@ -404,8 +406,17 @@ if (imageSearchLiveEnabled && providerReleaseGateSatisfied)
         .AddWordSoulExternalProviderResilience("image-search-provider");
 else
     builder.Services.AddSingleton<IImageSearchService, DisabledImageSearchService>();
+if (ttsLiveEnabled && providerReleaseGateSatisfied)
+{
+    builder.Services.AddSingleton<ITtsAudioProvider, AzureTtsAudioProvider>();
+    builder.Services.AddSingleton<ITtsAssetStore, AzureBlobTtsAssetStore>();
+    builder.Services.AddSingleton<ITtsSynthesisService, TtsSynthesisService>();
+}
+else
+{
+    builder.Services.AddSingleton<ITtsSynthesisService, DisabledTtsSynthesisService>();
+}
 builder.Services.AddScoped<IGoogleOAuthService, GoogleOAuthService>();
-builder.Services.AddSingleton<IAzureSpeechService, AzureSpeechService>();
 
 
 // ── Rate Limiting ────────────────────────────────────────────────────────────
