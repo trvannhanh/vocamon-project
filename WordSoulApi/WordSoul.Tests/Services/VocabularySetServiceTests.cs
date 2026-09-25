@@ -79,7 +79,15 @@ public class VocabularySetServiceTests
         new VocabularySet { Id = id, Title = title, CreatedById = createdById, IsPublic = isPublic };
 
     private static Vocabulary MakeVocab(int id = 1, string word = "hello", int? creatorId = null) =>
-        new Vocabulary { Id = id, Word = word, CreatorId = creatorId };
+        new Vocabulary
+        {
+            Id = id,
+            Word = word,
+            Meaning = "default meaning",
+            CreatorId = creatorId,
+            PartOfSpeech = PartOfSpeech.Noun,
+            PublicationStatus = VocabularyPublicationStatus.Published
+        };
 
     private static User MakeUser(int id = 1) =>
         new User { Id = id, Email = $"u{id}@test.com" };
@@ -638,9 +646,9 @@ public class VocabularySetServiceTests
     {
         var (service, deps) = CreateService();
         var custom = MakeVocab(3, "apple", creatorId: 7);
-        custom.Meaning = "custom";
+        custom.Meaning = "fruit";
         var system = MakeVocab(9, "Apple", creatorId: null);
-        system.Meaning = "system";
+        system.Meaning = "fruit";
         deps.VocabRepo.Setup(repo => repo.GetVocabulariesByWordsAsync(
                 It.IsAny<List<string>>(), 7, It.IsAny<CancellationToken>()))
             .ReturnsAsync([custom, system]);
@@ -649,7 +657,7 @@ public class VocabularySetServiceTests
             new AiPreviewRequestDto { Words = ["apple"] }, 7);
 
         result.Single().Id.Should().Be(9);
-        result.Single().Meaning.Should().Be("system");
+        result.Single().Meaning.Should().Be("fruit");
     }
 
     [Fact]
@@ -844,11 +852,212 @@ public class VocabularySetServiceTests
         result.Single().IsExisting.Should().BeTrue();
         result.Single().Meaning.Should().Be("ability to recover");
         result.Single().AiStatus.Should().Be(AiPreviewRequestPolicy.ReusedStatus);
-        result.Single().AiContractVersion.Should().Be(AiPreviewRequestPolicy.Version);
+        result.Single().AiContractVersion.Should().Be(PreAiContentReusePolicy.Version);
         result.Single().AiProviderCode.Should().Be(AiPreviewRequestPolicy.CatalogSource);
+        result.Single().IsReused.Should().BeTrue();
+        result.Single().ReuseSource.Should().Be(PreAiContentReusePolicy.DatabaseExact);
+        result.Single().ReuseRecommendation.Should().Be(PreAiContentReusePolicy.ReuseAsIs);
         deps.AiContent.Verify(ai => ai.GenerateVocabularyMetadataAsync(
             It.IsAny<IReadOnlyList<AiVocabularyGenerationItemDto>>(),
             It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task AiPreview_DifferentPartOfSpeech_DoesNotReuseExistingSenseAndTargetsProvider()
+    {
+        var (service, deps) = CreateService();
+        var noun = MakeVocab(14, "record");
+        noun.PartOfSpeech = PartOfSpeech.Noun;
+        noun.Meaning = "bản ghi";
+        deps.VocabRepo.Setup(repo => repo.GetVocabulariesByWordsAsync(
+                It.IsAny<List<string>>(), 7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([noun]);
+        deps.AiCache.Setup(cache => cache.GetAsync(
+                It.Is<AiVocabularySemanticCacheRequest>(request =>
+                    request.PartOfSpeech == "verb" && request.SenseKey == "pos:verb"),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiVocabularySemanticCacheReadResult(AiVocabularySemanticCacheContract.Miss));
+        deps.AiContent.Setup(ai => ai.GenerateVocabularyMetadataAsync(
+                It.Is<IReadOnlyList<AiVocabularyGenerationItemDto>>(items =>
+                    items.Count == 1 && items[0].TargetPartOfSpeech == "verb"),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiVocabularyGenerationResultDto
+            {
+                ProviderCode = "FAKE",
+                ModelVersion = "model-v1",
+                QualityPolicyVersion = AiVocabularyQualityPolicy.Version,
+                Status = AiVocabularyContentContract.Rejected,
+                Items =
+                [
+                    new AiVocabularyItemResultDto
+                    {
+                        RequestItemId = "item-001",
+                        Headword = "record",
+                        Status = AiVocabularyContentContract.Rejected,
+                        ReasonCode = "AI_ITEM_LOW_CONFIDENCE"
+                    }
+                ]
+            });
+
+        var result = await service.AiPreviewVocabularySetAsync(new AiPreviewRequestDto
+        {
+            Items = [new AiPreviewRequestItemDto { Word = "record", PartOfSpeech = "verb" }]
+        }, 7);
+
+        result.Single().IsReused.Should().BeFalse();
+        result.Single().ReuseRecommendation.Should().Be(PreAiContentReusePolicy.CallAiForNewSense);
+        result.Single().ReuseReasonCode.Should().Be(PreAiContentReusePolicy.DifferentPartOfSpeech);
+        result.Single().ExistingDefinitions.Should().ContainSingle(definition =>
+            definition.VocabularyId == 14 && definition.PartOfSpeech == "noun");
+        deps.AiContent.VerifyAll();
+    }
+
+    [Fact]
+    public async Task AiPreview_UnspecifiedPartOfSpeechWithMultipleSenses_RequiresDisambiguation()
+    {
+        var (service, deps) = CreateService();
+        var noun = MakeVocab(20, "run");
+        noun.PartOfSpeech = PartOfSpeech.Noun;
+        var verb = MakeVocab(21, "run");
+        verb.PartOfSpeech = PartOfSpeech.Verb;
+        deps.VocabRepo.Setup(repo => repo.GetVocabulariesByWordsAsync(
+                It.IsAny<List<string>>(), 7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([noun, verb]);
+
+        var result = await service.AiPreviewVocabularySetAsync(
+            new AiPreviewRequestDto { Words = ["run"] }, 7);
+
+        result.Single().AiStatus.Should().Be(PreAiContentReusePolicy.RequiresDisambiguation);
+        result.Single().ReuseRecommendation.Should().Be(PreAiContentReusePolicy.SelectSense);
+        result.Single().ExistingDefinitions.Should().HaveCount(2);
+        deps.AiCache.Verify(cache => cache.GetAsync(
+            It.IsAny<AiVocabularySemanticCacheRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+        deps.AiContent.Verify(ai => ai.GenerateVocabularyMetadataAsync(
+            It.IsAny<IReadOnlyList<AiVocabularyGenerationItemDto>>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task AiPreview_SamePartOfSpeechWithDifferentMeanings_RequiresDisambiguation()
+    {
+        var (service, deps) = CreateService();
+        var financial = MakeVocab(22, "bank");
+        financial.Meaning = "ngân hàng";
+        var riverside = MakeVocab(23, "bank");
+        riverside.Meaning = "bờ sông";
+        deps.VocabRepo.Setup(repo => repo.GetVocabulariesByWordsAsync(
+                It.IsAny<List<string>>(), 7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([financial, riverside]);
+
+        var result = await service.AiPreviewVocabularySetAsync(new AiPreviewRequestDto
+        {
+            Items = [new AiPreviewRequestItemDto { Word = "bank", PartOfSpeech = "noun" }]
+        }, 7);
+
+        result.Single().AiStatus.Should().Be(PreAiContentReusePolicy.RequiresDisambiguation);
+        result.Single().ExistingDefinitions.Should().HaveCount(2);
+        deps.AiCache.VerifyNoOtherCalls();
+        deps.AiContent.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task AiPreview_MismatchedProviderSuccess_IsNotStagedOrCached()
+    {
+        var (service, deps) = CreateService();
+        deps.VocabRepo.Setup(repo => repo.GetVocabulariesByWordsAsync(
+                It.IsAny<List<string>>(), 7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        deps.AiCache.Setup(cache => cache.GetAsync(
+                It.IsAny<AiVocabularySemanticCacheRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiVocabularySemanticCacheReadResult(AiVocabularySemanticCacheContract.Miss));
+        deps.AiContent.Setup(ai => ai.GenerateVocabularyMetadataAsync(
+                It.IsAny<IReadOnlyList<AiVocabularyGenerationItemDto>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiVocabularyGenerationResultDto
+            {
+                ProviderCode = "FAULTY",
+                Items =
+                [
+                    new AiVocabularyItemResultDto
+                    {
+                        RequestItemId = "item-001",
+                        Headword = "record",
+                        Status = AiVocabularyContentContract.Succeeded,
+                        Content = new AiGeneratedVocabularyDto
+                        {
+                            Word = "record",
+                            PartOfSpeech = "noun"
+                        }
+                    }
+                ]
+            });
+
+        var result = await service.AiPreviewVocabularySetAsync(new AiPreviewRequestDto
+        {
+            Items = [new AiPreviewRequestItemDto { Word = "record", PartOfSpeech = "verb" }]
+        }, 7);
+
+        result.Single().AiStatus.Should().Be(AiVocabularyContentContract.Invalid);
+        result.Single().AiReasonCode.Should().Be("AI_ITEM_IDENTITY_MISMATCH");
+        deps.AiModeration.VerifyNoOtherCalls();
+        deps.AiCache.Verify(cache => cache.SetAsync(
+            It.IsAny<AiVocabularySemanticCacheRequest>(), It.IsAny<VocabularyPreviewDto>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task AiPreview_CacheHit_ReportsSemanticReuseAndSkipsProvider()
+    {
+        var (service, deps) = CreateService();
+        deps.VocabRepo.Setup(repo => repo.GetVocabulariesByWordsAsync(
+                It.IsAny<List<string>>(), 7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        deps.AiCache.Setup(cache => cache.GetAsync(
+                It.Is<AiVocabularySemanticCacheRequest>(request => request.PartOfSpeech == "adjective"),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiVocabularySemanticCacheReadResult(
+                AiVocabularySemanticCacheContract.Hit,
+                new VocabularyPreviewDto
+                {
+                    Word = "sustainable",
+                    PartOfSpeech = "adjective",
+                    IsAiGenerated = false,
+                    AiContractVersion = AiVocabularyContentContract.Version,
+                    AiProviderCode = "FAKE",
+                    AiModelVersion = "model-v1",
+                    AiPromptVersion = AiVocabularyContentContract.PromptVersion,
+                    AiQualityPolicyVersion = AiVocabularyQualityPolicy.Version,
+                    AiGeneratedAtUtc = DateTime.UtcNow,
+                    AiGenerationCostTokens = 12
+                },
+                DateTime.UtcNow));
+
+        var result = await service.AiPreviewVocabularySetAsync(new AiPreviewRequestDto
+        {
+            Items = [new AiPreviewRequestItemDto { Word = "sustainable", PartOfSpeech = "adjective" }]
+        }, 7);
+
+        result.Single().IsReused.Should().BeTrue();
+        result.Single().ReuseSource.Should().Be(PreAiContentReusePolicy.SemanticCache);
+        result.Single().ReuseReasonCode.Should().Be(PreAiContentReusePolicy.CacheHit);
+        deps.AiContent.Verify(ai => ai.GenerateVocabularyMetadataAsync(
+            It.IsAny<IReadOnlyList<AiVocabularyGenerationItemDto>>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task AiPreview_WordsAndItemsTogether_AreRejectedBeforeDatabase()
+    {
+        var (service, deps) = CreateService();
+
+        var action = () => service.AiPreviewVocabularySetAsync(new AiPreviewRequestDto
+        {
+            Words = ["record"],
+            Items = [new AiPreviewRequestItemDto { Word = "record", PartOfSpeech = "verb" }]
+        }, 7);
+
+        await action.Should().ThrowAsync<BadRequestException>();
+        deps.VocabRepo.Verify(repo => repo.GetVocabulariesByWordsAsync(
+            It.IsAny<List<string>>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

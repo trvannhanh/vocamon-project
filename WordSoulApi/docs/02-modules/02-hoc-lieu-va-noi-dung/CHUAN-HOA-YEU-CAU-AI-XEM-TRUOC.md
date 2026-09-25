@@ -4,7 +4,7 @@
 |---|---|
 | Contract ID | `M02-AI-PREVIEW-REQUEST-1.1` |
 | Task | `M02-T024` |
-| Đầu vào | `C0-T002`, `M02-T002`, `M02-T006`, `M12` (`M12-AI-CONTENT-CONTRACT-1.0`) |
+| Đầu vào | `C0-T002`, `M02-T002`, `M02-T006`, `M12` (`M12-AI-CONTENT-CONTRACT-1.1`) |
 | Phạm vi | Chuẩn hóa cấu trúc yêu cầu tạo nội dung AI ở chế độ xem trước (AI Preview Generation Request), bao gồm giới hạn batch, mã ngữ cảnh từ điển và cờ cảnh báo rủi ro |
 | Tự kiểm | 2 regression gates, 3 test cases |
 | Phiên bản | 1.1 — 2026-09-25 |
@@ -35,7 +35,7 @@ sequenceDiagram
     alt Đã có học liệu chuẩn trong kho
         Reuse-->>Web: Trả về nội dung có sẵn (REUSED)
     else Chưa có hoặc yêu cầu sinh mới
-        Web->>M12: Gửi GenerateAiContentCommand (M12-AI-CONTENT-CONTRACT-1.0)
+        Web->>M12: Gửi GenerateAiContentCommand (M12-AI-CONTENT-CONTRACT-1.1)
         M12-->>Web: Trả về kết quả từng từ kèm Safety Flags & Tokens
     end
     Web-->>Admin: Trả về AiContentPreviewBatchResponseDto
@@ -110,7 +110,7 @@ public class AiProvenanceMetadataDto
 
 ## 4. Đối chiếu Hiện trạng và Findings
 
-- Đã tích hợp trực tiếp với hợp đồng `M12-AI-CONTENT-CONTRACT-1.0` (`M12-T011` / `D-373`).
+- Đã tích hợp trực tiếp với hợp đồng `M12-AI-CONTENT-CONTRACT-1.1` (`M12-T011` / `D-373`, `D-496`).
 - Dữ liệu preview hoàn toàn cách ly với dữ liệu sản xuất, phục vụ bước biên tập `M02-T026`.
 - Runtime giữ response array hiện hữu để tương thích learner/admin/mobile. Mỗi item mang `AiStatus`, reason, confidence, quality flags và provider/model/prompt/contract version; nội dung catalog dùng `REUSED` + `WORDSOUL_CATALOG`.
 - `AiPreviewRequestPolicy` kiểm tra tối đa 20 item, từ rỗng/control character/độ dài trước mọi DB/cache/provider call. Vượt giới hạn trả RFC 7807 HTTP 400 với `code=BATCH_SIZE_EXCEEDED`, `submittedCount` và `maximumCount`.

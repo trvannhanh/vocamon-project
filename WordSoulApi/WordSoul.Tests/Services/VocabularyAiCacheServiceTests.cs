@@ -96,6 +96,41 @@ public sealed class VocabularyAiCacheServiceTests
     }
 
     [Fact]
+    public async Task Set_RejectsPreviewWhosePartOfSpeechDoesNotMatchSenseIdentity()
+    {
+        var store = new RecordingDistributedCache();
+        var service = CreateService(store);
+        var request = Request("record") with { PartOfSpeech = "verb", SenseKey = "pos:verb" };
+        var preview = Preview("record");
+        preview.PartOfSpeech = "noun";
+
+        var stored = await service.SetAsync(request, preview);
+
+        stored.Should().BeFalse();
+        store.Count.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Get_RemovesEnvelopeWhosePartOfSpeechDoesNotMatchSenseIdentity()
+    {
+        var store = new RecordingDistributedCache();
+        var service = CreateService(store);
+        var request = Request("record") with { PartOfSpeech = "adjective", SenseKey = "pos:adjective" };
+        var preview = Preview("record");
+        (await service.SetAsync(request, preview)).Should().BeTrue();
+        var key = VocabularyAiCacheService.BuildCacheKey(request);
+        store.Seed(key, store.LastPayload.Replace(
+            "\"partOfSpeech\":\"adjective\"",
+            "\"partOfSpeech\":\"noun\"",
+            StringComparison.Ordinal));
+
+        var result = await service.GetAsync(request);
+
+        result.Status.Should().Be(AiVocabularySemanticCacheContract.Stale);
+        store.Contains(key).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Invalidate_RemovesEntryAndPublishesHashOnlyKey()
     {
         var store = new RecordingDistributedCache();

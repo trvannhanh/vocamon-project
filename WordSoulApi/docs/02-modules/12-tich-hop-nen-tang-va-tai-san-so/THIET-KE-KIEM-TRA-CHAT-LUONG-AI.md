@@ -4,7 +4,7 @@
 |---|---|
 | Contract ID | `M12-AI-QUALITY-GUARD-1.0` |
 | Task | M12-T012 |
-| Đầu vào | M12-AI-CONTENT-CONTRACT-1.0 (M12-T011) |
+| Đầu vào | M12-AI-CONTENT-CONTRACT-1.1 (M12-T011) |
 | Phạm vi | Thiết lập các bộ lọc an toàn AI Safety (Toxicity, Harassment, Hate Speech), kiểm tra ảo giác định nghĩa và chặn prompt injection |
 | Tự kiểm | C-G03 |
 | Phiên bản | 1.0 — 2026-08-24 |

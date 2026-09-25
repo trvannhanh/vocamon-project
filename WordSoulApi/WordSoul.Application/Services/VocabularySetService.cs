@@ -149,98 +149,174 @@ namespace WordSoul.Application.Services
             int userId,
             CancellationToken cancellationToken = default)
         {
-            var normalizedItems = AiPreviewRequestPolicy.ValidateAndNormalize(dto.Words).ToList();
-            var normalizedWords = normalizedItems.Distinct(StringComparer.Ordinal).ToList();
+            var normalizedItems = PreAiContentReusePolicy.ValidateAndNormalize(dto).ToList();
+            var uniqueItems = normalizedItems
+                .DistinctBy(item => item.Identity, StringComparer.Ordinal)
+                .ToList();
+            var normalizedWords = uniqueItems
+                .Select(item => item.Word)
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
 
             // Lấy từ vựng hiện có (phân biệt System và Custom của chính user này)
             var existingVocabs = await _uow.Vocabulary.GetVocabulariesByWordsAsync(normalizedWords, userId, cancellationToken);
-            var existingWordMap = existingVocabs
+            var existingByWord = existingVocabs
                 .Where(v => v.Word != null)
                 .GroupBy(v => v.Word!.Trim().ToLowerInvariant(), StringComparer.Ordinal)
-                .ToDictionary(
-                    group => group.Key,
-                    group => group
-                        .OrderBy(vocabulary => vocabulary.CreatorId.HasValue)
-                        .ThenBy(vocabulary => vocabulary.Id)
-                        .First(),
-                    StringComparer.Ordinal);
-
-            var missingWords = normalizedWords
-                .Where(w => !existingWordMap.ContainsKey(w))
-                .ToList();
+                .ToDictionary(group => group.Key, group => (IReadOnlyList<Vocabulary>)group.ToList(), StringComparer.Ordinal);
 
             var resultsMap = new Dictionary<string, VocabularyPreviewDto>();
             var cacheStatuses = new Dictionary<string, AiVocabularySemanticCacheReadResult>();
+            var reuseDecisions = new Dictionary<string, CatalogReuseDecision>();
+            var pendingItems = new List<NormalizedAiPreviewItem>();
 
-            // 1. Thêm các từ đã có vào map
-            foreach (var vocab in existingWordMap.Values)
+            // 1. Resolve the catalog by headword + requested part of speech.
+            foreach (var item in uniqueItems)
             {
-                if (vocab.Word == null) continue;
-                resultsMap[vocab.Word.ToLowerInvariant()] = new VocabularyPreviewDto
+                var candidates = existingByWord.GetValueOrDefault(item.Word) ?? [];
+                var decision = PreAiContentReusePolicy.ResolveCatalog(item, candidates);
+                reuseDecisions[item.Identity] = decision;
+
+                if (decision.ReusedVocabulary is { } vocab)
                 {
-                    Id = vocab.Id,
-                    IsExisting = true,
-                    IsAiGenerated = false,
-                    Word = vocab.Word,
-                    Meaning = vocab.Meaning ?? "",
-                    Pronunciation = vocab.Pronunciation ?? "",
-                    PartOfSpeech = vocab.PartOfSpeech?.ToString() ?? "",
-                    CefrLevel = vocab.CEFRLevel?.ToString() ?? "",
-                    Description = vocab.Description ?? "",
-                    ExampleSentence = vocab.ExampleSentence ?? "",
-                    AiStatus = AiPreviewRequestPolicy.ReusedStatus,
-                    AiContractVersion = AiPreviewRequestPolicy.Version,
-                    AiProviderCode = AiPreviewRequestPolicy.CatalogSource
-                };
+                    resultsMap[item.Identity] = new VocabularyPreviewDto
+                    {
+                        Id = vocab.Id,
+                        IsExisting = true,
+                        IsAiGenerated = false,
+                        Word = vocab.Word ?? item.Word,
+                        Meaning = vocab.Meaning ?? "",
+                        Pronunciation = vocab.Pronunciation ?? "",
+                        PartOfSpeech = vocab.PartOfSpeech?.ToString() ?? "",
+                        CefrLevel = vocab.CEFRLevel?.ToString() ?? "",
+                        Description = vocab.Description ?? "",
+                        ExampleSentence = vocab.ExampleSentence ?? "",
+                        AiStatus = AiPreviewRequestPolicy.ReusedStatus,
+                        AiContractVersion = PreAiContentReusePolicy.Version,
+                        AiProviderCode = AiPreviewRequestPolicy.CatalogSource,
+                        IsReused = true,
+                        ReuseSource = PreAiContentReusePolicy.DatabaseExact,
+                        ReuseRecommendation = decision.Recommendation,
+                        ReuseReasonCode = decision.ReasonCode,
+                        ExistingDefinitions = decision.ExistingDefinitions
+                    };
+                    continue;
+                }
+
+                if (decision.Recommendation == PreAiContentReusePolicy.SelectSense)
+                {
+                    resultsMap[item.Identity] = new VocabularyPreviewDto
+                    {
+                        IsExisting = false,
+                        IsAiGenerated = false,
+                        Word = item.Word,
+                        AiStatus = PreAiContentReusePolicy.RequiresDisambiguation,
+                        AiReasonCode = decision.ReasonCode,
+                        AiContractVersion = PreAiContentReusePolicy.Version,
+                        ReuseRecommendation = decision.Recommendation,
+                        ReuseReasonCode = decision.ReasonCode,
+                        ExistingDefinitions = decision.ExistingDefinitions
+                    };
+                    continue;
+                }
+
+                pendingItems.Add(item);
             }
 
-            // 2. Kiểm tra cache cho các từ còn thiếu
-            var wordsNotCached = new List<string>();
-            foreach (var word in missingWords)
+            // 2. Check the semantic cache using the same sense identity.
+            var itemsNotCached = new List<NormalizedAiPreviewItem>();
+            foreach (var item in pendingItems)
             {
-                var cacheRequest = BuildAiCacheRequest(word);
+                var cacheRequest = BuildAiCacheRequest(item.Word, item.PartOfSpeech);
                 var cacheRead = await _aiCache.GetAsync(cacheRequest, cancellationToken);
                 if (cacheRead.Status == AiVocabularySemanticCacheContract.Hit &&
                     cacheRead.Preview is { } cached &&
-                    HasCompleteAiProvenance(cached))
+                    HasCompleteAiProvenance(cached) &&
+                    IsCacheSenseCompatible(item, cached))
                 {
                     var requestPreview = ClonePreview(cached);
                     requestPreview.AiCacheStatus = cacheRead.Status;
                     requestPreview.AiCacheStoredAtUtc = cacheRead.StoredAtUtc;
+                    requestPreview.IsReused = true;
+                    requestPreview.ReuseSource = PreAiContentReusePolicy.SemanticCache;
+                    requestPreview.ReuseRecommendation = PreAiContentReusePolicy.ReuseAsIs;
+                    requestPreview.ReuseReasonCode = PreAiContentReusePolicy.CacheHit;
+                    requestPreview.ExistingDefinitions = reuseDecisions[item.Identity].ExistingDefinitions;
                     if (requestPreview.IsAiGenerated)
                     {
                         requestPreview.AiContentRecordId = await _aiContentModerationService.StageAsync(
                             userId, $"cache-{Guid.NewGuid():N}", requestPreview, cancellationToken);
                         requestPreview.AiModerationStatus = AiContentModerationStatus.PendingReview.ToString();
                     }
-                    resultsMap[word] = requestPreview;
+                    resultsMap[item.Identity] = requestPreview;
                 }
                 else
                 {
-                    cacheStatuses[word] = cacheRead;
-                    wordsNotCached.Add(word);
+                    cacheStatuses[item.Identity] = cacheRead.Status == AiVocabularySemanticCacheContract.Hit
+                        ? new AiVocabularySemanticCacheReadResult(
+                            AiVocabularySemanticCacheContract.Stale,
+                            ReasonCode: "CACHE_SENSE_OR_PROVENANCE_MISMATCH")
+                        : cacheRead;
+                    itemsNotCached.Add(item);
                 }
             }
 
             // 3. Gọi AI content boundary cho các từ thực sự chưa có (nếu UseAi = true)
-            if (wordsNotCached.Count > 0)
+            if (itemsNotCached.Count > 0)
             {
                 if (dto.UseAi)
                 {
-                    var requestItems = wordsNotCached.Select((word, index) =>
-                        new AiVocabularyGenerationItemDto($"item-{index + 1:D3}", word)).ToList();
+                    var requestItems = itemsNotCached.Select((item, index) =>
+                        new AiVocabularyGenerationItemDto(
+                            $"item-{index + 1:D3}", item.Word, item.PartOfSpeech)).ToList();
+                    var requestById = requestItems.Zip(itemsNotCached)
+                        .ToDictionary(pair => pair.First.RequestItemId, pair => pair.Second, StringComparer.Ordinal);
                     var aiBatch = await _aiVocabularyContentService
                         .GenerateVocabularyMetadataAsync(requestItems, cancellationToken);
+                    var duplicateResultIds = aiBatch.Items
+                        .GroupBy(item => item.RequestItemId, StringComparer.Ordinal)
+                        .Where(group => group.Count() > 1)
+                        .Select(group => group.Key)
+                        .ToHashSet(StringComparer.Ordinal);
                     var successfulItemCount = aiBatch.Items.Count(item =>
-                        item.Status == AiVocabularyContentContract.Succeeded && item.Content is not null);
+                        item.Status == AiVocabularyContentContract.Succeeded &&
+                        item.Content is not null &&
+                        !duplicateResultIds.Contains(item.RequestItemId) &&
+                        requestById.TryGetValue(item.RequestItemId, out var requestItem) &&
+                        IsProviderItemCompatible(item, requestItem));
                     var successfulItemIndex = 0;
 
                     foreach (var itemResult in aiBatch.Items)
                     {
                         if (itemResult.Status != AiVocabularyContentContract.Succeeded || itemResult.Content is null)
                             continue;
+                        if (!requestById.TryGetValue(itemResult.RequestItemId, out var requestedItem))
+                            continue;
+                        var identity = requestedItem.Identity;
+                        var decision = reuseDecisions[identity];
+                        if (duplicateResultIds.Contains(itemResult.RequestItemId) ||
+                            !IsProviderItemCompatible(itemResult, requestedItem))
+                        {
+                            resultsMap[identity] = new VocabularyPreviewDto
+                            {
+                                Word = requestedItem.Word,
+                                AiStatus = AiVocabularyContentContract.Invalid,
+                                AiReasonCode = "AI_ITEM_IDENTITY_MISMATCH",
+                                AiContractVersion = aiBatch.ContractVersion,
+                                AiProviderCode = aiBatch.ProviderCode,
+                                AiModelVersion = aiBatch.ModelVersion,
+                                AiPromptVersion = aiBatch.PromptVersion,
+                                AiQualityPolicyVersion = aiBatch.QualityPolicyVersion,
+                                AiCacheStatus = cacheStatuses.GetValueOrDefault(identity)?.Status,
+                                AiCacheReasonCode = cacheStatuses.GetValueOrDefault(identity)?.ReasonCode,
+                                AiManualEntryAllowed = true,
+                                ReuseRecommendation = decision.Recommendation,
+                                ReuseReasonCode = decision.ReasonCode,
+                                ExistingDefinitions = decision.ExistingDefinitions
+                            };
+                            continue;
+                        }
                         var aiResult = itemResult.Content;
-                        var wordKey = aiResult.Word.ToLowerInvariant();
                         var previewDto = new VocabularyPreviewDto
                         {
                             Id = null,
@@ -268,18 +344,21 @@ namespace WordSoul.Application.Services
                                 : aiBatch.GenerationCostTokens / successfulItemCount +
                                   (successfulItemIndex++ < aiBatch.GenerationCostTokens % successfulItemCount ? 1 : 0),
                             AiModerationStatus = AiContentModerationStatus.PendingReview.ToString(),
-                            AiCacheStatus = cacheStatuses.GetValueOrDefault(wordKey)?.Status
+                            AiCacheStatus = cacheStatuses.GetValueOrDefault(identity)?.Status
                                 ?? AiVocabularySemanticCacheContract.Miss,
-                            AiCacheReasonCode = cacheStatuses.GetValueOrDefault(wordKey)?.ReasonCode
+                            AiCacheReasonCode = cacheStatuses.GetValueOrDefault(identity)?.ReasonCode,
+                            ReuseRecommendation = decision.Recommendation,
+                            ReuseReasonCode = decision.ReasonCode,
+                            ExistingDefinitions = decision.ExistingDefinitions
                         };
                         
                         previewDto.AiContentRecordId = await _aiContentModerationService.StageAsync(
                             userId, itemResult.RequestItemId, previewDto, cancellationToken);
-                        resultsMap[wordKey] = previewDto;
+                        resultsMap[identity] = previewDto;
                         
                         // Lưu item hợp lệ để lần sau không gọi lại AI provider.
                         await _aiCache.SetAsync(
-                            BuildAiCacheRequest(wordKey),
+                            BuildAiCacheRequest(requestedItem.Word, requestedItem.PartOfSpeech),
                             ClonePreview(previewDto),
                             cancellationToken);
                     }
@@ -287,7 +366,11 @@ namespace WordSoul.Application.Services
                     foreach (var itemResult in aiBatch.Items.Where(item =>
                         item.Status != AiVocabularyContentContract.Succeeded))
                     {
-                        resultsMap[itemResult.Headword.ToLowerInvariant()] = new VocabularyPreviewDto
+                        if (!requestById.TryGetValue(itemResult.RequestItemId, out var requestedItem))
+                            continue;
+                        var identity = requestedItem.Identity;
+                        var decision = reuseDecisions[identity];
+                        resultsMap[identity] = new VocabularyPreviewDto
                         {
                             IsExisting = false,
                             IsAiGenerated = false,
@@ -302,21 +385,25 @@ namespace WordSoul.Application.Services
                             AiQualityPolicyVersion = aiBatch.QualityPolicyVersion,
                             AiSafetyRejected = itemResult.IsSafetyRejected,
                             AiQualityFlags = itemResult.QualityFlags,
-                            AiCacheStatus = cacheStatuses.GetValueOrDefault(itemResult.Headword.ToLowerInvariant())?.Status,
-                            AiCacheReasonCode = cacheStatuses.GetValueOrDefault(itemResult.Headword.ToLowerInvariant())?.ReasonCode,
+                            AiCacheStatus = cacheStatuses.GetValueOrDefault(identity)?.Status,
+                            AiCacheReasonCode = cacheStatuses.GetValueOrDefault(identity)?.ReasonCode,
                             AiDegradationMode = aiBatch.DegradationMode,
                             AiManualEntryAllowed = aiBatch.ManualEntryAllowed,
-                            AiUserMessageCode = aiBatch.UserMessageCode
+                            AiUserMessageCode = aiBatch.UserMessageCode,
+                            ReuseRecommendation = decision.Recommendation,
+                            ReuseReasonCode = decision.ReasonCode,
+                            ExistingDefinitions = decision.ExistingDefinitions
                         };
                     }
 
-                    foreach (var missingWord in wordsNotCached.Where(word => !resultsMap.ContainsKey(word)))
+                    foreach (var missingItem in itemsNotCached.Where(item => !resultsMap.ContainsKey(item.Identity)))
                     {
-                        resultsMap[missingWord] = new VocabularyPreviewDto
+                        var decision = reuseDecisions[missingItem.Identity];
+                        resultsMap[missingItem.Identity] = new VocabularyPreviewDto
                         {
                             IsExisting = false,
                             IsAiGenerated = false,
-                            Word = missingWord,
+                            Word = missingItem.Word,
                             AiStatus = AiVocabularyContentContract.Failed,
                             AiReasonCode = "AI_ITEM_RESULT_MISSING",
                             AiContractVersion = aiBatch.ContractVersion,
@@ -327,22 +414,25 @@ namespace WordSoul.Application.Services
                             AiSafetyRejected = aiBatch.IsSafetyRejected,
                             AiQualityFlags = aiBatch.IssueCodes,
                             AiGeneratedAtUtc = aiBatch.GeneratedAtUtc,
-                            AiCacheStatus = cacheStatuses.GetValueOrDefault(missingWord)?.Status,
-                            AiCacheReasonCode = cacheStatuses.GetValueOrDefault(missingWord)?.ReasonCode,
+                            AiCacheStatus = cacheStatuses.GetValueOrDefault(missingItem.Identity)?.Status,
+                            AiCacheReasonCode = cacheStatuses.GetValueOrDefault(missingItem.Identity)?.ReasonCode,
                             AiDegradationMode = aiBatch.DegradationMode,
                             AiManualEntryAllowed = true,
                             AiUserMessageCode = aiBatch.UserMessageCode
-                                ?? ExternalCapabilityDegradationContract.TemporarilyUnavailable
+                                ?? ExternalCapabilityDegradationContract.TemporarilyUnavailable,
+                            ReuseRecommendation = decision.Recommendation,
+                            ReuseReasonCode = decision.ReasonCode,
+                            ExistingDefinitions = decision.ExistingDefinitions
                         };
                     }
                 }
             }
 
-            // 4. Tổng hợp lại theo thứ tự normalizedWords ban đầu
+            // 4. Preserve original request order and duplicates.
             var previewList = new List<VocabularyPreviewDto>();
-            foreach (var word in normalizedItems)
+            foreach (var item in normalizedItems)
             {
-                if (resultsMap.TryGetValue(word, out var res))
+                if (resultsMap.TryGetValue(item.Identity, out var res))
                 {
                     previewList.Add(ClonePreviewForResponse(res));
                 }
@@ -354,7 +444,7 @@ namespace WordSoul.Application.Services
                         Id = null,
                         IsExisting = false,
                         IsAiGenerated = false,
-                        Word = word,
+                        Word = item.Word,
                         AiStatus = AiVocabularyContentContract.Failed,
                         AiReasonCode = dto.UseAi
                             ? "AI_ITEM_RESULT_MISSING"
@@ -363,10 +453,22 @@ namespace WordSoul.Application.Services
                         AiManualEntryAllowed = true,
                         AiUserMessageCode = dto.UseAi
                             ? ExternalCapabilityDegradationContract.TemporarilyUnavailable
-                            : "MANUAL_ENTRY_REQUESTED"
+                            : "MANUAL_ENTRY_REQUESTED",
+                        ReuseRecommendation = reuseDecisions[item.Identity].Recommendation,
+                        ReuseReasonCode = reuseDecisions[item.Identity].ReasonCode,
+                        ExistingDefinitions = reuseDecisions[item.Identity].ExistingDefinitions
                     });
                 }
             }
+
+            var reusedCount = previewList.Count(item => item.IsReused);
+            _logger.LogInformation(
+                "AI preview reuse summary: policy={PolicyVersion}, requested={RequestedCount}, reused={ReusedCount}, providerCandidates={ProviderCandidateCount}, savingsRate={SavingsRate}",
+                PreAiContentReusePolicy.Version,
+                previewList.Count,
+                reusedCount,
+                itemsNotCached.Count,
+                previewList.Count == 0 ? 0m : decimal.Round((decimal)reusedCount / previewList.Count, 4));
 
             return previewList;
         }
@@ -736,11 +838,34 @@ namespace WordSoul.Application.Services
             preview.AiGeneratedAtUtc is not null &&
             preview.AiGenerationCostTokens is >= 0;
 
-        private AiVocabularySemanticCacheRequest BuildAiCacheRequest(string headword) => new(
+        private static bool IsCacheSenseCompatible(
+            NormalizedAiPreviewItem request,
+            VocabularyPreviewDto preview) =>
+            request.PartOfSpeech == "any" ||
+            string.Equals(
+                request.PartOfSpeech,
+                preview.PartOfSpeech?.Trim(),
+                StringComparison.OrdinalIgnoreCase);
+
+        private static bool IsProviderItemCompatible(
+            AiVocabularyItemResultDto result,
+            NormalizedAiPreviewItem request) =>
+            result.Content is not null &&
+            string.Equals(result.Headword.Trim(), request.Word, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(result.Content.Word.Trim(), request.Word, StringComparison.OrdinalIgnoreCase) &&
+            (request.PartOfSpeech == "any" ||
+             string.Equals(
+                 result.Content.PartOfSpeech.Trim(),
+                 request.PartOfSpeech,
+                 StringComparison.OrdinalIgnoreCase));
+
+        private AiVocabularySemanticCacheRequest BuildAiCacheRequest(
+            string headword,
+            string partOfSpeech = "any") => new(
             headword,
             "vi-vn",
-            "any",
-            "primary",
+            partOfSpeech,
+            partOfSpeech == "any" ? "primary" : $"pos:{partOfSpeech}",
             _aiVocabularyContentService.GenerationProfile);
 
         private static VocabularyPreviewDto FromApprovedContent(
@@ -790,7 +915,12 @@ namespace WordSoul.Application.Services
             AiCacheReasonCode = source.AiCacheReasonCode,
             AiDegradationMode = source.AiDegradationMode,
             AiManualEntryAllowed = source.AiManualEntryAllowed,
-            AiUserMessageCode = source.AiUserMessageCode
+            AiUserMessageCode = source.AiUserMessageCode,
+            IsReused = source.IsReused,
+            ReuseSource = source.ReuseSource,
+            ReuseRecommendation = source.ReuseRecommendation,
+            ReuseReasonCode = source.ReuseReasonCode,
+            ExistingDefinitions = source.ExistingDefinitions
         };
 
         private static VocabularyPreviewDto ClonePreviewForResponse(VocabularyPreviewDto source)

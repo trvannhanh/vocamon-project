@@ -23,7 +23,7 @@ public sealed class AiContentModerationServiceTests
         record.Id.Should().Be(id);
         record.ModelName.Should().Be("GOOGLE_GEMINI");
         record.ModelVersion.Should().Be("gemini-test");
-        record.PromptTemplateId.Should().Be("VOCABULARY-METADATA-1.0");
+        record.PromptTemplateId.Should().Be(AiVocabularyContentContract.PromptVersion);
         record.GeneratedAtUtc.Should().NotBe(default);
         record.GenerationCostTokens.Should().Be(42);
         record.ModerationStatus.Should().Be(AiContentModerationStatus.PendingReview);

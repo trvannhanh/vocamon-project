@@ -7,8 +7,28 @@ namespace WordSoul.Application.DTOs.VocabularySet
         [Required(ErrorMessage = "At least one word is required")]
         public List<string> Words { get; set; } = [];
 
+        /// <summary>
+        /// Sense-aware request items. Use either Items or Words; Words remains supported
+        /// as the backward-compatible, part-of-speech-unspecified shape.
+        /// </summary>
+        public List<AiPreviewRequestItemDto> Items { get; set; } = [];
+
         /// <summary>Nếu false, bỏ qua bước gọi AI provider – các từ thiếu sẽ để trống cho user tự điền.</summary>
         public bool UseAi { get; set; } = true;
+    }
+
+    public sealed class AiPreviewRequestItemDto
+    {
+        [Required]
+        public string Word { get; set; } = string.Empty;
+        public string? PartOfSpeech { get; set; }
+    }
+
+    public sealed class ExistingDefinitionSummaryDto
+    {
+        public int VocabularyId { get; init; }
+        public string PartOfSpeech { get; init; } = string.Empty;
+        public string MeaningVi { get; init; } = string.Empty;
     }
 
     public class VocabularyPreviewDto
@@ -50,6 +70,11 @@ namespace WordSoul.Application.DTOs.VocabularySet
         public string? AiDegradationMode { get; set; }
         public bool AiManualEntryAllowed { get; set; }
         public string? AiUserMessageCode { get; set; }
+        public bool IsReused { get; set; }
+        public string ReuseSource { get; set; } = "NONE";
+        public string ReuseRecommendation { get; set; } = "CALL_AI";
+        public string? ReuseReasonCode { get; set; }
+        public IReadOnlyList<ExistingDefinitionSummaryDto> ExistingDefinitions { get; set; } = [];
     }
 
     public sealed class AiSemanticCacheInvalidationRequestDto

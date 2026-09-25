@@ -221,6 +221,13 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
                 mapped.Add(Failure(request, AiVocabularyContentContract.Invalid, "AI_ITEM_SCHEMA_INVALID"));
                 continue;
             }
+            if (request.TargetPartOfSpeech != "any" &&
+                !string.Equals(item.PartOfSpeech, request.TargetPartOfSpeech, StringComparison.Ordinal))
+            {
+                mapped.Add(Failure(request, AiVocabularyContentContract.Rejected,
+                    "AI_ITEM_PART_OF_SPEECH_MISMATCH"));
+                continue;
+            }
             if (item.Confidence < MinimumConfidence)
             {
                 mapped.Add(new AiVocabularyItemResultDto
@@ -276,7 +283,8 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
         {
             var quality = AiVocabularyQualityPolicy.EvaluateInput(item.Headword);
             var valid = quality.IsAccepted && SafeRequestItemId().IsMatch(item.RequestItemId) &&
-                !duplicateIds.Contains(item.RequestItemId) && SafeHeadword().IsMatch(item.Headword);
+                !duplicateIds.Contains(item.RequestItemId) && SafeHeadword().IsMatch(item.Headword) &&
+                (item.TargetPartOfSpeech == "any" || AllowedPartsOfSpeech.Contains(item.TargetPartOfSpeech));
             if (valid)
                 accepted.Add(item);
             else
@@ -423,7 +431,8 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
                             items = items.Select(item => new
                             {
                                 requestItemId = item.RequestItemId,
-                                headword = item.Headword
+                                headword = item.Headword,
+                                targetPartOfSpeech = item.TargetPartOfSpeech
                             })
                         })}</user_word_context>"
                     }

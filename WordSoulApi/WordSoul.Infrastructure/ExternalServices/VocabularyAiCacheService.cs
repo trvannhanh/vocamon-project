@@ -60,7 +60,7 @@ public sealed partial class VocabularyAiCacheService : IVocabularyAiCacheService
                 envelope = null;
             }
 
-            if (!IsCurrent(envelope, identity, request.GenerationProfile, DateTime.UtcNow))
+            if (!IsCurrent(envelope, identity, request, DateTime.UtcNow))
             {
                 await RemoveStaleEntryAsync(identity.CacheKey, cancellationToken);
                 return new(
@@ -197,6 +197,7 @@ public sealed partial class VocabularyAiCacheService : IVocabularyAiCacheService
                preview.AiGeneratedAtUtc is not null &&
                preview.AiGenerationCostTokens is >= 0 &&
                Normalize(preview.Word) == Normalize(request.Headword) &&
+               IsPartOfSpeechCompatible(request.PartOfSpeech, preview.PartOfSpeech) &&
                preview.AiProviderCode == profile.ProviderCode &&
                preview.AiModelVersion == profile.ModelVersion &&
                preview.AiPromptVersion == profile.PromptVersion &&
@@ -207,9 +208,11 @@ public sealed partial class VocabularyAiCacheService : IVocabularyAiCacheService
     private static bool IsCurrent(
         CacheEnvelope? envelope,
         CacheIdentity identity,
-        AiVocabularyGenerationProfile profile,
-        DateTime nowUtc) =>
-        envelope is not null &&
+        AiVocabularySemanticCacheRequest request,
+        DateTime nowUtc)
+    {
+        var profile = request.GenerationProfile;
+        return envelope is not null &&
         envelope.CacheContractVersion == AiVocabularySemanticCacheContract.Version &&
         envelope.SemanticDigest == identity.SemanticDigest &&
         envelope.ExpiresAtUtc > nowUtc &&
@@ -219,7 +222,12 @@ public sealed partial class VocabularyAiCacheService : IVocabularyAiCacheService
         envelope.ContentContractVersion == profile.ContractVersion &&
         envelope.QualityPolicyVersion == profile.QualityPolicyVersion &&
         envelope.Content is not null &&
-        envelope.Content.Status == AiVocabularyContentContract.Succeeded;
+        envelope.Content.Status == AiVocabularyContentContract.Succeeded &&
+        IsPartOfSpeechCompatible(request.PartOfSpeech, envelope.Content.PartOfSpeech);
+    }
+
+    private static bool IsPartOfSpeechCompatible(string requested, string? actual) =>
+        Normalize(requested) == "any" || Normalize(requested) == Normalize(actual ?? string.Empty);
 
     private static CacheIdentity BuildIdentity(AiVocabularySemanticCacheRequest request)
     {

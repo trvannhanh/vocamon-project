@@ -2,12 +2,12 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Contract ID | `M02-CONTENT-REUSE-PRE-AI-1.0` |
+| Contract ID | `M02-CONTENT-REUSE-PRE-AI-1.1` |
 | Task | `M02-T025` |
 | Đầu vào | `C0-T002`, `M02-T004`, `M02-T024` |
 | Phạm vi | Cơ chế tra cứu đối soát kho học liệu sẵn có trước khi phát lệnh gọi mô hình AI ngoài, giảm chi phí token và tránh tạo trùng từ vựng |
 | Tự kiểm | 2 regression gates, 3 test cases |
-| Phiên bản | 1.0 — 2026-08-24 |
+| Phiên bản | 1.1 — 2026-09-25 |
 
 ---
 
@@ -28,7 +28,8 @@ flowchart TD
     QueryDB --> CheckExist{Đã có trong DB?}
     
     CheckExist -- Có --> CheckPOS{Khớp PartOfSpeech?}
-    CheckPOS -- Khớp hoàn toàn --> ReturnReused[Đánh dấu REUSED - Trả về dữ liệu có sẵn]
+    CheckPOS -- Một sense duy nhất khớp hoàn toàn --> ReturnReused[Đánh dấu REUSED - Trả về dữ liệu có sẵn]
+    CheckPOS -- Nhiều nghĩa cùng POS --> ShowDisambiguation
     CheckPOS -- Khác POS --> ShowDisambiguation[Gắn cờ DIFFERENT_POS - Cho phép sinh thêm]
     
     CheckExist -- Không --> QueryCache[(Kiểm tra Semantic Cache)]
@@ -44,14 +45,14 @@ public class PreAiContentReuseResultDto
     public string CanonicalWord { get; set; } = string.Empty;
     public bool IsReused { get; set; }
     public string ReuseSource { get; set; } = "NONE"; // NONE, DATABASE_EXACT, SEMANTIC_CACHE
-    public Guid? ExistingVocabularyId { get; set; }
+    public int? ExistingVocabularyId { get; set; }
     public List<ExistingDefinitionSummaryDto> ExistingDefinitions { get; set; } = new();
     public string Recommendation { get; set; } = "CALL_AI"; // REUSE_AS_IS, CALL_AI_FOR_NEW_SENSE, CALL_AI
 }
 
 public class ExistingDefinitionSummaryDto
 {
-    public Guid DefinitionId { get; set; }
+    public int VocabularyId { get; set; }
     public string PartOfSpeech { get; set; } = string.Empty;
     public string MeaningVi { get; set; } = string.Empty;
 }
@@ -62,7 +63,7 @@ public class ExistingDefinitionSummaryDto
 ## 3. Regression Gates & Test Cases
 
 ### Regression Gates
-- **`GATE-M02-025-01`**: Nếu từ yêu cầu đã có trong DB với đúng loại từ và nghĩa đã được kiểm duyệt (`Status = APPROVED`), hệ thống không được thực hiện cuộc gọi HTTP tới Gemini AI API.
+- **`GATE-M02-025-01`**: Nếu từ yêu cầu đã có đúng một sense trong DB với đúng loại từ, đủ nghĩa và `PublicationStatus = Published`, hệ thống không được thực hiện cuộc gọi HTTP tới Gemini AI API. Nhiều nghĩa cùng POS phải trả `SELECT_SENSE`/`REQUIRES_DISAMBIGUATION`, không tự reuse.
 - **`GATE-M02-025-02`**: Từ đồng âm khác nghĩa (khác POS) không bao giờ bị ghi đè lên bản ghi cũ khi sinh nghĩa mới.
 
 ### Test Cases
@@ -76,6 +77,15 @@ public class ExistingDefinitionSummaryDto
 
 - Đảm bảo tương thích với cơ chế Semantic Cache trong `M12-AI-SEMANTIC-CACHE-1.0` (`M12-T014` / `D-376`).
 
+### Hiện thực runtime 1.1
+
+- API giữ `words: string[]` để tương thích client hiện tại và bổ sung `items: [{ word, partOfSpeech }]` cho yêu cầu sense-aware. Hai shape loại trừ nhau; tổng số item vẫn chịu giới hạn 20 của `M02-AI-PREVIEW-REQUEST-1.1`.
+- Catalog lookup chỉ tự tái sử dụng `VocabularyPublicationStatus.Published`. Khi có POS mục tiêu, chỉ candidate cùng POS mới được `DATABASE_EXACT`; candidate khác POS được trả trong `existingDefinitions` với `CALL_AI_FOR_NEW_SENSE`.
+- Khi request cũ không chỉ rõ POS nhưng catalog có nhiều POS, runtime trả `REQUIRES_DISAMBIGUATION`/`SELECT_SENSE` và không gọi cache/provider. Client có thể gửi lại item với POS đã chọn.
+- Semantic cache identity ghim `headword + partOfSpeech + senseKey`; cache hit trả `SEMANTIC_CACHE`, còn content thiếu provenance hoặc lệch POS bị coi là stale. Provider contract/prompt tăng lên `M12-AI-CONTENT-CONTRACT-1.1`/`VOCABULARY-METADATA-1.1`, mang POS mục tiêu và từ chối output sai POS bằng `AI_ITEM_PART_OF_SPEECH_MISMATCH`.
+- Mọi result trả `isReused`, `reuseSource`, `reuseRecommendation`, `reuseReasonCode` và `existingDefinitions`. Batch log chỉ ghi count, policy version và tỷ lệ reuse; không ghi từ, nghĩa hay raw provider payload.
+- Preview/cache hit AI vẫn đi qua moderation staging. Không có nhánh nào tự tạo hoặc ghi đè `Vocabulary`; biên tập/publish tiếp tục thuộc `M02-T026`.
+
 ---
 
 ## 5. Bảng Tự kiểm tra & Lịch sử
@@ -83,5 +93,5 @@ public class ExistingDefinitionSummaryDto
 | Tiêu chí | Kết quả | Ghi chú |
 |---|---|---|
 | Cấu trúc 6 phần | Đạt | Đầy đủ bảng metadata, Mermaid, DTO, gates, findings |
-| Regression gates | Đạt | 2 gates, 3 test cases |
-| Quyết định kiến trúc | `D-401` | Ghi nhận quy trình kiểm tra tái sử dụng học liệu trước khi gọi AI |
+| Regression gates | Đạt | Exact published reuse, different POS, ambiguous POS, cache hit và provider POS mismatch được test |
+| Quyết định kiến trúc | `D-401`, `D-505` | Contract gốc và lựa chọn hiện thực sense-aware, tương thích ngược |

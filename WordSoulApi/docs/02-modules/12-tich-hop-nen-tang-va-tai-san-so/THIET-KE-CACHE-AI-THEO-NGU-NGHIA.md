@@ -4,7 +4,7 @@
 |---|---|
 | Contract ID | `M12-AI-SEMANTIC-CACHE-1.0` |
 | Task | M12-T014 |
-| Đầu vào | M12-AI-CONTENT-CONTRACT-1.0 (M12-T011), M12-STATE-REG-1.0 (M12-T031) |
+| Đầu vào | M12-AI-CONTENT-CONTRACT-1.1 (M12-T011), M12-STATE-REG-1.0 (M12-T031) |
 | Phạm vi | Thiết kế bộ nhớ đệm ngữ nghĩa (Semantic Cache) trên Redis để tái sử dụng kết quả sinh AI cho cùng cặp `(Headword, POS, Sense, TargetLang)`, giảm độ trễ và chi phí gọi LLM |
 | Tự kiểm | C-G03 |
 | Phiên bản | 1.0 — 2026-08-24 |

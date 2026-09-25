@@ -2,8 +2,8 @@ namespace WordSoul.Application.DTOs.Vocabulary;
 
 public static class AiVocabularyContentContract
 {
-    public const string Version = "M12-AI-CONTENT-CONTRACT-1.0";
-    public const string PromptVersion = "VOCABULARY-METADATA-1.0";
+    public const string Version = "M12-AI-CONTENT-CONTRACT-1.1";
+    public const string PromptVersion = "VOCABULARY-METADATA-1.1";
 
     public const string Succeeded = "SUCCEEDED";
     public const string PartialSuccess = "PARTIAL_SUCCESS";
@@ -23,7 +23,10 @@ public static class ExternalCapabilityDegradationContract
     public const string TemporarilyUnavailable = "AI_TEMPORARILY_UNAVAILABLE";
 }
 
-public sealed record AiVocabularyGenerationItemDto(string RequestItemId, string Headword);
+public sealed record AiVocabularyGenerationItemDto(
+    string RequestItemId,
+    string Headword,
+    string TargetPartOfSpeech = "any");
 
 public sealed record AiVocabularyGenerationProfile(
     string ProviderCode,

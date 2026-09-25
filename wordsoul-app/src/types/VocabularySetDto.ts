@@ -82,10 +82,27 @@ export interface VocabularyPreviewDto {
   cefrLevel: string;
   description: string;
   exampleSentence: string;
+  isReused?: boolean;
+  reuseSource?: 'NONE' | 'DATABASE_EXACT' | 'SEMANTIC_CACHE';
+  reuseRecommendation?: 'REUSE_AS_IS' | 'CALL_AI_FOR_NEW_SENSE' | 'CALL_AI' | 'SELECT_SENSE';
+  reuseReasonCode?: string | null;
+  existingDefinitions?: ExistingDefinitionSummaryDto[];
+}
+
+export interface ExistingDefinitionSummaryDto {
+  vocabularyId: number;
+  partOfSpeech: string;
+  meaningVi: string;
+}
+
+export interface AiPreviewRequestItemDto {
+  word: string;
+  partOfSpeech?: string;
 }
 
 export interface AiPreviewRequestDto {
-  words: string[];
+  words?: string[];
+  items?: AiPreviewRequestItemDto[];
   useAi?: boolean;
 }
 

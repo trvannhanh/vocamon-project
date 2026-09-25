@@ -1,5 +1,5 @@
 import api, { authApi, endpoints } from "./api";
-import type { VocabularySetDetailDto, VocabularySetDto, AiCreateVocabularySetResultDto, VocabularyPreviewDto, UpdateVocabularyInSetDto, VocabularySetProgressDto, VocabularyDetailDto, UpdateVocabularyCoreDto } from "../types/VocabularySetDto";
+import type { VocabularySetDetailDto, VocabularySetDto, AiCreateVocabularySetResultDto, AiPreviewRequestDto, VocabularyPreviewDto, UpdateVocabularyInSetDto, VocabularySetProgressDto, VocabularyDetailDto, UpdateVocabularyCoreDto } from "../types/VocabularySetDto";
 
 
 export const fetchVocabularySets = async (
@@ -82,7 +82,7 @@ export const createVocabularySet = async (formData: FormData): Promise<Vocabular
   return response.data;
 };
 
-export const aiPreviewVocabularySet = async (dto: { words: string[]; useAi?: boolean }): Promise<VocabularyPreviewDto[]> => {
+export const aiPreviewVocabularySet = async (dto: AiPreviewRequestDto): Promise<VocabularyPreviewDto[]> => {
   const response = await authApi.post<VocabularyPreviewDto[]>(endpoints.aiPreviewVocabularySet, dto);
   return response.data;
 };

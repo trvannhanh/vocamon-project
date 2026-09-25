@@ -70,6 +70,36 @@ public sealed class GeminiAiServiceTests
     }
 
     [Fact]
+    public async Task Generate_TargetPartOfSpeech_IsSentAndMismatchedOutputIsRejected()
+    {
+        var handler = new StubHandler(_ => JsonResponse(ProviderResponse("""
+            {"items":[{"requestItemId":"item-001","headword":"record","meaning":"bản ghi","pronunciation":"/ˈrekərd/","partOfSpeech":"noun","cefrLevel":"B1","description":"Stored information.","exampleSentence":"The record contains useful data.","confidence":0.94}]}
+            """)));
+        var service = CreateService(handler);
+
+        var result = await service.GenerateVocabularyMetadataAsync(
+            [new("item-001", "record", "verb")]);
+
+        result.Items.Single().Status.Should().Be(AiVocabularyContentContract.Rejected);
+        result.Items.Single().ReasonCode.Should().Be("AI_ITEM_PART_OF_SPEECH_MISMATCH");
+        handler.LastBody.Should().Contain("targetPartOfSpeech").And.Contain("verb");
+    }
+
+    [Fact]
+    public async Task Generate_UnsupportedTargetPartOfSpeech_IsRejectedBeforeNetworkCall()
+    {
+        var handler = new StubHandler(_ => throw new InvalidOperationException("Network must not be called."));
+        var service = CreateService(handler);
+
+        var result = await service.GenerateVocabularyMetadataAsync(
+            [new("item-001", "record", "unsupported")]);
+
+        handler.CallCount.Should().Be(0);
+        result.Items.Single().Status.Should().Be(AiVocabularyContentContract.Rejected);
+        result.Items.Single().ReasonCode.Should().Be("AI_INPUT_NOT_SAFE");
+    }
+
+    [Fact]
     public async Task Generate_MarkdownOrTruncatedPayload_FailsWithoutTreatingItAsNoData()
     {
         var markdown = CreateService(new StubHandler(_ => JsonResponse(ProviderResponse("```json\n{}\n```"))));

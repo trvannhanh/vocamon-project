@@ -4,7 +4,7 @@
 |---|---|
 | Contract ID | `M12-AI-IMAGE-DEGRADATION-1.0` |
 | Task | M12-T016 |
-| Đầu vào | M12-AI-CONTENT-CONTRACT-1.0 (M12-T011), M12-IMAGE-SEARCH-ATTRIBUTION-1.0 (M12-T015) |
+| Đầu vào | M12-AI-CONTENT-CONTRACT-1.1 (M12-T011), M12-IMAGE-SEARCH-ATTRIBUTION-1.0 (M12-T015) |
 | Phạm vi | Thiết kế các tầng dự phòng (Graceful Degradation) khi dịch vụ AI LLM hoặc Image Search bên ngoài bị lỗi, nghẽn mạng hoặc vượt hạn mức chi phí |
 | Tự kiểm | C-G03, REL-03 |
 | Phiên bản | 1.0 — 2026-08-24 |
