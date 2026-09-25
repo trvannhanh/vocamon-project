@@ -86,6 +86,13 @@ public static class ApiErrorCatalog
         "External Service Error",
         "An external service could not complete the request.");
 
+    public static readonly ApiErrorDescriptor AiPreviewBatchSizeExceeded = new(
+        StatusCodes.Status400BadRequest,
+        ErrorCodes.AiPreviewBatchSizeExceeded,
+        $"{ProblemTypeBaseUri}/ai-preview-batch-size-exceeded",
+        "AI Preview Batch Size Exceeded",
+        "The AI preview request contains too many words.");
+
     public static readonly ApiErrorDescriptor InvalidGameAction = new(
         StatusCodes.Status400BadRequest,
         ErrorCodes.InvalidGameAction,
@@ -269,6 +276,7 @@ public static class ApiErrorCatalog
             [ValidationFailed.Code] = ValidationFailed,
             [RateLimitExceeded.Code] = RateLimitExceeded,
             [ExternalServiceFailed.Code] = ExternalServiceFailed,
+            [AiPreviewBatchSizeExceeded.Code] = AiPreviewBatchSizeExceeded,
             [InvalidGameAction.Code] = InvalidGameAction
             ,[VoiceConsentRequired.Code] = VoiceConsentRequired
             ,[IdempotencyConflict.Code] = IdempotencyConflict

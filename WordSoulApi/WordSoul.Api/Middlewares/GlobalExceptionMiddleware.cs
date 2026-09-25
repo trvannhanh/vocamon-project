@@ -147,6 +147,12 @@ public sealed class GlobalExceptionMiddleware(
             problem.Extensions["issueCodes"] = questionSetException.IssueCodes;
         }
 
+        if (exception is AiPreviewBatchSizeExceededException batchSizeException)
+        {
+            problem.Extensions["submittedCount"] = batchSizeException.SubmittedCount;
+            problem.Extensions["maximumCount"] = batchSizeException.MaximumCount;
+        }
+
         await ApiProblemDetails.WriteAsync(
             context,
             problem,

@@ -2,12 +2,12 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Contract ID | `M02-AI-PREVIEW-REQUEST-1.0` |
+| Contract ID | `M02-AI-PREVIEW-REQUEST-1.1` |
 | Task | `M02-T024` |
 | Đầu vào | `C0-T002`, `M02-T002`, `M02-T006`, `M12` (`M12-AI-CONTENT-CONTRACT-1.0`) |
 | Phạm vi | Chuẩn hóa cấu trúc yêu cầu tạo nội dung AI ở chế độ xem trước (AI Preview Generation Request), bao gồm giới hạn batch, mã ngữ cảnh từ điển và cờ cảnh báo rủi ro |
 | Tự kiểm | 2 regression gates, 3 test cases |
-| Phiên bản | 1.0 — 2026-08-24 |
+| Phiên bản | 1.1 — 2026-09-25 |
 
 ---
 
@@ -112,6 +112,13 @@ public class AiProvenanceMetadataDto
 
 - Đã tích hợp trực tiếp với hợp đồng `M12-AI-CONTENT-CONTRACT-1.0` (`M12-T011` / `D-373`).
 - Dữ liệu preview hoàn toàn cách ly với dữ liệu sản xuất, phục vụ bước biên tập `M02-T026`.
+- Runtime giữ response array hiện hữu để tương thích learner/admin/mobile. Mỗi item mang `AiStatus`, reason, confidence, quality flags và provider/model/prompt/contract version; nội dung catalog dùng `REUSED` + `WORDSOUL_CATALOG`.
+- `AiPreviewRequestPolicy` kiểm tra tối đa 20 item, từ rỗng/control character/độ dài trước mọi DB/cache/provider call. Vượt giới hạn trả RFC 7807 HTTP 400 với `code=BATCH_SIZE_EXCEEDED`, `submittedCount` và `maximumCount`.
+- Request trùng canonical vẫn nhận một result cho mỗi input nhưng DB/cache/provider chỉ xử lý canonical word một lần. Nếu catalog có cả bản hệ thống và custom cùng headword, preview chọn bản hệ thống rồi ID nhỏ nhất; chọn theo sense/part-of-speech thuộc `M02-T025`.
+- Provider bỏ sót item vẫn tạo failure item có đầy đủ batch provenance, issue/degradation metadata và cho nhập tay; không làm mất các item thành công.
+- Preview AI hợp lệ có thể vào vùng moderation staging append-only nhưng không tạo `Vocabulary`/`VocabularySet`; publish vẫn cần luồng duyệt và materialize riêng.
+- Nếu request bị hủy sau khi một số item đã stage/cache, dữ liệu tạm đã commit có thể còn lại để cleanup theo TTL của `M02-T027`; đây không phải học liệu đã publish.
+- Learner web dùng cùng giới hạn 20. Provider thật tiếp tục phụ thuộc feature flag và `C0-T002`.
 
 ---
 
@@ -121,4 +128,4 @@ public class AiProvenanceMetadataDto
 |---|---|---|
 | Cấu trúc 6 phần | Đạt | Đầy đủ bảng metadata, invariant, Mermaid/DTO, gates, findings |
 | Regression gates | Đạt | 2 gates, 3 test cases |
-| Quyết định kiến trúc | `D-400` | Ghi nhận phương thức preview độc lập và giới hạn batch size |
+| Quyết định kiến trúc | `D-400`, `D-504` | Preview độc lập, giới hạn batch tại application boundary và giữ API array tương thích |

@@ -15,7 +15,7 @@ const MAX_MEANING_LENGTH = 200;
 const MAX_PRONUNCIATION_LENGTH = 100;
 const MAX_VOCAB_DESC_LENGTH = 500;
 const MAX_EXAMPLE_LENGTH = 500;
-const MAX_WORDS_PER_REQUEST = 50;
+const MAX_WORDS_PER_REQUEST = 20;
 // Disallow HTML angle-bracket injection
 const UNSAFE_CHARS_RE = /[<>]/;
 
@@ -76,9 +76,9 @@ const CreateVocabularySet: React.FC = () => {
         words = text.split(/\r?\n/).map(w => w.trim()).filter(Boolean);
       }
 
-      if (words.length > 50) {
-        setFileError(`File có ${words.length} từ, vượt quá giới hạn 50 từ. Chỉ lấy 50 từ đầu.`);
-        words = words.slice(0, 50);
+      if (words.length > MAX_WORDS_PER_REQUEST) {
+        setFileError(`File có ${words.length} từ, vượt quá giới hạn ${MAX_WORDS_PER_REQUEST} từ. Chỉ lấy ${MAX_WORDS_PER_REQUEST} từ đầu.`);
+        words = words.slice(0, MAX_WORDS_PER_REQUEST);
       }
 
       setWordsInput(prev => prev ? `${prev}\n${words.join('\n')}` : words.join('\n'));
@@ -505,7 +505,7 @@ const CreateVocabularySet: React.FC = () => {
                   className="hidden"
                 />
               </label>
-              <p className="text-xs text-gray-500">.txt: mỗi dòng 1 từ &nbsp;|&nbsp; .csv: cột đầu tiên là từ (tối đa 50 từ)</p>
+              <p className="text-xs text-gray-500">.txt: mỗi dòng 1 từ &nbsp;|&nbsp; .csv: cột đầu tiên là từ (tối đa 20 từ)</p>
               {fileError && <p className="text-xs text-yellow-400">{fileError}</p>}
             </div>
             <div className="flex justify-between mt-4">

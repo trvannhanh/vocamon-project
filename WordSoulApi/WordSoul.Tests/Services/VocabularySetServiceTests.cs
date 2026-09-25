@@ -4,6 +4,7 @@ using Moq;
 using WordSoul.Application.DTOs.Assets;
 using WordSoul.Application.DTOs.Vocabulary;
 using WordSoul.Application.DTOs.VocabularySet;
+using WordSoul.Application.Exceptions;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Repositories;
 using WordSoul.Application.Interfaces.Services;
@@ -549,6 +550,109 @@ public class VocabularySetServiceTests
     }
 
     [Fact]
+    public async Task AiPreview_MoreThanTwentyItems_IsRejectedBeforeDatabaseCacheOrProvider()
+    {
+        var (service, deps) = CreateService();
+        var request = new AiPreviewRequestDto
+        {
+            Words = Enumerable.Repeat("duplicate", AiPreviewRequestPolicy.MaxItems + 1).ToList()
+        };
+
+        var action = () => service.AiPreviewVocabularySetAsync(request, 7);
+
+        var exception = await action.Should().ThrowAsync<AiPreviewBatchSizeExceededException>();
+        exception.Which.SubmittedCount.Should().Be(21);
+        exception.Which.MaximumCount.Should().Be(20);
+        deps.VocabRepo.Verify(repo => repo.GetVocabulariesByWordsAsync(
+            It.IsAny<List<string>>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+        deps.AiCache.Verify(cache => cache.GetAsync(
+            It.IsAny<AiVocabularySemanticCacheRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+        deps.AiContent.Verify(service => service.GenerateVocabularyMetadataAsync(
+            It.IsAny<IReadOnlyList<AiVocabularyGenerationItemDto>>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task AiPreview_ExactlyTwentyItems_IsAccepted()
+    {
+        var (service, deps) = CreateService();
+        deps.VocabRepo.Setup(repo => repo.GetVocabulariesByWordsAsync(
+                It.IsAny<List<string>>(), 7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        deps.AiCache.Setup(cache => cache.GetAsync(
+                It.IsAny<AiVocabularySemanticCacheRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiVocabularySemanticCacheReadResult(AiVocabularySemanticCacheContract.Miss));
+
+        var result = await service.AiPreviewVocabularySetAsync(new AiPreviewRequestDto
+        {
+            UseAi = false,
+            Words = Enumerable.Range(1, AiPreviewRequestPolicy.MaxItems)
+                .Select(index => $"word-{index}")
+                .ToList()
+        }, 7);
+
+        result.Should().HaveCount(AiPreviewRequestPolicy.MaxItems);
+        result.Should().OnlyContain(item => item.AiReasonCode == "AI_DISABLED_BY_REQUEST");
+        deps.AiContent.Verify(service => service.GenerateVocabularyMetadataAsync(
+            It.IsAny<IReadOnlyList<AiVocabularyGenerationItemDto>>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("\tapple")]
+    [InlineData("apple\r\n")]
+    public async Task AiPreview_InvalidItem_IsRejectedBeforeDatabase(string word)
+    {
+        var (service, deps) = CreateService();
+
+        var action = () => service.AiPreviewVocabularySetAsync(
+            new AiPreviewRequestDto { Words = [word] }, 7);
+
+        await action.Should().ThrowAsync<BadRequestException>();
+        deps.VocabRepo.Verify(repo => repo.GetVocabulariesByWordsAsync(
+            It.IsAny<List<string>>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task AiPreview_DuplicateCanonicalItems_ReturnsOneResultPerInputWithOneLookup()
+    {
+        var (service, deps) = CreateService();
+        deps.VocabRepo.Setup(repo => repo.GetVocabulariesByWordsAsync(
+                It.Is<List<string>>(words => words.SequenceEqual(new[] { "apple" })),
+                7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([MakeVocab(42, "apple")]);
+
+        var result = await service.AiPreviewVocabularySetAsync(
+            new AiPreviewRequestDto { Words = ["Apple", " apple "] }, 7);
+
+        result.Should().HaveCount(2);
+        result.Should().OnlyContain(item => item.Id == 42 && item.AiStatus == AiPreviewRequestPolicy.ReusedStatus);
+        deps.VocabRepo.Verify(repo => repo.GetVocabulariesByWordsAsync(
+            It.IsAny<List<string>>(), 7, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task AiPreview_CatalogCollision_PrefersSystemVocabularyDeterministically()
+    {
+        var (service, deps) = CreateService();
+        var custom = MakeVocab(3, "apple", creatorId: 7);
+        custom.Meaning = "custom";
+        var system = MakeVocab(9, "Apple", creatorId: null);
+        system.Meaning = "system";
+        deps.VocabRepo.Setup(repo => repo.GetVocabulariesByWordsAsync(
+                It.IsAny<List<string>>(), 7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([custom, system]);
+
+        var result = await service.AiPreviewVocabularySetAsync(
+            new AiPreviewRequestDto { Words = ["apple"] }, 7);
+
+        result.Single().Id.Should().Be(9);
+        result.Single().Meaning.Should().Be("system");
+    }
+
+    [Fact]
     public async Task AiPreview_PartialContractResult_ExposesPerItemStatusAndCachesOnlySuccess()
     {
         var (service, deps) = CreateService();
@@ -683,6 +787,47 @@ public class VocabularySetServiceTests
     }
 
     [Fact]
+    public async Task AiPreview_MissingProviderItemRetainsBatchProvenanceAndWarning()
+    {
+        var (service, deps) = CreateService();
+        deps.VocabRepo.Setup(repo => repo.GetVocabulariesByWordsAsync(
+                It.IsAny<List<string>>(), 7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        deps.AiCache.Setup(cache => cache.GetAsync(
+                It.IsAny<AiVocabularySemanticCacheRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiVocabularySemanticCacheReadResult(AiVocabularySemanticCacheContract.Miss));
+        deps.AiContent.Setup(ai => ai.GenerateVocabularyMetadataAsync(
+                It.IsAny<IReadOnlyList<AiVocabularyGenerationItemDto>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiVocabularyGenerationResultDto
+            {
+                ProviderCode = "FAKE",
+                ModelVersion = "model-v1",
+                PromptVersion = "prompt-v1",
+                QualityPolicyVersion = "quality-v1",
+                Status = AiVocabularyContentContract.PartialSuccess,
+                IssueCodes = ["AI_ITEM_RESULT_MISSING"],
+                ManualEntryAllowed = true,
+                UserMessageCode = ExternalCapabilityDegradationContract.TemporarilyUnavailable,
+                Items = []
+            });
+
+        var result = await service.AiPreviewVocabularySetAsync(
+            new AiPreviewRequestDto { Words = ["apple", "banana"] }, 7);
+
+        result.Should().HaveCount(2);
+        result.Should().OnlyContain(item =>
+            item.AiStatus == AiVocabularyContentContract.Failed &&
+            item.AiReasonCode == "AI_ITEM_RESULT_MISSING" &&
+            item.AiProviderCode == "FAKE" &&
+            item.AiModelVersion == "model-v1" &&
+            item.AiPromptVersion == "prompt-v1" &&
+            item.AiQualityPolicyVersion == "quality-v1" &&
+            item.AiQualityFlags.Contains("AI_ITEM_RESULT_MISSING") &&
+            item.AiManualEntryAllowed);
+    }
+
+    [Fact]
     public async Task AiPreview_ExistingContentContinuesWithoutCallingExternalCapability()
     {
         var (service, deps) = CreateService();
@@ -698,6 +843,9 @@ public class VocabularySetServiceTests
         result.Single().Id.Should().Be(42);
         result.Single().IsExisting.Should().BeTrue();
         result.Single().Meaning.Should().Be("ability to recover");
+        result.Single().AiStatus.Should().Be(AiPreviewRequestPolicy.ReusedStatus);
+        result.Single().AiContractVersion.Should().Be(AiPreviewRequestPolicy.Version);
+        result.Single().AiProviderCode.Should().Be(AiPreviewRequestPolicy.CatalogSource);
         deps.AiContent.Verify(ai => ai.GenerateVocabularyMetadataAsync(
             It.IsAny<IReadOnlyList<AiVocabularyGenerationItemDto>>(),
             It.IsAny<CancellationToken>()), Times.Never);

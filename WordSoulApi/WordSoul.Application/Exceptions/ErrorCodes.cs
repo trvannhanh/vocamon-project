@@ -13,6 +13,7 @@ public static class ErrorCodes
     public const string AccessForbidden = "ACCESS_FORBIDDEN";
     public const string AuthenticationRequired = "AUTHENTICATION_REQUIRED";
     public const string ExternalServiceFailed = "EXTERNAL_SERVICE_FAILED";
+    public const string AiPreviewBatchSizeExceeded = "BATCH_SIZE_EXCEEDED";
     public const string InvalidGameAction = "INVALID_GAME_ACTION";
     public const string MatchAlreadyFinalized = "MATCH_ALREADY_FINALIZED";
     public const string CombatRulesetUnavailable = "COMBAT_RULESET_UNAVAILABLE";

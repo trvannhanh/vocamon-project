@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using WordSoul.Application.DTOs.Assets;
 using WordSoul.Application.DTOs.Vocabulary;
 using WordSoul.Application.DTOs.VocabularySet;
+using WordSoul.Application.Policies;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Services;
 using WordSoul.Domain.Entities;
@@ -148,20 +149,21 @@ namespace WordSoul.Application.Services
             int userId,
             CancellationToken cancellationToken = default)
         {
-            if (dto.Words == null || dto.Words.Count == 0)
-                throw new ArgumentException("At least one word is required.", nameof(dto.Words));
-
-            var normalizedWords = dto.Words
-                .Select(w => w.Trim().ToLowerInvariant())
-                .Where(w => !string.IsNullOrEmpty(w))
-                .Distinct()
-                .ToList();
+            var normalizedItems = AiPreviewRequestPolicy.ValidateAndNormalize(dto.Words).ToList();
+            var normalizedWords = normalizedItems.Distinct(StringComparer.Ordinal).ToList();
 
             // Lấy từ vựng hiện có (phân biệt System và Custom của chính user này)
             var existingVocabs = await _uow.Vocabulary.GetVocabulariesByWordsAsync(normalizedWords, userId, cancellationToken);
             var existingWordMap = existingVocabs
                 .Where(v => v.Word != null)
-                .ToDictionary(v => v.Word!.ToLowerInvariant(), v => v);
+                .GroupBy(v => v.Word!.Trim().ToLowerInvariant(), StringComparer.Ordinal)
+                .ToDictionary(
+                    group => group.Key,
+                    group => group
+                        .OrderBy(vocabulary => vocabulary.CreatorId.HasValue)
+                        .ThenBy(vocabulary => vocabulary.Id)
+                        .First(),
+                    StringComparer.Ordinal);
 
             var missingWords = normalizedWords
                 .Where(w => !existingWordMap.ContainsKey(w))
@@ -171,7 +173,7 @@ namespace WordSoul.Application.Services
             var cacheStatuses = new Dictionary<string, AiVocabularySemanticCacheReadResult>();
 
             // 1. Thêm các từ đã có vào map
-            foreach (var vocab in existingVocabs)
+            foreach (var vocab in existingWordMap.Values)
             {
                 if (vocab.Word == null) continue;
                 resultsMap[vocab.Word.ToLowerInvariant()] = new VocabularyPreviewDto
@@ -185,7 +187,10 @@ namespace WordSoul.Application.Services
                     PartOfSpeech = vocab.PartOfSpeech?.ToString() ?? "",
                     CefrLevel = vocab.CEFRLevel?.ToString() ?? "",
                     Description = vocab.Description ?? "",
-                    ExampleSentence = vocab.ExampleSentence ?? ""
+                    ExampleSentence = vocab.ExampleSentence ?? "",
+                    AiStatus = AiPreviewRequestPolicy.ReusedStatus,
+                    AiContractVersion = AiPreviewRequestPolicy.Version,
+                    AiProviderCode = AiPreviewRequestPolicy.CatalogSource
                 };
             }
 
@@ -304,16 +309,42 @@ namespace WordSoul.Application.Services
                             AiUserMessageCode = aiBatch.UserMessageCode
                         };
                     }
+
+                    foreach (var missingWord in wordsNotCached.Where(word => !resultsMap.ContainsKey(word)))
+                    {
+                        resultsMap[missingWord] = new VocabularyPreviewDto
+                        {
+                            IsExisting = false,
+                            IsAiGenerated = false,
+                            Word = missingWord,
+                            AiStatus = AiVocabularyContentContract.Failed,
+                            AiReasonCode = "AI_ITEM_RESULT_MISSING",
+                            AiContractVersion = aiBatch.ContractVersion,
+                            AiProviderCode = aiBatch.ProviderCode,
+                            AiModelVersion = aiBatch.ModelVersion,
+                            AiPromptVersion = aiBatch.PromptVersion,
+                            AiQualityPolicyVersion = aiBatch.QualityPolicyVersion,
+                            AiSafetyRejected = aiBatch.IsSafetyRejected,
+                            AiQualityFlags = aiBatch.IssueCodes,
+                            AiGeneratedAtUtc = aiBatch.GeneratedAtUtc,
+                            AiCacheStatus = cacheStatuses.GetValueOrDefault(missingWord)?.Status,
+                            AiCacheReasonCode = cacheStatuses.GetValueOrDefault(missingWord)?.ReasonCode,
+                            AiDegradationMode = aiBatch.DegradationMode,
+                            AiManualEntryAllowed = true,
+                            AiUserMessageCode = aiBatch.UserMessageCode
+                                ?? ExternalCapabilityDegradationContract.TemporarilyUnavailable
+                        };
+                    }
                 }
             }
 
             // 4. Tổng hợp lại theo thứ tự normalizedWords ban đầu
             var previewList = new List<VocabularyPreviewDto>();
-            foreach (var word in normalizedWords)
+            foreach (var word in normalizedItems)
             {
                 if (resultsMap.TryGetValue(word, out var res))
                 {
-                    previewList.Add(res);
+                    previewList.Add(ClonePreviewForResponse(res));
                 }
                 else
                 {
@@ -761,6 +792,13 @@ namespace WordSoul.Application.Services
             AiManualEntryAllowed = source.AiManualEntryAllowed,
             AiUserMessageCode = source.AiUserMessageCode
         };
+
+        private static VocabularyPreviewDto ClonePreviewForResponse(VocabularyPreviewDto source)
+        {
+            var clone = ClonePreview(source);
+            clone.AiContentRecordId = source.AiContentRecordId;
+            return clone;
+        }
 
         /// <summary>
         /// Mapping từ VocabularySetTheme → danh sách PetType ưu tiên.

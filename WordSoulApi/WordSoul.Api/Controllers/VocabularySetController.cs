@@ -113,29 +113,12 @@ namespace WordSoul.Api.Controllers
         [EnableRateLimiting(RateLimitingExtensions.AiVocabulary)] // Token Bucket 20/+5 per 30s — AI provider quota protection
         public async Task<IActionResult> AiPreviewVocabularySet([FromBody] AiPreviewRequestDto dto)
         {
-            if (dto == null || dto.Words == null || !dto.Words.Any())
-            {
-                return BadRequest("At least one word is required.");
-            }
-
-            if (dto.Words.Count > 50)
-            {
-                return BadRequest("Maximum 50 words per request.");
-            }
-
             var userId = User.GetUserId();
             if (userId == 0) return Unauthorized();
 
-            try
-            {
-                var result = await _vocabularySetService.AiPreviewVocabularySetAsync(dto, userId);
-                return Ok(result);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error in AiPreviewVocabularySet for user {UserId}", userId);
-                return StatusCode(500, "An error occurred while generating vocabulary preview.");
-            }
+            var result = await _vocabularySetService.AiPreviewVocabularySetAsync(
+                dto, userId, HttpContext.RequestAborted);
+            return Ok(result);
         }
 
         // POST: api/vocabulary-sets/ai-create : Tạo bộ từ vựng mới với AI hỗ trợ

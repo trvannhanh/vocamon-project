@@ -114,6 +114,23 @@ public sealed class ApiProblemDetailsTests
             json.RootElement.GetProperty("code").GetString());
     }
 
+    [Fact]
+    public async Task Middleware_WritesStableAiPreviewBatchSizeError()
+    {
+        var middleware = CreateMiddleware(Environments.Production);
+        var context = CreateHttpContext("/api/vocabulary-sets/ai-preview");
+
+        await middleware.InvokeAsync(context, _ => Task.FromException(
+            new AiPreviewBatchSizeExceededException(21, 20)));
+
+        using var json = await ReadResponseAsync(context);
+        var root = json.RootElement;
+        Assert.Equal(StatusCodes.Status400BadRequest, context.Response.StatusCode);
+        Assert.Equal(ErrorCodes.AiPreviewBatchSizeExceeded, root.GetProperty("code").GetString());
+        Assert.Equal(21, root.GetProperty("submittedCount").GetInt32());
+        Assert.Equal(20, root.GetProperty("maximumCount").GetInt32());
+    }
+
     [Theory]
     [InlineData(typeof(ArgumentException), StatusCodes.Status400BadRequest, ErrorCodes.BadRequest)]
     [InlineData(typeof(KeyNotFoundException), StatusCodes.Status404NotFound, ErrorCodes.ResourceNotFound)]
