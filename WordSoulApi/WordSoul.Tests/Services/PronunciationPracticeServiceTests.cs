@@ -258,6 +258,46 @@ public sealed class PronunciationPracticeServiceTests
     }
 
     [Fact]
+    public async Task Exhausted_speech_budget_creates_retryable_technical_failure_without_score_or_provider_call()
+    {
+        var guard = new Mock<ISpeechProviderGuard>();
+        guard.Setup(x => x.TryAcquireAsync(SpeechCapability.Pronunciation, 1,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SpeechAdmission(false, "SPEECH_MONTHLY_BUDGET_EXHAUSTED"));
+        var fixture = CreateFixture(speechProviderGuard: guard.Object, providerRequiresEgressGuard: true);
+
+        var result = await fixture.Service.AssessPronunciationAsync(
+            7, Guid.NewGuid(), 9, "en-US", 1000, Wav(), "audio/wav", null);
+
+        result.Status.Should().Be("TechnicalFailure");
+        result.FailureCode.Should().Be("SPEECH_MONTHLY_BUDGET_EXHAUSTED");
+        result.PronunciationScore.Should().BeNull();
+        result.Result.Should().BeNull();
+        result.CanRetry.Should().BeTrue();
+        fixture.Provider.Verify(x => x.AssessAsync(It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<string>(),
+            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        fixture.Attempts.Verify(x => x.CompleteWithStreakAsync(It.IsAny<PronunciationAttempt>(),
+            It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Fake_provider_bypasses_live_budget_guard()
+    {
+        var guard = new Mock<ISpeechProviderGuard>();
+        guard.Setup(x => x.TryAcquireAsync(It.IsAny<SpeechCapability>(), It.IsAny<long>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SpeechAdmission(false, "SPEECH_BUDGET_UNAVAILABLE"));
+        var fixture = CreateFixture(speechProviderGuard: guard.Object);
+
+        var result = await fixture.Service.AssessPronunciationAsync(
+            7, Guid.NewGuid(), 9, "en-US", 1000, Wav(), "audio/wav", null);
+
+        result.Status.Should().Be("Completed");
+        guard.Verify(x => x.TryAcquireAsync(It.IsAny<SpeechCapability>(), It.IsAny<long>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task Blocking_audio_quality_is_retryable_substandard_audio_not_a_score()
     {
         var fixture = CreateFixture(output: new PronunciationAssessmentOutput
@@ -843,7 +883,8 @@ public sealed class PronunciationPracticeServiceTests
         PronunciationAssessmentOutput? output = null, bool quotaAvailable = true,
         bool eligibleVocabulary = true, bool blockProvider = false,
         TaskCompletionSource? providerStarted = null, bool metricsFailure = false,
-        bool assessmentEnabled = true)
+        bool assessmentEnabled = true, ISpeechProviderGuard? speechProviderGuard = null,
+        bool providerRequiresEgressGuard = false)
     {
         var uow = new Mock<IUnitOfWork>();
         var activityLog = new Mock<IActivityLogRepository>();
@@ -904,6 +945,7 @@ public sealed class PronunciationPracticeServiceTests
         uow.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
         var provider = new Mock<IPronunciationAssessmentProvider>();
         provider.SetupGet(x => x.Name).Returns("test"); provider.SetupGet(x => x.Version).Returns("1");
+        provider.SetupGet(x => x.RequiresEgressGuard).Returns(providerRequiresEgressGuard);
         var call = provider.Setup(x => x.AssessAsync(It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()));
         if (blockProvider)
             call.Returns(async (ReadOnlyMemory<byte> _, string _, string _, string _, CancellationToken token) =>
@@ -930,7 +972,8 @@ public sealed class PronunciationPracticeServiceTests
         var service = new PronunciationPracticeService(provider.Object, uow.Object,
             Options.Create(new PronunciationOptions { Enabled = assessmentEnabled }),
             operationRegistry, operationalMetrics.Object,
-            NullLogger<PronunciationPracticeService>.Instance);
+            NullLogger<PronunciationPracticeService>.Instance,
+            speechProviderGuard ?? new NoOpSpeechProviderGuard());
         return new Fixture(service, provider, consentRepo, attempts, progressRepo, vocabRepo, activityLog,
             uow, operationalMetrics);
     }

@@ -4,6 +4,7 @@ public interface IPronunciationAssessmentProvider
 {
     string Name { get; }
     string Version { get; }
+    bool RequiresEgressGuard { get; }
     Task<PronunciationAssessmentOutput> AssessAsync(ReadOnlyMemory<byte> audio, string contentType,
         string referenceText, string targetAccent, CancellationToken ct = default);
 }

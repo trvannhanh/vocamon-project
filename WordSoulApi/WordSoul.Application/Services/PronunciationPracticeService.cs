@@ -21,12 +21,14 @@ public sealed class PronunciationPracticeService(
     IOptions<PronunciationOptions> options,
     IPronunciationOperationRegistry operationRegistry,
     IPronunciationOperationalMetrics operationalMetrics,
-    ILogger<PronunciationPracticeService> logger) : IPronunciationPracticeService
+    ILogger<PronunciationPracticeService> logger,
+    ISpeechProviderGuard speechProviderGuard) : IPronunciationPracticeService
 {
     private const int MaxAudioBytes = 2 * 1024 * 1024;
     private static readonly SemaphoreSlim[] UserLocks =
         Enumerable.Range(0, 256).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
     private readonly PronunciationOptions _options = options.Value;
+    private readonly ISpeechProviderGuard _speechProviderGuard = speechProviderGuard;
 
     public async Task<PracticeWordsPagedResponseDto> GetWordsForPracticePageAsync(
         int userId,
@@ -341,6 +343,16 @@ public sealed class PronunciationPracticeService(
 
         try
         {
+            if (provider.RequiresEgressGuard)
+            {
+                var admission = await _speechProviderGuard.TryAcquireAsync(
+                    SpeechCapability.Pronunciation,
+                    Math.Max(1, (long)Math.Ceiling(durationMs / 1000d)),
+                    ct);
+                if (!admission.Allowed)
+                    throw new SpeechProviderPausedException(admission.FailureCode!);
+            }
+
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(_options.ProviderTimeoutSeconds, 1, 60)));
             var providerStartedAt = Stopwatch.GetTimestamp();
@@ -354,6 +366,8 @@ public sealed class PronunciationPracticeService(
             catch (OperationCanceledException) when (!ct.IsCancellationRequested && timeout.IsCancellationRequested)
             {
                 providerOutcome = "timeout";
+                if (provider.RequiresEgressGuard)
+                    _speechProviderGuard.ReportFailure(SpeechCapability.Pronunciation);
                 throw;
             }
             catch (OperationCanceledException)
@@ -364,6 +378,8 @@ public sealed class PronunciationPracticeService(
             catch
             {
                 providerOutcome = "failure";
+                if (provider.RequiresEgressGuard)
+                    _speechProviderGuard.ReportFailure(SpeechCapability.Pronunciation);
                 throw;
             }
             finally
@@ -377,11 +393,15 @@ public sealed class PronunciationPracticeService(
             attempt.CompletedAt = DateTime.UtcNow;
             if (PronunciationOutcomePolicy.HasBlockingAudioQualityFlag(result.QualityFlags))
             {
+                if (provider.RequiresEgressGuard)
+                    _speechProviderGuard.ReportSuccess(SpeechCapability.Pronunciation);
                 attempt.Status = PronunciationAttemptStatus.SubstandardAudio;
                 attempt.FailureCode = PronunciationOutcomePolicy.AudioQualityFailureCode;
             }
             else if (result.Confidence < .60)
             {
+                if (provider.RequiresEgressGuard)
+                    _speechProviderGuard.ReportSuccess(SpeechCapability.Pronunciation);
                 attempt.Status = PronunciationAttemptStatus.TechnicalFailure;
                 attempt.FailureCode = PronunciationOutcomePolicy.UnreliableResultFailureCode;
                 attempt.QualityFlagsJson = JsonSerializer.Serialize(
@@ -389,7 +409,18 @@ public sealed class PronunciationPracticeService(
             }
             else
             {
-                ValidateProviderResult(result);
+                try
+                {
+                    ValidateProviderResult(result);
+                }
+                catch
+                {
+                    if (provider.RequiresEgressGuard)
+                        _speechProviderGuard.ReportFailure(SpeechCapability.Pronunciation);
+                    throw;
+                }
+                if (provider.RequiresEgressGuard)
+                    _speechProviderGuard.ReportSuccess(SpeechCapability.Pronunciation);
                 var scoreDecision = PronunciationFeedbackPolicy.Evaluate(result.AccuracyScore, result.FluencyScore,
                     result.CompletenessScore, result.PronunciationScore);
                 attempt.AccuracyScore = result.AccuracyScore; attempt.FluencyScore = result.FluencyScore;
@@ -403,7 +434,10 @@ public sealed class PronunciationPracticeService(
         {
             logger.LogWarning("Pronunciation provider failed for attempt {AudioAttemptId}: {FailureType}", audioAttemptId, ex.GetType().Name);
             attempt.Status = PronunciationAttemptStatus.TechnicalFailure;
-            attempt.FailureCode = "PROVIDER_TECHNICAL_FAILURE"; attempt.CompletedAt = DateTime.UtcNow;
+            attempt.FailureCode = ex is SpeechProviderPausedException paused
+                ? paused.FailureCode
+                : "PROVIDER_TECHNICAL_FAILURE";
+            attempt.CompletedAt = DateTime.UtcNow;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

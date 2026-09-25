@@ -44,8 +44,21 @@ builder.Configuration
     .AddUserSecrets(Assembly.GetExecutingAssembly(), optional: true)
     .AddEnvironmentVariables();
 
+var providerReleaseGateSatisfied = builder.Configuration.GetValue<bool>(
+    "Features:ReleaseGates:C0T002Satisfied");
+var pronunciationLiveEnabled = builder.Configuration.GetValue<bool>(
+    "Pronunciation:UseLiveProvider");
+var aiVocabularyLiveEnabled = builder.Configuration.GetValue<bool>(
+    "Features:ExternalProviders:AiVocabularyLiveEnabled");
+var imageSearchLiveEnabled = builder.Configuration.GetValue<bool>(
+    "Features:ExternalProviders:ImageSearchLiveEnabled");
+var ttsLiveEnabled = builder.Configuration.GetValue<bool>(
+    "Features:ExternalProviders:TtsLiveEnabled");
+
 builder.Services.Configure<PronunciationOptions>(
     builder.Configuration.GetSection(PronunciationOptions.SectionName));
+builder.Services.Configure<SpeechDegradationOptions>(
+    builder.Configuration.GetSection(SpeechDegradationOptions.SectionName));
 
 // Add services to the container.
 builder.Services.AddControllers()
@@ -205,6 +218,16 @@ builder.Services.AddStackExchangeRedisCache(options =>
 builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
     ConnectionMultiplexer.Connect(builder.Configuration["Redis:ConnectionString"] ?? "localhost:6379"));
 
+if ((pronunciationLiveEnabled || ttsLiveEnabled) && providerReleaseGateSatisfied)
+{
+    builder.Services.AddSingleton<ISpeechMonthlyBudgetStore, RedisSpeechMonthlyBudgetStore>();
+    builder.Services.AddSingleton<ISpeechProviderGuard, SpeechProviderGuard>();
+}
+else
+{
+    builder.Services.AddSingleton<ISpeechProviderGuard, NoOpSpeechProviderGuard>();
+}
+
 // Register Redis-backed distributed rate limiter for cost-sensitive policies
 // (ai-vocabulary, audio-generation). Registered as Singleton — stateless, thread-safe.
 builder.Services.AddSingleton<RedisRateLimiter>();
@@ -306,8 +329,7 @@ builder.Services.AddScoped<IUserInventoryService, UserInventoryService>();
 // Pronunciation Practice
 builder.Services.AddSingleton<IPronunciationAssessmentProvider>(sp =>
 {
-    var config = sp.GetRequiredService<IConfiguration>();
-    return config.GetValue<bool>("Pronunciation:UseLiveProvider")
+    return pronunciationLiveEnabled && providerReleaseGateSatisfied
         ? ActivatorUtilities.CreateInstance<AzurePronunciationService>(sp)
         : ActivatorUtilities.CreateInstance<FakePronunciationAssessmentProvider>(sp);
 });
@@ -387,14 +409,6 @@ else
 }
 
 // External AI & Media Services
-var providerReleaseGateSatisfied = builder.Configuration.GetValue<bool>(
-    "Features:ReleaseGates:C0T002Satisfied");
-var aiVocabularyLiveEnabled = builder.Configuration.GetValue<bool>(
-    "Features:ExternalProviders:AiVocabularyLiveEnabled");
-var imageSearchLiveEnabled = builder.Configuration.GetValue<bool>(
-    "Features:ExternalProviders:ImageSearchLiveEnabled");
-var ttsLiveEnabled = builder.Configuration.GetValue<bool>(
-    "Features:ExternalProviders:TtsLiveEnabled");
 if (aiVocabularyLiveEnabled && providerReleaseGateSatisfied)
     builder.Services.AddHttpClient<IAiVocabularyContentService, GeminiAiService>()
         .AddWordSoulExternalProviderResilience("ai-vocabulary-provider");

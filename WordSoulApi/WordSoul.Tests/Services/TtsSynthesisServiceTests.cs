@@ -15,7 +15,7 @@ public sealed class TtsSynthesisServiceTests
     {
         var provider = new FakeProvider(Mp3Fixture);
         var store = new MemoryStore();
-        var service = new TtsSynthesisService(provider, store);
+        var service = new TtsSynthesisService(provider, store, new NoOpSpeechProviderGuard());
 
         var result = await service.SynthesizeAsync(
             new TtsSynthesisRequestDto("eloquent", "en-US-JennyNeural"));
@@ -41,7 +41,7 @@ public sealed class TtsSynthesisServiceTests
     {
         var provider = new FakeProvider(Mp3Fixture);
         var store = new MemoryStore();
-        var service = new TtsSynthesisService(provider, store);
+        var service = new TtsSynthesisService(provider, store, new NoOpSpeechProviderGuard());
 
         var first = await service.SynthesizeAsync(new TtsSynthesisRequestDto("  eloquent  "));
         var second = await service.SynthesizeAsync(new TtsSynthesisRequestDto("eloquent"));
@@ -57,11 +57,44 @@ public sealed class TtsSynthesisServiceTests
     }
 
     [Fact]
+    public async Task Existing_asset_remains_available_when_provider_budget_is_exhausted()
+    {
+        var provider = new FakeProvider(Mp3Fixture);
+        var store = new MemoryStore();
+        var guard = new FakeGuard();
+        var service = new TtsSynthesisService(provider, store, guard);
+        var first = await service.SynthesizeAsync(new TtsSynthesisRequestDto("eloquent"));
+        guard.FailureCode = "SPEECH_MONTHLY_BUDGET_EXHAUSTED";
+
+        var cached = await service.SynthesizeAsync(new TtsSynthesisRequestDto("eloquent"));
+
+        first.Status.Should().Be(TtsSynthesisContract.Succeeded);
+        cached.Status.Should().Be(TtsSynthesisContract.Succeeded);
+        cached.IsDeduplicated.Should().BeTrue();
+        provider.CallCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Cache_miss_is_retryable_without_provider_call_when_budget_is_exhausted()
+    {
+        var provider = new FakeProvider(Mp3Fixture);
+        var guard = new FakeGuard { FailureCode = "SPEECH_MONTHLY_BUDGET_EXHAUSTED" };
+        var service = new TtsSynthesisService(provider, new MemoryStore(), guard);
+
+        var result = await service.SynthesizeAsync(new TtsSynthesisRequestDto("eloquent"));
+
+        result.Status.Should().Be(TtsSynthesisContract.Failed);
+        result.FailureCode.Should().Be("SPEECH_MONTHLY_BUDGET_EXHAUSTED");
+        result.Retryable.Should().BeTrue();
+        provider.CallCount.Should().Be(0);
+    }
+
+    [Fact]
     public async Task ConcurrentDuplicateRequestsCreateOneProviderOutputAndOneAsset()
     {
         var provider = new FakeProvider(Mp3Fixture, TimeSpan.FromMilliseconds(20));
         var store = new MemoryStore();
-        var service = new TtsSynthesisService(provider, store);
+        var service = new TtsSynthesisService(provider, store, new NoOpSpeechProviderGuard());
 
         var results = await Task.WhenAll(
             service.SynthesizeAsync(new TtsSynthesisRequestDto("eloquent")),
@@ -86,7 +119,7 @@ public sealed class TtsSynthesisServiceTests
     {
         var provider = new FakeProvider(Mp3Fixture);
         var store = new MemoryStore();
-        var service = new TtsSynthesisService(provider, store);
+        var service = new TtsSynthesisService(provider, store, new NoOpSpeechProviderGuard());
 
         var result = await service.SynthesizeAsync(
             new TtsSynthesisRequestDto(text, voice, (decimal)speed, (decimal)pitch));
@@ -103,7 +136,7 @@ public sealed class TtsSynthesisServiceTests
     {
         var provider = new FakeProvider(new HttpRequestException("provider unavailable"));
         var store = new MemoryStore();
-        var service = new TtsSynthesisService(provider, store);
+        var service = new TtsSynthesisService(provider, store, new NoOpSpeechProviderGuard());
 
         var result = await service.SynthesizeAsync(new TtsSynthesisRequestDto("eloquent"));
 
@@ -119,7 +152,7 @@ public sealed class TtsSynthesisServiceTests
     {
         var invalidStore = new MemoryStore();
         var invalid = await new TtsSynthesisService(
-                new FakeProvider([1, 2, 3, 4]), invalidStore)
+                new FakeProvider([1, 2, 3, 4]), invalidStore, new NoOpSpeechProviderGuard())
             .SynthesizeAsync(new TtsSynthesisRequestDto("eloquent"));
         var oversizedBytes = new byte[250 * 1024 + 1];
         oversizedBytes[0] = (byte)'I';
@@ -127,7 +160,7 @@ public sealed class TtsSynthesisServiceTests
         oversizedBytes[2] = (byte)'3';
         var oversizedStore = new MemoryStore();
         var oversized = await new TtsSynthesisService(
-                new FakeProvider(oversizedBytes), oversizedStore)
+                new FakeProvider(oversizedBytes), oversizedStore, new NoOpSpeechProviderGuard())
             .SynthesizeAsync(new TtsSynthesisRequestDto("eloquent"));
 
         invalid.FailureCode.Should().Be("TTS_AUDIO_FORMAT_INVALID");
@@ -141,7 +174,8 @@ public sealed class TtsSynthesisServiceTests
     {
         var service = new TtsSynthesisService(
             new FakeProvider(Mp3Fixture),
-            new ThrowingStore());
+            new ThrowingStore(),
+            new NoOpSpeechProviderGuard());
 
         var result = await service.SynthesizeAsync(new TtsSynthesisRequestDto("eloquent"));
 
@@ -190,6 +224,20 @@ public sealed class TtsSynthesisServiceTests
                 throw _exception;
             return new TtsProviderAudio(_audio!, "FAKE_TTS", "fixture-v1");
         }
+    }
+
+    private sealed class FakeGuard : ISpeechProviderGuard
+    {
+        public string? FailureCode { get; set; }
+
+        public Task<SpeechAdmission> TryAcquireAsync(SpeechCapability capability, long billableUnits,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(FailureCode is null
+                ? new SpeechAdmission(true)
+                : new SpeechAdmission(false, FailureCode));
+
+        public void ReportSuccess(SpeechCapability capability) { }
+        public void ReportFailure(SpeechCapability capability) { }
     }
 
     private sealed class MemoryStore : ITtsAssetStore

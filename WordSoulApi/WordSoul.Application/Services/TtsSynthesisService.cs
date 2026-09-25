@@ -27,8 +27,10 @@ public static class TtsRequestIdentity
 
 public sealed class TtsSynthesisService(
     ITtsAudioProvider provider,
-    ITtsAssetStore assetStore) : ITtsSynthesisService
+    ITtsAssetStore assetStore,
+    ISpeechProviderGuard speechProviderGuard) : ITtsSynthesisService
 {
+    private readonly ISpeechProviderGuard _speechProviderGuard = speechProviderGuard;
     private static readonly HashSet<string> AllowedVoices =
         ["en-US-JennyNeural", "en-GB-SoniaNeural"];
     private static readonly SemaphoreSlim[] LockStripes =
@@ -71,9 +73,22 @@ public sealed class TtsSynthesisService(
                 return Success(normalized, requestChecksum, existing, true);
 
             TtsProviderAudio generated;
+            var admitted = false;
             try
             {
+                var admission = await _speechProviderGuard.TryAcquireAsync(
+                    SpeechCapability.Tts, normalized.Text.Length, cancellationToken);
+                if (!admission.Allowed)
+                    return Failure(normalized, TtsSynthesisContract.Failed,
+                        admission.FailureCode!, true, requestChecksum);
+                admitted = true;
                 generated = await provider.SynthesizeAsync(normalized, cancellationToken);
+                if (!LooksLikeMp3(generated.AudioBytes))
+                {
+                    _speechProviderGuard.ReportFailure(SpeechCapability.Tts);
+                    return Failure(normalized, TtsSynthesisContract.Failed,
+                        "TTS_AUDIO_FORMAT_INVALID", false, requestChecksum);
+                }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -81,13 +96,17 @@ public sealed class TtsSynthesisService(
             }
             catch
             {
+                if (admitted)
+                    _speechProviderGuard.ReportFailure(SpeechCapability.Tts);
                 return Failure(normalized, TtsSynthesisContract.Failed, "TTS_SYNTHESIS_FAILED", true, requestChecksum);
             }
 
-            if (!LooksLikeMp3(generated.AudioBytes))
-                return Failure(normalized, TtsSynthesisContract.Failed, "TTS_AUDIO_FORMAT_INVALID", false, requestChecksum);
             if (!normalized.Text.Contains(' ') && generated.AudioBytes.Length > 250 * 1024)
+            {
+                _speechProviderGuard.ReportFailure(SpeechCapability.Tts);
                 return Failure(normalized, TtsSynthesisContract.Failed, "TTS_WORD_AUDIO_TOO_LARGE", false, requestChecksum);
+            }
+            _speechProviderGuard.ReportSuccess(SpeechCapability.Tts);
 
             var audioChecksum = Convert.ToHexStringLower(SHA256.HashData(generated.AudioBytes));
             TtsStoredAsset stored;

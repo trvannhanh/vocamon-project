@@ -6,6 +6,7 @@ public sealed class FakePronunciationAssessmentProvider : IPronunciationAssessme
 {
     public string Name => "fake";
     public string Version => "1.0";
+    public bool RequiresEgressGuard => false;
 
     public Task<PronunciationAssessmentOutput> AssessAsync(ReadOnlyMemory<byte> audio, string contentType,
         string referenceText, string targetAccent, CancellationToken ct = default)

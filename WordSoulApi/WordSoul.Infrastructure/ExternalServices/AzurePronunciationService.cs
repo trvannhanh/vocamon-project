@@ -14,6 +14,7 @@ public sealed class AzurePronunciationService : IPronunciationAssessmentProvider
     private readonly string _region;
     public string Name => "azure-speech";
     public string Version => "sdk-v1";
+    public bool RequiresEgressGuard => true;
 
     public AzurePronunciationService(IConfiguration configuration)
     {
