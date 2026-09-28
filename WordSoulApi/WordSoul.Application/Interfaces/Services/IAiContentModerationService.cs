@@ -18,14 +18,14 @@ public interface IAiContentModerationService
     Task<AiContentModerationDto> EditAsync(
         Guid id,
         int actorUserId,
-        int expectedRevision,
+        AiContentMutationContext mutation,
         AiGeneratedVocabularyDto content,
         CancellationToken cancellationToken = default);
 
     Task<AiContentModerationDto> ApproveAsync(
         Guid id,
         int actorUserId,
-        int expectedRevision,
+        AiContentMutationContext mutation,
         bool rightsCleared,
         string? approvalNotes,
         CancellationToken cancellationToken = default);
@@ -33,14 +33,14 @@ public interface IAiContentModerationService
     Task<AiContentModerationDto> RejectAsync(
         Guid id,
         int actorUserId,
-        int expectedRevision,
+        AiContentMutationContext mutation,
         string reason,
         CancellationToken cancellationToken = default);
 
     Task<AiContentModerationDto> RefreshAsync(
         Guid id,
         int actorUserId,
-        int expectedRevision,
+        AiContentMutationContext mutation,
         CancellationToken cancellationToken = default);
 
     Task<bool> IsGenerationBlockedAsync(
@@ -55,6 +55,22 @@ public interface IAiContentModerationService
 
     Task LinkVocabularyAsync(Guid id, int vocabularyId, CancellationToken cancellationToken = default);
     Task EnsureVocabularyIsNotAiManagedAsync(int vocabularyId, CancellationToken cancellationToken = default);
+}
+
+public interface IAiContentCollaborationService
+{
+    Task<AiContentCollaborationSnapshotDto> GetAsync(
+        Guid recordId, int actorUserId, string? leaseToken = null, CancellationToken cancellationToken = default);
+    Task<AiContentCollaborationSnapshotDto> AcquireAsync(
+        Guid recordId, int actorUserId, string? leaseToken = null, CancellationToken cancellationToken = default);
+    Task<AiContentCollaborationSnapshotDto> HeartbeatAsync(
+        Guid recordId, int actorUserId, string? leaseToken, CancellationToken cancellationToken = default);
+    Task<AiContentCollaborationSnapshotDto> ReleaseAsync(
+        Guid recordId, int actorUserId, string? leaseToken, CancellationToken cancellationToken = default);
+    Task<AiContentCollaborationSnapshotDto> ForceReleaseAsync(
+        Guid recordId, int actorUserId, string reason, CancellationToken cancellationToken = default);
+    Task EnsureMutationAllowedAsync(
+        Guid recordId, int actorUserId, string? leaseToken, CancellationToken cancellationToken = default);
 }
 
 public interface IAiStagingGovernanceService

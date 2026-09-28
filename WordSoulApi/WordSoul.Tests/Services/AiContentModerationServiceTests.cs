@@ -5,6 +5,8 @@ using System.Security.Cryptography;
 using System.Text;
 using WordSoul.Application.DTOs.Vocabulary;
 using WordSoul.Application.DTOs.VocabularySet;
+using WordSoul.Application.Exceptions;
+using WordSoul.Application.Interfaces.Services;
 using WordSoul.Application.Policies;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
@@ -19,7 +21,7 @@ public sealed class AiContentModerationServiceTests
     public async Task StageAsync_PersistsCompleteProvenanceAndPendingRevision()
     {
         await using var db = CreateContext();
-        var service = new AiContentModerationService(db);
+        var service = CreateService(db);
 
         var id = await service.StageAsync(1, "item-001", ValidPreview());
 
@@ -41,7 +43,7 @@ public sealed class AiContentModerationServiceTests
     public async Task StageAsync_RejectsAiContentWithIncompleteProvenance()
     {
         await using var db = CreateContext();
-        var service = new AiContentModerationService(db);
+        var service = CreateService(db);
         var preview = ValidPreview();
         preview.AiModelVersion = null;
 
@@ -59,14 +61,15 @@ public sealed class AiContentModerationServiceTests
             new User { Id = 1, Email = "requester@test.local", Role = UserRole.User },
             new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
         await db.SaveChangesAsync();
-        var service = new AiContentModerationService(db);
+        var service = CreateService(db);
         var id = await service.StageAsync(1, "item-001", ValidPreview());
         var original = (await db.AiVocabularyContentRecords.SingleAsync()).OriginalContentJson;
         var edited = ValidContent();
         edited.ExampleSentence = "Hello appears in this carefully edited example.";
 
-        var editResult = await service.EditAsync(id, 2, 0, edited);
-        var approved = await service.ApproveAsync(id, 2, editResult.CurrentRevision, true, "Reviewed");
+        var editResult = await service.EditAsync(id, 2, Mutation(db, 0), edited);
+        var approved = await service.ApproveAsync(
+            id, 2, Mutation(db, editResult.CurrentRevision), true, "Reviewed");
         var resolved = await service.ResolveApprovedContentAsync(id, 1);
 
         approved.ModerationStatus.Should().Be(nameof(AiContentModerationStatus.Approved));
@@ -91,10 +94,10 @@ public sealed class AiContentModerationServiceTests
         await using var db = CreateContext();
         db.Users.Add(new User { Id = 1, Email = "user@test.local", Role = UserRole.User });
         await db.SaveChangesAsync();
-        var service = new AiContentModerationService(db);
+        var service = CreateService(db);
         var id = await service.StageAsync(1, "item-001", ValidPreview());
 
-        var moderate = () => service.ApproveAsync(id, 1, 0, true, null);
+        var moderate = () => service.ApproveAsync(id, 1, Mutation(db, 0), true, null);
         var publish = () => service.ResolveApprovedContentAsync(id, 1);
 
         await moderate.Should().ThrowAsync<UnauthorizedAccessException>()
@@ -109,13 +112,13 @@ public sealed class AiContentModerationServiceTests
         await using var db = CreateContext();
         db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
         await db.SaveChangesAsync();
-        var service = new AiContentModerationService(db);
+        var service = CreateService(db);
         var id = await service.StageAsync(2, "item-001", ValidPreview());
 
-        await FluentActions.Invoking(() => service.ApproveAsync(id, 2, 0, false, null))
+        await FluentActions.Invoking(() => service.ApproveAsync(id, 2, Mutation(db, 0), false, null))
             .Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("AI_RIGHTS_CLEARANCE_REQUIRED");
-        await FluentActions.Invoking(() => service.ApproveAsync(id, 2, 0, true, null))
+        await FluentActions.Invoking(() => service.ApproveAsync(id, 2, Mutation(db, 0), true, null))
             .Should().ThrowAsync<UnauthorizedAccessException>()
             .WithMessage("AI_SELF_APPROVAL_FORBIDDEN");
     }
@@ -126,10 +129,10 @@ public sealed class AiContentModerationServiceTests
         await using var db = CreateContext();
         db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
         await db.SaveChangesAsync();
-        var service = new AiContentModerationService(db);
+        var service = CreateService(db);
         var id = await service.StageAsync(2, "item-001", ValidPreview());
 
-        await FluentActions.Invoking(() => service.EditAsync(id, 2, 0, ValidContent()))
+        await FluentActions.Invoking(() => service.EditAsync(id, 2, Mutation(db, 0), ValidContent()))
             .Should().ThrowAsync<UnauthorizedAccessException>()
             .WithMessage("AI_SELF_EDIT_FORBIDDEN");
     }
@@ -140,12 +143,12 @@ public sealed class AiContentModerationServiceTests
         await using var db = CreateContext();
         db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
         await db.SaveChangesAsync();
-        var service = new AiContentModerationService(db);
+        var service = CreateService(db);
         var id = await service.StageAsync(1, "item-001", ValidPreview());
         var invalid = ValidContent();
         invalid.Meaning = "   ";
 
-        var action = () => service.EditAsync(id, 2, 0, invalid);
+        var action = () => service.EditAsync(id, 2, Mutation(db, 0), invalid);
 
         await action.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("AI_CONTENT_MEANING_REQUIRED");
@@ -160,13 +163,13 @@ public sealed class AiContentModerationServiceTests
         await using var db = CreateContext();
         db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
         await db.SaveChangesAsync();
-        var service = new AiContentModerationService(db);
+        var service = CreateService(db);
         var id = await service.StageAsync(1, "item-001", ValidPreview());
         var invalid = ValidContent();
         invalid.Word = new string('a', 81);
         invalid.ExampleSentence = $"The {invalid.Word} appears here.";
 
-        await FluentActions.Invoking(() => service.EditAsync(id, 2, 0, invalid))
+        await FluentActions.Invoking(() => service.EditAsync(id, 2, Mutation(db, 0), invalid))
             .Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("AI_CONTENT_WORD_TOO_LONG");
         (await db.AiVocabularyContentRecords.SingleAsync()).CurrentRevision.Should().Be(0);
@@ -178,12 +181,14 @@ public sealed class AiContentModerationServiceTests
         await using var db = CreateContext();
         db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
         await db.SaveChangesAsync();
-        var service = new AiContentModerationService(db);
+        var service = CreateService(db);
         var id = await service.StageAsync(1, "item-001", ValidPreview());
 
-        await FluentActions.Invoking(() => service.EditAsync(id, 2, 1, ValidContent()))
-            .Should().ThrowAsync<InvalidOperationException>()
-            .WithMessage("AI_CONTENT_REVISION_CONFLICT");
+        var exception = await FluentActions.Invoking(() => service.EditAsync(
+                id, 2, Mutation(db, 1), ValidContent()))
+            .Should().ThrowAsync<AiContentConcurrencyConflictException>();
+        exception.Which.Message.Should().Be("AI_CONTENT_VERSION_CONFLICT");
+        exception.Which.Conflict.CurrentVersionDigest.Should().HaveLength(64);
         (await db.AiVocabularyContentRecords.Include(item => item.Revisions).SingleAsync())
             .Revisions.Should().ContainSingle();
     }
@@ -194,13 +199,13 @@ public sealed class AiContentModerationServiceTests
         await using var db = CreateContext();
         db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
         await db.SaveChangesAsync();
-        var service = new AiContentModerationService(db);
+        var service = CreateService(db);
         var id = await service.StageAsync(1, "item-001", ValidPreview());
 
-        await FluentActions.Invoking(() => service.RejectAsync(id, 2, 0, "   "))
+        await FluentActions.Invoking(() => service.RejectAsync(id, 2, Mutation(db, 0), "   "))
             .Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("AI_REJECTION_REASON_REQUIRED");
-        var rejected = await service.RejectAsync(id, 2, 0, "Inaccurate meaning");
+        var rejected = await service.RejectAsync(id, 2, Mutation(db, 0), "Inaccurate meaning");
 
         rejected.ModerationStatus.Should().Be(nameof(AiContentModerationStatus.Rejected));
         rejected.RejectionReason.Should().Be("Inaccurate meaning");
@@ -214,10 +219,10 @@ public sealed class AiContentModerationServiceTests
         await using var db = CreateContext();
         db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
         await db.SaveChangesAsync();
-        var service = new AiContentModerationService(db);
+        var service = CreateService(db);
         var id = await service.StageAsync(1, "item-001", ValidPreview());
 
-        await service.RejectAsync(id, 2, 0, AiStagingGovernancePolicy.HallucinationReason);
+        await service.RejectAsync(id, 2, Mutation(db, 0), AiStagingGovernancePolicy.HallucinationReason);
 
         (await service.IsGenerationBlockedAsync(" HELLO ", "INTERJECTION")).Should().BeTrue();
         db.AiContentRejectionBlocks.Should().ContainSingle(block =>
@@ -231,13 +236,13 @@ public sealed class AiContentModerationServiceTests
         await using var db = CreateContext();
         db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
         await db.SaveChangesAsync();
-        var service = new AiContentModerationService(db);
+        var service = CreateService(db);
         var id = await service.StageAsync(1, "item-001", ValidPreview());
         var record = await db.AiVocabularyContentRecords.SingleAsync();
         record.ExpiresAtUtc = DateTime.UtcNow.AddMinutes(1);
         await db.SaveChangesAsync();
 
-        var refreshed = await service.RefreshAsync(id, 2, 0);
+        var refreshed = await service.RefreshAsync(id, 2, Mutation(db, 0));
 
         refreshed.CurrentRevision.Should().Be(1);
         refreshed.ExpiresAtUtc.Should().BeCloseTo(DateTime.UtcNow.AddDays(14), TimeSpan.FromSeconds(5));
@@ -251,15 +256,16 @@ public sealed class AiContentModerationServiceTests
         await using var db = CreateContext();
         db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
         await db.SaveChangesAsync();
-        var service = new AiContentModerationService(db);
+        var service = CreateService(db);
         var id = await service.StageAsync(1, "item-001", ValidPreview());
-        var rejected = await service.RejectAsync(id, 2, 0, "Duplicate content");
+        var rejected = await service.RejectAsync(id, 2, Mutation(db, 0), "Duplicate content");
 
-        await FluentActions.Invoking(() => service.EditAsync(id, 2, rejected.CurrentRevision, ValidContent()))
+        await FluentActions.Invoking(() => service.EditAsync(
+                id, 2, Mutation(db, rejected.CurrentRevision), ValidContent()))
             .Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("AI_CONTENT_NOT_PENDING");
         await FluentActions.Invoking(() => service.ApproveAsync(
-                id, 2, rejected.CurrentRevision, true, null))
+                id, 2, Mutation(db, rejected.CurrentRevision), true, null))
             .Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("AI_CONTENT_NOT_PENDING");
     }
@@ -270,7 +276,7 @@ public sealed class AiContentModerationServiceTests
         await using var db = CreateContext();
         db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
         await db.SaveChangesAsync();
-        var service = new AiContentModerationService(db);
+        var service = CreateService(db);
         var id = await service.StageAsync(1, "item-001", ValidPreview());
         var record = await db.AiVocabularyContentRecords.SingleAsync();
         record.CurrentContentJson = "{\"word\":\"hello\",\"meaning\":\"\",\"pronunciation\":\"/həˈləʊ/\",\"partOfSpeech\":\"interjection\",\"cefrLevel\":\"A1\",\"description\":\"A greeting.\",\"exampleSentence\":\"Hello there.\"}";
@@ -288,7 +294,7 @@ public sealed class AiContentModerationServiceTests
         });
         await db.SaveChangesAsync();
 
-        await FluentActions.Invoking(() => service.ApproveAsync(id, 2, 1, true, null))
+        await FluentActions.Invoking(() => service.ApproveAsync(id, 2, Mutation(db, 1), true, null))
             .Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("AI_CONTENT_MEANING_REQUIRED");
         record.ModerationStatus.Should().Be(AiContentModerationStatus.PendingReview);
@@ -300,13 +306,13 @@ public sealed class AiContentModerationServiceTests
         await using var db = CreateContext();
         db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
         await db.SaveChangesAsync();
-        var service = new AiContentModerationService(db);
+        var service = CreateService(db);
         var id = await service.StageAsync(1, "item-001", ValidPreview());
         var record = await db.AiVocabularyContentRecords.SingleAsync();
         record.CurrentContentJson = record.CurrentContentJson.Replace("good to see", "great to see");
         await db.SaveChangesAsync();
 
-        await FluentActions.Invoking(() => service.ApproveAsync(id, 2, 0, true, null))
+        await FluentActions.Invoking(() => service.ApproveAsync(id, 2, Mutation(db, 0), true, null))
             .Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("AI_CONTENT_SNAPSHOT_INTEGRITY_FAILED");
         record.ModerationStatus.Should().Be(AiContentModerationStatus.PendingReview);
@@ -318,20 +324,20 @@ public sealed class AiContentModerationServiceTests
         await using var db = CreateContext();
         db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
         await db.SaveChangesAsync();
-        var service = new AiContentModerationService(db);
+        var service = CreateService(db);
         var id = await service.StageAsync(1, "item-001", ValidPreview());
         var record = await db.AiVocabularyContentRecords.SingleAsync();
         record.OriginalContentJson = record.OriginalContentJson.Replace("good to see", "great to see");
         await db.SaveChangesAsync();
 
-        await FluentActions.Invoking(() => service.EditAsync(id, 2, 0, ValidContent()))
+        await FluentActions.Invoking(() => service.EditAsync(id, 2, Mutation(db, 0), ValidContent()))
             .Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("AI_CONTENT_SNAPSHOT_INTEGRITY_FAILED");
         record.CurrentRevision.Should().Be(0);
     }
 
     [Fact]
-    public void ModerationCommands_RequireExpectedRevisionInApiModelValidation()
+    public void ModerationCommands_RequireExpectedRevisionAndVersionDigestInApiModelValidation()
     {
         object[] requests =
         [
@@ -347,7 +353,84 @@ public sealed class AiContentModerationServiceTests
             Validator.TryValidateObject(request, new ValidationContext(request), results, true)
                 .Should().BeFalse();
             results.Should().Contain(result => result.MemberNames.Contains("ExpectedRevision"));
+            results.Should().Contain(result => result.MemberNames.Contains("ExpectedVersionDigest"));
         }
+    }
+
+    [Fact]
+    public async Task Edit_WithWrongVersionDigest_ReturnsStructuralConflictAndPersistsAudit()
+    {
+        await using var db = CreateContext();
+        db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
+        await db.SaveChangesAsync();
+        var service = CreateService(db);
+        var id = await service.StageAsync(1, "item-001", ValidPreview());
+        var attempted = ValidContent();
+        attempted.Meaning = "lời chào";
+
+        var exception = await FluentActions.Invoking(() => service.EditAsync(
+                id, 2, Mutation(db, 0, new string('A', 64)), attempted))
+            .Should().ThrowAsync<AiContentConcurrencyConflictException>();
+
+        exception.Which.Conflict.RecordId.Should().Be(id);
+        exception.Which.Conflict.AttemptedVersionDigest.Should().Be(new string('A', 64));
+        exception.Which.Conflict.Fields.Should().Contain(field =>
+            field.Field == "meaning" && field.Kind == "CLIENT_ONLY");
+        db.AiContentGovernanceAuditLogs.Should().ContainSingle(log => log.Action == "CONCURRENCY_CONFLICT");
+    }
+
+    [Fact]
+    public async Task Edit_AfterManualRebase_PersistsDurableRebaseCommit()
+    {
+        await using var db = CreateContext();
+        db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
+        await db.SaveChangesAsync();
+        var service = CreateService(db);
+        var id = await service.StageAsync(1, "item-001", ValidPreview());
+        var baseDigest = Mutation(db, 0).ExpectedVersionDigest;
+        var firstEdit = ValidContent();
+        firstEdit.Description = "A first reviewed greeting.";
+        await service.EditAsync(id, 2, Mutation(db, 0), firstEdit);
+        var resolved = ValidContent();
+        resolved.Description = "A reviewed greeting.";
+        var conflict = await FluentActions.Invoking(() => service.EditAsync(
+                id, 2, new AiContentMutationContext(0, baseDigest, "test-lease"), resolved))
+            .Should().ThrowAsync<AiContentConcurrencyConflictException>();
+
+        var result = await service.EditAsync(
+            id, 2, Mutation(db, 1, rebaseConflictId: conflict.Which.Conflict.ConflictId,
+                rebaseFrom: baseDigest), resolved);
+
+        result.CurrentRevision.Should().Be(2);
+        db.AiContentRebaseCommitRecords.Should().ContainSingle(commit =>
+            commit.AiVocabularyContentRecordId == id &&
+            commit.ConflictId == conflict.Which.Conflict.ConflictId &&
+            commit.BaseVersionDigest == baseDigest &&
+            commit.TargetVersionDigest == result.VersionDigest);
+        db.AiContentGovernanceAuditLogs.Should().Contain(log => log.Action == "REBASE_COMMITTED");
+        (await db.AiContentRebaseCommitRecords.SingleAsync()).ResolvedFieldsJson
+            .Should().Contain("description").And.Contain("A reviewed greeting.");
+    }
+
+    [Fact]
+    public async Task Edit_WithFabricatedRebaseConflictId_IsRejected()
+    {
+        await using var db = CreateContext();
+        db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
+        await db.SaveChangesAsync();
+        var service = CreateService(db);
+        await service.StageAsync(1, "item-001", ValidPreview());
+        var baseDigest = Mutation(db, 0).ExpectedVersionDigest;
+        var firstEdit = ValidContent();
+        firstEdit.Description = "Server edit.";
+        var current = await service.EditAsync(
+            db.AiVocabularyContentRecords.Single().Id, 2, Mutation(db, 0), firstEdit);
+
+        var action = () => service.EditAsync(current.Id, 2,
+            Mutation(db, 1, rebaseConflictId: Guid.NewGuid(), rebaseFrom: baseDigest), ValidContent());
+
+        await action.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("AI_CONTENT_REBASE_CONTEXT_INVALID");
     }
 
     private static WordSoulDbContext CreateContext()
@@ -356,6 +439,23 @@ public sealed class AiContentModerationServiceTests
             .UseInMemoryDatabase($"ai-moderation-{Guid.NewGuid():N}")
             .Options;
         return new WordSoulDbContext(options);
+    }
+
+    private static AiContentModerationService CreateService(WordSoulDbContext db) =>
+        new(db, new AllowingCollaborationService());
+
+    private static AiContentMutationContext Mutation(
+        WordSoulDbContext db,
+        int expectedRevision,
+        string? digest = null,
+        Guid? rebaseConflictId = null,
+        string? rebaseFrom = null)
+    {
+        var record = db.AiVocabularyContentRecords.Single();
+        var currentDigest = Hash(
+            $"{record.Id:N}|{record.CurrentRevision}|{record.ModerationStatus}|{record.CurrentContentSha256}");
+        return new AiContentMutationContext(
+            expectedRevision, digest ?? currentDigest, "test-lease", rebaseConflictId, rebaseFrom);
     }
 
     private static VocabularyPreviewDto ValidPreview()
@@ -395,4 +495,43 @@ public sealed class AiContentModerationServiceTests
 
     private static string Hash(string value) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
+
+    private sealed class AllowingCollaborationService : IAiContentCollaborationService
+    {
+        public Task EnsureMutationAllowedAsync(
+            Guid recordId, int actorUserId, string? leaseToken, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task<AiContentCollaborationSnapshotDto> GetAsync(
+            Guid recordId, int actorUserId, string? leaseToken = null,
+            CancellationToken cancellationToken = default) =>
+            Snapshot(recordId);
+
+        public Task<AiContentCollaborationSnapshotDto> AcquireAsync(
+            Guid recordId, int actorUserId, string? leaseToken = null,
+            CancellationToken cancellationToken = default) =>
+            Snapshot(recordId);
+
+        public Task<AiContentCollaborationSnapshotDto> HeartbeatAsync(
+            Guid recordId, int actorUserId, string? leaseToken, CancellationToken cancellationToken = default) =>
+            Snapshot(recordId);
+
+        public Task<AiContentCollaborationSnapshotDto> ReleaseAsync(
+            Guid recordId, int actorUserId, string? leaseToken, CancellationToken cancellationToken = default) =>
+            Snapshot(recordId);
+
+        public Task<AiContentCollaborationSnapshotDto> ForceReleaseAsync(
+            Guid recordId, int actorUserId, string reason, CancellationToken cancellationToken = default) =>
+            Snapshot(recordId);
+
+        private static Task<AiContentCollaborationSnapshotDto> Snapshot(Guid recordId) =>
+            Task.FromResult(new AiContentCollaborationSnapshotDto
+            {
+                RecordId = recordId,
+                CollaborationAvailable = true,
+                CanEdit = true,
+                IsLeaseOwner = true,
+                LeaseToken = "test-lease"
+            });
+    }
 }

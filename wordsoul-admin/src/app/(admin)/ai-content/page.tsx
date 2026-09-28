@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, App, Button, Card, Checkbox, Col, Descriptions, Empty, Form, Input, List, Modal, Progress, Row, Select, Space, Spin, Statistic, Tag, Typography } from 'antd';
-import { CheckOutlined, CloseOutlined, ReloadOutlined, SaveOutlined } from '@ant-design/icons';
+import { Alert, App, Button, Card, Checkbox, Col, Descriptions, Empty, Form, Input, List, Modal, Progress, Radio, Row, Select, Space, Spin, Statistic, Table, Tag, Typography } from 'antd';
+import { CheckOutlined, CloseOutlined, LockOutlined, ReloadOutlined, SaveOutlined, UnlockOutlined } from '@ant-design/icons';
 import { isAxiosError } from 'axios';
 import { useAuth } from '@/contexts/AuthContext';
 import { authApi, endpoints } from '@/services/api';
+import { useAiContentCollaboration } from './useAiContentCollaboration';
 
 const { Text, Title } = Typography;
 
@@ -45,11 +46,36 @@ type ModerationItem = {
   generationCostTokens: number;
   moderationStatus: string;
   currentRevision: number;
+  versionDigest: string;
   origin: string;
   isHumanEdited: boolean;
   editedByUserId?: number;
   editedAtUtc?: string;
   revisions: Revision[];
+};
+
+type ConflictField = {
+  field: string;
+  baseValue?: string;
+  currentValue?: string;
+  attemptedValue?: string;
+  kind: string;
+};
+
+const aiContentFields = new Set<keyof AiContent>([
+  'word', 'meaning', 'pronunciation', 'partOfSpeech', 'cefrLevel', 'description', 'exampleSentence',
+]);
+
+function isAiContentField(field: string): field is keyof AiContent {
+  return aiContentFields.has(field as keyof AiContent);
+}
+
+type VersionConflictReport = {
+  conflictId: string;
+  attemptedVersionDigest: string;
+  currentVersionDigest: string;
+  fields: ConflictField[];
+  currentRecord: ModerationItem;
 };
 
 type AiContentMetrics = {
@@ -85,8 +111,22 @@ const cefrOptions = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map(value => ({ value, 
 
 function apiError(error: unknown) {
   if (!isAxiosError(error)) return { status: 0, code: 'UNKNOWN_ERROR' };
-  const data = error.response?.data as { code?: string; Code?: string; title?: string } | undefined;
-  return { status: error.response?.status ?? 0, code: data?.code ?? data?.Code ?? data?.title ?? 'REQUEST_FAILED' };
+  const data = error.response?.data as {
+    code?: string;
+    Code?: string;
+    title?: string;
+    conflict?: Omit<VersionConflictReport, 'currentRecord'> & { current: ModerationItem };
+    conflictReport?: VersionConflictReport;
+    details?: { conflictReport?: VersionConflictReport };
+  } | undefined;
+  const conflictReport = data?.conflict
+    ? { ...data.conflict, currentRecord: data.conflict.current }
+    : data?.conflictReport ?? data?.details?.conflictReport;
+  return {
+    status: error.response?.status ?? 0,
+    code: data?.code ?? data?.Code ?? data?.title ?? 'REQUEST_FAILED',
+    conflictReport,
+  };
 }
 
 const usdFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
@@ -115,11 +155,27 @@ export default function AiContentReviewPage() {
   const [rightsCleared, setRightsCleared] = useState(false);
   const [approvalNotes, setApprovalNotes] = useState('');
   const [conflict, setConflict] = useState<string>();
+  const [conflictReport, setConflictReport] = useState<VersionConflictReport>();
+  const [conflictDraft, setConflictDraft] = useState<AiContent>();
+  const [rebaseChoices, setRebaseChoices] = useState<Record<string, 'current' | 'attempted'>>({});
+  const [rebaseConflictId, setRebaseConflictId] = useState<string>();
+  const [rebaseFromVersionDigest, setRebaseFromVersionDigest] = useState<string>();
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
+  const [forceReleaseOpen, setForceReleaseOpen] = useState(false);
+  const [forceReleaseReason, setForceReleaseReason] = useState('');
 
   const selected = useMemo(() => items.find(item => item.id === selectedId), [items, selectedId]);
   const isOwnSubmission = selected && String(selected.requestedByUserId) === user?.id;
+  const collaboration = useAiContentCollaboration(selectedId, isOwnSubmission !== true);
+  const hasEditLease = Boolean(collaboration.snapshot?.canEdit && collaboration.snapshot?.isLeaseOwner && collaboration.snapshot?.leaseToken);
+  const hasMutationAccess = Boolean(collaboration.snapshot?.canEdit && (
+    !collaboration.snapshot.collaborationAvailable || hasEditLease
+  ));
+  const canRequestOwnRejectionLease = Boolean(
+    isOwnSubmission && collaboration.snapshot?.canEdit && !dirty
+  );
+  const editorLocked = Boolean(selected && (!hasMutationAccess || isOwnSubmission));
 
   const selectItem = useCallback((item: ModerationItem) => {
     setSelectedId(item.id);
@@ -128,6 +184,10 @@ export default function AiContentReviewPage() {
     setRightsCleared(false);
     setApprovalNotes('');
     setConflict(undefined);
+    setConflictReport(undefined);
+    setConflictDraft(undefined);
+    setRebaseConflictId(undefined);
+    setRebaseFromVersionDigest(undefined);
   }, [form]);
 
   const loadPending = useCallback(async (keepSelection = false) => {
@@ -197,13 +257,52 @@ export default function AiContentReviewPage() {
     selectItem(updated);
   };
 
-  const handleFailure = (error: unknown) => {
+  const handleFailure = (error: unknown, attemptedContent?: AiContent) => {
     const result = apiError(error);
     if (result.status === 409) {
-      setConflict('This item changed on the server. Your draft is preserved. Copy it before refreshing the queue.');
+      if (result.code === 'AI_CONTENT_VERSION_CONFLICT' && result.conflictReport) {
+        setConflictReport(result.conflictReport);
+        setConflictDraft(attemptedContent ?? form.getFieldsValue(true));
+        setRebaseChoices(Object.fromEntries(result.conflictReport.fields.map(field => [
+          field.field,
+          field.kind === 'SERVER_ONLY' || field.kind === 'SAME_CHANGE' ? 'current' : 'attempted',
+        ])));
+      } else {
+        setConflict('This item is locked or changed on the server. Your draft is preserved; refresh presence and try again.');
+        void collaboration.load().catch(() => undefined);
+      }
       return;
     }
     message.error(`${result.code} (${result.status || 'network'})`);
+  };
+
+  const keepServerVersion = () => {
+    if (!conflictReport) return;
+    replaceSelected(conflictReport.currentRecord);
+    setConflictReport(undefined);
+    setConflictDraft(undefined);
+    setRebaseConflictId(undefined);
+    setRebaseFromVersionDigest(undefined);
+    void collaboration.acquire(conflictReport.currentRecord.id).catch(() => undefined);
+  };
+
+  const rebaseDraft = () => {
+    if (!conflictReport || !conflictDraft) return;
+    const content = { ...conflictReport.currentRecord.content, ...conflictDraft };
+    for (const field of conflictReport.fields) {
+      if (isAiContentField(field.field) && rebaseChoices[field.field] === 'current') {
+        content[field.field] = conflictReport.currentRecord.content[field.field];
+      }
+    }
+    setItems(current => current.map(item => item.id === conflictReport.currentRecord.id ? conflictReport.currentRecord : item));
+    form.setFieldsValue(content);
+    setDirty(true);
+    setConflict(undefined);
+    setRebaseConflictId(conflictReport.conflictId);
+    setRebaseFromVersionDigest(conflictReport.attemptedVersionDigest);
+    setConflictReport(undefined);
+    setConflictDraft(undefined);
+    void collaboration.acquire(conflictReport.currentRecord.id).catch(() => undefined);
   };
 
   const save = async () => {
@@ -214,11 +313,16 @@ export default function AiContentReviewPage() {
     try {
       const { data } = await authApi.put<ModerationItem>(endpoints.aiContentItem(selected.id), {
         expectedRevision: selected.currentRevision,
+        expectedVersionDigest: selected.versionDigest,
+        editLeaseToken: collaboration.snapshot?.leaseToken,
+        rebaseConflictId,
+        rebaseFromVersionDigest,
         content,
       });
       replaceSelected(data);
+      await collaboration.acquire(data.id).catch(() => undefined);
       message.success('Revision saved');
-    } catch (error) { handleFailure(error); }
+    } catch (error) { handleFailure(error, content); }
     finally { setSubmitting(false); }
   };
 
@@ -228,6 +332,8 @@ export default function AiContentReviewPage() {
     try {
       await authApi.post(endpoints.aiContentApprove(selected.id), {
         expectedRevision: selected.currentRevision,
+        expectedVersionDigest: selected.versionDigest,
+        editLeaseToken: collaboration.snapshot?.leaseToken,
         rightsCleared,
         approvalNotes: approvalNotes || undefined,
       });
@@ -241,8 +347,19 @@ export default function AiContentReviewPage() {
     if (!selected || !rejectReason.trim()) return;
     setSubmitting(true);
     try {
+      let leaseToken = collaboration.snapshot?.leaseToken;
+      if (isOwnSubmission && collaboration.snapshot?.collaborationAvailable && !leaseToken) {
+        const acquired = await collaboration.acquire(selected.id);
+        if (!acquired?.isLeaseOwner || !acquired.leaseToken) {
+          setConflict('Another administrator is editing this record; rejection was not submitted.');
+          return;
+        }
+        leaseToken = acquired.leaseToken;
+      }
       await authApi.post(endpoints.aiContentReject(selected.id), {
         expectedRevision: selected.currentRevision,
+        expectedVersionDigest: selected.versionDigest,
+        editLeaseToken: leaseToken,
         reason: rejectReason.trim(),
       });
       message.success('Content rejected');
@@ -259,11 +376,38 @@ export default function AiContentReviewPage() {
     try {
       const { data } = await authApi.post<ModerationItem>(endpoints.aiContentRefresh(selected.id), {
         expectedRevision: selected.currentRevision,
+        expectedVersionDigest: selected.versionDigest,
+        editLeaseToken: collaboration.snapshot?.leaseToken,
       });
       replaceSelected(data);
+      await collaboration.acquire(data.id).catch(() => undefined);
       message.success('Draft retention extended by 14 days');
     } catch (error) { handleFailure(error); }
     finally { setSubmitting(false); }
+  };
+
+  const forceRelease = async () => {
+    if (user?.role !== 'SuperAdmin' || forceReleaseReason.trim().length < 10) return;
+    setSubmitting(true);
+    try {
+      const released = await collaboration.forceRelease(forceReleaseReason.trim());
+      if (!released?.collaborationAvailable) {
+        message.error(released?.warningCode ?? 'Lease release could not be confirmed');
+        return;
+      }
+      const acquired = await collaboration.acquire();
+      if (!acquired?.isLeaseOwner) {
+        message.warning('Lease was released, but another editor acquired it first.');
+        return;
+      }
+      setForceReleaseOpen(false);
+      setForceReleaseReason('');
+      message.success('Editor lease released and acquired');
+    } catch (error) {
+      handleFailure(error);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -350,8 +494,29 @@ export default function AiContentReviewPage() {
               <Space direction="vertical" size={16} style={{ width: '100%' }}>
                 {conflict && <Alert type="warning" showIcon message="Revision conflict" description={conflict} closable onClose={() => setConflict(undefined)} />}
                 {isOwnSubmission && <Alert type="info" showIcon message="Separation of duties" description="You can reject this item, but another administrator must edit or approve it." />}
-                <Card title={<Space><span>{selected.headword}</span><Tag color="blue">{selected.origin}</Tag>{selected.isHumanEdited && <Tag color="gold">Human edited</Tag>}</Space>}>
-                  <Form form={form} layout="vertical" disabled={Boolean(isOwnSubmission)} onValuesChange={() => setDirty(true)} requiredMark="optional">
+                {collaboration.snapshot && !collaboration.snapshot.collaborationAvailable && (
+                  <Alert type="warning" showIcon message="Collaborative editing unavailable" description={collaboration.snapshot.warningCode ?? 'Live presence is unavailable. Editing remains protected by version checks until collaboration recovers.'} />
+                )}
+                {collaboration.snapshot?.collaborationAvailable && !collaboration.snapshot.isLeaseOwner && (
+                  <Alert
+                    type="warning"
+                    showIcon
+                    icon={<LockOutlined />}
+                    message="Another administrator is editing this record"
+                    description={
+                      <Space direction="vertical" size={4}>
+                        <Text>{collaboration.snapshot.editorDisplayName ?? `User #${collaboration.snapshot.editorUserId ?? 'unknown'}`}</Text>
+                        {collaboration.snapshot.expiresAtUtc && <Text type="secondary">Lease expires {new Date(collaboration.snapshot.expiresAtUtc).toLocaleString()}</Text>}
+                        {user?.role === 'SuperAdmin' && <Button danger size="small" icon={<UnlockOutlined />} onClick={() => setForceReleaseOpen(true)}>Force release</Button>}
+                      </Space>
+                    }
+                  />
+                )}
+                <Card
+                  title={<Space wrap><span>{selected.headword}</span><Tag color="blue">{selected.origin}</Tag>{selected.isHumanEdited && <Tag color="gold">Human edited</Tag>}</Space>}
+                  extra={<Space><Tag color={collaboration.mode === 'live' ? 'green' : collaboration.mode === 'polling' ? 'gold' : 'default'}>{collaboration.mode === 'live' ? 'Live presence' : collaboration.mode === 'polling' ? 'Polling presence' : 'Connecting'}</Tag>{hasEditLease && <Tag color="success" icon={<UnlockOutlined />}>Edit lease</Tag>}</Space>}
+                >
+                  <Form form={form} layout="vertical" disabled={editorLocked} onValuesChange={() => setDirty(true)} requiredMark="optional">
                     <Row gutter={12}>
                       <Col xs={24} md={12}><Form.Item name="word" label="Word" rules={[{ required: true }, { max: 80 }]}><Input maxLength={80} showCount /></Form.Item></Col>
                       <Col xs={24} md={12}><Form.Item name="meaning" label="Meaning" rules={[{ required: true }]}><Input /></Form.Item></Col>
@@ -361,7 +526,7 @@ export default function AiContentReviewPage() {
                     </Row>
                     <Form.Item name="description" label="English definition" rules={[{ required: true }]}><Input.TextArea rows={3} /></Form.Item>
                     <Form.Item name="exampleSentence" label="Example sentence" rules={[{ required: true }]}><Input.TextArea rows={3} /></Form.Item>
-                    <Button icon={<SaveOutlined />} onClick={() => void save()} loading={submitting} disabled={!dirty || Boolean(isOwnSubmission)}>Save revision</Button>
+                    <Button icon={<SaveOutlined />} onClick={() => void save()} loading={submitting} disabled={!dirty || editorLocked}>Save revision</Button>
                   </Form>
                 </Card>
 
@@ -385,9 +550,9 @@ export default function AiContentReviewPage() {
                     </Checkbox>
                     <Input.TextArea value={approvalNotes} maxLength={500} showCount rows={2} onChange={event => setApprovalNotes(event.target.value)} placeholder="Optional approval notes" />
                     <Space wrap>
-                      <Button type="primary" icon={<CheckOutlined />} disabled={!rightsCleared || Boolean(isOwnSubmission) || dirty} loading={submitting} onClick={() => void approve()}>Approve</Button>
-                      <Button danger icon={<CloseOutlined />} disabled={dirty} onClick={() => setRejectOpen(true)}>Reject</Button>
-                      <Button icon={<ReloadOutlined />} disabled={dirty} loading={submitting} onClick={() => void extendTtl()}>Extend 14 days</Button>
+                      <Button type="primary" icon={<CheckOutlined />} disabled={!hasMutationAccess || !rightsCleared || Boolean(isOwnSubmission) || dirty} loading={submitting} onClick={() => void approve()}>Approve</Button>
+                      <Button danger icon={<CloseOutlined />} disabled={(!hasMutationAccess && !canRequestOwnRejectionLease) || dirty} onClick={() => setRejectOpen(true)}>Reject</Button>
+                      <Button icon={<ReloadOutlined />} disabled={!hasMutationAccess || dirty} loading={submitting} onClick={() => void extendTtl()}>Extend 14 days</Button>
                       {dirty && <Text type="warning">Save the current revision before deciding.</Text>}
                     </Space>
                   </Space>
@@ -406,6 +571,62 @@ export default function AiContentReviewPage() {
 
       <Modal title="Reject generated content" open={rejectOpen} okText="Reject" okButtonProps={{ danger: true, disabled: !rejectReason.trim() }} confirmLoading={submitting} onOk={() => void reject()} onCancel={() => { setRejectOpen(false); setRejectReason(''); }}>
         <Input.TextArea autoFocus rows={4} maxLength={500} showCount value={rejectReason} onChange={event => setRejectReason(event.target.value)} placeholder="Reason; use HALLUCINATION: ... or SAFETY_VIOLATION: ... to block automatic re-proposal" />
+      </Modal>
+
+      <Modal
+        title="Resolve concurrent edits"
+        open={Boolean(conflictReport)}
+        width={920}
+        okText="Rebase selected values"
+        cancelText="Keep server version"
+        onOk={rebaseDraft}
+        onCancel={keepServerVersion}
+        closable={false}
+        maskClosable={false}
+      >
+        <Alert
+          type="warning"
+          showIcon
+          message="The record changed while you were editing"
+          description="Compare each conflicting field. Rebase preserves your non-conflicting changes and lets you choose which value wins here; review the form again before saving."
+          style={{ marginBottom: 16 }}
+        />
+        <Table<ConflictField>
+          size="small"
+          pagination={false}
+          rowKey="field"
+          dataSource={conflictReport?.fields ?? []}
+          scroll={{ x: 760 }}
+          columns={[
+            { title: 'Field', dataIndex: 'field', width: 130, render: value => <Text code>{value}</Text> },
+            { title: 'Base', dataIndex: 'baseValue', render: value => <Text type="secondary">{value || '—'}</Text> },
+            { title: 'Server now', dataIndex: 'currentValue', render: value => value || '—' },
+            { title: 'Your draft', dataIndex: 'attemptedValue', render: value => value || '—' },
+            { title: 'Use', width: 190, render: (_, field) => (
+              <Radio.Group
+                value={rebaseChoices[field.field] ?? (field.kind === 'SERVER_ONLY' ? 'current' : 'attempted')}
+                disabled={!isAiContentField(field.field)}
+                onChange={event => setRebaseChoices(current => ({ ...current, [field.field]: event.target.value }))}
+                options={[{ label: 'Server', value: 'current' }, { label: 'Mine', value: 'attempted' }]}
+                optionType="button"
+                buttonStyle="solid"
+              />
+            ) },
+          ]}
+        />
+      </Modal>
+
+      <Modal
+        title="Force release editor lease"
+        open={forceReleaseOpen}
+        okText="Force release"
+        okButtonProps={{ danger: true, disabled: user?.role !== 'SuperAdmin' || forceReleaseReason.trim().length < 10 }}
+        confirmLoading={submitting}
+        onOk={() => void forceRelease()}
+        onCancel={() => { setForceReleaseOpen(false); setForceReleaseReason(''); }}
+      >
+        <Alert type="warning" showIcon message="SuperAdmin override" description="Use this only when the current editor is unavailable. The action and reason are audited." style={{ marginBottom: 12 }} />
+        <Input.TextArea autoFocus rows={3} minLength={10} maxLength={500} showCount value={forceReleaseReason} onChange={event => setForceReleaseReason(event.target.value)} placeholder="Required reason (at least 10 characters)" />
       </Modal>
     </div>
   );

@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using WordSoul.Application.DTOs.Vocabulary;
 using WordSoul.Application.DTOs.VocabularySet;
+using WordSoul.Application.Exceptions;
 using WordSoul.Application.Interfaces.Services;
 using WordSoul.Application.Policies;
 using WordSoul.Domain.Entities;
@@ -12,7 +13,9 @@ using WordSoul.Infrastructure.Persistence;
 
 namespace WordSoul.Infrastructure.Services;
 
-public sealed class AiContentModerationService(WordSoulDbContext dbContext) : IAiContentModerationService
+public sealed class AiContentModerationService(
+    WordSoulDbContext dbContext,
+    IAiContentCollaborationService collaboration) : IAiContentModerationService
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -90,13 +93,14 @@ public sealed class AiContentModerationService(WordSoulDbContext dbContext) : IA
     public async Task<AiContentModerationDto> EditAsync(
         Guid id,
         int actorUserId,
-        int expectedRevision,
+        AiContentMutationContext mutation,
         AiGeneratedVocabularyDto content,
         CancellationToken cancellationToken = default)
     {
         await EnsureContentAdminAsync(actorUserId, cancellationToken);
         var record = await GetRecordAsync(id, cancellationToken);
-        EnsureRevision(record, expectedRevision);
+        await collaboration.EnsureMutationAllowedAsync(id, actorUserId, mutation.EditLeaseToken, cancellationToken);
+        await EnsureVersionAsync(record, mutation, actorUserId, content, cancellationToken);
         EnsurePending(record);
         EnsureSnapshotIntegrity(record);
         if (record.RequestedByUserId == actorUserId)
@@ -116,14 +120,16 @@ public sealed class AiContentModerationService(WordSoulDbContext dbContext) : IA
         record.ReviewedAtUtc = null;
         AppendRevision(record, "EDITED", actorUserId, false, null);
         AppendGovernanceAudit(record.Id, "REFRESHED_BY_EDIT", actorUserId, DateTime.UtcNow);
-        await dbContext.SaveChangesAsync(cancellationToken);
+        AppendRebaseCommit(record, mutation, actorUserId, normalizedContent);
+        await SaveMutationAsync(record, mutation, actorUserId, normalizedContent, cancellationToken);
+        await collaboration.ReleaseAsync(id, actorUserId, mutation.EditLeaseToken, cancellationToken);
         return Map(record);
     }
 
     public async Task<AiContentModerationDto> ApproveAsync(
         Guid id,
         int actorUserId,
-        int expectedRevision,
+        AiContentMutationContext mutation,
         bool rightsCleared,
         string? approvalNotes,
         CancellationToken cancellationToken = default)
@@ -132,7 +138,8 @@ public sealed class AiContentModerationService(WordSoulDbContext dbContext) : IA
         if (!rightsCleared)
             throw new InvalidOperationException("AI_RIGHTS_CLEARANCE_REQUIRED");
         var record = await GetRecordAsync(id, cancellationToken);
-        EnsureRevision(record, expectedRevision);
+        await collaboration.EnsureMutationAllowedAsync(id, actorUserId, mutation.EditLeaseToken, cancellationToken);
+        await EnsureVersionAsync(record, mutation, actorUserId, Deserialize(record.CurrentContentJson), cancellationToken);
         EnsurePending(record);
         if (record.RequestedByUserId == actorUserId)
             throw new UnauthorizedAccessException("AI_SELF_APPROVAL_FORBIDDEN");
@@ -146,20 +153,22 @@ public sealed class AiContentModerationService(WordSoulDbContext dbContext) : IA
         record.ApprovedByUserId = actorUserId;
         record.ReviewedAtUtc = DateTime.UtcNow;
         AppendRevision(record, "APPROVED", actorUserId, true, normalizedNotes);
-        await dbContext.SaveChangesAsync(cancellationToken);
+        await SaveMutationAsync(record, mutation, actorUserId, Deserialize(record.CurrentContentJson), cancellationToken);
+        await collaboration.ReleaseAsync(id, actorUserId, mutation.EditLeaseToken, cancellationToken);
         return Map(record);
     }
 
     public async Task<AiContentModerationDto> RejectAsync(
         Guid id,
         int actorUserId,
-        int expectedRevision,
+        AiContentMutationContext mutation,
         string reason,
         CancellationToken cancellationToken = default)
     {
         await EnsureContentAdminAsync(actorUserId, cancellationToken);
         var record = await GetRecordAsync(id, cancellationToken);
-        EnsureRevision(record, expectedRevision);
+        await collaboration.EnsureMutationAllowedAsync(id, actorUserId, mutation.EditLeaseToken, cancellationToken);
+        await EnsureVersionAsync(record, mutation, actorUserId, Deserialize(record.CurrentContentJson), cancellationToken);
         EnsurePending(record);
         EnsureSnapshotIntegrity(record);
         var normalizedReason = AiContentEditorPolicy.ValidateReason(reason);
@@ -182,19 +191,21 @@ public sealed class AiContentModerationService(WordSoulDbContext dbContext) : IA
                 PolicyVersion = AiStagingGovernancePolicy.Version
             });
         }
-        await dbContext.SaveChangesAsync(cancellationToken);
+        await SaveMutationAsync(record, mutation, actorUserId, Deserialize(record.CurrentContentJson), cancellationToken);
+        await collaboration.ReleaseAsync(id, actorUserId, mutation.EditLeaseToken, cancellationToken);
         return Map(record);
     }
 
     public async Task<AiContentModerationDto> RefreshAsync(
         Guid id,
         int actorUserId,
-        int expectedRevision,
+        AiContentMutationContext mutation,
         CancellationToken cancellationToken = default)
     {
         await EnsureContentAdminAsync(actorUserId, cancellationToken);
         var record = await GetRecordAsync(id, cancellationToken);
-        EnsureRevision(record, expectedRevision);
+        await collaboration.EnsureMutationAllowedAsync(id, actorUserId, mutation.EditLeaseToken, cancellationToken);
+        await EnsureVersionAsync(record, mutation, actorUserId, Deserialize(record.CurrentContentJson), cancellationToken);
         EnsurePending(record);
         EnsureSnapshotIntegrity(record);
 
@@ -203,7 +214,8 @@ public sealed class AiContentModerationService(WordSoulDbContext dbContext) : IA
         record.ExpiresAtUtc = now.AddDays(AiStagingGovernancePolicy.DraftExpirationDays);
         AppendRevision(record, "REFRESHED", actorUserId, false, null);
         AppendGovernanceAudit(record.Id, "REFRESHED", actorUserId, now);
-        await dbContext.SaveChangesAsync(cancellationToken);
+        await SaveMutationAsync(record, mutation, actorUserId, Deserialize(record.CurrentContentJson), cancellationToken);
+        await collaboration.ReleaseAsync(id, actorUserId, mutation.EditLeaseToken, cancellationToken);
         return Map(record);
     }
 
@@ -274,10 +286,44 @@ public sealed class AiContentModerationService(WordSoulDbContext dbContext) : IA
             .SingleOrDefaultAsync(record => record.Id == id, cancellationToken)
         ?? throw new KeyNotFoundException("AI_CONTENT_RECORD_NOT_FOUND");
 
-    private static void EnsureRevision(AiVocabularyContentRecord record, int expectedRevision)
+    private async Task EnsureVersionAsync(
+        AiVocabularyContentRecord record,
+        AiContentMutationContext mutation,
+        int actorUserId,
+        AiGeneratedVocabularyDto attemptedContent,
+        CancellationToken cancellationToken)
     {
-        if (record.CurrentRevision != expectedRevision)
-            throw new InvalidOperationException("AI_CONTENT_REVISION_CONFLICT");
+        var currentDigest = VersionDigest(record);
+        if (record.CurrentRevision == mutation.ExpectedRevision &&
+            string.Equals(currentDigest, mutation.ExpectedVersionDigest, StringComparison.Ordinal))
+            return;
+
+        var conflict = BuildConflict(record, mutation, attemptedContent);
+        AppendGovernanceAudit(record.Id, "CONCURRENCY_CONFLICT", actorUserId, conflict.CreatedAtUtc);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        throw new AiContentConcurrencyConflictException(conflict);
+    }
+
+    private async Task SaveMutationAsync(
+        AiVocabularyContentRecord record,
+        AiContentMutationContext mutation,
+        int actorUserId,
+        AiGeneratedVocabularyDto attemptedContent,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            dbContext.ChangeTracker.Clear();
+            var current = await GetRecordAsync(record.Id, cancellationToken);
+            var conflict = BuildConflict(current, mutation, attemptedContent);
+            AppendGovernanceAudit(current.Id, "CONCURRENCY_CONFLICT", actorUserId, conflict.CreatedAtUtc);
+            await dbContext.SaveChangesAsync(cancellationToken);
+            throw new AiContentConcurrencyConflictException(conflict);
+        }
     }
 
     private static void EnsurePending(AiVocabularyContentRecord record)
@@ -328,6 +374,133 @@ public sealed class AiContentModerationService(WordSoulDbContext dbContext) : IA
             Reason = reason
         });
 
+    private void AppendRebaseCommit(
+        AiVocabularyContentRecord record,
+        AiContentMutationContext mutation,
+        int actorUserId,
+        AiGeneratedVocabularyDto resolvedContent)
+    {
+        var hasConflictId = mutation.RebaseConflictId.HasValue;
+        var hasBaseDigest = !string.IsNullOrWhiteSpace(mutation.RebaseFromVersionDigest);
+        if (hasConflictId != hasBaseDigest)
+            throw new InvalidOperationException("AI_CONTENT_REBASE_CONTEXT_INCOMPLETE");
+        if (!hasConflictId) return;
+
+        var expectedConflictId = ConflictId(
+            record.Id, mutation.RebaseFromVersionDigest!, mutation.ExpectedVersionDigest);
+        var baseRevision = record.Revisions.FirstOrDefault(revision =>
+            revision.RevisionNumber < record.CurrentRevision &&
+            string.Equals(
+                VersionDigest(record.Id, revision.RevisionNumber,
+                    AiContentModerationStatus.PendingReview, revision.ContentSha256),
+                mutation.RebaseFromVersionDigest,
+                StringComparison.Ordinal));
+        if (baseRevision is null || mutation.RebaseConflictId != expectedConflictId ||
+            string.Equals(mutation.RebaseFromVersionDigest, mutation.ExpectedVersionDigest,
+                StringComparison.Ordinal))
+            throw new InvalidOperationException("AI_CONTENT_REBASE_CONTEXT_INVALID");
+
+        var previousRevision = record.Revisions
+            .Where(revision => revision.RevisionNumber < record.CurrentRevision)
+            .OrderByDescending(revision => revision.RevisionNumber)
+            .FirstOrDefault();
+        var previousContent = previousRevision is null
+            ? Deserialize(record.OriginalContentJson)
+            : Deserialize(previousRevision.ContentSnapshotJson);
+        var resolvedFields = ContentFields(previousContent, resolvedContent)
+            .Where(field => !string.Equals(field.CurrentValue, field.AttemptedValue, StringComparison.Ordinal))
+            .ToList();
+        dbContext.AiContentRebaseCommitRecords.Add(new AiContentRebaseCommitRecord
+        {
+            AiVocabularyContentRecordId = record.Id,
+            ConflictId = mutation.RebaseConflictId!.Value,
+            BaseVersionDigest = mutation.RebaseFromVersionDigest!,
+            TargetVersionDigest = VersionDigest(record),
+            RebasedByUserId = actorUserId,
+            ResolvedFieldsJson = JsonSerializer.Serialize(resolvedFields, JsonOptions),
+            CommittedAtUtc = DateTime.UtcNow
+        });
+        AppendGovernanceAudit(record.Id, "REBASE_COMMITTED", actorUserId, DateTime.UtcNow);
+    }
+
+    private static AiContentConcurrencyConflictDto BuildConflict(
+        AiVocabularyContentRecord record,
+        AiContentMutationContext mutation,
+        AiGeneratedVocabularyDto attemptedContent)
+    {
+        var baseRevision = record.Revisions.SingleOrDefault(
+            revision => revision.RevisionNumber == mutation.ExpectedRevision);
+        var baseContent = baseRevision is null ? null : Deserialize(baseRevision.ContentSnapshotJson);
+        var currentContent = Deserialize(record.CurrentContentJson);
+        var fields = ContentFields(currentContent, attemptedContent, baseContent).ToList();
+        fields.Add(new AiContentStructuralDiffFieldDto
+        {
+            Field = "revision",
+            BaseValue = mutation.ExpectedRevision.ToString(),
+            CurrentValue = record.CurrentRevision.ToString(),
+            AttemptedValue = mutation.ExpectedRevision.ToString(),
+            Kind = record.CurrentRevision == mutation.ExpectedRevision ? "UNCHANGED" : "SERVER_ONLY"
+        });
+        return new AiContentConcurrencyConflictDto
+        {
+            ConflictId = ConflictId(record.Id, mutation.ExpectedVersionDigest, VersionDigest(record)),
+            RecordId = record.Id,
+            AttemptedVersionDigest = mutation.ExpectedVersionDigest,
+            CurrentVersionDigest = VersionDigest(record),
+            CreatedAtUtc = DateTime.UtcNow,
+            Fields = fields,
+            Current = Map(record)
+        };
+    }
+
+    private static IEnumerable<AiContentStructuralDiffFieldDto> ContentFields(
+        AiGeneratedVocabularyDto current,
+        AiGeneratedVocabularyDto attempted,
+        AiGeneratedVocabularyDto? @base = null)
+    {
+        yield return Diff("word", @base?.Word, current.Word, attempted.Word);
+        yield return Diff("meaning", @base?.Meaning, current.Meaning, attempted.Meaning);
+        yield return Diff("pronunciation", @base?.Pronunciation, current.Pronunciation, attempted.Pronunciation);
+        yield return Diff("partOfSpeech", @base?.PartOfSpeech, current.PartOfSpeech, attempted.PartOfSpeech);
+        yield return Diff("cefrLevel", @base?.CefrLevel, current.CefrLevel, attempted.CefrLevel);
+        yield return Diff("description", @base?.Description, current.Description, attempted.Description);
+        yield return Diff("exampleSentence", @base?.ExampleSentence, current.ExampleSentence, attempted.ExampleSentence);
+    }
+
+    private static AiContentStructuralDiffFieldDto Diff(
+        string field, string? baseValue, string? currentValue, string? attemptedValue)
+    {
+        var kind = string.Equals(currentValue, attemptedValue, StringComparison.Ordinal)
+            ? "SAME_CHANGE"
+            : string.Equals(baseValue, currentValue, StringComparison.Ordinal)
+                ? "CLIENT_ONLY"
+                : string.Equals(baseValue, attemptedValue, StringComparison.Ordinal)
+                    ? "SERVER_ONLY"
+                    : "HARD_CONFLICT";
+        return new AiContentStructuralDiffFieldDto
+        {
+            Field = field,
+            BaseValue = baseValue,
+            CurrentValue = currentValue,
+            AttemptedValue = attemptedValue,
+            Kind = kind
+        };
+    }
+
+    private static string VersionDigest(AiVocabularyContentRecord record) => VersionDigest(
+        record.Id, record.CurrentRevision, record.ModerationStatus, record.CurrentContentSha256);
+
+    private static string VersionDigest(
+        Guid recordId, int revision, AiContentModerationStatus status, string contentSha256) =>
+        Hash($"{recordId:N}|{revision}|{status}|{contentSha256}");
+
+    private static Guid ConflictId(Guid recordId, string attemptedDigest, string currentDigest)
+    {
+        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(
+            $"M02-AI-CONFLICT-1|{recordId:N}|{attemptedDigest}|{currentDigest}"));
+        return new Guid(bytes.AsSpan(0, 16));
+    }
+
     private static AiContentModerationDto Map(AiVocabularyContentRecord record)
     {
         var revisions = record.Revisions.OrderBy(revision => revision.RevisionNumber).ToList();
@@ -351,6 +524,7 @@ public sealed class AiContentModerationService(WordSoulDbContext dbContext) : IA
             GenerationCostTokens = record.GenerationCostTokens,
             ModerationStatus = record.ModerationStatus.ToString(),
             CurrentRevision = record.CurrentRevision,
+            VersionDigest = VersionDigest(record),
             RightsCleared = record.RightsCleared,
             ApprovedByUserId = record.ApprovedByUserId,
             ReviewedAtUtc = record.ReviewedAtUtc,

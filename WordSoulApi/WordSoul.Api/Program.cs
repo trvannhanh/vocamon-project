@@ -169,7 +169,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 var path = context.HttpContext.Request.Path;
                 if (!string.IsNullOrEmpty(accessToken) &&
                     (path.StartsWithSegments(ApiRoutes.NotificationHub) ||
-                     path.StartsWithSegments(ApiRoutes.BattleHub)))
+                     path.StartsWithSegments(ApiRoutes.BattleHub) ||
+                     path.StartsWithSegments(ApiRoutes.AiContentCollaborationHub)))
                 {
                     context.Token = accessToken;
                 }
@@ -426,6 +427,7 @@ if (aiVocabularyLiveEnabled && providerReleaseGateSatisfied)
 else
     builder.Services.AddSingleton<IAiVocabularyContentService, DisabledAiVocabularyContentService>();
 builder.Services.AddScoped<IAiContentModerationService, AiContentModerationService>();
+builder.Services.AddScoped<IAiContentCollaborationService, AiContentCollaborationService>();
 builder.Services.AddScoped<IAiStagingGovernanceService, AiStagingGovernanceService>();
 if (imageSearchLiveEnabled && providerReleaseGateSatisfied)
     builder.Services.AddHttpClient<IImageSearchService, UnsplashImageSearchService>()
@@ -543,6 +545,9 @@ app.MapHub<NotificationHub>(ApiRoutes.NotificationHub)
 app.MapHub<BattleHub>(ApiRoutes.BattleHub)
    .RequireCors("AllowFrontend")
    .DisableRateLimiting();  // ← critical: same reason
+app.MapHub<AiContentCollaborationHub>(ApiRoutes.AiContentCollaborationHub)
+   .RequireCors("AllowFrontend")
+   .DisableRateLimiting();
 
 // 13. Migration
 using (var scope = app.Services.CreateScope())

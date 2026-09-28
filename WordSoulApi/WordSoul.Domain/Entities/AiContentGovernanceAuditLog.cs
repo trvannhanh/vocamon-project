@@ -10,4 +10,5 @@ public sealed class AiContentGovernanceAuditLog
     public int AffectedRecords { get; set; }
     public long StorageBytesReclaimed { get; set; }
     public string PolicyVersion { get; set; } = string.Empty;
+    public string? Details { get; set; }
 }

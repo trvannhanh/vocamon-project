@@ -268,6 +268,10 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("AiVocabularyContentRecordId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("Details")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<DateTime>("OccurredAtUtc")
                         .HasColumnType("datetime2");
 
@@ -284,6 +288,52 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.HasIndex("Action", "OccurredAtUtc");
 
                     b.ToTable("AiContentGovernanceAuditLogs");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.AiContentRebaseCommitRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AiVocabularyContentRecordId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BaseVersionDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nchar(64)")
+                        .IsFixedLength();
+
+                    b.Property<DateTime>("CommittedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ConflictId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("RebasedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ResolvedFieldsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TargetVersionDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nchar(64)")
+                        .IsFixedLength();
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConflictId")
+                        .IsUnique();
+
+                    b.HasIndex("RebasedByUserId");
+
+                    b.HasIndex("AiVocabularyContentRecordId", "CommittedAtUtc");
+
+                    b.ToTable("AiContentRebaseCommitRecords");
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.AiContentRejectionBlock", b =>
@@ -4400,6 +4450,21 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.AiContentRebaseCommitRecord", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.AiVocabularyContentRecord", null)
+                        .WithMany()
+                        .HasForeignKey("AiVocabularyContentRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("WordSoul.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("RebasedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.AiVocabularyContentRecord", b =>

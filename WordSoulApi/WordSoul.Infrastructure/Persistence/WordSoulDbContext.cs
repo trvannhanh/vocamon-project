@@ -74,6 +74,7 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<AiContentGovernanceAuditLog> AiContentGovernanceAuditLogs { get; set; }
         public DbSet<AiContentRejectionBlock> AiContentRejectionBlocks { get; set; }
         public DbSet<AiProviderUsageRecord> AiProviderUsageRecords { get; set; }
+        public DbSet<AiContentRebaseCommitRecord> AiContentRebaseCommitRecords { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -138,6 +139,7 @@ namespace WordSoul.Infrastructure.Persistence
                 entity.HasKey(log => log.Id);
                 entity.Property(log => log.Action).HasMaxLength(30).IsRequired();
                 entity.Property(log => log.PolicyVersion).HasMaxLength(60).IsRequired();
+                entity.Property(log => log.Details).HasMaxLength(1000);
                 entity.HasIndex(log => new { log.Action, log.OccurredAtUtc });
             });
 
@@ -181,6 +183,24 @@ namespace WordSoul.Infrastructure.Persistence
                 entity.Property(revision => revision.ContentSnapshotJson).IsRequired();
                 entity.Property(revision => revision.ContentSha256).HasMaxLength(64).IsFixedLength().IsRequired();
                 entity.HasIndex(revision => new { revision.AiVocabularyContentRecordId, revision.RevisionNumber }).IsUnique();
+            });
+
+            modelBuilder.Entity<AiContentRebaseCommitRecord>(entity =>
+            {
+                entity.HasKey(record => record.Id);
+                entity.Property(record => record.BaseVersionDigest).HasMaxLength(64).IsFixedLength().IsRequired();
+                entity.Property(record => record.TargetVersionDigest).HasMaxLength(64).IsFixedLength().IsRequired();
+                entity.Property(record => record.ResolvedFieldsJson).IsRequired();
+                entity.HasIndex(record => record.ConflictId).IsUnique();
+                entity.HasIndex(record => new { record.AiVocabularyContentRecordId, record.CommittedAtUtc });
+                entity.HasOne<AiVocabularyContentRecord>()
+                    .WithMany()
+                    .HasForeignKey(record => record.AiVocabularyContentRecordId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne<User>()
+                    .WithMany()
+                    .HasForeignKey(record => record.RebasedByUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
 
             //LearningSession 1 - N AnswerRecord relationship

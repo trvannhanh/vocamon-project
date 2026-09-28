@@ -44,6 +44,11 @@ export const endpoints = {
   aiContentApprove: (id: string) => `/admin/ai-content/${id}/approve`,
   aiContentReject: (id: string) => `/admin/ai-content/${id}/reject`,
   aiContentRefresh: (id: string) => `/admin/ai-content/${id}/refresh`,
+  aiContentCollaboration: (id: string) => `/admin/ai-content/${id}/collaboration`,
+  aiContentAcquireLease: (id: string) => `/admin/ai-content/${id}/collaboration/acquire`,
+  aiContentHeartbeatLease: (id: string) => `/admin/ai-content/${id}/collaboration/heartbeat`,
+  aiContentReleaseLease: (id: string) => `/admin/ai-content/${id}/collaboration/release`,
+  aiContentForceReleaseLease: (id: string) => `/admin/ai-content/${id}/collaboration/force-release`,
 
   // Quests & Achievements
   adminQuests: '/admin/quests-achievements/quests',
@@ -94,6 +99,8 @@ const getCookie = (name: string) => {
   if (parts.length === 2) return parts.pop()?.split(';').shift() || null;
   return null;
 };
+
+export const getAdminAccessToken = () => getCookie(ACCESS_TOKEN_KEY);
 
 const setCookie = (name: string, value: string, days = 7) => {
   if (typeof document === 'undefined') return;
