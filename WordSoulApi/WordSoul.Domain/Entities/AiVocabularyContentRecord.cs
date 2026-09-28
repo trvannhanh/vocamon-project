@@ -8,6 +8,7 @@ public class AiVocabularyContentRecord
     public int RequestedByUserId { get; set; }
     public string RequestItemId { get; set; } = string.Empty;
     public string Headword { get; set; } = string.Empty;
+    public string PartOfSpeech { get; set; } = string.Empty;
     public string OriginalContentJson { get; set; } = string.Empty;
     public string CurrentContentJson { get; set; } = string.Empty;
     public string OriginalContentSha256 { get; set; } = string.Empty;
@@ -18,6 +19,8 @@ public class AiVocabularyContentRecord
     public string PromptTemplateId { get; set; } = string.Empty;
     public string QualityPolicyVersion { get; set; } = string.Empty;
     public DateTime GeneratedAtUtc { get; set; }
+    public DateTime ExpiresAtUtc { get; set; }
+    public DateTime? ArchivedAtUtc { get; set; }
     public int GenerationCostTokens { get; set; }
     public AiContentModerationStatus ModerationStatus { get; set; } = AiContentModerationStatus.PendingReview;
     public int CurrentRevision { get; set; }

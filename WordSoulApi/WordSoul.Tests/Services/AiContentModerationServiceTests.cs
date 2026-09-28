@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using WordSoul.Application.DTOs.Vocabulary;
 using WordSoul.Application.DTOs.VocabularySet;
+using WordSoul.Application.Policies;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
 using WordSoul.Infrastructure.Persistence;
@@ -28,6 +29,7 @@ public sealed class AiContentModerationServiceTests
         record.ModelVersion.Should().Be("gemini-test");
         record.PromptTemplateId.Should().Be(AiVocabularyContentContract.PromptVersion);
         record.GeneratedAtUtc.Should().NotBe(default);
+        record.ExpiresAtUtc.Should().BeCloseTo(DateTime.UtcNow.AddDays(14), TimeSpan.FromSeconds(5));
         record.GenerationCostTokens.Should().Be(42);
         record.ModerationStatus.Should().Be(AiContentModerationStatus.PendingReview);
         record.RightsCleared.Should().BeFalse();
@@ -207,6 +209,43 @@ public sealed class AiContentModerationServiceTests
     }
 
     [Fact]
+    public async Task SevereRejection_CreatesDurableGenerationBlock()
+    {
+        await using var db = CreateContext();
+        db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
+        await db.SaveChangesAsync();
+        var service = new AiContentModerationService(db);
+        var id = await service.StageAsync(1, "item-001", ValidPreview());
+
+        await service.RejectAsync(id, 2, 0, AiStagingGovernancePolicy.HallucinationReason);
+
+        (await service.IsGenerationBlockedAsync(" HELLO ", "INTERJECTION")).Should().BeTrue();
+        db.AiContentRejectionBlocks.Should().ContainSingle(block =>
+            block.SourceRecordId == id &&
+            block.ReasonCode == AiStagingGovernancePolicy.HallucinationReason);
+    }
+
+    [Fact]
+    public async Task Refresh_ExtendsTtlAndCreatesRevisionAndGovernanceAudit()
+    {
+        await using var db = CreateContext();
+        db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
+        await db.SaveChangesAsync();
+        var service = new AiContentModerationService(db);
+        var id = await service.StageAsync(1, "item-001", ValidPreview());
+        var record = await db.AiVocabularyContentRecords.SingleAsync();
+        record.ExpiresAtUtc = DateTime.UtcNow.AddMinutes(1);
+        await db.SaveChangesAsync();
+
+        var refreshed = await service.RefreshAsync(id, 2, 0);
+
+        refreshed.CurrentRevision.Should().Be(1);
+        refreshed.ExpiresAtUtc.Should().BeCloseTo(DateTime.UtcNow.AddDays(14), TimeSpan.FromSeconds(5));
+        refreshed.Revisions.Last().Action.Should().Be("REFRESHED");
+        db.AiContentGovernanceAuditLogs.Should().ContainSingle(log => log.Action == "REFRESHED");
+    }
+
+    [Fact]
     public async Task TerminalModerationRecord_CannotBeEditedOrReviewedAgain()
     {
         await using var db = CreateContext();
@@ -298,7 +337,8 @@ public sealed class AiContentModerationServiceTests
         [
             new EditAiContentRequestDto { Content = ValidContent() },
             new ApproveAiContentRequestDto { RightsCleared = true },
-            new RejectAiContentRequestDto { Reason = "Duplicate" }
+            new RejectAiContentRequestDto { Reason = "Duplicate" },
+            new RefreshAiContentRequestDto()
         ];
 
         foreach (var request in requests)

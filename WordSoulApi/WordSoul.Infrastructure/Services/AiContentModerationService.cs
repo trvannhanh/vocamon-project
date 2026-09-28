@@ -42,6 +42,7 @@ public sealed class AiContentModerationService(WordSoulDbContext dbContext) : IA
             RequestedByUserId = requestedByUserId,
             RequestItemId = requestItemId,
             Headword = content.Word,
+            PartOfSpeech = content.PartOfSpeech,
             OriginalContentJson = json,
             CurrentContentJson = json,
             OriginalContentSha256 = digest,
@@ -52,6 +53,7 @@ public sealed class AiContentModerationService(WordSoulDbContext dbContext) : IA
             PromptTemplateId = preview.AiPromptVersion,
             QualityPolicyVersion = preview.AiQualityPolicyVersion,
             GeneratedAtUtc = preview.AiGeneratedAtUtc.Value,
+            ExpiresAtUtc = now.AddDays(AiStagingGovernancePolicy.DraftExpirationDays),
             GenerationCostTokens = preview.AiGenerationCostTokens.Value,
             ModerationStatus = AiContentModerationStatus.PendingReview,
             Revisions =
@@ -106,11 +108,14 @@ public sealed class AiContentModerationService(WordSoulDbContext dbContext) : IA
         record.CurrentContentJson = json;
         record.CurrentContentSha256 = Hash(json);
         record.Headword = normalizedContent.Word;
+        record.PartOfSpeech = normalizedContent.PartOfSpeech;
+        record.ExpiresAtUtc = DateTime.UtcNow.AddDays(AiStagingGovernancePolicy.DraftExpirationDays);
         record.ModerationStatus = AiContentModerationStatus.PendingReview;
         record.RightsCleared = false;
         record.ApprovedByUserId = null;
         record.ReviewedAtUtc = null;
         AppendRevision(record, "EDITED", actorUserId, false, null);
+        AppendGovernanceAudit(record.Id, "REFRESHED_BY_EDIT", actorUserId, DateTime.UtcNow);
         await dbContext.SaveChangesAsync(cancellationToken);
         return Map(record);
     }
@@ -163,9 +168,56 @@ public sealed class AiContentModerationService(WordSoulDbContext dbContext) : IA
         record.RightsCleared = false;
         record.ApprovedByUserId = null;
         record.ReviewedAtUtc = DateTime.UtcNow;
+        record.ArchivedAtUtc = record.ReviewedAtUtc;
         AppendRevision(record, "REJECTED", actorUserId, false, normalizedReason);
+        if (AiStagingGovernancePolicy.CreatesRejectionBlock(normalizedReason))
+        {
+            dbContext.AiContentRejectionBlocks.Add(new AiContentRejectionBlock
+            {
+                SourceRecordId = record.Id,
+                NormalizedHeadword = AiStagingGovernancePolicy.NormalizeIdentity(record.Headword),
+                PartOfSpeech = AiStagingGovernancePolicy.NormalizeIdentity(record.PartOfSpeech),
+                ReasonCode = AiStagingGovernancePolicy.RejectionReasonCode(normalizedReason),
+                CreatedAtUtc = record.ReviewedAtUtc.Value,
+                PolicyVersion = AiStagingGovernancePolicy.Version
+            });
+        }
         await dbContext.SaveChangesAsync(cancellationToken);
         return Map(record);
+    }
+
+    public async Task<AiContentModerationDto> RefreshAsync(
+        Guid id,
+        int actorUserId,
+        int expectedRevision,
+        CancellationToken cancellationToken = default)
+    {
+        await EnsureContentAdminAsync(actorUserId, cancellationToken);
+        var record = await GetRecordAsync(id, cancellationToken);
+        EnsureRevision(record, expectedRevision);
+        EnsurePending(record);
+        EnsureSnapshotIntegrity(record);
+
+        var now = DateTime.UtcNow;
+        record.CurrentRevision++;
+        record.ExpiresAtUtc = now.AddDays(AiStagingGovernancePolicy.DraftExpirationDays);
+        AppendRevision(record, "REFRESHED", actorUserId, false, null);
+        AppendGovernanceAudit(record.Id, "REFRESHED", actorUserId, now);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Map(record);
+    }
+
+    public Task<bool> IsGenerationBlockedAsync(
+        string headword,
+        string? partOfSpeech,
+        CancellationToken cancellationToken = default)
+    {
+        var normalizedHeadword = AiStagingGovernancePolicy.NormalizeIdentity(headword);
+        var normalizedPartOfSpeech = AiStagingGovernancePolicy.NormalizeIdentity(partOfSpeech ?? string.Empty);
+        return dbContext.AiContentRejectionBlocks.AsNoTracking().AnyAsync(block =>
+            block.NormalizedHeadword == normalizedHeadword &&
+            (normalizedPartOfSpeech == string.Empty || block.PartOfSpeech == normalizedPartOfSpeech),
+            cancellationToken);
     }
 
     public async Task<AiGeneratedVocabularyDto> ResolveApprovedContentAsync(
@@ -293,6 +345,9 @@ public sealed class AiContentModerationService(WordSoulDbContext dbContext) : IA
             PromptTemplateId = record.PromptTemplateId,
             QualityPolicyVersion = record.QualityPolicyVersion,
             GeneratedAtUtc = record.GeneratedAtUtc,
+            ExpiresAtUtc = record.ExpiresAtUtc,
+            ArchivedAtUtc = record.ArchivedAtUtc,
+            GovernancePolicyVersion = AiStagingGovernancePolicy.Version,
             GenerationCostTokens = record.GenerationCostTokens,
             ModerationStatus = record.ModerationStatus.ToString(),
             CurrentRevision = record.CurrentRevision,
@@ -331,4 +386,15 @@ public sealed class AiContentModerationService(WordSoulDbContext dbContext) : IA
         JsonSerializer.Deserialize<AiGeneratedVocabularyDto>(json, JsonOptions)
         ?? throw new InvalidOperationException("AI_CONTENT_SNAPSHOT_INVALID");
     private static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
+
+    private void AppendGovernanceAudit(Guid recordId, string action, int actorUserId, DateTime occurredAtUtc) =>
+        dbContext.AiContentGovernanceAuditLogs.Add(new AiContentGovernanceAuditLog
+        {
+            AiVocabularyContentRecordId = recordId,
+            Action = action,
+            ActorUserId = actorUserId,
+            OccurredAtUtc = occurredAtUtc,
+            AffectedRecords = 1,
+            PolicyVersion = AiStagingGovernancePolicy.Version
+        });
 }

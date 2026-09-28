@@ -654,6 +654,33 @@ public class VocabularySetServiceTests
     }
 
     [Fact]
+    public async Task AiPreview_SevereRejectionBlockSkipsCacheAndProviderAndAllowsManualEntry()
+    {
+        var (service, deps) = CreateService();
+        deps.VocabRepo.Setup(repo => repo.GetVocabulariesByWordsAsync(
+                It.IsAny<List<string>>(), 7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        deps.AiModeration.Setup(moderation => moderation.IsGenerationBlockedAsync(
+                "fabricated", "noun", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        var result = await service.AiPreviewVocabularySetAsync(new AiPreviewRequestDto
+        {
+            Items = [new AiPreviewRequestItemDto { Word = "fabricated", PartOfSpeech = "noun" }]
+        }, 7);
+
+        result.Should().ContainSingle();
+        result[0].AiStatus.Should().Be(AiVocabularyContentContract.Rejected);
+        result[0].AiReasonCode.Should().Be(AiStagingGovernancePolicy.RejectionWarningCode);
+        result[0].AiManualEntryAllowed.Should().BeTrue();
+        deps.AiCache.Verify(cache => cache.GetAsync(
+            It.IsAny<AiVocabularySemanticCacheRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+        deps.AiContent.Verify(ai => ai.GenerateVocabularyMetadataAsync(
+            It.IsAny<IReadOnlyList<AiVocabularyGenerationItemDto>>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task AiPreview_CatalogCollision_PrefersSystemVocabularyDeterministically()
     {
         var (service, deps) = CreateService();
@@ -1010,6 +1037,8 @@ public class VocabularySetServiceTests
 
         result.Single().AiStatus.Should().Be(AiVocabularyContentContract.Invalid);
         result.Single().AiReasonCode.Should().Be("AI_ITEM_IDENTITY_MISMATCH");
+        deps.AiModeration.Verify(moderation => moderation.IsGenerationBlockedAsync(
+            "record", "verb", It.IsAny<CancellationToken>()), Times.Once);
         deps.AiModeration.VerifyNoOtherCalls();
         deps.AiCache.Verify(cache => cache.SetAsync(
             It.IsAny<AiVocabularySemanticCacheRequest>(), It.IsAny<VocabularyPreviewDto>(),

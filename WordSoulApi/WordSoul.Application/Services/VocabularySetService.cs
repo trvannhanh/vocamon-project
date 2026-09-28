@@ -224,9 +224,38 @@ namespace WordSoul.Application.Services
                 pendingItems.Add(item);
             }
 
+            // Rejected hallucination/safety identities must not be automatically
+            // re-proposed from cache or provider. Manual entry remains available.
+            var eligiblePendingItems = new List<NormalizedAiPreviewItem>();
+            foreach (var item in pendingItems)
+            {
+                if (await _aiContentModerationService.IsGenerationBlockedAsync(
+                        item.Word, item.PartOfSpeech, cancellationToken))
+                {
+                    var decision = reuseDecisions[item.Identity];
+                    resultsMap[item.Identity] = new VocabularyPreviewDto
+                    {
+                        IsExisting = false,
+                        IsAiGenerated = false,
+                        Word = item.Word,
+                        PartOfSpeech = item.PartOfSpeech,
+                        AiStatus = AiVocabularyContentContract.Rejected,
+                        AiReasonCode = AiStagingGovernancePolicy.RejectionWarningCode,
+                        AiContractVersion = AiStagingGovernancePolicy.Version,
+                        AiManualEntryAllowed = true,
+                        ReuseRecommendation = decision.Recommendation,
+                        ReuseReasonCode = decision.ReasonCode,
+                        ExistingDefinitions = decision.ExistingDefinitions
+                    };
+                    continue;
+                }
+
+                eligiblePendingItems.Add(item);
+            }
+
             // 2. Check the semantic cache using the same sense identity.
             var itemsNotCached = new List<NormalizedAiPreviewItem>();
-            foreach (var item in pendingItems)
+            foreach (var item in eligiblePendingItems)
             {
                 var cacheRequest = BuildAiCacheRequest(item.Word, item.PartOfSpeech);
                 var cacheRead = await _aiCache.GetAsync(cacheRequest, cancellationToken);

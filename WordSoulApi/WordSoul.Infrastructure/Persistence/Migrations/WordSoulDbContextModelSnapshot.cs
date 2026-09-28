@@ -246,6 +246,87 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.ToTable("ActivityLogs");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.AiContentGovernanceAuditLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int?>("ActorUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AffectedRecords")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("AiVocabularyContentRecordId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<long>("StorageBytesReclaimed")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Action", "OccurredAtUtc");
+
+                    b.ToTable("AiContentGovernanceAuditLogs");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.AiContentRejectionBlock", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("NormalizedHeadword")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("PartOfSpeech")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("ReasonCode")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<Guid>("SourceRecordId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedHeadword", "PartOfSpeech");
+
+                    b.ToTable("AiContentRejectionBlocks");
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.AiVocabularyContentRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -254,6 +335,9 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.Property<int?>("ApprovedByUserId")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("ArchivedAtUtc")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("ContractVersion")
                         .IsRequired()
@@ -272,6 +356,9 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("CurrentRevision")
                         .HasColumnType("int");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime>("GeneratedAtUtc")
                         .HasColumnType("datetime2");
@@ -306,6 +393,11 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nchar(64)")
                         .IsFixedLength();
+
+                    b.Property<string>("PartOfSpeech")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<string>("PromptTemplateId")
                         .IsRequired()
@@ -346,6 +438,8 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("[VocabularyId] IS NOT NULL");
 
+                    b.HasIndex("ModerationStatus", "ExpiresAtUtc");
+
                     b.HasIndex("ModerationStatus", "GeneratedAtUtc");
 
                     b.ToTable("AiVocabularyContentRecords");
@@ -383,12 +477,12 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("RevisionNumber")
-                        .HasColumnType("int");
-
                     b.Property<string>("Reason")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("RevisionNumber")
+                        .HasColumnType("int");
 
                     b.Property<bool>("RightsCleared")
                         .HasColumnType("bit");

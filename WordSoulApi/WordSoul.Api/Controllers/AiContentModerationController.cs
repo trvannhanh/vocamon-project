@@ -46,6 +46,13 @@ public sealed class AiContentModerationController(
         CancellationToken cancellationToken) => await ExecuteAsync(actorUserId =>
             service.RejectAsync(id, actorUserId, request.ExpectedRevision!.Value, request.Reason, cancellationToken));
 
+    [HttpPost("{id:guid}/refresh")]
+    public async Task<IActionResult> Refresh(
+        Guid id,
+        RefreshAiContentRequestDto request,
+        CancellationToken cancellationToken) => await ExecuteAsync(actorUserId =>
+            service.RefreshAsync(id, actorUserId, request.ExpectedRevision!.Value, cancellationToken));
+
     [HttpDelete("cache")]
     public async Task<IActionResult> InvalidateSemanticCache(
         [FromBody] AiSemanticCacheInvalidationRequestDto request,

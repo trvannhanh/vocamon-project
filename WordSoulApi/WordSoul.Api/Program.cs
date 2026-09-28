@@ -301,6 +301,7 @@ builder.Services.AddScoped<IVocabularyReviewHistoryRepository, VocabularyReviewH
 builder.Services.AddHostedService<NotificationBackgroundService>();
 builder.Services.AddHostedService<EmailReminderBackgroundService>();
 builder.Services.AddHostedService<SmartTimingAnalyzerWorker>();
+builder.Services.AddHostedService<AiStagingCleanupWorker>();
 
 // System Logs
 builder.Services.AddSingleton<SystemLogQueue>();
@@ -415,6 +416,7 @@ if (aiVocabularyLiveEnabled && providerReleaseGateSatisfied)
 else
     builder.Services.AddSingleton<IAiVocabularyContentService, DisabledAiVocabularyContentService>();
 builder.Services.AddScoped<IAiContentModerationService, AiContentModerationService>();
+builder.Services.AddScoped<IAiStagingGovernanceService, AiStagingGovernanceService>();
 if (imageSearchLiveEnabled && providerReleaseGateSatisfied)
     builder.Services.AddHttpClient<IImageSearchService, UnsplashImageSearchService>()
         .AddWordSoulExternalProviderResilience("image-search-provider");

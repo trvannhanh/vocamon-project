@@ -42,6 +42,7 @@ export const endpoints = {
   aiContentItem: (id: string) => `/admin/ai-content/${id}`,
   aiContentApprove: (id: string) => `/admin/ai-content/${id}/approve`,
   aiContentReject: (id: string) => `/admin/ai-content/${id}/reject`,
+  aiContentRefresh: (id: string) => `/admin/ai-content/${id}/refresh`,
 
   // Quests & Achievements
   adminQuests: '/admin/quests-achievements/quests',

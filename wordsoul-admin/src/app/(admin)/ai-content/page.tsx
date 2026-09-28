@@ -39,6 +39,9 @@ type ModerationItem = {
   promptTemplateId: string;
   qualityPolicyVersion: string;
   generatedAtUtc: string;
+  expiresAtUtc: string;
+  archivedAtUtc?: string;
+  governancePolicyVersion: string;
   generationCostTokens: number;
   moderationStatus: string;
   currentRevision: number;
@@ -193,6 +196,19 @@ export default function AiContentReviewPage() {
     finally { setSubmitting(false); }
   };
 
+  const extendTtl = async () => {
+    if (!selected || dirty) return;
+    setSubmitting(true);
+    try {
+      const { data } = await authApi.post<ModerationItem>(endpoints.aiContentRefresh(selected.id), {
+        expectedRevision: selected.currentRevision,
+      });
+      replaceSelected(data);
+      message.success('Draft retention extended by 14 days');
+    } catch (error) { handleFailure(error); }
+    finally { setSubmitting(false); }
+  };
+
   return (
     <div>
       <Space align="start" style={{ width: '100%', justifyContent: 'space-between', marginBottom: 16 }}>
@@ -248,6 +264,8 @@ export default function AiContentReviewPage() {
                     <Descriptions.Item label="Quality policy">{selected.qualityPolicyVersion}</Descriptions.Item>
                     <Descriptions.Item label="Requested by">User #{selected.requestedByUserId}</Descriptions.Item>
                     <Descriptions.Item label="Tokens">{selected.generationCostTokens}</Descriptions.Item>
+                    <Descriptions.Item label="Expires">{new Date(selected.expiresAtUtc).toLocaleString()}</Descriptions.Item>
+                    <Descriptions.Item label="Governance">{selected.governancePolicyVersion}</Descriptions.Item>
                   </Descriptions>
                 </Card>
 
@@ -260,6 +278,7 @@ export default function AiContentReviewPage() {
                     <Space wrap>
                       <Button type="primary" icon={<CheckOutlined />} disabled={!rightsCleared || Boolean(isOwnSubmission) || dirty} loading={submitting} onClick={() => void approve()}>Approve</Button>
                       <Button danger icon={<CloseOutlined />} disabled={dirty} onClick={() => setRejectOpen(true)}>Reject</Button>
+                      <Button icon={<ReloadOutlined />} disabled={dirty} loading={submitting} onClick={() => void extendTtl()}>Extend 14 days</Button>
                       {dirty && <Text type="warning">Save the current revision before deciding.</Text>}
                     </Space>
                   </Space>
@@ -277,7 +296,7 @@ export default function AiContentReviewPage() {
       </Spin>
 
       <Modal title="Reject generated content" open={rejectOpen} okText="Reject" okButtonProps={{ danger: true, disabled: !rejectReason.trim() }} confirmLoading={submitting} onOk={() => void reject()} onCancel={() => { setRejectOpen(false); setRejectReason(''); }}>
-        <Input.TextArea autoFocus rows={4} maxLength={500} showCount value={rejectReason} onChange={event => setRejectReason(event.target.value)} placeholder="Required rejection reason" />
+        <Input.TextArea autoFocus rows={4} maxLength={500} showCount value={rejectReason} onChange={event => setRejectReason(event.target.value)} placeholder="Reason; use HALLUCINATION: ... or SAFETY_VIOLATION: ... to block automatic re-proposal" />
       </Modal>
     </div>
   );

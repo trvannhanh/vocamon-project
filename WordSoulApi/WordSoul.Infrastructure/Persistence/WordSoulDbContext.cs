@@ -71,6 +71,8 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<PronunciationSkillQuarantineRecord> PronunciationSkillQuarantineRecords { get; set; }
         public DbSet<AiVocabularyContentRecord> AiVocabularyContentRecords { get; set; }
         public DbSet<AiVocabularyContentRevision> AiVocabularyContentRevisions { get; set; }
+        public DbSet<AiContentGovernanceAuditLog> AiContentGovernanceAuditLogs { get; set; }
+        public DbSet<AiContentRejectionBlock> AiContentRejectionBlocks { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -106,6 +108,7 @@ namespace WordSoul.Infrastructure.Persistence
                 entity.HasKey(record => record.Id);
                 entity.Property(record => record.RequestItemId).HasMaxLength(64).IsRequired();
                 entity.Property(record => record.Headword).HasMaxLength(80).IsRequired();
+                entity.Property(record => record.PartOfSpeech).HasMaxLength(30).IsRequired();
                 entity.Property(record => record.OriginalContentJson).IsRequired();
                 entity.Property(record => record.CurrentContentJson).IsRequired();
                 entity.Property(record => record.OriginalContentSha256).HasMaxLength(64).IsFixedLength().IsRequired();
@@ -117,6 +120,7 @@ namespace WordSoul.Infrastructure.Persistence
                 entity.Property(record => record.QualityPolicyVersion).HasMaxLength(100).IsRequired();
                 entity.Property(record => record.RowVersion).IsRowVersion();
                 entity.HasIndex(record => new { record.ModerationStatus, record.GeneratedAtUtc });
+                entity.HasIndex(record => new { record.ModerationStatus, record.ExpiresAtUtc });
                 entity.HasIndex(record => record.VocabularyId).IsUnique().HasFilter("[VocabularyId] IS NOT NULL");
                 entity.HasMany(record => record.Revisions)
                     .WithOne(revision => revision.Record)
@@ -126,6 +130,24 @@ namespace WordSoul.Infrastructure.Persistence
                     .WithOne(vocabulary => vocabulary.AiVocabularyContentRecord)
                     .HasForeignKey<AiVocabularyContentRecord>(record => record.VocabularyId)
                     .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            modelBuilder.Entity<AiContentGovernanceAuditLog>(entity =>
+            {
+                entity.HasKey(log => log.Id);
+                entity.Property(log => log.Action).HasMaxLength(30).IsRequired();
+                entity.Property(log => log.PolicyVersion).HasMaxLength(60).IsRequired();
+                entity.HasIndex(log => new { log.Action, log.OccurredAtUtc });
+            });
+
+            modelBuilder.Entity<AiContentRejectionBlock>(entity =>
+            {
+                entity.HasKey(block => block.Id);
+                entity.Property(block => block.NormalizedHeadword).HasMaxLength(80).IsRequired();
+                entity.Property(block => block.PartOfSpeech).HasMaxLength(30).IsRequired();
+                entity.Property(block => block.ReasonCode).HasMaxLength(40).IsRequired();
+                entity.Property(block => block.PolicyVersion).HasMaxLength(60).IsRequired();
+                entity.HasIndex(block => new { block.NormalizedHeadword, block.PartOfSpeech });
             });
 
             modelBuilder.Entity<AiVocabularyContentRevision>(entity =>

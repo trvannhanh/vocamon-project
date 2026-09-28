@@ -14,6 +14,9 @@ public sealed class AiContentModerationDto
     public string PromptTemplateId { get; init; } = string.Empty;
     public string QualityPolicyVersion { get; init; } = string.Empty;
     public DateTime GeneratedAtUtc { get; init; }
+    public DateTime ExpiresAtUtc { get; init; }
+    public DateTime? ArchivedAtUtc { get; init; }
+    public string GovernancePolicyVersion { get; init; } = string.Empty;
     public int GenerationCostTokens { get; init; }
     public string ModerationStatus { get; init; } = string.Empty;
     public int CurrentRevision { get; init; }
@@ -62,4 +65,10 @@ public sealed class RejectAiContentRequestDto
     public int? ExpectedRevision { get; set; }
     [Required, MaxLength(500)]
     public string Reason { get; set; } = string.Empty;
+}
+
+public sealed class RefreshAiContentRequestDto
+{
+    [Required, Range(0, int.MaxValue)]
+    public int? ExpectedRevision { get; set; }
 }
