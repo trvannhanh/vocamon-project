@@ -1,5 +1,8 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
+using System.Security.Cryptography;
+using System.Text;
 using WordSoul.Application.DTOs.Vocabulary;
 using WordSoul.Application.DTOs.VocabularySet;
 using WordSoul.Domain.Entities;
@@ -61,11 +64,15 @@ public sealed class AiContentModerationServiceTests
         edited.ExampleSentence = "Hello appears in this carefully edited example.";
 
         var editResult = await service.EditAsync(id, 2, 0, edited);
-        var approved = await service.ApproveAsync(id, 2, editResult.CurrentRevision, true);
+        var approved = await service.ApproveAsync(id, 2, editResult.CurrentRevision, true, "Reviewed");
         var resolved = await service.ResolveApprovedContentAsync(id, 1);
 
         approved.ModerationStatus.Should().Be(nameof(AiContentModerationStatus.Approved));
         approved.ApprovedByUserId.Should().Be(2);
+        approved.Origin.Should().Be("AI_GENERATED");
+        approved.IsHumanEdited.Should().BeTrue();
+        approved.EditedByUserId.Should().Be(2);
+        approved.Revisions.Should().HaveCount(3);
         resolved.ExampleSentence.Should().Be(edited.ExampleSentence);
         var record = await db.AiVocabularyContentRecords.Include(item => item.Revisions).SingleAsync();
         record.OriginalContentJson.Should().Be(original);
@@ -85,7 +92,7 @@ public sealed class AiContentModerationServiceTests
         var service = new AiContentModerationService(db);
         var id = await service.StageAsync(1, "item-001", ValidPreview());
 
-        var moderate = () => service.ApproveAsync(id, 1, 0, true);
+        var moderate = () => service.ApproveAsync(id, 1, 0, true, null);
         var publish = () => service.ResolveApprovedContentAsync(id, 1);
 
         await moderate.Should().ThrowAsync<UnauthorizedAccessException>()
@@ -103,12 +110,204 @@ public sealed class AiContentModerationServiceTests
         var service = new AiContentModerationService(db);
         var id = await service.StageAsync(2, "item-001", ValidPreview());
 
-        await FluentActions.Invoking(() => service.ApproveAsync(id, 2, 0, false))
+        await FluentActions.Invoking(() => service.ApproveAsync(id, 2, 0, false, null))
             .Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("AI_RIGHTS_CLEARANCE_REQUIRED");
-        await FluentActions.Invoking(() => service.ApproveAsync(id, 2, 0, true))
+        await FluentActions.Invoking(() => service.ApproveAsync(id, 2, 0, true, null))
             .Should().ThrowAsync<UnauthorizedAccessException>()
             .WithMessage("AI_SELF_APPROVAL_FORBIDDEN");
+    }
+
+    [Fact]
+    public async Task RequestingAdmin_CannotEditOwnGeneratedContent()
+    {
+        await using var db = CreateContext();
+        db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
+        await db.SaveChangesAsync();
+        var service = new AiContentModerationService(db);
+        var id = await service.StageAsync(2, "item-001", ValidPreview());
+
+        await FluentActions.Invoking(() => service.EditAsync(id, 2, 0, ValidContent()))
+            .Should().ThrowAsync<UnauthorizedAccessException>()
+            .WithMessage("AI_SELF_EDIT_FORBIDDEN");
+    }
+
+    [Fact]
+    public async Task Edit_MissingMeaning_IsRejectedWithoutCreatingRevision()
+    {
+        await using var db = CreateContext();
+        db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
+        await db.SaveChangesAsync();
+        var service = new AiContentModerationService(db);
+        var id = await service.StageAsync(1, "item-001", ValidPreview());
+        var invalid = ValidContent();
+        invalid.Meaning = "   ";
+
+        var action = () => service.EditAsync(id, 2, 0, invalid);
+
+        await action.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("AI_CONTENT_MEANING_REQUIRED");
+        var record = await db.AiVocabularyContentRecords.Include(item => item.Revisions).SingleAsync();
+        record.CurrentRevision.Should().Be(0);
+        record.Revisions.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Edit_WordLongerThanHeadwordColumn_IsRejectedBeforePersistence()
+    {
+        await using var db = CreateContext();
+        db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
+        await db.SaveChangesAsync();
+        var service = new AiContentModerationService(db);
+        var id = await service.StageAsync(1, "item-001", ValidPreview());
+        var invalid = ValidContent();
+        invalid.Word = new string('a', 81);
+        invalid.ExampleSentence = $"The {invalid.Word} appears here.";
+
+        await FluentActions.Invoking(() => service.EditAsync(id, 2, 0, invalid))
+            .Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("AI_CONTENT_WORD_TOO_LONG");
+        (await db.AiVocabularyContentRecords.SingleAsync()).CurrentRevision.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Edit_WithStaleExpectedRevision_IsRejectedWithoutNewRevision()
+    {
+        await using var db = CreateContext();
+        db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
+        await db.SaveChangesAsync();
+        var service = new AiContentModerationService(db);
+        var id = await service.StageAsync(1, "item-001", ValidPreview());
+
+        await FluentActions.Invoking(() => service.EditAsync(id, 2, 1, ValidContent()))
+            .Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("AI_CONTENT_REVISION_CONFLICT");
+        (await db.AiVocabularyContentRecords.Include(item => item.Revisions).SingleAsync())
+            .Revisions.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Reject_RequiresReasonAndPersistsAuditWithoutVocabularyPublication()
+    {
+        await using var db = CreateContext();
+        db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
+        await db.SaveChangesAsync();
+        var service = new AiContentModerationService(db);
+        var id = await service.StageAsync(1, "item-001", ValidPreview());
+
+        await FluentActions.Invoking(() => service.RejectAsync(id, 2, 0, "   "))
+            .Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("AI_REJECTION_REASON_REQUIRED");
+        var rejected = await service.RejectAsync(id, 2, 0, "Inaccurate meaning");
+
+        rejected.ModerationStatus.Should().Be(nameof(AiContentModerationStatus.Rejected));
+        rejected.RejectionReason.Should().Be("Inaccurate meaning");
+        rejected.Revisions.Last().Reason.Should().Be("Inaccurate meaning");
+        (await db.AiVocabularyContentRecords.SingleAsync()).VocabularyId.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TerminalModerationRecord_CannotBeEditedOrReviewedAgain()
+    {
+        await using var db = CreateContext();
+        db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
+        await db.SaveChangesAsync();
+        var service = new AiContentModerationService(db);
+        var id = await service.StageAsync(1, "item-001", ValidPreview());
+        var rejected = await service.RejectAsync(id, 2, 0, "Duplicate content");
+
+        await FluentActions.Invoking(() => service.EditAsync(id, 2, rejected.CurrentRevision, ValidContent()))
+            .Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("AI_CONTENT_NOT_PENDING");
+        await FluentActions.Invoking(() => service.ApproveAsync(
+                id, 2, rejected.CurrentRevision, true, null))
+            .Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("AI_CONTENT_NOT_PENDING");
+    }
+
+    [Fact]
+    public async Task Approval_RevalidatesCurrentServerSnapshot()
+    {
+        await using var db = CreateContext();
+        db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
+        await db.SaveChangesAsync();
+        var service = new AiContentModerationService(db);
+        var id = await service.StageAsync(1, "item-001", ValidPreview());
+        var record = await db.AiVocabularyContentRecords.SingleAsync();
+        record.CurrentContentJson = "{\"word\":\"hello\",\"meaning\":\"\",\"pronunciation\":\"/həˈləʊ/\",\"partOfSpeech\":\"interjection\",\"cefrLevel\":\"A1\",\"description\":\"A greeting.\",\"exampleSentence\":\"Hello there.\"}";
+        record.CurrentContentSha256 = Hash(record.CurrentContentJson);
+        record.CurrentRevision = 1;
+        db.AiVocabularyContentRevisions.Add(new AiVocabularyContentRevision
+        {
+            AiVocabularyContentRecordId = id,
+            RevisionNumber = 1,
+            Action = "EDITED",
+            ActorUserId = 2,
+            CreatedAtUtc = DateTime.UtcNow,
+            ContentSnapshotJson = record.CurrentContentJson,
+            ContentSha256 = record.CurrentContentSha256
+        });
+        await db.SaveChangesAsync();
+
+        await FluentActions.Invoking(() => service.ApproveAsync(id, 2, 1, true, null))
+            .Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("AI_CONTENT_MEANING_REQUIRED");
+        record.ModerationStatus.Should().Be(AiContentModerationStatus.PendingReview);
+    }
+
+    [Fact]
+    public async Task Approval_RejectsValidSnapshotWhoseDigestAndAuditRevisionDoNotMatch()
+    {
+        await using var db = CreateContext();
+        db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
+        await db.SaveChangesAsync();
+        var service = new AiContentModerationService(db);
+        var id = await service.StageAsync(1, "item-001", ValidPreview());
+        var record = await db.AiVocabularyContentRecords.SingleAsync();
+        record.CurrentContentJson = record.CurrentContentJson.Replace("good to see", "great to see");
+        await db.SaveChangesAsync();
+
+        await FluentActions.Invoking(() => service.ApproveAsync(id, 2, 0, true, null))
+            .Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("AI_CONTENT_SNAPSHOT_INTEGRITY_FAILED");
+        record.ModerationStatus.Should().Be(AiContentModerationStatus.PendingReview);
+    }
+
+    [Fact]
+    public async Task Edit_RejectsTamperedOriginalSnapshotBeforeReplacingCurrentContent()
+    {
+        await using var db = CreateContext();
+        db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
+        await db.SaveChangesAsync();
+        var service = new AiContentModerationService(db);
+        var id = await service.StageAsync(1, "item-001", ValidPreview());
+        var record = await db.AiVocabularyContentRecords.SingleAsync();
+        record.OriginalContentJson = record.OriginalContentJson.Replace("good to see", "great to see");
+        await db.SaveChangesAsync();
+
+        await FluentActions.Invoking(() => service.EditAsync(id, 2, 0, ValidContent()))
+            .Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("AI_CONTENT_SNAPSHOT_INTEGRITY_FAILED");
+        record.CurrentRevision.Should().Be(0);
+    }
+
+    [Fact]
+    public void ModerationCommands_RequireExpectedRevisionInApiModelValidation()
+    {
+        object[] requests =
+        [
+            new EditAiContentRequestDto { Content = ValidContent() },
+            new ApproveAiContentRequestDto { RightsCleared = true },
+            new RejectAiContentRequestDto { Reason = "Duplicate" }
+        ];
+
+        foreach (var request in requests)
+        {
+            var results = new List<ValidationResult>();
+            Validator.TryValidateObject(request, new ValidationContext(request), results, true)
+                .Should().BeFalse();
+            results.Should().Contain(result => result.MemberNames.Contains("ExpectedRevision"));
+        }
     }
 
     private static WordSoulDbContext CreateContext()
@@ -153,4 +352,7 @@ public sealed class AiContentModerationServiceTests
         Description = "A greeting used when meeting someone.",
         ExampleSentence = "Hello, it is good to see you."
     };
+
+    private static string Hash(string value) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 }

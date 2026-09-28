@@ -132,6 +132,7 @@ namespace WordSoul.Infrastructure.Persistence
             {
                 entity.HasKey(revision => revision.Id);
                 entity.Property(revision => revision.Action).HasMaxLength(20).IsRequired();
+                entity.Property(revision => revision.Reason).HasMaxLength(500);
                 entity.Property(revision => revision.ContentSnapshotJson).IsRequired();
                 entity.Property(revision => revision.ContentSha256).HasMaxLength(64).IsFixedLength().IsRequired();
                 entity.HasIndex(revision => new { revision.AiVocabularyContentRecordId, revision.RevisionNumber }).IsUnique();

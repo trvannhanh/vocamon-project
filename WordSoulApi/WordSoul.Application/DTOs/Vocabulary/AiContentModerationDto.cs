@@ -20,12 +20,28 @@ public sealed class AiContentModerationDto
     public bool RightsCleared { get; init; }
     public int? ApprovedByUserId { get; init; }
     public DateTime? ReviewedAtUtc { get; init; }
+    public string Origin { get; init; } = "AI_GENERATED";
+    public bool IsHumanEdited { get; init; }
+    public int? EditedByUserId { get; init; }
+    public DateTime? EditedAtUtc { get; init; }
+    public string? RejectionReason { get; init; }
+    public IReadOnlyList<AiContentRevisionDto> Revisions { get; init; } = [];
+}
+
+public sealed class AiContentRevisionDto
+{
+    public int RevisionNumber { get; init; }
+    public string Action { get; init; } = string.Empty;
+    public int ActorUserId { get; init; }
+    public DateTime CreatedAtUtc { get; init; }
+    public bool RightsCleared { get; init; }
+    public string? Reason { get; init; }
 }
 
 public sealed class EditAiContentRequestDto
 {
-    [Range(0, int.MaxValue)]
-    public int ExpectedRevision { get; set; }
+    [Required, Range(0, int.MaxValue)]
+    public int? ExpectedRevision { get; set; }
 
     [Required]
     public AiGeneratedVocabularyDto Content { get; set; } = new();
@@ -33,13 +49,17 @@ public sealed class EditAiContentRequestDto
 
 public sealed class ApproveAiContentRequestDto
 {
-    [Range(0, int.MaxValue)]
-    public int ExpectedRevision { get; set; }
+    [Required, Range(0, int.MaxValue)]
+    public int? ExpectedRevision { get; set; }
     public bool RightsCleared { get; set; }
+    [MaxLength(500)]
+    public string? ApprovalNotes { get; set; }
 }
 
 public sealed class RejectAiContentRequestDto
 {
-    [Range(0, int.MaxValue)]
-    public int ExpectedRevision { get; set; }
+    [Required, Range(0, int.MaxValue)]
+    public int? ExpectedRevision { get; set; }
+    [Required, MaxLength(500)]
+    public string Reason { get; set; } = string.Empty;
 }

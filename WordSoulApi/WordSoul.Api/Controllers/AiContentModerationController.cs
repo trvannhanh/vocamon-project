@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using WordSoul.Api.Extensions;
 using WordSoul.Application.DTOs.Vocabulary;
 using WordSoul.Application.DTOs.VocabularySet;
@@ -28,21 +29,22 @@ public sealed class AiContentModerationController(
         Guid id,
         EditAiContentRequestDto request,
         CancellationToken cancellationToken) => await ExecuteAsync(actorUserId =>
-            service.EditAsync(id, actorUserId, request.ExpectedRevision, request.Content, cancellationToken));
+            service.EditAsync(id, actorUserId, request.ExpectedRevision!.Value, request.Content, cancellationToken));
 
     [HttpPost("{id:guid}/approve")]
     public async Task<IActionResult> Approve(
         Guid id,
         ApproveAiContentRequestDto request,
         CancellationToken cancellationToken) => await ExecuteAsync(actorUserId =>
-            service.ApproveAsync(id, actorUserId, request.ExpectedRevision, request.RightsCleared, cancellationToken));
+            service.ApproveAsync(id, actorUserId, request.ExpectedRevision!.Value, request.RightsCleared,
+                request.ApprovalNotes, cancellationToken));
 
     [HttpPost("{id:guid}/reject")]
     public async Task<IActionResult> Reject(
         Guid id,
         RejectAiContentRequestDto request,
         CancellationToken cancellationToken) => await ExecuteAsync(actorUserId =>
-            service.RejectAsync(id, actorUserId, request.ExpectedRevision, cancellationToken));
+            service.RejectAsync(id, actorUserId, request.ExpectedRevision!.Value, request.Reason, cancellationToken));
 
     [HttpDelete("cache")]
     public async Task<IActionResult> InvalidateSemanticCache(
@@ -89,6 +91,10 @@ public sealed class AiContentModerationController(
         catch (InvalidOperationException exception) when (exception.Message == "AI_CONTENT_REVISION_CONFLICT")
         {
             return Conflict(new { Code = exception.Message });
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Conflict(new { Code = "AI_CONTENT_REVISION_CONFLICT" });
         }
         catch (InvalidOperationException exception)
         {

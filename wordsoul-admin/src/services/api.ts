@@ -38,6 +38,10 @@ export const endpoints = {
   aiPreview: '/vocabulary-sets/ai-preview',
   aiCreate: '/vocabulary-sets/ai-create',
   vocabularies: '/vocabularies',
+  aiContentPending: '/admin/ai-content/pending',
+  aiContentItem: (id: string) => `/admin/ai-content/${id}`,
+  aiContentApprove: (id: string) => `/admin/ai-content/${id}/approve`,
+  aiContentReject: (id: string) => `/admin/ai-content/${id}/reject`,
 
   // Quests & Achievements
   adminQuests: '/admin/quests-achievements/quests',

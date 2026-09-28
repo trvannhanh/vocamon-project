@@ -386,6 +386,10 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<int>("RevisionNumber")
                         .HasColumnType("int");
 
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<bool>("RightsCleared")
                         .HasColumnType("bit");
 

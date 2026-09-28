@@ -2,85 +2,79 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Contract ID | `M02-AI-CONTENT-EDITOR-FLOW-1.0` |
+| Contract ID | `M02-AI-CONTENT-EDITOR-FLOW-1.1` |
 | Task | `M02-T026` |
-| Đầu vào | `C0-T002`, `M02-T006`, `M02-T024`, `M02-T025` |
-| Phạm vi | Quy trình làm việc của biên tập viên (Human-in-the-loop) để chỉnh sửa, hoàn thiện và phê duyệt nội dung do AI sinh ra trước khi công bố vào kho từ vựng |
-| Tự kiểm | 2 regression gates, 3 test cases |
-| Phiên bản | 1.0 — 2026-08-24 |
+| Đầu vào | `C0-T003`, `M02-T006`, `M02-T024`, `M02-T025` |
+| Phạm vi | Staging, biên tập, duyệt hoặc từ chối nội dung AI trước khi materialize vào kho từ vựng |
+| Runtime | API .NET, EF Core, admin Next.js `/ai-content` |
+| Phiên bản | 1.1 — 2026-09-28 |
 
----
+## 1. Invariant
 
-## 1. Mục tiêu và Invariant cốt lõi
+1. Nội dung AI luôn vào staging với trạng thái `PendingReview`; preview, edit và approve không trực tiếp tạo `Vocabulary`.
+2. Snapshot gốc, SHA-256 và metadata provider/model/prompt/quality policy không được sửa. Mỗi mutation moderation `edit`/`approve`/`reject` tạo revision append-only.
+3. Người tạo nội dung không được tự sửa hoặc tự duyệt. Chỉ tài khoản `Admin`/`SuperAdmin` đang hoạt động được moderation.
+4. Edit và approve bắt buộc có `ExpectedRevision`; stale request và RowVersion race đều trả `409 AI_CONTENT_REVISION_CONFLICT`, không ghi đè âm thầm.
+5. Chỉ bản ghi `PendingReview` được edit/approve/reject. `Approved` và `Rejected` là terminal trong workflow này.
+6. Approve bắt buộc xác nhận `RightsCleared` và kiểm tra lại snapshot hiện tại phía server. Approval chỉ cấp quyền cho request gốc materialize một lần ở bước riêng; persistence vocabulary, link provenance và set chạy trong transaction `Serializable` khi consume nội dung AI.
+7. Reject bắt buộc có lý do. Bản rejected không có `VocabularyId` và không thể publish.
 
-1. **Human Oversight Invariant**: Mọi nội dung do AI tạo ra bắt buộc phải trải qua giao diện biên tập (`AiContentEditorWorkbench`) nơi biên tập viên có quyền chỉnh sửa từng trường độc lập (IPA, nghĩa tiếng Việt, câu ví dụ, từ gây nhiễu).
-2. **Provenance Preservation on Edit**: Khi biên tập viên chỉnh sửa bất kỳ trường nào, metadata nguồn gốc (`Origin = AI_GENERATED`) vẫn được lưu giữ, kèm theo cờ `IsHumanEdited = true`, `EditedByUserId` và `EditedAtUtc`.
-3. **Mandatory Field Integrity**: Không cho phép duyệt xuất bản (`ApprovePublish`) nếu thiếu bất kỳ trường bắt buộc nào (Canonical Word, IPA hợp lệ, Nghĩa tiếng Việt không rỗng, tối thiểu 1 câu ví dụ).
+## 2. Trường nội dung và dữ liệu audit
 
----
+Snapshot biên tập dùng đúng contract runtime `AiGeneratedVocabularyDto`:
 
-## 2. Luồng Biên Tập và Phê Duyệt
+- `Word`, `Meaning`, `Pronunciation`, `PartOfSpeech`, `CefrLevel`;
+- `Description`, `ExampleSentence`.
+
+Tất cả trường trên là bắt buộc. `Word` tối đa 80 ký tự theo schema staging. `PartOfSpeech` và CEFR phải thuộc allowlist; output tiếp tục qua `AiVocabularyQualityPolicy`. Server chuẩn hóa trim/casing trước khi lưu. Ba POS `determiner`, `auxiliaryverb`, `particle` được ánh xạ tường minh khi materialize, không rơi về `Noun`.
+
+Response moderation trả thêm:
+
+- `Origin = AI_GENERATED`, `IsHumanEdited`, người và thời điểm sửa gần nhất;
+- trạng thái, revision hiện tại, rights clearance và reviewer;
+- provenance model/contract/prompt/quality policy;
+- audit trail revision gồm action, actor, thời điểm, rights clearance và reason/notes.
+
+Migration `20260925134822_AddAiContentRevisionReason` thêm cột `Reason nvarchar(500) null` mà không sửa lịch sử migration.
+
+## 3. API và workbench
+
+| Thao tác | Endpoint | Guard chính |
+|---|---|---|
+| Lấy hàng chờ | `GET /api/admin/ai-content/pending` | Admin/SuperAdmin |
+| Lưu revision | `PUT /api/admin/ai-content/{id}` | pending, reviewer độc lập, expected revision, đủ trường |
+| Duyệt | `POST /api/admin/ai-content/{id}/approve` | pending, reviewer độc lập, expected revision, rights cleared, server revalidation |
+| Từ chối | `POST /api/admin/ai-content/{id}/reject` | pending, expected revision, lý do bắt buộc |
+
+Workbench `/ai-content` hiển thị hàng chờ, form từng trường, provenance chỉ đọc, audit trail và quyết định moderation. Bản nháp được giữ khi API trả 409; người dùng phải sao chép hoặc refresh để rebase thủ công. Khi form đang dirty, approve/reject bị khóa để tránh quyết định trên revision cũ.
+
+## 4. Máy trạng thái
 
 ```mermaid
 stateDiagram-v2
-    [*] --> DRAFT_AI: Sinh từ AI (Chờ duyệt)
-    DRAFT_AI --> IN_EDITING: Biên tập viên mở chỉnh sửa
-    IN_EDITING --> IN_EDITING: Chỉnh sửa IPA / Nghĩa / Ví dụ
-    IN_EDITING --> REJECTED: Từ chối / Xóa bỏ
-    IN_EDITING --> APPROVED: Duyệt & Xác nhận xuất bản
-    APPROVED --> [*]: Đưa vào Vocabulary chính thức
-    REJECTED --> [*]: Chuyển vào thùng rác / Không tái xuất bản
+    [*] --> PendingReview: AI preview thành công
+    PendingReview --> PendingReview: edit + append revision
+    PendingReview --> Approved: reviewer độc lập + rights cleared
+    PendingReview --> Rejected: lý do bắt buộc
+    Approved --> [*]: request gốc materialize một lần
+    Rejected --> [*]: không materialize
 ```
 
-### DTO Biên Tập và Phê Duyệt
+## 5. Nghiệm thu
 
-```csharp
-public class EditAiContentDraftCommandDto
-{
-    public Guid DraftId { get; set; }
-    public string CanonicalWord { get; set; } = string.Empty;
-    public string PartOfSpeech { get; set; } = string.Empty;
-    public string Ipa { get; set; } = string.Empty;
-    public string PrimaryMeaningVi { get; set; } = string.Empty;
-    public string ExampleSentenceEn { get; set; } = string.Empty;
-    public string ExampleSentenceVi { get; set; } = string.Empty;
-    public List<string> Distractors { get; set; } = new();
-    public Guid EditorUserId { get; set; }
-}
+- `GATE-M02-026-01`: thiếu trường bắt buộc, quá giới hạn schema, POS/CEFR sai hoặc JSON/hash/revision snapshot không khớp đều bị chặn trước approval.
+- `GATE-M02-026-02`: edit giữ nguyên snapshot/provenance gốc và ghi actor/time/revision mới.
+- `GATE-M02-026-03`: stale revision trả 409; terminal record không thể mutate lại.
+- `GATE-M02-026-04`: self-edit/self-approval bị chặn; reject lưu lý do và không publish.
+- `GATE-M02-026-05`: admin production build có route `/ai-content`; lint riêng các file thay đổi đạt.
+- `GATE-M02-026-06`: content record trùng trong một request bị chặn; race consume được kiểm tra lại bên trong transaction và failure rollback vocabulary chưa liên kết.
 
-public class ApproveAiContentDraftCommandDto
-{
-    public Guid DraftId { get; set; }
-    public Guid ApproverUserId { get; set; }
-    public string? ApprovalNotes { get; set; }
-}
-```
+Unit tests bao phủ provenance staging, thiếu provenance, edit/approve, role, rights clearance, separation of duties, validation trường, reject reason, terminal guard, server-side revalidation, duplicate ID và concurrent-consumption conflict trước commit. Full .NET đạt 949/949; kiểm tra SQL Server đa tiến trình/staging tiếp tục ở `M02-T045`/`C0-T002`. Migration được EF CLI nhận diện và sinh đúng SQL; áp dụng LocalDB phải chạy dưới tài khoản Windows sở hữu instance.
 
----
+## 6. Ranh giới còn lại
 
-## 3. Regression Gates & Test Cases
-
-### Regression Gates
-- **`GATE-M02-026-01`**: Thao tác duyệt xuất bản (`ApproveAiContentDraft`) phải bị chặn nếu trường `Ipa` không tuân thủ định dạng chuẩn ngữ âm hoặc `PrimaryMeaningVi` để trống.
-- **`GATE-M02-026-02`**: Bản ghi được biên tập phải lưu giữ đầy đủ cả hai thông tin: nguồn AI ban đầu (`AiModel`) và thông tin người sửa (`EditedByUserId`).
-
-### Test Cases
-1. **`TC-M02-026-01` (Field Validation on Approval)**: Gửi lệnh duyệt một draft AI bị thiếu `PrimaryMeaningVi`. Kết quả mong đợi: Trả về HTTP 422 `UNPROCESSABLE_ENTITY` với lỗi `MeaningVi is required`.
-2. **`TC-M02-026-02` (Provenance Tracking on Edit)**: Biên tập viên sửa câu ví dụ của draft từ `"He is fast."` thành `"He is a fast runner."`. Kết quả mong đợi: `IsHumanEdited = true`, `EditedByUserId` được ghi nhận, `Origin` vẫn giữ `AI_GENERATED`.
-3. **`TC-M02-026-03` (Draft Rejection)**: Biên tập viên từ chối draft với lý do `"Inaccurate meaning"`. Kết quả mong đợi: Draft chuyển sang trạng thái `REJECTED`, không xuất hiện trong kho từ vựng người học.
-
----
-
-## 4. Đối chiếu Hiện trạng và Findings
-
-- Đảm bảo thực thi nguyên tắc Human-in-the-loop từ `M12-AI-PROVENANCE-MODERATION-1.0` (`M12-T013` / `D-375`).
-
----
-
-## 5. Bảng Tự kiểm tra & Lịch sử
-
-| Tiêu chí | Kết quả | Ghi chú |
-|---|---|---|
-| Cấu trúc 6 phần | Đạt | Đầy đủ bảng metadata, State diagram, DTO, gates, findings |
-| Regression gates | Đạt | 2 gates, 3 test cases |
-| Quyết định kiến trúc | `D-402` | Ghi nhận quy trình biên tập và phê duyệt nội dung AI |
+- TTL, blacklist và chính sách tái sinh thuộc `M02-T027`.
+- Metrics chất lượng/chi phí thuộc `M02-T028`.
+- Staging/live provider evidence vẫn phụ thuộc `C0-T002`; fake/local verification không đóng release gate này.
+- Không tự động publish hoặc thay đổi nội dung đã materialize.
+- D-506 chỉ supersede thời điểm enforcement D-053 cho lát local M02-T026. Correctness hiện dùng expected revision + RowVersion; `M02-T026-A` sở hữu expectedVersionDigest, soft lease 15 phút, presence và structural diff, là dependency bắt buộc trước `M02-T045`/release. Workbench hiện yêu cầu refresh/rebase thủ công khi 409.

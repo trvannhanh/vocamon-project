@@ -26,6 +26,7 @@ import {
   GiftOutlined,
   BarChartOutlined,
   FireOutlined,
+  RobotOutlined,
 } from '@ant-design/icons';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -63,6 +64,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { key: '/vocabularies', icon: <BookOutlined />, label: 'Vocabulary Library' },
       { key: '/words',        icon: <FileTextOutlined />, label: 'Words' },
+      { key: '/ai-content',   icon: <RobotOutlined />, label: 'AI Review' },
       { key: '/quests',       icon: <AimOutlined />,  label: 'Quests & Achievements' },
       { key: '/gyms',         icon: <TrophyOutlined />, label: 'Gym Operations' },
       { key: '/pets',         icon: <HeartOutlined />,  label: 'Pets' },
@@ -99,6 +101,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/roles':         'Role Management',
   '/groups':        'User Groups',
   '/vocabularies': 'Vocabulary Library',
+  '/ai-content':   'AI Content Review',
   '/quests':       'Quests & Achievements',
   '/gyms':         'Gym Operations',
   '/pets':          'Pet Management',

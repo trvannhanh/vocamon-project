@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.Extensions.Logging;
 using WordSoul.Application.DTOs.Assets;
 using WordSoul.Application.DTOs.Vocabulary;
@@ -485,6 +486,13 @@ namespace WordSoul.Application.Services
             if (dto.Vocabularies == null || dto.Vocabularies.Count == 0)
                 throw new ArgumentException("At least one word is required.", nameof(dto.Vocabularies));
 
+            var aiContentRecordIds = dto.Vocabularies
+                .Where(item => item.IsAiGenerated && item.AiContentRecordId.HasValue)
+                .Select(item => item.AiContentRecordId!.Value)
+                .ToList();
+            if (aiContentRecordIds.Count != aiContentRecordIds.Distinct().Count())
+                throw new InvalidOperationException("AI_CONTENT_RECORD_DUPLICATE_IN_REQUEST");
+
             _logger.LogInformation("User {UserId} starting AI-create vocabulary set '{Title}' with {Count} words",
                 userId, dto.Title, dto.Vocabularies.Count);
 
@@ -585,6 +593,13 @@ namespace WordSoul.Application.Services
                 }
             }
 
+            await using var consumptionTransaction = stagedContentLinks.Count == 0
+                ? null
+                : await _uow.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+            foreach (var (_, contentRecordId) in stagedContentLinks)
+                await _aiContentModerationService.ResolveApprovedContentAsync(
+                    contentRecordId, userId, cancellationToken);
+
             if (newlyCreatedVocabs.Count > 0)
             {
                 await _uow.SaveChangesAsync(cancellationToken);
@@ -613,6 +628,8 @@ namespace WordSoul.Application.Services
             };
 
             var vocabularySetDto = await CreateVocabularySetAsync(createSetDto, imageUrl, userId, cancellationToken);
+            if (consumptionTransaction is not null)
+                await consumptionTransaction.CommitAsync(cancellationToken);
 
             _logger.LogInformation(
                 "AI-create complete: Set={SetId}, Total={Total}, New={New}, Existed={Existed}, Failed={Failed}",
@@ -1049,6 +1066,13 @@ namespace WordSoul.Application.Services
                 CreatorId = userId,
             };
 
+            await using var consumptionTransaction = aiContentRecordId.HasValue
+                ? await _uow.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
+                : null;
+            if (aiContentRecordId.HasValue)
+                await _aiContentModerationService.ResolveApprovedContentAsync(
+                    aiContentRecordId.Value, userId, cancellationToken);
+
             await _uow.Vocabulary.CreateVocabularyAsync(vocabulary, cancellationToken);
             // ← Save first so EF assigns vocabulary.Id before we use it as FK
             await _uow.SaveChangesAsync(cancellationToken);
@@ -1065,6 +1089,8 @@ namespace WordSoul.Application.Services
             };
             await _uow.SetVocabulary.CreateSetVocabularyAsync(setVocabulary, cancellationToken);
             await _uow.SaveChangesAsync(cancellationToken);
+            if (consumptionTransaction is not null)
+                await consumptionTransaction.CommitAsync(cancellationToken);
 
             _logger.LogInformation("User {UserId} added new vocab '{Word}' (ID {VocabId}) to set {SetId}",
                 userId, vocabulary.Word, vocabulary.Id, setId);
@@ -1173,6 +1199,9 @@ namespace WordSoul.Application.Services
             "preposition" => WordSoul.Domain.Enums.PartOfSpeech.Preposition,
             "conjunction" => WordSoul.Domain.Enums.PartOfSpeech.Conjunction,
             "interjection" => WordSoul.Domain.Enums.PartOfSpeech.Interjection,
+            "determiner" => WordSoul.Domain.Enums.PartOfSpeech.Determiner,
+            "auxiliaryverb" => WordSoul.Domain.Enums.PartOfSpeech.AuxiliaryVerb,
+            "particle" => WordSoul.Domain.Enums.PartOfSpeech.Particle,
             _ => WordSoul.Domain.Enums.PartOfSpeech.Noun
         };
 

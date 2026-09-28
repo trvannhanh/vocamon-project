@@ -27,12 +27,14 @@ public interface IAiContentModerationService
         int actorUserId,
         int expectedRevision,
         bool rightsCleared,
+        string? approvalNotes,
         CancellationToken cancellationToken = default);
 
     Task<AiContentModerationDto> RejectAsync(
         Guid id,
         int actorUserId,
         int expectedRevision,
+        string reason,
         CancellationToken cancellationToken = default);
 
     Task<AiGeneratedVocabularyDto> ResolveApprovedContentAsync(
