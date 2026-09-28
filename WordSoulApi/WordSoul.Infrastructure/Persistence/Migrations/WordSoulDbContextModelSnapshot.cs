@@ -327,6 +327,87 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.ToTable("AiContentRejectionBlocks");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.AiProviderUsageRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ActualTokens")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("FinalMicroUsd")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ModelVersion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PeriodMonth")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("nchar(7)")
+                        .IsFixedLength();
+
+                    b.Property<string>("PricingVersion")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("PromptVersion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ProviderCode")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("QualityPolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("RequestedItemCount")
+                        .HasColumnType("int");
+
+                    b.Property<long>("ReservedMicroUsd")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("ReservedTokens")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("ThresholdCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StartedAtUtc");
+
+                    b.HasIndex("PeriodMonth", "ProviderCode", "Status");
+
+                    b.ToTable("AiProviderUsageRecords", t =>
+                        {
+                            t.HasCheckConstraint("CK_AiProviderUsageRecords_Cost", "[ReservedMicroUsd] >= 0 AND [FinalMicroUsd] >= 0");
+
+                            t.HasCheckConstraint("CK_AiProviderUsageRecords_Tokens", "[RequestedItemCount] > 0 AND [ReservedTokens] >= 0 AND [ActualTokens] >= 0");
+                        });
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.AiVocabularyContentRecord", b =>
                 {
                     b.Property<Guid>("Id")

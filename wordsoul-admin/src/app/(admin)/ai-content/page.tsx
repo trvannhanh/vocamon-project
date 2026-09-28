@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, App, Button, Card, Checkbox, Col, Descriptions, Empty, Form, Input, List, Modal, Row, Select, Space, Spin, Tag, Typography } from 'antd';
+import { Alert, App, Button, Card, Checkbox, Col, Descriptions, Empty, Form, Input, List, Modal, Progress, Row, Select, Space, Spin, Statistic, Tag, Typography } from 'antd';
 import { CheckOutlined, CloseOutlined, ReloadOutlined, SaveOutlined } from '@ant-design/icons';
 import { isAxiosError } from 'axios';
 import { useAuth } from '@/contexts/AuthContext';
@@ -52,6 +52,31 @@ type ModerationItem = {
   revisions: Revision[];
 };
 
+type AiContentMetrics = {
+  periodStartUtc: string;
+  periodEndUtc: string;
+  policyVersion: string;
+  totalDraftsGenerated: number;
+  finalizedDrafts: number;
+  pendingDrafts: number;
+  expiredDrafts: number;
+  directApprovals: number;
+  editedApprovals: number;
+  qualityRejections: number;
+  safetyRejections: number;
+  directApprovalRate: number;
+  humanEditRate: number;
+  qualityRejectionRate: number;
+  safetyRejectionRate: number;
+  totalGenerationOperations: number;
+  totalTokensConsumed: number;
+  estimatedCostMicroUsd: number;
+  monthlyBudgetMicroUsd: number;
+  budgetUtilizationPercent: number;
+  pricingVersion: string;
+  alertCodes: string[];
+};
+
 const partOfSpeechOptions = [
   'noun', 'verb', 'adjective', 'adverb', 'pronoun', 'preposition',
   'conjunction', 'interjection', 'determiner', 'auxiliaryverb', 'particle',
@@ -64,11 +89,25 @@ function apiError(error: unknown) {
   return { status: error.response?.status ?? 0, code: data?.code ?? data?.Code ?? data?.title ?? 'REQUEST_FAILED' };
 }
 
+const usdFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const utcDateFormatter = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
+
+function formatUsd(microUsd: number) {
+  return usdFormatter.format(microUsd / 1_000_000);
+}
+
+function formatMetricsPeriod(startUtc: string, endUtc: string) {
+  return `${utcDateFormatter.format(new Date(startUtc))} – ${utcDateFormatter.format(new Date(endUtc).getTime() - 1)} UTC`;
+}
+
 export default function AiContentReviewPage() {
   const { message, modal } = App.useApp();
   const { user } = useAuth();
   const [form] = Form.useForm<AiContent>();
   const [items, setItems] = useState<ModerationItem[]>([]);
+  const [metrics, setMetrics] = useState<AiContentMetrics>();
+  const [metricsLoading, setMetricsLoading] = useState(true);
+  const [metricsError, setMetricsError] = useState<string>();
   const [selectedId, setSelectedId] = useState<string>();
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -109,9 +148,23 @@ export default function AiContentReviewPage() {
     }
   }, [form, message, selectItem, selectedId]);
 
+  const loadMetrics = useCallback(async () => {
+    setMetricsLoading(true);
+    setMetricsError(undefined);
+    try {
+      const { data } = await authApi.get<AiContentMetrics>(endpoints.aiContentMetrics);
+      setMetrics(data);
+    } catch (error) {
+      const result = apiError(error);
+      setMetricsError(`Could not load AI metrics (${result.code})`);
+    } finally {
+      setMetricsLoading(false);
+    }
+  }, []);
+
   // Initial queue synchronization intentionally owns the first loading-state transition.
   // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps
-  useEffect(() => { void loadPending(); }, []);
+  useEffect(() => { void loadPending(); void loadMetrics(); }, []);
 
   const choose = (item: ModerationItem) => {
     if (!dirty) return selectItem(item);
@@ -125,13 +178,17 @@ export default function AiContentReviewPage() {
   };
 
   const refresh = () => {
-    if (!dirty) return void loadPending(true);
+    const refreshData = () => {
+      void loadPending(true);
+      void loadMetrics();
+    };
+    if (!dirty) return refreshData();
     modal.confirm({
       title: 'Discard unsaved edits?',
       content: 'Refreshing the queue will discard your current draft.',
       okText: 'Discard and refresh',
       okButtonProps: { danger: true },
-      onOk: () => void loadPending(true),
+      onOk: refreshData,
     });
   };
 
@@ -175,7 +232,7 @@ export default function AiContentReviewPage() {
         approvalNotes: approvalNotes || undefined,
       });
       message.success('Content approved');
-      await loadPending();
+      await Promise.all([loadPending(), loadMetrics()]);
     } catch (error) { handleFailure(error); }
     finally { setSubmitting(false); }
   };
@@ -191,7 +248,7 @@ export default function AiContentReviewPage() {
       message.success('Content rejected');
       setRejectOpen(false);
       setRejectReason('');
-      await loadPending();
+      await Promise.all([loadPending(), loadMetrics()]);
     } catch (error) { handleFailure(error); }
     finally { setSubmitting(false); }
   };
@@ -218,6 +275,58 @@ export default function AiContentReviewPage() {
         </div>
         <Button icon={<ReloadOutlined />} onClick={refresh} loading={loading}>Refresh</Button>
       </Space>
+
+      <Card
+        size="small"
+        title="AI quality & cost"
+        extra={metrics && <Text type="secondary">{formatMetricsPeriod(metrics.periodStartUtc, metrics.periodEndUtc)}</Text>}
+        style={{ marginBottom: 16 }}
+      >
+        {metricsLoading && !metrics ? (
+          <div style={{ minHeight: 96, display: 'grid', placeItems: 'center' }}><Spin tip="Loading AI metrics" /></div>
+        ) : metricsError ? (
+            <Alert
+              type="error"
+              showIcon
+              message={metricsError}
+              action={<Button size="small" onClick={() => void loadMetrics()}>Retry</Button>}
+            />
+        ) : metrics ? (
+          <Spin spinning={metricsLoading}>
+            <Space direction="vertical" size={12} style={{ width: '100%' }}>
+              <Row gutter={[16, 12]}>
+                <Col xs={12} md={6}><Statistic title="Direct approval rate (DAR)" value={metrics.finalizedDrafts ? metrics.directApprovalRate : 'N/A'} precision={2} suffix={metrics.finalizedDrafts ? '%' : undefined} /><Text type="secondary">{metrics.directApprovals} drafts</Text></Col>
+                <Col xs={12} md={6}><Statistic title="Human edit rate (HER)" value={metrics.finalizedDrafts ? metrics.humanEditRate : 'N/A'} precision={2} suffix={metrics.finalizedDrafts ? '%' : undefined} /><Text type="secondary">{metrics.editedApprovals} drafts</Text></Col>
+                <Col xs={12} md={6}><Statistic title="Quality rejection" value={metrics.finalizedDrafts ? metrics.qualityRejectionRate : 'N/A'} precision={2} suffix={metrics.finalizedDrafts ? '%' : undefined} /><Text type="secondary">{metrics.qualityRejections} drafts</Text></Col>
+                <Col xs={12} md={6}><Statistic title="Safety rejection" value={metrics.finalizedDrafts ? metrics.safetyRejectionRate : 'N/A'} precision={2} suffix={metrics.finalizedDrafts ? '%' : undefined} /><Text type="secondary">{metrics.safetyRejections} drafts</Text></Col>
+              </Row>
+              <Row gutter={[16, 12]} align="middle">
+                <Col xs={24} md={8}>
+                  <Statistic title="Estimated cost" value={formatUsd(metrics.estimatedCostMicroUsd)} />
+                  <Text type="secondary">of {formatUsd(metrics.monthlyBudgetMicroUsd)} monthly budget</Text>
+                </Col>
+                <Col xs={24} md={8}>
+                  <Text type="secondary">Budget utilization</Text>
+                  <Progress
+                    aria-label={`Budget utilization ${metrics.budgetUtilizationPercent.toFixed(2)} percent`}
+                    percent={Math.max(0, Math.min(metrics.budgetUtilizationPercent, 100))}
+                    status={metrics.budgetUtilizationPercent >= 100 ? 'exception' : 'normal'}
+                    format={() => `${metrics.budgetUtilizationPercent.toFixed(2)}%`}
+                  />
+                </Col>
+                <Col xs={24} md={8}>
+                  <Text type="secondary">Alerts</Text>
+                  <div style={{ marginTop: 8 }}>
+                    {metrics.alertCodes.length === 0
+                      ? <Tag color="success">No active alerts</Tag>
+                      : <Space size={[4, 4]} wrap>{metrics.alertCodes.map(code => <Tag color="error" key={code} style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}>{code}</Tag>)}</Space>}
+                  </div>
+                </Col>
+              </Row>
+            </Space>
+          </Spin>
+        ) : null}
+      </Card>
 
       <Spin spinning={loading}>
         <Row gutter={[16, 16]}>

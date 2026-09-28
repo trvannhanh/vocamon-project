@@ -73,6 +73,7 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<AiVocabularyContentRevision> AiVocabularyContentRevisions { get; set; }
         public DbSet<AiContentGovernanceAuditLog> AiContentGovernanceAuditLogs { get; set; }
         public DbSet<AiContentRejectionBlock> AiContentRejectionBlocks { get; set; }
+        public DbSet<AiProviderUsageRecord> AiProviderUsageRecords { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -148,6 +149,28 @@ namespace WordSoul.Infrastructure.Persistence
                 entity.Property(block => block.ReasonCode).HasMaxLength(40).IsRequired();
                 entity.Property(block => block.PolicyVersion).HasMaxLength(60).IsRequired();
                 entity.HasIndex(block => new { block.NormalizedHeadword, block.PartOfSpeech });
+            });
+
+            modelBuilder.Entity<AiProviderUsageRecord>(entity =>
+            {
+                entity.HasKey(record => record.Id);
+                entity.Property(record => record.PeriodMonth).HasMaxLength(7).IsFixedLength().IsRequired();
+                entity.Property(record => record.ProviderCode).HasMaxLength(40).IsRequired();
+                entity.Property(record => record.ModelVersion).HasMaxLength(100).IsRequired();
+                entity.Property(record => record.PromptVersion).HasMaxLength(100).IsRequired();
+                entity.Property(record => record.QualityPolicyVersion).HasMaxLength(100).IsRequired();
+                entity.Property(record => record.PricingVersion).HasMaxLength(60).IsRequired();
+                entity.Property(record => record.Status).HasMaxLength(30).IsRequired();
+                entity.Property(record => record.ThresholdCode).HasMaxLength(50);
+                entity.HasIndex(record => new { record.PeriodMonth, record.ProviderCode, record.Status });
+                entity.HasIndex(record => record.StartedAtUtc);
+                entity.ToTable(table =>
+                {
+                    table.HasCheckConstraint("CK_AiProviderUsageRecords_Tokens",
+                        "[RequestedItemCount] > 0 AND [ReservedTokens] >= 0 AND [ActualTokens] >= 0");
+                    table.HasCheckConstraint("CK_AiProviderUsageRecords_Cost",
+                        "[ReservedMicroUsd] >= 0 AND [FinalMicroUsd] >= 0");
+                });
             });
 
             modelBuilder.Entity<AiVocabularyContentRevision>(entity =>

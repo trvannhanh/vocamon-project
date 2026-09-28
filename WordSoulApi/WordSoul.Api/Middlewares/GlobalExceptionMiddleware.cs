@@ -108,6 +108,11 @@ public sealed class GlobalExceptionMiddleware(
             problem.Extensions["service"] = externalServiceException.ServiceName;
         }
 
+        if (exception is AiMonthlyBudgetExceededException budgetExceededException)
+        {
+            problem.Extensions["monthlyBudgetMicroUsd"] = budgetExceededException.MonthlyBudgetMicroUsd;
+        }
+
         if (exception is RoomLockedException roomLockedException)
         {
             problem.Extensions["roomId"] = roomLockedException.Evaluation.RoomId;

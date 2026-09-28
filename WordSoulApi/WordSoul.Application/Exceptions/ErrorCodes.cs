@@ -14,6 +14,7 @@ public static class ErrorCodes
     public const string AuthenticationRequired = "AUTHENTICATION_REQUIRED";
     public const string ExternalServiceFailed = "EXTERNAL_SERVICE_FAILED";
     public const string AiPreviewBatchSizeExceeded = "BATCH_SIZE_EXCEEDED";
+    public const string AiMonthlyBudgetExceeded = "AI_MONTHLY_BUDGET_EXCEEDED";
     public const string InvalidGameAction = "INVALID_GAME_ACTION";
     public const string MatchAlreadyFinalized = "MATCH_ALREADY_FINALIZED";
     public const string CombatRulesetUnavailable = "COMBAT_RULESET_UNAVAILABLE";

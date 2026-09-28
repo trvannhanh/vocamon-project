@@ -346,6 +346,8 @@ builder.Services.AddScoped<IRoomUnlockEvaluator, RoomUnlockEvaluator>();
 builder.Services.AddScoped<IRoomUnlockService, RoomUnlockService>();
 builder.Services.Configure<BattleFeatureOptions>(
     builder.Configuration.GetSection(BattleFeatureOptions.SectionName));
+builder.Services.Configure<AiMetricsOptions>(
+    builder.Configuration.GetSection(AiMetricsOptions.SectionName));
 builder.Services.AddScoped<IPetCombatAssetVerifier, PetCombatAssetVerifier>();
 builder.Services.AddScoped<IBattleQuestionSetProvider, BattleQuestionSetProvider>();
 builder.Services.AddScoped<ArenaBattleService>();
@@ -410,9 +412,17 @@ else
 }
 
 // External AI & Media Services
+builder.Services.AddScoped<IAiUsageBudgetService, AiUsageBudgetService>();
+builder.Services.AddScoped<IAiMetricsService, AiMetricsService>();
 if (aiVocabularyLiveEnabled && providerReleaseGateSatisfied)
-    builder.Services.AddHttpClient<IAiVocabularyContentService, GeminiAiService>()
+{
+    builder.Services.AddHttpClient<GeminiAiService>()
         .AddWordSoulExternalProviderResilience("ai-vocabulary-provider");
+    builder.Services.AddScoped<IAiVocabularyContentService>(serviceProvider =>
+        new AiBudgetedVocabularyContentService(
+            serviceProvider.GetRequiredService<GeminiAiService>(),
+            serviceProvider.GetRequiredService<IAiUsageBudgetService>()));
+}
 else
     builder.Services.AddSingleton<IAiVocabularyContentService, DisabledAiVocabularyContentService>();
 builder.Services.AddScoped<IAiContentModerationService, AiContentModerationService>();

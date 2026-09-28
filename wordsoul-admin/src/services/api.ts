@@ -39,6 +39,7 @@ export const endpoints = {
   aiCreate: '/vocabulary-sets/ai-create',
   vocabularies: '/vocabularies',
   aiContentPending: '/admin/ai-content/pending',
+  aiContentMetrics: '/admin/ai-content/metrics',
   aiContentItem: (id: string) => `/admin/ai-content/${id}`,
   aiContentApprove: (id: string) => `/admin/ai-content/${id}/approve`,
   aiContentReject: (id: string) => `/admin/ai-content/${id}/reject`,

@@ -93,6 +93,13 @@ public static class ApiErrorCatalog
         "AI Preview Batch Size Exceeded",
         "The AI preview request contains too many words.");
 
+    public static readonly ApiErrorDescriptor AiMonthlyBudgetExceeded = new(
+        StatusCodes.Status429TooManyRequests,
+        ErrorCodes.AiMonthlyBudgetExceeded,
+        $"{ProblemTypeBaseUri}/ai-monthly-budget-exceeded",
+        "AI Monthly Budget Exceeded",
+        "AI generation is paused until the next monthly budget period.");
+
     public static readonly ApiErrorDescriptor InvalidGameAction = new(
         StatusCodes.Status400BadRequest,
         ErrorCodes.InvalidGameAction,
@@ -277,6 +284,7 @@ public static class ApiErrorCatalog
             [RateLimitExceeded.Code] = RateLimitExceeded,
             [ExternalServiceFailed.Code] = ExternalServiceFailed,
             [AiPreviewBatchSizeExceeded.Code] = AiPreviewBatchSizeExceeded,
+            [AiMonthlyBudgetExceeded.Code] = AiMonthlyBudgetExceeded,
             [InvalidGameAction.Code] = InvalidGameAction
             ,[VoiceConsentRequired.Code] = VoiceConsentRequired
             ,[IdempotencyConflict.Code] = IdempotencyConflict
