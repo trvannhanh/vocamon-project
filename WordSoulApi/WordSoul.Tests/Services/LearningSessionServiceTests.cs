@@ -14,6 +14,7 @@ using WordSoul.Application.Interfaces.Services;
 using WordSoul.Application.Learning.InitialRecall;
 using WordSoul.Application.Learning.QuestionFlow;
 using WordSoul.Application.Learning.ReviewOutcome;
+using WordSoul.Application.Models;
 using WordSoul.Application.Policies;
 using WordSoul.Application.Services;
 using WordSoul.Domain.Entities;
@@ -518,6 +519,9 @@ namespace WordSoul.Tests.Services
             result.Id.Should().Be(42);
             createdSession.Should().NotBeNull();
             createdSession!.FlowVersion.Should().Be(QuestionFlowVersions.Current);
+            createdSession.SessionVocabularies.Should().ContainSingle();
+            createdSession.SessionVocabularies.Single().ContentSnapshotJson.Should().Contain("Ephemeral");
+            createdSession.SessionVocabularies.Single().ContentRevisionDigest.Should().HaveLength(64);
             createdSession.PetRewardConfigVersion.Should().Be(4);
             createdSession.PetRewardPolicyVersion.Should().Be(SetRewardPetService.PolicyVersion);
             createdSession.PetRewardConfigDigest.Should().Be(new string('a', 64));
@@ -861,6 +865,50 @@ namespace WordSoul.Tests.Services
 
             // ASSERT
             result.Should().BeEmpty();
+        }
+
+        [Fact]
+        [Trait("Suite", "M02CrossFunctional")]
+        public async Task GetSessionQuestions_UsesPinnedSnapshotInsteadOfMutatedVocabulary()
+        {
+            var (service, deps) = CreateService();
+            var current = new Vocabulary
+            {
+                Id = 10,
+                Word = "current",
+                Meaning = "current meaning",
+                PronunciationUrl = "https://assets.example/new.mp3"
+            };
+            var pinned = new Vocabulary
+            {
+                Id = 10,
+                Word = "pinned",
+                Meaning = "pinned meaning",
+                PronunciationUrl = "https://assets.example/old.mp3"
+            };
+            deps.SessionRepo.Setup(repository => repository.GetLearningSessionByIdAsync(1, default))
+                .ReturnsAsync(new LearningSession
+                {
+                    Id = 1, UserId = 1, Type = SessionType.Learning, IsCompleted = false
+                });
+            deps.SessionVocabRepo
+                .Setup(repository => repository.GetSessionVocabulariesBySessionIdAsync(1, default))
+                .ReturnsAsync([
+                    new SessionVocabulary
+                    {
+                        LearningSessionId = 1,
+                        VocabularyId = current.Id,
+                        Order = 1,
+                        Vocabulary = current,
+                        ContentSnapshotJson = VocabularyContentSnapshot.From(pinned).Serialize()
+                    }
+                ]);
+
+            var question = (await service.GetSessionQuestionsAsync(1, 1)).Single();
+
+            question.Word.Should().Be("pinned");
+            question.Meaning.Should().Be("pinned meaning");
+            question.PronunciationUrl.Should().Be("https://assets.example/old.mp3");
         }
 
         [Fact]

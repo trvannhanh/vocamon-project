@@ -13,6 +13,7 @@ using WordSoul.Application.Interfaces.Services;
 using WordSoul.Application.Learning.InitialRecall;
 using WordSoul.Application.Learning.QuestionFlow;
 using WordSoul.Application.Learning.ReviewOutcome;
+using WordSoul.Application.Models;
 using WordSoul.Application.Policies;
 using WordSoul.Application.Services.SRS;
 using WordSoul.Domain.Entities;
@@ -292,7 +293,10 @@ namespace WordSoul.Application.Services
                     VocabularyId = v.Id,
                     Order = index + 1,
                     CurrentStageIndex = 0,
-                    IsCompleted = false
+                    IsCompleted = false,
+                    ContentSnapshotJson = VocabularyContentSnapshot.From(v).Serialize(),
+                    ContentRevisionDigest = v.AssetRevisionDigest
+                        ?? VocabularyContentSnapshot.From(v).Digest()
                 }).ToList(),
                 PetId = petId,
                 BuffPetId = petBuff?.PetId,
@@ -392,7 +396,8 @@ namespace WordSoul.Application.Services
 
             // Tạo danh sách câu hỏi quiz từ từ vựng chưa hoàn thành
             var allWords = sessionVocabs
-                .Select(sv => sv.Vocabulary?.Word)
+                .Select(GetPinnedVocabulary)
+                .Select(vocabulary => vocabulary?.Word)
                 .Where(word => !string.IsNullOrWhiteSpace(word))
                 .Select(word => word!)
                 .ToList();
@@ -405,7 +410,7 @@ namespace WordSoul.Application.Services
             // Tạo câu hỏi cho từng từ vựng chưa hoàn thành
             foreach (var sv in incompleteVocabs)
             {
-                var vocab = sv.Vocabulary;
+                var vocab = GetPinnedVocabulary(sv);
                 if (vocab == null) continue;
 
                 var flowStep = flowPolicy.GetStep(sv.CurrentStageIndex);
@@ -417,6 +422,12 @@ namespace WordSoul.Application.Services
             }
 
             return questions.OrderBy(q => sessionVocabs.First(sv => sv.VocabularyId == q.VocabularyId).Order);
+        }
+
+        private static Vocabulary? GetPinnedVocabulary(SessionVocabulary sessionVocabulary)
+        {
+            var snapshot = VocabularyContentSnapshot.Deserialize(sessionVocabulary.ContentSnapshotJson);
+            return snapshot?.ToVocabulary() ?? sessionVocabulary.Vocabulary;
         }
 
         // Helper: tạo QuizQuestionDto từ Vocabulary và QuestionType

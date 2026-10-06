@@ -23,6 +23,10 @@ namespace WordSoul.Domain.Entities
         public decimal QualityScore { get; set; }
         public bool RightsCleared { get; set; }
         public int LifecycleVersion { get; set; } = 1;
+        public int AssetRevisionVersion { get; set; }
+        public string? AssetRevisionDigest { get; set; }
+        public Guid? PronunciationAssetId { get; set; }
+        public Guid? ImageAssetId { get; set; }
         public DateTime? RetiredAtUtc { get; set; }
         public byte[] RowVersion { get; set; } = [];
         public bool PronunciationAudioRightsCleared { get; set; }
@@ -42,6 +46,7 @@ namespace WordSoul.Domain.Entities
         public List<AnswerRecord> AnswerRecords { get; set; } = [];
         public List<UserVocabularyProgress> UserVocabularyProgresses { get; set; } = []; // Collection of user vocabulary progress records for the vocabulary word
         public List<VocabularyVariant> Variants { get; set; } = [];
+        public List<VocabularyRevision> Revisions { get; set; } = [];
     }
     
 }

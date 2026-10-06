@@ -28,6 +28,10 @@ namespace WordSoul.Domain.Entities
         
         public bool IsCompleted { get; set; } = false;
 
+        // Immutable content used by this session. Legacy rows may be null and fall back to Vocabulary.
+        public string? ContentRevisionDigest { get; set; }
+        public string? ContentSnapshotJson { get; set; }
+
         [ConcurrencyCheck]
         public Guid ConcurrencyToken { get; set; } = Guid.NewGuid();
     }

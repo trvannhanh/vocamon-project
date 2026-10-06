@@ -11,6 +11,10 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<Vocabulary> Vocabularies { get; set; }
         public DbSet<VocabularyVariant> VocabularyVariants { get; set; }
         public DbSet<VocabularyLifecycleOperation> VocabularyLifecycleOperations { get; set; }
+        public DbSet<LearningAsset> LearningAssets { get; set; }
+        public DbSet<VocabularyRevision> VocabularyRevisions { get; set; }
+        public DbSet<VocabularyAssetReplacementOperation> VocabularyAssetReplacementOperations { get; set; }
+        public DbSet<VocabularyAssetReplacementAudit> VocabularyAssetReplacementAudits { get; set; }
         public DbSet<AnswerRecord> AnswerRecords { get; set; }
         public DbSet<Pet> Pets { get; set; }
         public DbSet<PetImageAsset> PetImageAssets { get; set; }
@@ -111,6 +115,8 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<Vocabulary>().Property(v => v.PronunciationAudioAttribution).HasMaxLength(300);
             modelBuilder.Entity<Vocabulary>().Property(v => v.PronunciationAudioSourceSha1).HasMaxLength(40);
             modelBuilder.Entity<Vocabulary>().Property(v => v.QualityScore).HasPrecision(5, 2);
+            modelBuilder.Entity<Vocabulary>().Property(v => v.AssetRevisionDigest)
+                .HasMaxLength(64).IsFixedLength();
             modelBuilder.Entity<Vocabulary>()
                 .HasOne(v => v.ReplacementVocabulary)
                 .WithMany()
@@ -121,6 +127,16 @@ namespace WordSoul.Infrastructure.Persistence
             else
                 modelBuilder.Entity<Vocabulary>().Property(v => v.RowVersion).IsConcurrencyToken().ValueGeneratedNever();
             modelBuilder.Entity<Vocabulary>().HasIndex(v => new { v.RetirementStatus, v.PublicationStatus });
+            modelBuilder.Entity<Vocabulary>()
+                .HasOne<LearningAsset>()
+                .WithMany()
+                .HasForeignKey(v => v.PronunciationAssetId)
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Vocabulary>()
+                .HasOne<LearningAsset>()
+                .WithMany()
+                .HasForeignKey(v => v.ImageAssetId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<VocabularyVariant>(entity =>
             {
@@ -143,6 +159,65 @@ namespace WordSoul.Infrastructure.Persistence
                 entity.Property(operation => operation.ImpactClassification).HasMaxLength(40).IsRequired();
                 entity.Property(operation => operation.PolicyVersion).HasMaxLength(80).IsRequired();
                 entity.HasIndex(operation => new { operation.SourceVocabularyId, operation.OccurredAtUtc });
+            });
+
+            modelBuilder.Entity<LearningAsset>(entity =>
+            {
+                entity.HasKey(asset => asset.Id);
+                entity.Property(asset => asset.Uri).HasMaxLength(2048).IsRequired();
+                entity.Property(asset => asset.Sha256).HasMaxLength(64).IsFixedLength().IsRequired();
+                entity.Property(asset => asset.MimeType).HasMaxLength(100).IsRequired();
+                entity.Property(asset => asset.LicenseType).HasMaxLength(100).IsRequired();
+                entity.Property(asset => asset.Attribution).HasMaxLength(500);
+                entity.HasIndex(asset => asset.Sha256);
+            });
+
+            modelBuilder.Entity<VocabularyRevision>(entity =>
+            {
+                entity.HasKey(revision => revision.Id);
+                entity.Property(revision => revision.Digest).HasMaxLength(64).IsFixedLength().IsRequired();
+                entity.Property(revision => revision.SnapshotJson).IsRequired();
+                entity.Property(revision => revision.ChangeSummary).HasMaxLength(300).IsRequired();
+                entity.Property(revision => revision.PolicyVersion).HasMaxLength(80).IsRequired();
+                entity.HasIndex(revision => new { revision.VocabularyId, revision.Version }).IsUnique();
+                entity.HasOne(revision => revision.Vocabulary)
+                    .WithMany(vocabulary => vocabulary.Revisions)
+                    .HasForeignKey(revision => revision.VocabularyId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<LearningAsset>().WithMany()
+                    .HasForeignKey(revision => revision.AudioAssetId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<LearningAsset>().WithMany()
+                    .HasForeignKey(revision => revision.ImageAssetId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<VocabularyAssetReplacementOperation>(entity =>
+            {
+                entity.HasKey(operation => operation.OperationId);
+                entity.Property(operation => operation.PayloadFingerprint).HasMaxLength(64).IsFixedLength().IsRequired();
+                entity.Property(operation => operation.ResultingRevisionDigest).HasMaxLength(64).IsFixedLength().IsRequired();
+                entity.Property(operation => operation.PolicyVersion).HasMaxLength(80).IsRequired();
+                entity.Property(operation => operation.PreviousQualityScore).HasPrecision(5, 2);
+                entity.Property(operation => operation.ResultingQualityScore).HasPrecision(5, 2);
+                entity.HasIndex(operation => new { operation.VocabularyId, operation.OccurredAtUtc });
+                entity.HasOne<LearningAsset>().WithMany()
+                    .HasForeignKey(operation => operation.OldAssetId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<LearningAsset>().WithMany()
+                    .HasForeignKey(operation => operation.NewAssetId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<VocabularyAssetReplacementAudit>(entity =>
+            {
+                entity.HasKey(audit => audit.Id);
+                entity.Property(audit => audit.EventCode).HasMaxLength(40).IsRequired();
+                entity.Property(audit => audit.ReasonCode).HasMaxLength(80).IsRequired();
+                entity.Property(audit => audit.PayloadFingerprint).HasMaxLength(64).IsFixedLength().IsRequired();
+                entity.HasIndex(audit => new { audit.OperationId, audit.EventCode }).IsUnique();
+                entity.HasIndex(audit => new { audit.VocabularyId, audit.OccurredAtUtc });
+                // Deliberately no actor/asset FK: audit evidence must survive account or asset lifecycle changes.
             });
 
             modelBuilder.Entity<AiVocabularyContentRecord>(entity =>
@@ -690,6 +765,11 @@ namespace WordSoul.Infrastructure.Persistence
             // LearningSession N - N Vocabulary relationship (SessionVocabulary)
             modelBuilder.Entity<SessionVocabulary>()
                 .HasKey(lsv => new { lsv.LearningSessionId, lsv.VocabularyId }); // Khóa chính composite
+
+            modelBuilder.Entity<SessionVocabulary>()
+                .Property(lsv => lsv.ContentRevisionDigest)
+                .HasMaxLength(64)
+                .IsFixedLength();
 
             modelBuilder.Entity<SessionVocabulary>()
                 .HasOne(sv => sv.LearningSession)

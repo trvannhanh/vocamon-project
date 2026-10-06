@@ -241,6 +241,7 @@ builder.Services.AddSingleton<IVocabularyAiCacheService, VocabularyAiCacheServic
 builder.Services.AddScoped<IVocabularyRepository, VocabularyRepository>();
 builder.Services.AddScoped<IVocabularyService, VocabularyService>();
 builder.Services.AddScoped<IVocabularyLifecycleService, VocabularyLifecycleService>();
+builder.Services.AddScoped<IVocabularyAssetReplacementService, VocabularyAssetReplacementService>();
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserService, UserService>();

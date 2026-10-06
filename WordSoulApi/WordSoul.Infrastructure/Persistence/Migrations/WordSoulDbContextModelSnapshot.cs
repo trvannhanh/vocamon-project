@@ -1507,6 +1507,56 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.ToTable("Items");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.LearningAsset", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ActiveReferenceCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Attribution")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LicenseType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("MimeType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("RightsCleared")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nchar(64)")
+                        .IsFixedLength();
+
+                    b.Property<string>("Uri")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Sha256");
+
+                    b.ToTable("LearningAssets");
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.LearningSession", b =>
                 {
                     b.Property<int>("Id")
@@ -3206,6 +3256,14 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("ContentRevisionDigest")
+                        .HasMaxLength(64)
+                        .HasColumnType("nchar(64)")
+                        .IsFixedLength();
+
+                    b.Property<string>("ContentSnapshotJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("CurrentStageIndex")
                         .HasColumnType("int");
 
@@ -4380,6 +4438,14 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AssetRevisionDigest")
+                        .HasMaxLength(64)
+                        .HasColumnType("nchar(64)")
+                        .IsFixedLength();
+
+                    b.Property<int>("AssetRevisionVersion")
+                        .HasColumnType("int");
+
                     b.Property<int?>("CEFRLevel")
                         .HasColumnType("int");
 
@@ -4394,6 +4460,9 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("ExampleSentenceAudioUrl")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("ImageAssetId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ImageUrl")
                         .HasColumnType("nvarchar(max)");
@@ -4412,6 +4481,9 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Pronunciation")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("PronunciationAssetId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("PronunciationAudioAttribution")
                         .HasMaxLength(300)
@@ -4469,6 +4541,10 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ImageAssetId");
+
+                    b.HasIndex("PronunciationAssetId");
+
                     b.HasIndex("ReplacementVocabularyId");
 
                     b.HasIndex("Word");
@@ -4478,6 +4554,124 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.HasIndex("RetirementStatus", "PublicationStatus");
 
                     b.ToTable("Vocabularies");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.VocabularyAssetReplacementAudit", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("ActorUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AssetKind")
+                        .HasColumnType("int");
+
+                    b.Property<string>("EventCode")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<Guid>("NewAssetId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("OldAssetId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PayloadFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nchar(64)")
+                        .IsFixedLength();
+
+                    b.Property<string>("ReasonCode")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<int>("VocabularyId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OperationId", "EventCode")
+                        .IsUnique();
+
+                    b.HasIndex("VocabularyId", "OccurredAtUtc");
+
+                    b.ToTable("VocabularyAssetReplacementAudits");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.VocabularyAssetReplacementOperation", b =>
+                {
+                    b.Property<Guid>("OperationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ActorUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AssetKind")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("NewAssetId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("OldAssetId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PayloadFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nchar(64)")
+                        .IsFixedLength();
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<decimal>("PreviousQualityScore")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("ResultingQualityScore")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("ResultingRevisionDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nchar(64)")
+                        .IsFixedLength();
+
+                    b.Property<int>("ResultingRevisionVersion")
+                        .HasColumnType("int");
+
+                    b.Property<int>("VocabularyId")
+                        .HasColumnType("int");
+
+                    b.HasKey("OperationId");
+
+                    b.HasIndex("NewAssetId");
+
+                    b.HasIndex("OldAssetId");
+
+                    b.HasIndex("VocabularyId", "OccurredAtUtc");
+
+                    b.ToTable("VocabularyAssetReplacementOperations");
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.VocabularyLifecycleOperation", b =>
@@ -4620,6 +4814,64 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.HasIndex("VocabularyId");
 
                     b.ToTable("VocabularyReviewHistories");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.VocabularyRevision", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("ActorUserId")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("AudioAssetId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ChangeSummary")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Digest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nchar(64)")
+                        .IsFixedLength();
+
+                    b.Property<Guid?>("ImageAssetId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("SnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.Property<int>("VocabularyId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AudioAssetId");
+
+                    b.HasIndex("ImageAssetId");
+
+                    b.HasIndex("VocabularyId", "Version")
+                        .IsUnique();
+
+                    b.ToTable("VocabularyRevisions");
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.VocabularySet", b =>
@@ -5390,12 +5642,36 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("WordSoul.Domain.Entities.Vocabulary", b =>
                 {
+                    b.HasOne("WordSoul.Domain.Entities.LearningAsset", null)
+                        .WithMany()
+                        .HasForeignKey("ImageAssetId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("WordSoul.Domain.Entities.LearningAsset", null)
+                        .WithMany()
+                        .HasForeignKey("PronunciationAssetId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("WordSoul.Domain.Entities.Vocabulary", "ReplacementVocabulary")
                         .WithMany()
                         .HasForeignKey("ReplacementVocabularyId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("ReplacementVocabulary");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.VocabularyAssetReplacementOperation", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.LearningAsset", null)
+                        .WithMany()
+                        .HasForeignKey("NewAssetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WordSoul.Domain.Entities.LearningAsset", null)
+                        .WithMany()
+                        .HasForeignKey("OldAssetId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.VocabularyReviewHistory", b =>
@@ -5420,6 +5696,27 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Navigation("InitialRecallAnswerRecord");
 
                     b.Navigation("User");
+
+                    b.Navigation("Vocabulary");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.VocabularyRevision", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.LearningAsset", null)
+                        .WithMany()
+                        .HasForeignKey("AudioAssetId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("WordSoul.Domain.Entities.LearningAsset", null)
+                        .WithMany()
+                        .HasForeignKey("ImageAssetId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("WordSoul.Domain.Entities.Vocabulary", "Vocabulary")
+                        .WithMany("Revisions")
+                        .HasForeignKey("VocabularyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("Vocabulary");
                 });
@@ -5546,6 +5843,8 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Navigation("AiVocabularyContentRecord");
 
                     b.Navigation("AnswerRecords");
+
+                    b.Navigation("Revisions");
 
                     b.Navigation("SessionVocabularies");
 
