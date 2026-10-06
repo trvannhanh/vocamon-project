@@ -191,8 +191,25 @@ public async Task<VocabularyRevisionDto> ReplaceVocabularyAssetAsync(
 - Đã xác lập 10 Regression Gates (`AR-G01`–`AR-G10`) và 20 Test Cases tự kiểm (`AR14-01`–`AR14-20`).
 - Đã ghi nhận 5 sai lệch tĩnh từ codebase hiện tại và 5 finding tiếp nhận cho các task triển khai sau.
 
-## 9. Lịch sử
+## 9. Bằng chứng implementation local (2026-10-06)
+
+Foundation runtime theo `D-515` đã được nối vào API và persistence:
+
+- `POST /api/admin/vocabularies/{vocabularyId}/assets/replace` chỉ mở cho `Admin,SuperAdmin`, nhận operation GUID và expected revision.
+- Replacement chỉ nhận AssetId đã có trong catalog tin cậy; metadata catalog phải có SHA-256, MIME đúng loại, rights/license, attribution và HTTPS URI hợp lệ. FK Restrict bảo vệ mọi pointer/lịch sử khỏi asset mồ côi.
+- Vocabulary đã publish tạo baseline ở lần thay thế được quản lý đầu tiên rồi append revision N+1; digest là SHA-256 của toàn snapshot. Draft cập nhật trực tiếp không tạo revision; Recalled bị chặn. Ledger audit không FK cascade ghi success/reject rights/reject MIME; ActivityLog ghi `ACT-M11-02-REPLACE` để tra cứu vận hành.
+- Phiên học mới lưu content snapshot; phiên active legacy chưa có snapshot được pin trước khi asset hiện hành đổi; quiz đọc snapshot trước aggregate hiện tại.
+- Cache vocabulary và lesson payload bị xóa sau commit; exact replay chạy lại bước dọn cache mà không nhân revision/ref-count.
+- Migration tăng dần: `20261006070056_AddVocabularyAssetReplacementRuntime`; EF xác nhận không có model drift và sinh được idempotent SQL.
+- Test local bao phủ success, rights/MIME failure, stale revision, exact/conflicting replay, full-snapshot digest, Draft/Recalled, quality adjustment, ref-count fail-closed, M11 success/reject audit, role/status API và session pinning. Cổng M02 đạt 211/211; toàn .NET đạt 1047/1047.
+
+Giới hạn chưa đóng: outbox/recovery liên dịch vụ (`AR14-18`), API đọc lịch sử (`AR14-19`), orphan cleanup, tải đa tiến trình/SLA và staging evidence. Vì vậy `M02-T045` vẫn `Đang thực hiện`; local evidence không đóng `C0-T002`.
+
+Các finding `M02-AR-I01`–`I05` đã có foundation runtime; vận chuyển audit qua outbox vẫn là follow-up liên dịch vụ.
+
+## 10. Lịch sử
 
 | Ngày | Phiên bản | Thay đổi | Người tự kiểm |
 |---|---|---|---|
 | 2026-08-21 | 1.0 | Khởi tạo đặc tả thiết kế vòng đời thay thế tài sản M02-T014 | WSA-7K2 |
+| 2026-10-06 | 1.1 | Bổ sung bằng chứng foundation runtime D-515, migration, session pinning và giới hạn còn mở | Codex |
