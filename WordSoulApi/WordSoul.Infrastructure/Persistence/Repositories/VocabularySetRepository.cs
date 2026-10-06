@@ -61,11 +61,16 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
             // Chỉ lấy các set công khai hoặc thuộc sở hữu của user
             if (userId.HasValue)
             {
-                query = query.Where(vs => vs.IsPublic || vs.UserVocabularySets.Any(uvs => uvs.UserId == userId.Value && uvs.IsActive));
+                // Recalled/inactive public sets disappear from discovery, but an
+                // existing owner keeps a visible record so the UI can disclose
+                // the recalled state without deleting learning history.
+                query = query.Where(vs =>
+                    (vs.IsPublic && vs.IsActive) ||
+                    vs.UserVocabularySets.Any(uvs => uvs.UserId == userId.Value && uvs.IsActive));
             }
             else
             {
-                query = query.Where(vs => vs.IsPublic); // Chưa đăng nhập: chỉ lấy IsPublic = true
+                query = query.Where(vs => vs.IsPublic && vs.IsActive);
             }
 
             // Các bộ lọc hiện có
@@ -90,7 +95,9 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
                 }
                 else
                 {
-                    query = query.Where(vs => !vs.UserVocabularySets.Any(uvs => uvs.UserId == userId.Value && uvs.IsActive));
+                    query = query.Where(vs =>
+                        vs.IsActive &&
+                        !vs.UserVocabularySets.Any(uvs => uvs.UserId == userId.Value && uvs.IsActive));
                 }
             }
 

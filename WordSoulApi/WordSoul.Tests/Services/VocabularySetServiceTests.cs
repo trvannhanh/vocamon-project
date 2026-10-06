@@ -16,6 +16,7 @@ using WordSoul.Domain.Enums;
 
 namespace WordSoul.Tests.Services;
 
+[Trait("Suite", "M02CrossFunctional")]
 public class VocabularySetServiceTests
 {
     // ─── Deps ──────────────────────────────────────────────────────────────────
@@ -193,6 +194,26 @@ public class VocabularySetServiceTests
     }
 
     [Fact]
+    public async Task Create_DeprecatedVocabulary_RejectsNewMembership()
+    {
+        var (service, deps) = CreateService();
+        deps.UserRepo.Setup(r => r.GetUserByIdAsync(1, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(MakeUser(1));
+        var deprecated = MakeVocab(12);
+        deprecated.RetirementStatus = VocabularyRetirementStatus.Deprecated;
+        deps.VocabRepo.Setup(r => r.GetVocabularyByIdAsync(12, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(deprecated);
+        var dto = new CreateVocabularySetDto { Title = "My Set", VocabularyIds = [12] };
+
+        var act = () => service.CreateVocabularySetAsync(dto, null, 1);
+
+        await act.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("RETIRED_VOCABULARY_CANNOT_BE_ADDED_TO_SET");
+        deps.VocabSetRepo.Verify(r => r.CreateVocabularySetAsync(
+            It.IsAny<VocabularySet>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task Create_NotEnoughPets_ThrowsInvalidOperationException()
     {
         var (service, deps) = CreateService();
@@ -234,6 +255,13 @@ public class VocabularySetServiceTests
 
         result.Should().NotBeNull();
         result.Title.Should().Be("My Set");
+        deps.VocabSetRepo.Verify(repository => repository.CreateVocabularySetAsync(
+            It.Is<VocabularySet>(set =>
+                set.RewardConfiguration != null &&
+                set.RewardConfiguration.Version == 1 &&
+                set.SetRewardPets.Count > 0 &&
+                set.SetRewardPets.All(reward => reward.ConfigVersion == 1)),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     // ============================================================================
@@ -366,6 +394,27 @@ public class VocabularySetServiceTests
 
         result.Should().NotBeNull();
         result!.Title.Should().Be("New Title");
+    }
+
+    [Fact]
+    public async Task Update_DeprecatedVocabulary_RejectsReplacementMemberships()
+    {
+        var (service, deps) = CreateService();
+        var set = MakeSet(id: 1, createdById: 5);
+        deps.VocabSetRepo.Setup(r => r.GetVocabularySetByIdAsync(1, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(set);
+        var deprecated = MakeVocab(12);
+        deprecated.RetirementStatus = VocabularyRetirementStatus.Deprecated;
+        deps.VocabRepo.Setup(r => r.GetVocabularyByIdAsync(12, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(deprecated);
+        var dto = new UpdateVocabularySetDto { Title = "New Title", VocabularyIds = [12] };
+
+        var act = () => service.UpdateVocabularySetAsync(1, dto, requestingUserId: 5);
+
+        await act.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("RETIRED_VOCABULARY_CANNOT_BE_ADDED_TO_SET");
+        deps.VocabSetRepo.Verify(r => r.UpdateVocabularySetAsync(
+            It.IsAny<VocabularySet>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     // ============================================================================

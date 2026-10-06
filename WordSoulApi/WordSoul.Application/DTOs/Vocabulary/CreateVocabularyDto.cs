@@ -20,6 +20,9 @@ namespace WordSoul.Application.DTOs.Vocabulary
         public string? ExampleSentence { get; set; }
         public IFormFile? ImageFile { get; set; }
         public string? PronunciationUrl { get; set; }
+        [Range(0, 100)]
+        public decimal QualityScore { get; set; }
+        public bool RightsCleared { get; set; }
     }
 
     public class CreateVocabularyInSetDto

@@ -13,4 +13,5 @@ public class AiVocabularyContentRevision
     public string ContentSha256 { get; set; } = string.Empty;
     public bool RightsCleared { get; set; }
     public string? Reason { get; set; }
+    public string DecisionCategory { get; set; } = "OTHER";
 }

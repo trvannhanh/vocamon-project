@@ -40,6 +40,7 @@ public sealed class AiContentRevisionDto
     public DateTime CreatedAtUtc { get; init; }
     public bool RightsCleared { get; init; }
     public string? Reason { get; init; }
+    public string DecisionCategory { get; init; } = "OTHER";
 }
 
 public sealed class EditAiContentRequestDto
@@ -85,6 +86,8 @@ public sealed class RejectAiContentRequestDto
     public string? EditLeaseToken { get; set; }
     [Required, MaxLength(500)]
     public string Reason { get; set; } = string.Empty;
+    [Required, RegularExpression("^(OTHER|COPYRIGHT|PEDAGOGY|SAFETY)$")]
+    public string DecisionCategory { get; set; } = "OTHER";
 }
 
 public sealed class RefreshAiContentRequestDto

@@ -163,6 +163,7 @@ public sealed class AiContentModerationService(
         int actorUserId,
         AiContentMutationContext mutation,
         string reason,
+        string decisionCategory = "OTHER",
         CancellationToken cancellationToken = default)
     {
         await EnsureContentAdminAsync(actorUserId, cancellationToken);
@@ -172,13 +173,14 @@ public sealed class AiContentModerationService(
         EnsurePending(record);
         EnsureSnapshotIntegrity(record);
         var normalizedReason = AiContentEditorPolicy.ValidateReason(reason);
+        var normalizedCategory = NormalizeDecisionCategory(decisionCategory);
         record.CurrentRevision++;
         record.ModerationStatus = AiContentModerationStatus.Rejected;
         record.RightsCleared = false;
         record.ApprovedByUserId = null;
         record.ReviewedAtUtc = DateTime.UtcNow;
         record.ArchivedAtUtc = record.ReviewedAtUtc;
-        AppendRevision(record, "REJECTED", actorUserId, false, normalizedReason);
+        AppendRevision(record, "REJECTED", actorUserId, false, normalizedReason, normalizedCategory);
         if (AiStagingGovernancePolicy.CreatesRejectionBlock(normalizedReason))
         {
             dbContext.AiContentRejectionBlocks.Add(new AiContentRejectionBlock
@@ -362,7 +364,8 @@ public sealed class AiContentModerationService(
         string action,
         int actorUserId,
         bool rightsCleared,
-        string? reason) => record.Revisions.Add(new AiVocabularyContentRevision
+        string? reason,
+        string decisionCategory = "OTHER") => record.Revisions.Add(new AiVocabularyContentRevision
         {
             RevisionNumber = record.CurrentRevision,
             Action = action,
@@ -371,8 +374,17 @@ public sealed class AiContentModerationService(
             ContentSnapshotJson = record.CurrentContentJson,
             ContentSha256 = record.CurrentContentSha256,
             RightsCleared = rightsCleared,
-            Reason = reason
+            Reason = reason,
+            DecisionCategory = decisionCategory
         });
+
+    private static string NormalizeDecisionCategory(string? value)
+    {
+        var normalized = value?.Trim().ToUpperInvariant() ?? string.Empty;
+        return normalized is "OTHER" or "COPYRIGHT" or "PEDAGOGY" or "SAFETY"
+            ? normalized
+            : throw new InvalidOperationException("AI_DECISION_CATEGORY_INVALID");
+    }
 
     private void AppendRebaseCommit(
         AiVocabularyContentRecord record,
@@ -539,7 +551,8 @@ public sealed class AiContentModerationService(
                 ActorUserId = revision.ActorUserId,
                 CreatedAtUtc = revision.CreatedAtUtc,
                 RightsCleared = revision.RightsCleared,
-                Reason = revision.Reason
+                Reason = revision.Reason,
+                DecisionCategory = revision.DecisionCategory
             }).ToList()
         };
     }

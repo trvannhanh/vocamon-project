@@ -35,6 +35,7 @@ public interface IAiContentModerationService
         int actorUserId,
         AiContentMutationContext mutation,
         string reason,
+        string decisionCategory = "OTHER",
         CancellationToken cancellationToken = default);
 
     Task<AiContentModerationDto> RefreshAsync(

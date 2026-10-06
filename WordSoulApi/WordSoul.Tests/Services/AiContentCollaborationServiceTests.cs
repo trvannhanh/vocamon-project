@@ -11,6 +11,7 @@ using WordSoul.Infrastructure.Services;
 
 namespace WordSoul.Tests.Services;
 
+[Trait("Suite", "M02CrossFunctional")]
 public sealed class AiContentCollaborationServiceTests
 {
     [Fact]

@@ -194,11 +194,14 @@ namespace WordSoul.Api.Controllers
         // DELETE: api/vocabularies/{id} : Xóa từ vựng theo ID
         [Authorize(Roles = "Admin,SuperAdmin")]
         [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteVocabulary(int id)
+        public IActionResult DeleteVocabulary(int id)
         {
-            var result = await _vocabularyService.DeleteVocabularyAsync(id);
-            if (!result) return NotFound();
-            return NoContent();
+            return StatusCode(StatusCodes.Status410Gone, new
+            {
+                Code = "PHYSICAL_DELETE_RETIRED_USE_LIFECYCLE_API",
+                VocabularyId = id,
+                LifecycleEndpoint = $"/api/admin/vocabularies/lifecycle/{id}/impact"
+            });
         }
 
 

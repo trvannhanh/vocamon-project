@@ -8,6 +8,7 @@ using WordSoul.Application.DTOs.VocabularySet;
 using WordSoul.Application.Exceptions;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Services;
+using WordSoul.Application.Policies;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
 
@@ -22,10 +23,11 @@ namespace WordSoul.Api.Controllers
         private readonly ISetVocabularyService _setVocabularyService;
         private readonly IUserVocabularySetService _userVocabularySetService;
         private readonly IUploadAssetsService _uploadAssetsService;
+        private readonly ISetRewardConfigurationMutationService _setRewardConfigurationMutationService;
         private readonly IUnitOfWork _uow;
         private readonly ILogger<VocabularySetController> _logger;
 
-        public VocabularySetController(IVocabularySetService vocabularySetService, IUserVocabularySetService userVocabularySetService, ILogger<VocabularySetController> logger, IUploadAssetsService uploadAssetsService, ISetVocabularyService setVocabularyService, IUnitOfWork uow)
+        public VocabularySetController(IVocabularySetService vocabularySetService, IUserVocabularySetService userVocabularySetService, ILogger<VocabularySetController> logger, IUploadAssetsService uploadAssetsService, ISetVocabularyService setVocabularyService, IUnitOfWork uow, ISetRewardConfigurationMutationService setRewardConfigurationMutationService)
         {
             _vocabularySetService = vocabularySetService;
             _userVocabularySetService = userVocabularySetService;
@@ -33,6 +35,7 @@ namespace WordSoul.Api.Controllers
             _uploadAssetsService = uploadAssetsService;
             _setVocabularyService = setVocabularyService;
             _uow = uow;
+            _setRewardConfigurationMutationService = setRewardConfigurationMutationService;
         }
 
         //------------------------------ POST -----------------------------------------
@@ -611,17 +614,10 @@ namespace WordSoul.Api.Controllers
         [HttpGet("{setId}/reward-pets")]
         public async Task<IActionResult> GetRewardPets(int setId, CancellationToken ct)
         {
-            var pets = await _uow.SetRewardPet.GetPetsByVocabularySetIdAsync(setId, ct);
-            return Ok(pets.Select(p => new
-            {
-                petId = p.PetId,
-                dropRate = p.DropRate,
-                configVersion = p.ConfigVersion,
-                updatedAtUtc = p.UpdatedAtUtc,
-                petName = p.Pet?.Name,
-                petImageUrl = p.Pet?.ImageUrl,
-                rarity = p.Pet?.Rarity.ToString(),
-            }));
+            var snapshot = await _setRewardConfigurationMutationService.GetAsync(setId, ct);
+            Response.Headers["X-Reward-Config-Version"] = snapshot.ConfigVersion.ToString();
+            Response.Headers.ETag = $"\"{snapshot.ConfigVersion}\"";
+            return Ok(snapshot.Items);
         }
 
         // POST: api/vocabulary-sets/{setId}/reward-pets
@@ -629,35 +625,9 @@ namespace WordSoul.Api.Controllers
         [HttpPost("{setId}/reward-pets")]
         public async Task<IActionResult> AddRewardPet(int setId, [FromBody] SetRewardPetDto dto, CancellationToken ct)
         {
-            var set = await _vocabularySetService.GetVocabularySetByIdAsync(setId);
-            if (set is null) return NotFound();
-            if (!set.IsActive)
-                return UnprocessableEntity(new { code = ErrorCodes.PetRewardConfigurationInvalid, issueCode = "VOCABULARY_SET_INACTIVE" });
-            if (!dto.ConfirmHighImpactChange)
-                return UnprocessableEntity(new { code = ErrorCodes.PetRewardConfigurationInvalid, issueCode = "HIGH_IMPACT_CONFIRMATION_REQUIRED" });
-            var entries = (await _uow.SetRewardPet.GetPetsByVocabularySetIdAsync(setId, ct)).ToList();
-            if (entries.Any(x => x.PetId == dto.PetId)) return Conflict("Pet already in reward list.");
-            var pet = await _uow.Pet.GetPetByIdAsync(dto.PetId, ct);
-            if (pet is null || !pet.IsActive)
-                return UnprocessableEntity(new { code = ErrorCodes.PetRewardConfigurationInvalid, issueCode = "PET_INACTIVE_OR_MISSING" });
-            var now = DateTime.UtcNow;
-            var nextVersion = entries.Count == 0 ? 1 : entries.Max(x => x.ConfigVersion) + 1;
-            foreach (var item in entries)
-            {
-                item.ConfigVersion = nextVersion;
-                item.UpdatedAtUtc = now;
-                _uow.SetRewardPet.Update(item);
-            }
-            await _uow.SetRewardPet.AddAsync(new SetRewardPet
-            {
-                VocabularySetId = setId,
-                PetId = dto.PetId,
-                DropRate = dto.DropRate,
-                ConfigVersion = nextVersion,
-                UpdatedAtUtc = now
-            }, ct);
-            await _uow.SaveChangesAsync(ct);
-            return Created(string.Empty, new { configVersion = nextVersion });
+            var result = await _setRewardConfigurationMutationService.AddAsync(
+                setId, User.GetUserId(), dto, ct);
+            return RewardMutationResult(result, dto.OperationId, created: true);
         }
 
         // PUT: api/vocabulary-sets/{setId}/reward-pets/{petId}
@@ -665,23 +635,9 @@ namespace WordSoul.Api.Controllers
         [HttpPut("{setId}/reward-pets/{petId}")]
         public async Task<IActionResult> UpdateRewardPet(int setId, int petId, [FromBody] SetRewardPetDto dto, CancellationToken ct)
         {
-            var entries = (await _uow.SetRewardPet.GetPetsByVocabularySetIdAsync(setId, ct)).ToList();
-            var entry = entries.SingleOrDefault(x => x.PetId == petId);
-            if (entry == null) return NotFound();
-            var relativeChange = Math.Abs(dto.DropRate - entry.DropRate) / entry.DropRate;
-            if (relativeChange > 0.5 && !dto.ConfirmHighImpactChange)
-                return UnprocessableEntity(new { code = ErrorCodes.PetRewardConfigurationInvalid, issueCode = "HIGH_IMPACT_CONFIRMATION_REQUIRED" });
-            var nextVersion = entries.Max(x => x.ConfigVersion) + 1;
-            var now = DateTime.UtcNow;
-            foreach (var item in entries)
-            {
-                item.ConfigVersion = nextVersion;
-                item.UpdatedAtUtc = now;
-                _uow.SetRewardPet.Update(item);
-            }
-            entry.DropRate = dto.DropRate;
-            await _uow.SaveChangesAsync(ct);
-            return Ok(new { configVersion = nextVersion });
+            var result = await _setRewardConfigurationMutationService.UpdateAsync(
+                setId, petId, User.GetUserId(), dto, ct);
+            return RewardMutationResult(result, dto.OperationId);
         }
 
         // DELETE: api/vocabulary-sets/{setId}/reward-pets/{petId}
@@ -690,25 +646,65 @@ namespace WordSoul.Api.Controllers
         public async Task<IActionResult> RemoveRewardPet(
             int setId,
             int petId,
+            [FromQuery] Guid operationId,
+            [FromQuery] int expectedConfigVersion,
             [FromQuery] bool confirmHighImpactChange,
             CancellationToken ct)
         {
-            var entries = (await _uow.SetRewardPet.GetPetsByVocabularySetIdAsync(setId, ct)).ToList();
-            var entry = entries.SingleOrDefault(x => x.PetId == petId);
-            if (entry == null) return NotFound();
-            if (!confirmHighImpactChange)
-                return UnprocessableEntity(new { code = ErrorCodes.PetRewardConfigurationInvalid, issueCode = "HIGH_IMPACT_CONFIRMATION_REQUIRED" });
-            var nextVersion = entries.Max(x => x.ConfigVersion) + 1;
-            var now = DateTime.UtcNow;
-            foreach (var item in entries.Where(x => x.PetId != petId))
+            var request = new SetRewardPetMutationDto
             {
-                item.ConfigVersion = nextVersion;
-                item.UpdatedAtUtc = now;
-                _uow.SetRewardPet.Update(item);
-            }
-            _uow.SetRewardPet.Remove(entry);
-            await _uow.SaveChangesAsync(ct);
-            return Ok(new { configVersion = nextVersion });
+                OperationId = operationId,
+                ExpectedConfigVersion = expectedConfigVersion,
+                ConfirmHighImpactChange = confirmHighImpactChange
+            };
+            var result = await _setRewardConfigurationMutationService.RemoveAsync(
+                setId, petId, User.GetUserId(), request, ct);
+            return RewardMutationResult(result, operationId);
+        }
+
+        private IActionResult RewardMutationResult(
+            SetRewardConfigurationMutationResult result,
+            Guid operationId,
+            bool created = false)
+        {
+            var body = new
+            {
+                operationId,
+                configVersion = result.ConfigVersion,
+                replayed = result.Replayed
+            };
+            return result.Status switch
+            {
+                SetRewardMutationStatus.Success when created => Created(string.Empty, body),
+                SetRewardMutationStatus.Success => Ok(body),
+                SetRewardMutationStatus.NotFound => NotFound(),
+                SetRewardMutationStatus.VersionConflict => Conflict(new
+                {
+                    code = "REWARD_CONFIG_VERSION_CONFLICT",
+                    issueCode = result.IssueCode,
+                    currentConfigVersion = result.ConfigVersion
+                }),
+                SetRewardMutationStatus.IdempotencyConflict => Conflict(new
+                {
+                    code = ErrorCodes.IdempotencyConflict,
+                    issueCode = result.IssueCode
+                }),
+                SetRewardMutationStatus.Unavailable => StatusCode(
+                    StatusCodes.Status503ServiceUnavailable,
+                    new
+                    {
+                        code = "REWARD_CONFIG_TEMPORARILY_UNAVAILABLE",
+                        issueCode = result.IssueCode,
+                        currentConfigVersion = result.ConfigVersion
+                    }),
+                _ when result.IssueCode == "DUPLICATE_OR_INVALID_PET" =>
+                    Conflict(new { code = ErrorCodes.PetRewardConfigurationInvalid, result.IssueCode }),
+                _ => UnprocessableEntity(new
+                {
+                    code = ErrorCodes.PetRewardConfigurationInvalid,
+                    issueCode = result.IssueCode
+                })
+            };
         }
 
     }

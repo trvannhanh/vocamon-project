@@ -6,6 +6,7 @@ using WordSoul.Application.DTOs.VocabularySet;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Services;
 using WordSoul.Domain.Entities;
+using WordSoul.Domain.Enums;
 
 namespace WordSoul.Application.Services
 {
@@ -118,6 +119,9 @@ namespace WordSoul.Application.Services
                 ?? throw new KeyNotFoundException("Từ vựng không tồn tại.");
 
             // Kiểm tra đã có trong bộ chưa
+            if (vocab.RetirementStatus != VocabularyRetirementStatus.Active)
+                throw new InvalidOperationException("RETIRED_VOCABULARY_CANNOT_BE_ADDED_TO_SET");
+
             var existing = await _uow.SetVocabulary.GetSetVocabularyAsync(vocabId, setId, cancellationToken);
             if (existing != null)
                 throw new ArgumentException("Từ vựng đã có trong bộ này.");

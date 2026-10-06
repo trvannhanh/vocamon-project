@@ -17,6 +17,14 @@ namespace WordSoul.Domain.Entities
         public string? ImageUrl { get; set; } 
         public string? PronunciationUrl { get; set; }
         public VocabularyPublicationStatus PublicationStatus { get; set; } = VocabularyPublicationStatus.Draft;
+        public VocabularyRetirementStatus RetirementStatus { get; set; } = VocabularyRetirementStatus.Active;
+        public int? ReplacementVocabularyId { get; set; }
+        public Vocabulary? ReplacementVocabulary { get; set; }
+        public decimal QualityScore { get; set; }
+        public bool RightsCleared { get; set; }
+        public int LifecycleVersion { get; set; } = 1;
+        public DateTime? RetiredAtUtc { get; set; }
+        public byte[] RowVersion { get; set; } = [];
         public bool PronunciationAudioRightsCleared { get; set; }
         public string? PronunciationAudioSourceUrl { get; set; }
         public string? PronunciationAudioLicense { get; set; }
@@ -33,6 +41,7 @@ namespace WordSoul.Domain.Entities
         public List<SessionVocabulary> SessionVocabularies { get; set; } = []; // Collection of learning sessions associated with the vocabulary word
         public List<AnswerRecord> AnswerRecords { get; set; } = [];
         public List<UserVocabularyProgress> UserVocabularyProgresses { get; set; } = []; // Collection of user vocabulary progress records for the vocabulary word
+        public List<VocabularyVariant> Variants { get; set; } = [];
     }
     
 }

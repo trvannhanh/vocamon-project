@@ -14,6 +14,8 @@ namespace WordSoul.Application.DTOs.Vocabulary
         public string? ExampleSentence { get; set; }
         public string? ImageUrl { get; set; }
         public string? PronunciationUrl { get; set; }
+        public string RetirementStatus { get; set; } = string.Empty;
+        public int? ReplacementVocabularyId { get; set; }
 
     }
 }

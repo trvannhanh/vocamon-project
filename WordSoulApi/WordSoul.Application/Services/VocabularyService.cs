@@ -47,7 +47,9 @@ namespace WordSoul.Application.Services
                 Description = dto.Description?.Trim(),
                 ExampleSentence = dto.ExampleSentence?.Trim(),
                 ImageUrl = imageUrl,
-                PronunciationUrl = dto.PronunciationUrl?.Trim()
+                PronunciationUrl = dto.PronunciationUrl?.Trim(),
+                QualityScore = dto.QualityScore,
+                RightsCleared = dto.RightsCleared
             };
 
             await _uow.Vocabulary.CreateVocabularyAsync(vocabulary, cancellationToken);
@@ -144,6 +146,8 @@ namespace WordSoul.Application.Services
             entity.ExampleSentence = dto.ExampleSentence?.Trim();
             entity.ImageUrl = imageUrl ?? entity.ImageUrl; // giữ lại ảnh cũ nếu không upload mới
             entity.PronunciationUrl = dto.PronunciationUrl?.Trim();
+            entity.QualityScore = dto.QualityScore;
+            entity.RightsCleared = dto.RightsCleared;
 
             await _uow.Vocabulary.UpdateVocabularyAsync(entity, cancellationToken);
             await _uow.SaveChangesAsync(cancellationToken);
@@ -192,7 +196,9 @@ namespace WordSoul.Application.Services
             ExampleSentence = v.ExampleSentence,
             ImageUrl = v.ImageUrl,
             Pronunciation = v.Pronunciation,
-            PronunciationUrl = v.PronunciationUrl
+            PronunciationUrl = v.PronunciationUrl,
+            RetirementStatus = v.RetirementStatus.ToString(),
+            ReplacementVocabularyId = v.ReplacementVocabularyId
         };
 
         private static AdminVocabularyDto MapToAdminDto(Vocabulary v) => new()
@@ -206,7 +212,12 @@ namespace WordSoul.Application.Services
             Description = v.Description,
             ExampleSentence = v.ExampleSentence,
             ImageUrl = v.ImageUrl,
-            PronunciationUrl = v.PronunciationUrl
+            PronunciationUrl = v.PronunciationUrl,
+            QualityScore = v.QualityScore,
+            RightsCleared = v.RightsCleared,
+            RetirementStatus = v.RetirementStatus.ToString(),
+            ReplacementVocabularyId = v.ReplacementVocabularyId,
+            LifecycleVersion = v.LifecycleVersion
         };
     }
 }

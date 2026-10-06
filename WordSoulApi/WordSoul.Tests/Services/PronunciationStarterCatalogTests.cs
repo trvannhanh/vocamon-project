@@ -5,6 +5,7 @@ using WordSoul.Domain.Enums;
 
 namespace WordSoul.Tests.Services;
 
+[Trait("Suite", "M02CrossFunctional")]
 public sealed class PronunciationStarterCatalogTests
 {
     [Fact]

@@ -142,6 +142,7 @@ builder.Services.AddCors(options =>
         policy.WithOrigins(allowedOrigins)
               .AllowAnyMethod()
               .AllowAnyHeader()
+              .WithExposedHeaders("X-Reward-Config-Version", "ETag")
               .AllowCredentials();
     });
 });
@@ -239,6 +240,7 @@ builder.Services.AddSingleton<IVocabularyAiCacheService, VocabularyAiCacheServic
 // Register repository and service (giữ nguyên như code bạn gửi)
 builder.Services.AddScoped<IVocabularyRepository, VocabularyRepository>();
 builder.Services.AddScoped<IVocabularyService, VocabularyService>();
+builder.Services.AddScoped<IVocabularyLifecycleService, VocabularyLifecycleService>();
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserService, UserService>();
@@ -254,6 +256,8 @@ builder.Services.AddScoped<IUserVocabularyProgressRepository, UserVocabularyProg
 builder.Services.AddScoped<IUserVocabularyProgressService, UserVocabularyProgressService>();
 builder.Services.AddScoped<ISetRewardPetRepository, SetRewardPetRepository>();
 builder.Services.AddScoped<ISetRewardPetService, SetRewardPetService>();
+builder.Services.AddScoped<ISetRewardConfigurationMutationService, SetRewardConfigurationMutationService>();
+builder.Services.AddScoped<IContentDecisionAppealService, ContentDecisionAppealService>();
 builder.Services.AddScoped<IUserOwnedPetRepository, UserOwnedPetRepository>();
 builder.Services.AddScoped<IUserOwnedPetService, UserOwnedPetService>();
 builder.Services.AddScoped<IUserVocabularySetRepository, UserVocabularySetRepository>();

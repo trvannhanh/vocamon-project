@@ -13,6 +13,7 @@ using WordSoul.Application.Interfaces.Services;
 
 namespace WordSoul.Tests.Controllers;
 
+[Trait("Suite", "M02CrossFunctional")]
 public sealed class AiContentModerationControllerTests
 {
     private const string VersionDigest = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";

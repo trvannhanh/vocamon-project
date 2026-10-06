@@ -1,16 +1,17 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
   Button, Table, Space, Tag, Popconfirm,
-  Modal, Form, Input, Select, Upload, App, InputNumber,
+  Modal, Form, Input, Select, Upload, App, InputNumber, Checkbox,
 } from 'antd';
 import {
   ArrowLeftOutlined, EditOutlined, DeleteOutlined,
   PlusOutlined, UploadOutlined,
 } from '@ant-design/icons';
 import { authApi, endpoints } from '@/services/api';
+import axios from 'axios';
 import dayjs from 'dayjs';
 import ImageUploader from '../../_components/ImageUploader';
 
@@ -20,6 +21,18 @@ interface RewardPet {
   petImageUrl?: string;
   rarity?: string;
   dropRate: number;
+}
+
+interface RewardPetFormValues {
+  petId: number;
+  dropRate: number;
+  confirmHighImpactChange: boolean;
+}
+
+interface PendingPetMutation {
+  action: 'add' | 'update';
+  routePetId?: number;
+  payload: RewardPetFormValues & { operationId: string; expectedConfigVersion: number };
 }
 
 interface Vocabulary {
@@ -71,9 +84,15 @@ export default function VocabularySetDetailPage() {
 
   // Reward pets
   const [rewardPets, setRewardPets] = useState<RewardPet[]>([]);
+  const [rewardConfigVersion, setRewardConfigVersion] = useState(0);
+  const petMutationIdRef = useRef<string | null>(null);
+  const petMutationExpectedVersionRef = useRef(0);
+  const pendingPetMutationRef = useRef<PendingPetMutation | null>(null);
+  const removeMutationsRef = useRef(new Map<number, { operationId: string; expectedVersion: number }>());
   const [petModalOpen, setPetModalOpen] = useState(false);
   const [petForm] = Form.useForm();
   const [petSubmitting, setPetSubmitting] = useState(false);
+  const [petOutcomeUnknown, setPetOutcomeUnknown] = useState(false);
   const [editingPet, setEditingPet] = useState<RewardPet | null>(null);
 
   const [form] = Form.useForm();
@@ -91,8 +110,10 @@ export default function VocabularySetDetailPage() {
 
   const fetchRewardPets = useCallback(async () => {
     try {
-      const { data: pets } = await authApi.get(endpoints.vocabularySetRewardPets(Number(id)));
-      setRewardPets(Array.isArray(pets) ? pets : []);
+      const response = await authApi.get(endpoints.vocabularySetRewardPets(Number(id)));
+      setRewardPets(Array.isArray(response.data) ? response.data : []);
+      const version = Number(response.headers['x-reward-config-version']);
+      setRewardConfigVersion(Number.isSafeInteger(version) && version >= 0 ? version : 0);
     } catch { /* silent */ }
   }, [id]);
 
@@ -169,38 +190,97 @@ export default function VocabularySetDetailPage() {
 
   const openAddPetModal = () => {
     setEditingPet(null);
+    petMutationIdRef.current = crypto.randomUUID();
+    petMutationExpectedVersionRef.current = rewardConfigVersion;
+    pendingPetMutationRef.current = null;
+    setPetOutcomeUnknown(false);
     petForm.resetFields();
     setPetModalOpen(true);
   };
 
   const openEditPetModal = (pet: RewardPet) => {
     setEditingPet(pet);
-    petForm.setFieldsValue({ petId: pet.petId, dropRate: pet.dropRate });
+    petMutationIdRef.current = crypto.randomUUID();
+    petMutationExpectedVersionRef.current = rewardConfigVersion;
+    pendingPetMutationRef.current = null;
+    setPetOutcomeUnknown(false);
+    petForm.setFieldsValue({ petId: pet.petId, dropRate: pet.dropRate, confirmHighImpactChange: false });
     setPetModalOpen(true);
   };
 
-  const handlePetSubmit = async (values: any) => {
+  const handlePetSubmit = async (values: RewardPetFormValues) => {
     setPetSubmitting(true);
     try {
-      if (editingPet) {
-        await authApi.put(endpoints.vocabularySetRewardPet(Number(id), editingPet.petId), { petId: values.petId, dropRate: values.dropRate });
+      const command = pendingPetMutationRef.current ?? {
+        action: editingPet ? 'update' as const : 'add' as const,
+        routePetId: editingPet?.petId,
+        payload: {
+          petId: values.petId,
+          dropRate: values.dropRate,
+          confirmHighImpactChange: values.confirmHighImpactChange,
+          operationId: petMutationIdRef.current ?? crypto.randomUUID(),
+          expectedConfigVersion: petMutationExpectedVersionRef.current,
+        },
+      };
+      pendingPetMutationRef.current = command;
+
+      if (command.action === 'update') {
+        await authApi.put(
+          endpoints.vocabularySetRewardPet(Number(id), command.routePetId!),
+          command.payload,
+        );
         message.success('Drop rate updated');
       } else {
-        await authApi.post(endpoints.vocabularySetRewardPets(Number(id)), { petId: values.petId, dropRate: values.dropRate });
+        await authApi.post(endpoints.vocabularySetRewardPets(Number(id)), command.payload);
         message.success('Reward pet added');
       }
+      petMutationIdRef.current = null;
+      pendingPetMutationRef.current = null;
+      setPetOutcomeUnknown(false);
       setPetModalOpen(false);
       fetchRewardPets();
-    } catch { message.error('Failed to save reward pet'); }
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error) && error.response?.status === 409) {
+        petMutationIdRef.current = null;
+        pendingPetMutationRef.current = null;
+        setPetOutcomeUnknown(false);
+        setPetModalOpen(false);
+        message.warning('Reward configuration changed. Review the latest values and try again.');
+      } else {
+        setPetOutcomeUnknown(true);
+        message.error('Request outcome is unknown. The command is locked; retry sends the exact same payload.');
+      }
+      await fetchRewardPets();
+    }
     finally { setPetSubmitting(false); }
   };
 
   const handleRemovePet = async (petId: number) => {
     try {
-      await authApi.delete(endpoints.vocabularySetRewardPet(Number(id), petId));
+      const mutation = removeMutationsRef.current.get(petId) ?? {
+        operationId: crypto.randomUUID(),
+        expectedVersion: rewardConfigVersion,
+      };
+      removeMutationsRef.current.set(petId, mutation);
+      await authApi.delete(endpoints.vocabularySetRewardPet(Number(id), petId), {
+        params: {
+          operationId: mutation.operationId,
+          expectedConfigVersion: mutation.expectedVersion,
+          confirmHighImpactChange: true,
+        },
+      });
+      removeMutationsRef.current.delete(petId);
       message.success('Reward pet removed');
       fetchRewardPets();
-    } catch { message.error('Failed to remove reward pet'); }
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error) && error.response?.status === 409) {
+        removeMutationsRef.current.delete(petId);
+        message.warning('Reward configuration changed. Review the latest values and confirm again.');
+      } else {
+        message.error('Request outcome is unknown. Retry the same removal.');
+      }
+      await fetchRewardPets();
+    }
   };
 
   const wordColumns = [
@@ -467,18 +547,39 @@ export default function VocabularySetDetailPage() {
         title={editingPet ? 'Edit Drop Rate' : 'Add Reward Pet'}
         open={petModalOpen}
         onOk={() => petForm.submit()}
-        onCancel={() => { setPetModalOpen(false); petForm.resetFields(); }}
+        closable={!petOutcomeUnknown}
+        maskClosable={false}
+        onCancel={() => {
+          if (petOutcomeUnknown) {
+            message.warning('Retry the locked command to resolve its outcome before closing.');
+            return;
+          }
+          pendingPetMutationRef.current = null;
+          setPetModalOpen(false);
+          petForm.resetFields();
+        }}
         confirmLoading={petSubmitting}
-        okText={editingPet ? 'Save' : 'Add'}
+        okText={petOutcomeUnknown ? 'Retry same command' : editingPet ? 'Save' : 'Add'}
         width={340}
         destroyOnHidden
       >
-        <Form form={petForm} layout="vertical" onFinish={handlePetSubmit} style={{ marginTop: 12 }}>
+        <Form form={petForm} layout="vertical" onFinish={handlePetSubmit} disabled={petSubmitting || petOutcomeUnknown} style={{ marginTop: 12 }}>
           <Form.Item name="petId" label="Pet ID" rules={[{ required: true, message: 'Required' }]}>
             <InputNumber style={{ width: '100%' }} min={1} disabled={!!editingPet} />
           </Form.Item>
           <Form.Item name="dropRate" label="Drop Rate (0.0 – 1.0)" rules={[{ required: true }]} initialValue={0.1}>
             <InputNumber style={{ width: '100%' }} min={0.01} max={1} step={0.05} precision={2} />
+          </Form.Item>
+          <Form.Item
+            name="confirmHighImpactChange"
+            valuePropName="checked"
+            rules={[{
+              validator: (_rule: unknown, checked: boolean) => checked
+                ? Promise.resolve()
+                : Promise.reject(new Error('Confirm the reward configuration change')),
+            }]}
+          >
+            <Checkbox>I confirm this reward configuration change</Checkbox>
           </Form.Item>
         </Form>
       </Modal>

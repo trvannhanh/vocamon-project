@@ -8,6 +8,7 @@ using WordSoul.Domain.Entities;
 
 namespace WordSoul.Tests.Services;
 
+[Trait("Suite", "M02CrossFunctional")]
 public class UserVocabularySetServiceTests
 {
     // ─── Deps ──────────────────────────────────────────────────────────────────
@@ -107,6 +108,32 @@ public class UserVocabularySetServiceTests
 
         await act.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("*private*");
+    }
+
+    [Fact]
+    public async Task Add_RecalledSet_IsBlockedWithoutChangingExistingHistory()
+    {
+        var (service, deps) = CreateService();
+        deps.UserRepo.Setup(r => r.GetUserByIdAsync(1, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(MakeUser(1));
+        var recalled = MakeSet(id: 10, isPublic: true);
+        recalled.IsActive = false;
+        deps.VocabSetRepo.Setup(r => r.GetVocabularySetByIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(recalled);
+
+        var act = () => service.AddVocabularySetToUserAsync(1, 10);
+
+        await act.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("*recalled*");
+        deps.UserVocabSetRepo.Verify(
+            r => r.AddVocabularySetToUserAsync(
+                It.IsAny<UserVocabularySet>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        deps.UserVocabSetRepo.Verify(
+            r => r.RemoveUserVocabularySetAsync(
+                It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        deps.Uow.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

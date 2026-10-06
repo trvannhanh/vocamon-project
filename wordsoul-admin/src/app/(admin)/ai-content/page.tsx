@@ -27,6 +27,7 @@ type Revision = {
   createdAtUtc: string;
   rightsCleared: boolean;
   reason?: string;
+  decisionCategory: 'OTHER' | 'COPYRIGHT' | 'PEDAGOGY' | 'SAFETY';
 };
 
 type ModerationItem = {
@@ -162,6 +163,7 @@ export default function AiContentReviewPage() {
   const [rebaseFromVersionDigest, setRebaseFromVersionDigest] = useState<string>();
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
+  const [rejectCategory, setRejectCategory] = useState<'OTHER' | 'COPYRIGHT' | 'PEDAGOGY' | 'SAFETY'>('PEDAGOGY');
   const [forceReleaseOpen, setForceReleaseOpen] = useState(false);
   const [forceReleaseReason, setForceReleaseReason] = useState('');
 
@@ -361,10 +363,12 @@ export default function AiContentReviewPage() {
         expectedVersionDigest: selected.versionDigest,
         editLeaseToken: leaseToken,
         reason: rejectReason.trim(),
+        decisionCategory: rejectCategory,
       });
       message.success('Content rejected');
       setRejectOpen(false);
       setRejectReason('');
+      setRejectCategory('PEDAGOGY');
       await Promise.all([loadPending(), loadMetrics()]);
     } catch (error) { handleFailure(error); }
     finally { setSubmitting(false); }
@@ -560,7 +564,7 @@ export default function AiContentReviewPage() {
 
                 <Card title="Audit trail" size="small">
                   <List size="small" dataSource={[...(selected.revisions ?? [])].reverse()} locale={{ emptyText: 'No human actions yet' }} renderItem={revision => (
-                    <List.Item><Space wrap><Tag>{revision.action}</Tag><Text>r{revision.revisionNumber}</Text><Text type="secondary">User #{revision.actorUserId} · {new Date(revision.createdAtUtc).toLocaleString()}</Text>{revision.reason && <Text>{revision.reason}</Text>}</Space></List.Item>
+                    <List.Item><Space wrap><Tag>{revision.action}</Tag><Tag>{revision.decisionCategory}</Tag><Text>r{revision.revisionNumber}</Text><Text type="secondary">User #{revision.actorUserId} · {new Date(revision.createdAtUtc).toLocaleString()}</Text>{revision.reason && <Text>{revision.reason}</Text>}</Space></List.Item>
                   )} />
                 </Card>
               </Space>
@@ -569,7 +573,19 @@ export default function AiContentReviewPage() {
         </Row>
       </Spin>
 
-      <Modal title="Reject generated content" open={rejectOpen} okText="Reject" okButtonProps={{ danger: true, disabled: !rejectReason.trim() }} confirmLoading={submitting} onOk={() => void reject()} onCancel={() => { setRejectOpen(false); setRejectReason(''); }}>
+      <Modal title="Reject generated content" open={rejectOpen} okText="Reject" okButtonProps={{ danger: true, disabled: !rejectReason.trim() }} confirmLoading={submitting} onOk={() => void reject()} onCancel={() => { setRejectOpen(false); setRejectReason(''); setRejectCategory('PEDAGOGY'); }}>
+        <Select
+          aria-label="Decision category"
+          value={rejectCategory}
+          onChange={setRejectCategory}
+          style={{ width: '100%', marginBottom: 12 }}
+          options={[
+            { value: 'PEDAGOGY', label: 'Pedagogy / content quality' },
+            { value: 'COPYRIGHT', label: 'Copyright / licensing' },
+            { value: 'SAFETY', label: 'Safety policy' },
+            { value: 'OTHER', label: 'Other' },
+          ]}
+        />
         <Input.TextArea autoFocus rows={4} maxLength={500} showCount value={rejectReason} onChange={event => setRejectReason(event.target.value)} placeholder="Reason; use HALLUCINATION: ... or SAFETY_VIOLATION: ... to block automatic re-proposal" />
       </Modal>
 

@@ -608,6 +608,13 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("DecisionCategory")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("OTHER");
+
                     b.Property<string>("Reason")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -1164,6 +1171,123 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("CombatRulesetVersions");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.ContentDecisionAppeal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AiVocabularyContentRecordId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("AssignedReviewerId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DecisionRevision")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("EvidenceDueAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("OriginalModeratorId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OwnerUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("ResolvedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReviewerNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("RightsEvidenceId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("State")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SubmittedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AiVocabularyContentRecordId", "DecisionRevision")
+                        .IsUnique();
+
+                    b.HasIndex("State", "SubmittedAtUtc");
+
+                    b.ToTable("ContentDecisionAppeals");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.ContentDecisionAppealEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("ActorUserId")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("AppealId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Detail")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("OperationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("PreviousState")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ResultState")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppealId", "OccurredAtUtc");
+
+                    b.HasIndex("AppealId", "OperationId")
+                        .IsUnique()
+                        .HasFilter("[OperationId] IS NOT NULL");
+
+                    b.ToTable("ContentDecisionAppealEvents");
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.DailyQuest", b =>
@@ -3120,6 +3244,83 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.ToTable("SessionVocabularies");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.SetRewardConfiguration", b =>
+                {
+                    b.Property<int>("VocabularySetId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.HasKey("VocabularySetId");
+
+                    b.ToTable("SetRewardConfigurations");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.SetRewardConfigurationMutation", b =>
+                {
+                    b.Property<Guid>("OperationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("ActorUserId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("ConfirmHighImpactChange")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PayloadFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("PetId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<double?>("PreviousDropRate")
+                        .HasColumnType("float");
+
+                    b.Property<int>("PreviousVersion")
+                        .HasColumnType("int");
+
+                    b.Property<double?>("ResultDropRate")
+                        .HasColumnType("float");
+
+                    b.Property<int>("ResultVersion")
+                        .HasColumnType("int");
+
+                    b.Property<int>("VocabularySetId")
+                        .HasColumnType("int");
+
+                    b.HasKey("OperationId");
+
+                    b.HasIndex("VocabularySetId", "ResultVersion");
+
+                    b.ToTable("SetRewardConfigurationMutations");
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.SetRewardPet", b =>
                 {
                     b.Property<int>("PetId")
@@ -4200,6 +4401,9 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsCustom")
                         .HasColumnType("bit");
 
+                    b.Property<int>("LifecycleVersion")
+                        .HasColumnType("int");
+
                     b.Property<string>("Meaning")
                         .HasColumnType("nvarchar(max)");
 
@@ -4238,16 +4442,109 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<int>("PublicationStatus")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("QualityScore")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<int?>("ReplacementVocabularyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("RetiredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RetirementStatus")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("RightsCleared")
+                        .HasColumnType("bit");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<string>("Word")
                         .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ReplacementVocabularyId");
+
                     b.HasIndex("Word");
 
                     b.HasIndex("PartOfSpeech", "CEFRLevel");
 
+                    b.HasIndex("RetirementStatus", "PublicationStatus");
+
                     b.ToTable("Vocabularies");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.VocabularyLifecycleOperation", b =>
+                {
+                    b.Property<Guid>("OperationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("ActiveBattleCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ActiveLeaderboardCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ActiveLearningSessionCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ActorUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ImpactClassification")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PayloadFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nchar(64)")
+                        .IsFixedLength();
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<int>("ResultingSourceVersion")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SourceVocabularyId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SrsProgressCount")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("TargetVocabularyId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("VocabularySetCount")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("VocabularySetId")
+                        .HasColumnType("int");
+
+                    b.HasKey("OperationId");
+
+                    b.HasIndex("SourceVocabularyId", "OccurredAtUtc");
+
+                    b.ToTable("VocabularyLifecycleOperations");
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.VocabularyReviewHistory", b =>
@@ -4346,6 +4643,10 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<int>("DifficultyLevel")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("DifficultyScore")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
                     b.Property<string>("ImageUrl")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -4375,6 +4676,48 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.HasIndex("Theme", "DifficultyLevel", "CreatedAt");
 
                     b.ToTable("VocabularySets");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.VocabularyVariant", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("NormalizedValue")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<int?>("SourceVocabularyId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("VocabularyId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedValue")
+                        .IsUnique();
+
+                    b.HasIndex("VocabularyId");
+
+                    b.ToTable("VocabularyVariants");
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.VoiceConsentRecord", b =>
@@ -4833,6 +5176,17 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Navigation("Vocabulary");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.SetRewardConfiguration", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.VocabularySet", "VocabularySet")
+                        .WithOne("RewardConfiguration")
+                        .HasForeignKey("WordSoul.Domain.Entities.SetRewardConfiguration", "VocabularySetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("VocabularySet");
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.SetRewardPet", b =>
                 {
                     b.HasOne("WordSoul.Domain.Entities.Pet", "Pet")
@@ -5034,6 +5388,16 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Navigation("VocabularySet");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.Vocabulary", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.Vocabulary", "ReplacementVocabulary")
+                        .WithMany()
+                        .HasForeignKey("ReplacementVocabularyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ReplacementVocabulary");
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.VocabularyReviewHistory", b =>
                 {
                     b.HasOne("WordSoul.Domain.Entities.AnswerRecord", "InitialRecallAnswerRecord")
@@ -5068,6 +5432,17 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("CreatedBy");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.VocabularyVariant", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.Vocabulary", "Vocabulary")
+                        .WithMany("Variants")
+                        .HasForeignKey("VocabularyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Vocabulary");
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.VoiceConsentRecord", b =>
@@ -5177,11 +5552,15 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Navigation("SetVocabularies");
 
                     b.Navigation("UserVocabularyProgresses");
+
+                    b.Navigation("Variants");
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.VocabularySet", b =>
                 {
                     b.Navigation("LearningSessions");
+
+                    b.Navigation("RewardConfiguration");
 
                     b.Navigation("SetRewardPets");
 

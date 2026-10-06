@@ -15,6 +15,7 @@ using WordSoul.Infrastructure.Services;
 
 namespace WordSoul.Tests.Services;
 
+[Trait("Suite", "M02CrossFunctional")]
 public sealed class AiContentModerationServiceTests
 {
     [Fact]
@@ -205,12 +206,32 @@ public sealed class AiContentModerationServiceTests
         await FluentActions.Invoking(() => service.RejectAsync(id, 2, Mutation(db, 0), "   "))
             .Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("AI_REJECTION_REASON_REQUIRED");
-        var rejected = await service.RejectAsync(id, 2, Mutation(db, 0), "Inaccurate meaning");
+        var rejected = await service.RejectAsync(
+            id, 2, Mutation(db, 0), "Inaccurate meaning", "PEDAGOGY");
 
         rejected.ModerationStatus.Should().Be(nameof(AiContentModerationStatus.Rejected));
         rejected.RejectionReason.Should().Be("Inaccurate meaning");
         rejected.Revisions.Last().Reason.Should().Be("Inaccurate meaning");
+        rejected.Revisions.Last().DecisionCategory.Should().Be("PEDAGOGY");
         (await db.AiVocabularyContentRecords.SingleAsync()).VocabularyId.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Reject_RejectsUnknownDecisionCategoryBeforePersistingDecision()
+    {
+        await using var db = CreateContext();
+        db.Users.Add(new User { Id = 2, Email = "admin@test.local", Role = UserRole.Admin });
+        await db.SaveChangesAsync();
+        var service = CreateService(db);
+        var id = await service.StageAsync(1, "item-001", ValidPreview());
+
+        var act = () => service.RejectAsync(
+            id, 2, Mutation(db, 0), "Unsupported classification", "UNTRUSTED_VALUE");
+
+        await act.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("AI_DECISION_CATEGORY_INVALID");
+        (await db.AiVocabularyContentRecords.Include(x => x.Revisions).SingleAsync())
+            .Revisions.Should().ContainSingle();
     }
 
     [Fact]

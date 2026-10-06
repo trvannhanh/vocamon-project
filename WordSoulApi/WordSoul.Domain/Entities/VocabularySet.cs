@@ -14,6 +14,7 @@ namespace WordSoul.Domain.Entities
         [MaxLength(200)]
         public string? ImageUrl { get; set; }
         public VocabularyDifficultyLevel DifficultyLevel { get; set; } 
+        public decimal DifficultyScore { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow; 
         public bool IsActive { get; set; } = true;
 
@@ -26,6 +27,7 @@ namespace WordSoul.Domain.Entities
         public List<LearningSession> LearningSessions { get; set; } = []; // Collection of learning sessions associated with the vocabulary set
         public List<UserVocabularySet> UserVocabularySets { get; set; } = []; // Collection of user vocabulary sets associated with the vocabulary set
         public List<SetRewardPet> SetRewardPets { get; set; } = []; // Collection of pet sets associated with the vocabulary set
+        public SetRewardConfiguration? RewardConfiguration { get; set; }
     }
 
 }

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using WordSoul.Application.Common;
 using WordSoul.Application.DTOs.AnswerRecord;
+using WordSoul.Application.DTOs.LearningSession;
 using WordSoul.Application.DTOs.Pet;
 using WordSoul.Application.DTOs.SRS;
 using WordSoul.Application.Interfaces;
@@ -72,6 +73,7 @@ namespace WordSoul.Tests.Services
             Mock<ISessionVocabularyRepository> SessionVocabRepo,
             Mock<IAnswerRecordRepository> AnswerRecordRepo,
             Mock<IUserVocabularySetRepository> UserVocabSetRepo,
+            Mock<IVocabularySetRepository> VocabSetRepo,
             Mock<ISetVocabularyRepository> SetVocabRepo,
             Mock<IUserVocabularyProgressRepository> ProgressRepo,
             Mock<ISRSService> SrsService,
@@ -92,6 +94,7 @@ namespace WordSoul.Tests.Services
             var sessionVocabRepo = new Mock<ISessionVocabularyRepository>();
             var answerRecordRepo = new Mock<IAnswerRecordRepository>();
             var userVocabSetRepo = new Mock<IUserVocabularySetRepository>();
+            var vocabSetRepo = new Mock<IVocabularySetRepository>();
             var setVocabRepo = new Mock<ISetVocabularyRepository>();
             var progressRepo = new Mock<IUserVocabularyProgressRepository>();
             var transaction = new Mock<IDbContextTransaction>();
@@ -101,12 +104,23 @@ namespace WordSoul.Tests.Services
             uowMock.SetupGet(x => x.SessionVocabulary).Returns(sessionVocabRepo.Object);
             uowMock.SetupGet(x => x.AnswerRecord).Returns(answerRecordRepo.Object);
             uowMock.SetupGet(x => x.UserVocabularySet).Returns(userVocabSetRepo.Object);
+            uowMock.SetupGet(x => x.VocabularySet).Returns(vocabSetRepo.Object);
             uowMock.SetupGet(x => x.SetVocabulary).Returns(setVocabRepo.Object);
             uowMock.SetupGet(x => x.UserVocabularyProgress).Returns(progressRepo.Object);
             uowMock.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()))
                    .ReturnsAsync(1);
             uowMock.Setup(x => x.BeginTransactionAsync(It.IsAny<CancellationToken>()))
                 .ReturnsAsync(transaction.Object);
+            vocabSetRepo
+                .Setup(x => x.GetVocabularySetByIdAsync(
+                    It.IsAny<int>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((int id, CancellationToken _) => new VocabularySet
+                {
+                    Id = id,
+                    Title = $"Set {id}",
+                    IsActive = true,
+                    IsPublic = true
+                });
 
             var srsService = new Mock<ISRSService>();
             var rewardPetService = new Mock<ISetRewardPetService>();
@@ -181,7 +195,7 @@ namespace WordSoul.Tests.Services
 
             var deps = new Deps(
                 uowMock, sessionRepo, sessionVocabRepo, answerRecordRepo,
-                userVocabSetRepo, setVocabRepo, progressRepo,
+                userVocabSetRepo, vocabSetRepo, setVocabRepo, progressRepo,
                 srsService, rewardPetService, petBuffService, petEffectCatalogService,
                 userOwnedPetService, dailyQuestService, gymLeaderService,
                 activityLogService, transaction);
@@ -346,6 +360,46 @@ namespace WordSoul.Tests.Services
             // ASSERT
             await act.Should().ThrowAsync<InvalidOperationException>()
                 .WithMessage("*doesn't exist*");
+        }
+
+        [Fact]
+        [Trait("Suite", "M02CrossFunctional")]
+        public async Task CreateLearningSession_RecalledSet_BlocksNewSessionButDoesNotDeleteHistory()
+        {
+            var (service, deps) = CreateService();
+            deps.SessionRepo
+                .Setup(r => r.GetExistingLearningSessionUnCompletedForUserAsync(1, 1, default))
+                .ReturnsAsync((LearningSession?)null);
+            deps.UserVocabSetRepo
+                .Setup(r => r.GetUserVocabularySetAsync(1, 1, default))
+                .ReturnsAsync(new UserVocabularySet
+                {
+                    UserId = 1,
+                    VocabularySetId = 1,
+                    TotalCompletedSession = 4
+                });
+            deps.VocabSetRepo
+                .Setup(r => r.GetVocabularySetByIdAsync(1, default))
+                .ReturnsAsync(new VocabularySet
+                {
+                    Id = 1,
+                    Title = "Recalled set",
+                    IsActive = false,
+                    IsPublic = true
+                });
+
+            var act = () => service.CreateLearningSessionAsync(1, 1);
+
+            await act.Should().ThrowAsync<InvalidOperationException>()
+                .WithMessage("*recalled*");
+            deps.UserVocabSetRepo.Verify(
+                r => r.UpdateUserVocabularySetAsync(
+                    It.IsAny<UserVocabularySet>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+            deps.SetVocabRepo.Verify(
+                r => r.GetUnlearnedVocabulariesFromSetAsync(
+                    It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
+                Times.Never);
         }
 
         [Fact]
@@ -669,6 +723,97 @@ namespace WordSoul.Tests.Services
             // ASSERT
             await act.Should().ThrowAsync<InvalidOperationException>()
                 .WithMessage("*Not all vocabularies*");
+        }
+
+        [Fact]
+        [Trait("Suite", "M02CrossFunctional")]
+        public async Task CompleteSession_RecalledSet_PreservesCompletionButBlocksAllRewards()
+        {
+            var (service, deps) = CreateService();
+            deps.SessionRepo
+                .Setup(r => r.GetLearningSessionByIdAsync(1, default))
+                .ReturnsAsync(new LearningSession
+                {
+                    Id = 1,
+                    UserId = 1,
+                    Type = SessionType.Learning,
+                    VocabularySetId = 9,
+                    PetId = 7,
+                    CatchRate = 0.25,
+                    IsCompleted = false
+                });
+            deps.SessionVocabRepo
+                .Setup(r => r.GetSessionVocabulariesBySessionIdAsync(1, default))
+                .ReturnsAsync([new SessionVocabulary { VocabularyId = 5, IsCompleted = true }]);
+            deps.VocabSetRepo
+                .Setup(r => r.GetVocabularySetByIdAsync(9, default))
+                .ReturnsAsync(new VocabularySet
+                {
+                    Id = 9,
+                    Title = "Recalled set",
+                    IsActive = false,
+                    IsPublic = false
+                });
+            deps.UserVocabSetRepo
+                .Setup(r => r.GetUserVocabularySetAsync(1, 9, default))
+                .ReturnsAsync(new UserVocabularySet
+                {
+                    UserId = 1,
+                    VocabularySetId = 9,
+                    TotalCompletedSession = 2
+                });
+            deps.SetVocabRepo
+                .Setup(r => r.GetUnlearnedVocabulariesFromSetAsync(1, 9, 1, default))
+                .ReturnsAsync([]);
+            var userRepository = new Mock<IUserRepository>();
+            userRepository
+                .Setup(x => x.GetUserByIdAsync(1, default))
+                .ReturnsAsync(new User { Id = 1, Email = "learner@example.test" });
+            deps.Uow.SetupGet(x => x.User).Returns(userRepository.Object);
+            var userOwnedPetRepository = new Mock<IUserOwnedPetRepository>();
+            userOwnedPetRepository
+                .Setup(x => x.GetActiveOwnedPetByUserIdAsync(1, default))
+                .ReturnsAsync((UserOwnedPet?)null);
+            deps.Uow.SetupGet(x => x.UserOwnedPet).Returns(userOwnedPetRepository.Object);
+            deps.DailyQuestService
+                .Setup(x => x.UpdateQuestProgressAsync(1, QuestType.Learn, 1, null, default))
+                .Returns(Task.CompletedTask);
+            deps.GymLeaderService
+                .Setup(x => x.CheckAndUnlockGymsAsync(1, default))
+                .Returns(Task.CompletedTask);
+
+            var result = (CompleteLearningSessionResponseDto)await service.CompleteSessionAsync(
+                1, 1, SessionType.Learning);
+
+            result.XpEarned.Should().Be(0);
+            result.IsPetRewardGranted.Should().BeFalse();
+            result.Message.Should().Contain("recalled");
+            deps.UserOwnedPetService.Verify(
+                x => x.GrantPetAsync(
+                    It.IsAny<int>(), It.IsAny<int>(), It.IsAny<double>(),
+                    It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+            userRepository.Verify(
+                x => x.UpdateUserXPAndAPAsync(
+                    It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+            deps.UserOwnedPetService.Verify(
+                x => x.AwardPetExperienceAsync(
+                    It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(),
+                    It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+            deps.DailyQuestService.Verify(
+                x => x.UpdateQuestProgressAsync(
+                    1, QuestType.Learn, 1, null, It.IsAny<CancellationToken>()),
+                Times.Once);
+            deps.GymLeaderService.Verify(
+                x => x.CheckAndUnlockGymsAsync(
+                    1, It.IsAny<CancellationToken>()),
+                Times.Once);
+            deps.SessionRepo.Verify(
+                x => x.UpdateLearningSessionAsync(
+                    It.Is<LearningSession>(s => s.IsCompleted), default),
+                Times.Once);
         }
 
         #endregion

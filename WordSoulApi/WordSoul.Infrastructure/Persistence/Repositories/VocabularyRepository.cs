@@ -67,8 +67,14 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
 
             var nomalizedWords = words.Select(w => w.ToLower()).Distinct().ToList();
 
-            var query = _context.Vocabularies
-                .Where(v => v.Word != null && nomalizedWords.Contains(v.Word.ToLower()));
+            var aliasTargetIds = _context.VocabularyVariants
+                .Where(variant => nomalizedWords.Contains(variant.NormalizedValue.ToLower()))
+                .Select(variant => variant.VocabularyId);
+
+            var query = _context.Vocabularies.Where(v =>
+                v.RetirementStatus == VocabularyRetirementStatus.Active &&
+                ((v.Word != null && nomalizedWords.Contains(v.Word.ToLower())) ||
+                 aliasTargetIds.Contains(v.Id)));
 
             // Chỉ lấy các từ không phải custom, HOẶC từ do chính user đó tạo
             query = query.Where(v => !v.IsCustom || v.CreatorId == userId);
@@ -100,7 +106,11 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
             var vocabulary = await _context.Vocabularies.FindAsync(new object[] { id }, cancellationToken);
             if (vocabulary == null) return false;
 
-            _context.Vocabularies.Remove(vocabulary);
+            // Preserve historical learning evidence; controlled merge/replacement is handled by
+            // the audited lifecycle API.
+            vocabulary.RetirementStatus = VocabularyRetirementStatus.Archived;
+            vocabulary.RetiredAtUtc = DateTime.UtcNow;
+            vocabulary.LifecycleVersion = checked(vocabulary.LifecycleVersion + 1);
             return true;
         }
     }

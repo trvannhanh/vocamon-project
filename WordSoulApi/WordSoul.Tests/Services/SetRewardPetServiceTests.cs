@@ -27,6 +27,7 @@ namespace WordSoul.Tests.Services
     ///     tăng mạnh từ milestone=0 → milestone=50
     /// </summary>
     [Trait("Suite", "M06CrossFunctional")]
+    [Trait("Suite", "M02CrossFunctional")]
     public class SetRewardPetServiceTests
     {
         // ────────────────────────────────────────────────────────────────────────────
@@ -252,6 +253,7 @@ namespace WordSoul.Tests.Services
         // ────────────────────────────────────────────────────────────────────────────
 
         [Fact]
+        [Trait("Determinism", "Statistical")]
         public async Task GetRandomPetBySetIdAsync_HighMilestone_RarePetShouldAppearSignificantlyMoreOften()
         {
             var (service, repoMock) = CreateService();

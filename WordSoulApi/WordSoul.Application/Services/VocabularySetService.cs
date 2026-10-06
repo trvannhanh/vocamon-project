@@ -68,7 +68,10 @@ namespace WordSoul.Application.Services
             // Validate all vocabularies exist
             foreach (var vocabId in uniqueVocabIds)
             {
-                var exists = await _uow.Vocabulary.GetVocabularyByIdAsync(vocabId, cancellationToken) ?? throw new KeyNotFoundException($"Vocabulary ID {vocabId} not found.");
+                var vocabulary = await _uow.Vocabulary.GetVocabularyByIdAsync(vocabId, cancellationToken)
+                    ?? throw new KeyNotFoundException($"Vocabulary ID {vocabId} not found.");
+                if (vocabulary.RetirementStatus != VocabularyRetirementStatus.Active)
+                    throw new InvalidOperationException("RETIRED_VOCABULARY_CANNOT_BE_ADDED_TO_SET");
             }
 
             var vocabularySet = new VocabularySet
@@ -114,6 +117,17 @@ namespace WordSoul.Application.Services
                     PetId = p.Id,
                     DropRate = dropRate
                 }));
+            }
+
+            vocabularySet.RewardConfiguration = new SetRewardConfiguration
+            {
+                Version = 1,
+                UpdatedAtUtc = vocabularySet.CreatedAt
+            };
+            foreach (var rewardPet in vocabularySet.SetRewardPets)
+            {
+                rewardPet.ConfigVersion = 1;
+                rewardPet.UpdatedAtUtc = vocabularySet.CreatedAt;
             }
 
             await _uow.VocabularySet.CreateVocabularySetAsync(vocabularySet, cancellationToken);
@@ -543,6 +557,8 @@ namespace WordSoul.Application.Services
                     var existingVocab = await _uow.Vocabulary.GetVocabularyByIdAsync(vocabPreview.Id.Value, cancellationToken);
                     if (existingVocab != null)
                     {
+                        if (existingVocab.RetirementStatus != VocabularyRetirementStatus.Active)
+                            throw new InvalidOperationException("RETIRED_VOCABULARY_CANNOT_BE_ADDED_TO_SET");
                         allVocabIds.Add(existingVocab.Id);
                         existedCount++;
                     }
@@ -790,8 +806,10 @@ namespace WordSoul.Application.Services
                 var uniqueIds = dto.VocabularyIds.Distinct().ToList();
                 foreach (var vid in uniqueIds)
                 {
-                    if (await _uow.Vocabulary.GetVocabularyByIdAsync(vid, cancellationToken) == null)
-                        throw new KeyNotFoundException($"Vocabulary ID {vid} not found.");
+                    var vocabulary = await _uow.Vocabulary.GetVocabularyByIdAsync(vid, cancellationToken)
+                        ?? throw new KeyNotFoundException($"Vocabulary ID {vid} not found.");
+                    if (vocabulary.RetirementStatus != VocabularyRetirementStatus.Active)
+                        throw new InvalidOperationException("RETIRED_VOCABULARY_CANNOT_BE_ADDED_TO_SET");
                 }
                 set.SetVocabularies = uniqueIds
                     .Select((vid, idx) => new SetVocabulary

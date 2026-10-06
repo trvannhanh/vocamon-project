@@ -13,6 +13,7 @@ using WordSoul.Infrastructure.Services;
 
 namespace WordSoul.Tests.Services;
 
+[Trait("Suite", "M02CrossFunctional")]
 public sealed class AiUsageBudgetServiceTests
 {
     private static readonly DateTime Now = new(2026, 9, 28, 12, 0, 0, DateTimeKind.Utc);

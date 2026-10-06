@@ -56,7 +56,7 @@ public sealed class AiContentModerationController(
         CancellationToken cancellationToken) => ExecuteAsync(actorUserId =>
             service.RejectAsync(id, actorUserId, Mutation(
                     request.ExpectedRevision!.Value, request.ExpectedVersionDigest, request.EditLeaseToken),
-                request.Reason, cancellationToken), id, cancellationToken);
+                request.Reason, request.DecisionCategory, cancellationToken), id, cancellationToken);
 
     [HttpPost("{id:guid}/refresh")]
     public Task<IActionResult> Refresh(

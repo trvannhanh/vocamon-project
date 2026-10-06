@@ -148,6 +148,15 @@ namespace WordSoul.Application.Services
                 throw new InvalidOperationException("VocabularySet doesn't exist for this user");
             }
 
+            var vocabularySet = await _uow.VocabularySet.GetVocabularySetByIdAsync(setId, ct);
+            if (vocabularySet is null || !vocabularySet.IsActive)
+            {
+                _logger.LogWarning(
+                    "User {UserId} attempted to start a new session for recalled VocabularySet {SetId}",
+                    userId, setId);
+                throw new InvalidOperationException("VocabularySet has been recalled; new learning sessions are unavailable");
+            }
+
             var vocabularies = await _uow.SetVocabulary.GetUnlearnedVocabulariesFromSetAsync(userId, setId, wordCount, ct);
             if (!vocabularies.Any())
             {
@@ -634,6 +643,14 @@ namespace WordSoul.Application.Services
 
             await _activityLogService.TrackFinishLearningSessionAsync(userId, sessionId, ct);
 
+            var rewardsAllowed = true;
+            if (sessionType == SessionType.Learning && session.VocabularySetId.HasValue)
+            {
+                var currentSet = await _uow.VocabularySet.GetVocabularySetByIdAsync(
+                    session.VocabularySetId.Value, ct);
+                rewardsAllowed = currentSet?.IsActive == true;
+            }
+
             int baseXp = sessionType == SessionType.Learning
                 ? await _sysConfig.GetValueAsync("XpRewardNewSession", 20, ct)
                 : await _sysConfig.GetValueAsync("XpRewardReviewSession", 100, ct);
@@ -673,6 +690,13 @@ namespace WordSoul.Application.Services
                 ? await _sysConfig.GetValueAsync("ReviewBaseAP", 3, ct)
                 : 0;
             int apEarned = baseAp;
+            if (!rewardsAllowed)
+            {
+                xpEarned = 0;
+                apEarned = 0;
+                appliedSessionEffects.Clear();
+                session.AppliedPetEffectsJson = "[]";
+            }
 
             // Learning-specific updates
             bool isPetRewardGranted = false;
@@ -700,7 +724,7 @@ namespace WordSoul.Application.Services
             }
 
             // Pet reward logic
-            if (sessionType == SessionType.Learning && session.PetId.HasValue && session.CatchRate.HasValue)
+            if (rewardsAllowed && sessionType == SessionType.Learning && session.PetId.HasValue && session.CatchRate.HasValue)
             {
                 if (!session.VocabularySetId.HasValue) throw new InvalidOperationException("VocabularySetId is required for learning session");
 
@@ -734,12 +758,13 @@ namespace WordSoul.Application.Services
             var user = await _uow.User.GetUserByIdAsync(userId, ct);
             if (user == null) throw new InvalidOperationException("User not found");
 
-            await _uow.User.UpdateUserXPAndAPAsync(userId, xpEarned, apEarned, ct);
+            if (rewardsAllowed)
+                await _uow.User.UpdateUserXPAndAPAsync(userId, xpEarned, apEarned, ct);
 
             // Upgrade active pet (if any)
             var activePet = await _uow.UserOwnedPet.GetActiveOwnedPetByUserIdAsync(userId, ct);
             var petUpgraded = new UpgradePetDto();
-            if (activePet != null)
+            if (rewardsAllowed && activePet != null)
             {
                 petUpgraded = await _userOwnedPetService.AwardPetExperienceAsync(
                     userId,
@@ -809,7 +834,9 @@ namespace WordSoul.Application.Services
                     PetEffectPolicyVersion = session.PetEffectPolicyVersion,
                     PetEffectCompositionVersion = session.PetEffectCompositionVersion,
                     AppliedPetEffects = appliedSessionEffects,
-                    Message = petGrantResult?.OutcomeCode == "DUPLICATE_PENDING"
+                    Message = !rewardsAllowed
+                        ? "Learning session completed without rewards because this vocabulary set was recalled."
+                        : petGrantResult?.OutcomeCode == "DUPLICATE_PENDING"
                         ? "Learning session completed! Choose how to use your duplicate Pet."
                         : isPetRewardGranted
                             ? "Learning session completed! You caught a Pet!"

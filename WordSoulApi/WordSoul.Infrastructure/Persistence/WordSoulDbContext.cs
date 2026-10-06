@@ -9,6 +9,8 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<User> Users { get; set; }
         public DbSet<VocabularySet> VocabularySets { get; set; }
         public DbSet<Vocabulary> Vocabularies { get; set; }
+        public DbSet<VocabularyVariant> VocabularyVariants { get; set; }
+        public DbSet<VocabularyLifecycleOperation> VocabularyLifecycleOperations { get; set; }
         public DbSet<AnswerRecord> AnswerRecords { get; set; }
         public DbSet<Pet> Pets { get; set; }
         public DbSet<PetImageAsset> PetImageAssets { get; set; }
@@ -30,6 +32,8 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<PetEffectDefinition> PetEffectDefinitions { get; set; }
         public DbSet<PetEffectCatalogRelease> PetEffectCatalogReleases { get; set; }
         public DbSet<SetRewardPet> SetRewardPets { get; set; }
+        public DbSet<SetRewardConfiguration> SetRewardConfigurations { get; set; }
+        public DbSet<SetRewardConfigurationMutation> SetRewardConfigurationMutations { get; set; }
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<ActivityLog> ActivityLogs { get; set; }
         public DbSet<Item> Items { get; set; }
@@ -75,6 +79,8 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<AiContentRejectionBlock> AiContentRejectionBlocks { get; set; }
         public DbSet<AiProviderUsageRecord> AiProviderUsageRecords { get; set; }
         public DbSet<AiContentRebaseCommitRecord> AiContentRebaseCommitRecords { get; set; }
+        public DbSet<ContentDecisionAppeal> ContentDecisionAppeals { get; set; }
+        public DbSet<ContentDecisionAppealEvent> ContentDecisionAppealEvents { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -104,6 +110,40 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<Vocabulary>().Property(v => v.PronunciationAudioLicenseUrl).HasMaxLength(300);
             modelBuilder.Entity<Vocabulary>().Property(v => v.PronunciationAudioAttribution).HasMaxLength(300);
             modelBuilder.Entity<Vocabulary>().Property(v => v.PronunciationAudioSourceSha1).HasMaxLength(40);
+            modelBuilder.Entity<Vocabulary>().Property(v => v.QualityScore).HasPrecision(5, 2);
+            modelBuilder.Entity<Vocabulary>()
+                .HasOne(v => v.ReplacementVocabulary)
+                .WithMany()
+                .HasForeignKey(v => v.ReplacementVocabularyId)
+                .OnDelete(DeleteBehavior.Restrict);
+            if (Database.IsSqlServer())
+                modelBuilder.Entity<Vocabulary>().Property(v => v.RowVersion).IsRowVersion();
+            else
+                modelBuilder.Entity<Vocabulary>().Property(v => v.RowVersion).IsConcurrencyToken().ValueGeneratedNever();
+            modelBuilder.Entity<Vocabulary>().HasIndex(v => new { v.RetirementStatus, v.PublicationStatus });
+
+            modelBuilder.Entity<VocabularyVariant>(entity =>
+            {
+                entity.HasKey(variant => variant.Id);
+                entity.Property(variant => variant.Value).HasMaxLength(100).IsRequired();
+                entity.Property(variant => variant.NormalizedValue).HasMaxLength(100).IsRequired();
+                entity.Property(variant => variant.PolicyVersion).HasMaxLength(80).IsRequired();
+                entity.HasIndex(variant => variant.NormalizedValue).IsUnique();
+                entity.HasOne(variant => variant.Vocabulary)
+                    .WithMany(vocabulary => vocabulary.Variants)
+                    .HasForeignKey(variant => variant.VocabularyId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<VocabularyLifecycleOperation>(entity =>
+            {
+                entity.HasKey(operation => operation.OperationId);
+                entity.Property(operation => operation.Action).HasMaxLength(30).IsRequired();
+                entity.Property(operation => operation.PayloadFingerprint).HasMaxLength(64).IsFixedLength().IsRequired();
+                entity.Property(operation => operation.ImpactClassification).HasMaxLength(40).IsRequired();
+                entity.Property(operation => operation.PolicyVersion).HasMaxLength(80).IsRequired();
+                entity.HasIndex(operation => new { operation.SourceVocabularyId, operation.OccurredAtUtc });
+            });
 
             modelBuilder.Entity<AiVocabularyContentRecord>(entity =>
             {
@@ -120,7 +160,10 @@ namespace WordSoul.Infrastructure.Persistence
                 entity.Property(record => record.ModelVersion).HasMaxLength(100).IsRequired();
                 entity.Property(record => record.PromptTemplateId).HasMaxLength(100).IsRequired();
                 entity.Property(record => record.QualityPolicyVersion).HasMaxLength(100).IsRequired();
-                entity.Property(record => record.RowVersion).IsRowVersion();
+                if (Database.IsSqlServer())
+                    entity.Property(record => record.RowVersion).IsRowVersion();
+                else
+                    entity.Property(record => record.RowVersion).IsConcurrencyToken().ValueGeneratedNever();
                 entity.HasIndex(record => new { record.ModerationStatus, record.GeneratedAtUtc });
                 entity.HasIndex(record => new { record.ModerationStatus, record.ExpiresAtUtc });
                 entity.HasIndex(record => record.VocabularyId).IsUnique().HasFilter("[VocabularyId] IS NOT NULL");
@@ -180,6 +223,8 @@ namespace WordSoul.Infrastructure.Persistence
                 entity.HasKey(revision => revision.Id);
                 entity.Property(revision => revision.Action).HasMaxLength(20).IsRequired();
                 entity.Property(revision => revision.Reason).HasMaxLength(500);
+                entity.Property(revision => revision.DecisionCategory)
+                    .HasMaxLength(30).HasDefaultValue("OTHER").IsRequired();
                 entity.Property(revision => revision.ContentSnapshotJson).IsRequired();
                 entity.Property(revision => revision.ContentSha256).HasMaxLength(64).IsFixedLength().IsRequired();
                 entity.HasIndex(revision => new { revision.AiVocabularyContentRecordId, revision.RevisionNumber }).IsUnique();
@@ -201,6 +246,36 @@ namespace WordSoul.Infrastructure.Persistence
                     .WithMany()
                     .HasForeignKey(record => record.RebasedByUserId)
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<ContentDecisionAppeal>(entity =>
+            {
+                entity.HasKey(appeal => appeal.Id);
+                entity.Property(appeal => appeal.Reason).HasMaxLength(2000).IsRequired();
+                entity.Property(appeal => appeal.RightsEvidenceId).HasMaxLength(200);
+                entity.Property(appeal => appeal.ReviewerNotes).HasMaxLength(2000);
+                entity.Property(appeal => appeal.Version).IsConcurrencyToken();
+                if (Database.IsSqlServer())
+                    entity.Property(appeal => appeal.RowVersion).IsRowVersion();
+                else
+                    entity.Property(appeal => appeal.RowVersion).IsConcurrencyToken().ValueGeneratedNever();
+                entity.HasIndex(appeal => new
+                {
+                    appeal.AiVocabularyContentRecordId,
+                    appeal.DecisionRevision
+                }).IsUnique();
+                entity.HasIndex(appeal => new { appeal.State, appeal.SubmittedAtUtc });
+            });
+
+            modelBuilder.Entity<ContentDecisionAppealEvent>(entity =>
+            {
+                entity.HasKey(e => e.Id);
+                entity.Property(e => e.Action).HasMaxLength(40).IsRequired();
+                entity.Property(e => e.Detail).HasMaxLength(2000);
+                entity.Property(e => e.PolicyVersion).HasMaxLength(100).IsRequired();
+                entity.HasIndex(e => new { e.AppealId, e.OccurredAtUtc });
+                entity.HasIndex(e => new { e.AppealId, e.OperationId })
+                    .IsUnique().HasFilter("[OperationId] IS NOT NULL");
             });
 
             //LearningSession 1 - N AnswerRecord relationship
@@ -441,6 +516,29 @@ namespace WordSoul.Infrastructure.Persistence
                 .Property(x => x.ConfigVersion)
                 .HasDefaultValue(1);
 
+            modelBuilder.Entity<SetRewardConfiguration>(entity =>
+            {
+                entity.HasKey(x => x.VocabularySetId);
+                var rowVersion = entity.Property(x => x.RowVersion);
+                if (Database.IsSqlServer())
+                    rowVersion.IsRowVersion();
+                else
+                    rowVersion.IsConcurrencyToken().ValueGeneratedNever();
+                entity.HasOne(x => x.VocabularySet)
+                    .WithOne(x => x.RewardConfiguration)
+                    .HasForeignKey<SetRewardConfiguration>(x => x.VocabularySetId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<SetRewardConfigurationMutation>(entity =>
+            {
+                entity.HasKey(x => x.OperationId);
+                entity.Property(x => x.Action).HasMaxLength(20);
+                entity.Property(x => x.PayloadFingerprint).HasMaxLength(64);
+                entity.Property(x => x.PolicyVersion).HasMaxLength(100);
+                entity.HasIndex(x => new { x.VocabularySetId, x.ResultVersion });
+            });
+
             modelBuilder.Entity<LearningSession>()
                 .Property(x => x.PetRewardPolicyVersion)
                 .HasMaxLength(100);
@@ -665,6 +763,9 @@ namespace WordSoul.Infrastructure.Persistence
                 .HasIndex(vs => vs.Title);
             modelBuilder.Entity<VocabularySet>()
                 .HasIndex(vs => new { vs.Theme, vs.DifficultyLevel, vs.CreatedAt });
+            modelBuilder.Entity<VocabularySet>()
+                .Property(vs => vs.DifficultyScore)
+                .HasPrecision(5, 2);
             modelBuilder.Entity<VocabularySet>()
                 .HasIndex(vs => vs.IsPublic);
 

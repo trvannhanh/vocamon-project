@@ -53,6 +53,14 @@ namespace WordSoul.Application.Services
                 throw new InvalidOperationException("This vocabulary set is private and you are not the owner.");
             }
 
+            if (!vocabularySet.IsActive)
+            {
+                _logger.LogWarning(
+                    "User {UserId} attempted to add inactive VocabularySet {SetId}",
+                    userId, vocabSetId);
+                throw new InvalidOperationException("This vocabulary set has been recalled and cannot be added.");
+            }
+
             // Kiểm tra đã sở hữu chưa
             var alreadyOwned = await _uow.UserVocabularySet.CheckUserHasVocabularySetAsync(userId, vocabSetId, cancellationToken);
             if (alreadyOwned)
