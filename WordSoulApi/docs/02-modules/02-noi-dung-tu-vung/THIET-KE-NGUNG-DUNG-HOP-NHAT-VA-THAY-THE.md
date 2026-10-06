@@ -188,6 +188,15 @@ public async Task MergeUserProgressAsync(int sourceVocabId, int targetVocabId)
 - `M02-DR-F04`: Thiết lập bộ kiểm thử tự động DR-G01–G10 và DR10-01–20 (tiếp nhận: M02 tasks).
 - `M02-DR-F05`: Thu thập bằng chứng runtime cho luồng ngừng dùng và hợp nhất M02 (tiếp nhận: M02 tasks; A-G03).
 
+### 7.1. Cập nhật runtime foundation — 2026-10-05
+
+- Đã hiện thực `VocabularyLifecycleService` và API Admin/SuperAdmin cho impact scan, deprecate, merge, replace-in-set và restore.
+- Migration `20261005044013_AddVocabularyLifecycleRuntime` bổ sung lifecycle status, replacement pointer, quality/rights gate, CAS/RowVersion, alias, difficulty score và operation ledger append-only.
+- Merge chạy trong transaction, gộp membership/SRS progress nhưng giữ nguyên `SessionVocabulary`, answer và review history; không còn đường HTTP xóa vật lý vocabulary.
+- Operation ID bind actor + payload; exact replay không lặp mutation và thử lại cache invalidation. Mọi đường thêm vocabulary hiện có vào set đều chặn `Deprecated/Archived`.
+- Các finding `M02-DR-I01`, `I03`, `I04`, `I05` đã có runtime foundation và test deterministic. `I02` mới hoàn thành một phần: set/session/SRS có reference thật; battle đang fail-closed theo mọi trận active vì chưa có vocabulary reference; leaderboard chưa có runtime reference model.
+- Chưa đóng task/release cho tới khi có battle/leaderboard reference chính xác, SQL Server multi-process concurrency và bằng chứng tải p95.
+
 ## 8. Tự kiểm M02-T010
 
 - Đã thiết kế hoàn chỉnh `M02-DEPRECATION-REPLACEMENT-1.0` với 3 giao thức: Deprecate, Merge, Replace.
@@ -202,3 +211,4 @@ public async Task MergeUserProgressAsync(int sourceVocabId, int targetVocabId)
 | Ngày | Phiên bản | Thay đổi | Người tự kiểm |
 |---|---|---|---|
 | 2026-08-20 | 1.0 | Khởi tạo đặc tả thiết kế ngừng dùng, hợp nhất và thay thế M02-T010 | WSA-7K2 |
+| 2026-10-05 | 1.1 | Ghi nhận runtime foundation, migration/test evidence và các release blocker còn lại | Codex |
