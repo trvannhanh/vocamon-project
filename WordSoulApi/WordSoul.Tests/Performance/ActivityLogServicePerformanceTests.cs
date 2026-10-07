@@ -6,90 +6,91 @@ using Microsoft.Extensions.Logging.Abstractions;
 using System.Diagnostics;
 using WordSoul.Application.Services;
 using WordSoul.Infrastructure.Persistence;
+using Xunit.Abstractions;
 
-namespace WordSoul.Tests.Performance
+namespace WordSoul.Tests.Performance;
+
+[CollectionDefinition("ActivityLog performance", DisableParallelization = true)]
+public sealed class ActivityLogPerformanceCollection;
+
+[Collection("ActivityLog performance")]
+public sealed class ActivityLogServicePerformanceTests(ITestOutputHelper output)
 {
-    public class ActivityLogServicePerformanceTests
+    [Fact]
+    public async Task CreateActivityLog_SingleWrite_ShouldBeFast()
     {
-        private ActivityLogService CreateService(string dbName)
+        using var fixture = await CreateFixtureAsync();
+        var stopwatch = Stopwatch.StartNew();
+        await fixture.Service.TrackUserLoginAsync(1);
+        stopwatch.Stop();
+        output.WriteLine($"Single write after warm-up: {stopwatch.ElapsedMilliseconds} ms");
+
+        Assert.True(stopwatch.ElapsedMilliseconds < 100,
+            $"Single write took too long: {stopwatch.ElapsedMilliseconds} ms");
+        Assert.Equal(1, await fixture.Context.ActivityLogs.CountAsync(log => log.UserId == 1));
+    }
+
+    [Fact]
+    public async Task CreateActivityLog_100SequentialWrites_ShouldBeAcceptable()
+    {
+        using var fixture = await CreateFixtureAsync();
+        var stopwatch = Stopwatch.StartNew();
+        for (int i = 0; i < 100; i++)
+            await fixture.Service.TrackUserLoginAsync(1);
+        stopwatch.Stop();
+        output.WriteLine($"100 sequential writes after warm-up: {stopwatch.ElapsedMilliseconds} ms");
+
+        Assert.True(stopwatch.ElapsedMilliseconds < 2000,
+            $"100 sequential writes too slow: {stopwatch.ElapsedMilliseconds} ms");
+        Assert.Equal(100, await fixture.Context.ActivityLogs.CountAsync(log => log.UserId == 1));
+    }
+
+    [Fact]
+    public async Task CreateActivityLog_100ConcurrentWrites_ShouldNotCrash()
+    {
+        var fixtures = new List<PerformanceFixture>();
+        try
         {
-            var options = new DbContextOptionsBuilder<WordSoulDbContext>()
-                .UseInMemoryDatabase(databaseName: dbName)
-                .Options;
-
-            var context = new WordSoulDbContext(options);
-            var uow = new UnitOfWork(context);
-            var cache = new MemoryCache(new MemoryCacheOptions());
-
-            return new ActivityLogService(
-                uow,
-                cache,
-                new NullLogger<ActivityLogService>());
-        }
-
-
-        [Fact]
-        public async Task CreateActivityLog_SingleWrite_ShouldBeFast()
-        {
-            var service = CreateService(nameof(CreateActivityLog_SingleWrite_ShouldBeFast));
-
+            for (int i = 0; i < 100; i++) fixtures.Add(await CreateFixtureAsync());
             var stopwatch = Stopwatch.StartNew();
-
-            await service.TrackUserLoginAsync(1);
-
+            // Each request owns its context. InMemory saves often finish synchronously,
+            // so use separate tasks to exercise concurrent requests.
+            await Task.WhenAll(fixtures.Select(f => Task.Run(() => f.Service.TrackUserLoginAsync(1))));
             stopwatch.Stop();
+            output.WriteLine($"100 concurrent writes after warm-up: {stopwatch.ElapsedMilliseconds} ms");
 
-            var elapsedMs = stopwatch.ElapsedMilliseconds;
-
-            Assert.True(elapsedMs < 100,
-                $"Single write took too long: {elapsedMs} ms");
+            Assert.True(stopwatch.ElapsedMilliseconds < 3000,
+                $"100 concurrent writes too slow: {stopwatch.ElapsedMilliseconds} ms");
+            foreach (var fixture in fixtures)
+                Assert.Equal(1, await fixture.Context.ActivityLogs.CountAsync(log => log.UserId == 1));
         }
-
-
-        [Fact]
-        public async Task CreateActivityLog_100SequentialWrites_ShouldBeAcceptable()
+        finally
         {
-            var service = CreateService(nameof(CreateActivityLog_100SequentialWrites_ShouldBeAcceptable));
-
-            var stopwatch = Stopwatch.StartNew();
-
-            for (int i = 0; i < 100; i++)
-            {
-                await service.TrackUserLoginAsync(1);
-            }
-
-            stopwatch.Stop();
-
-            var elapsedMs = stopwatch.ElapsedMilliseconds;
-
-            Assert.True(elapsedMs < 2000,
-                $"100 sequential writes too slow: {elapsedMs} ms");
+            foreach (var fixture in fixtures) fixture.Dispose();
         }
+    }
 
-
-        [Fact]
-        public async Task CreateActivityLog_100ConcurrentWrites_ShouldNotCrash()
+    private static async Task<PerformanceFixture> CreateFixtureAsync()
+    {
+        var context = new WordSoulDbContext(new DbContextOptionsBuilder<WordSoulDbContext>()
+            .UseInMemoryDatabase($"ActivityLogPerf_{Guid.NewGuid():N}").Options);
+        var cache = new MemoryCache(new MemoryCacheOptions());
+        var fixture = new PerformanceFixture(context, cache);
+        try
         {
-            var stopwatch = Stopwatch.StartNew();
-
-            var tasks = Enumerable.Range(0, 100)
-                .Select(i =>
-                {
-                    var service = CreateService(
-                        nameof(CreateActivityLog_100ConcurrentWrites_ShouldNotCrash) + "_" + i);
-
-                    return service.TrackUserLoginAsync(1);
-                });
-
-            await Task.WhenAll(tasks);
-
-            stopwatch.Stop();
-
-            var elapsedMs = stopwatch.ElapsedMilliseconds;
-
-            Assert.True(elapsedMs < 3000,
-                $"100 concurrent writes too slow: {elapsedMs} ms");
+            // Model creation, JIT and repository initialization are setup, not write latency.
+            await fixture.Service.TrackUserLoginAsync(2);
+            Assert.Equal(1, await context.ActivityLogs.CountAsync(log => log.UserId == 2));
+            return fixture;
         }
+        catch { fixture.Dispose(); throw; }
+    }
+
+    private sealed class PerformanceFixture(WordSoulDbContext context, MemoryCache cache) : IDisposable
+    {
+        public WordSoulDbContext Context { get; } = context;
+        public ActivityLogService Service { get; } = new(new UnitOfWork(context), cache, NullLogger<ActivityLogService>.Instance);
+        public void Dispose() { Context.Dispose(); cache.Dispose(); }
     }
 }
 

@@ -48,8 +48,14 @@ try {
     Write-Host "Generated review script: $sqlPath"
 
     if (-not $SkipTests) {
-        Invoke-CheckedDotNet -Arguments @('test', 'WordSoulApi.sln', '--no-build', '--no-restore',
-            '--verbosity', 'quiet') -Failure 'Local tests failed; migrations were not applied.'
+        # Keep integration tests from competing with the isolated timing collection.
+        # Both projects still run in full, and any failure stops before database update.
+        foreach ($testProject in @('WordSoul.Tests/WordSoul.Tests.csproj',
+            'WordSoul.IntegrationTests/WordSoul.IntegrationTests.csproj')) {
+            Write-Host "Running local tests: $testProject"
+            Invoke-CheckedDotNet -Arguments @('test', $testProject, '--no-build', '--no-restore',
+                '--verbosity', 'quiet') -Failure "Local tests failed in $testProject; migrations were not applied."
+        }
     }
 
     if ($ApplyMigrations) {

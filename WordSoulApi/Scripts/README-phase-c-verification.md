@@ -31,6 +31,14 @@ EF CLI dùng factory riêng để kiểm model/sinh SQL mà không khởi tạo 
 
 Khi build, model và tests đều đạt, xem `obj\phase-c-idempotent.sql` trong IDE. File nằm trong thư mục build, không đưa vào Git. SQL sinh được chỉ chứng minh migration có thể render, chưa chứng minh đã áp thành công.
 
+Script chạy toàn bộ unit tests rồi integration tests theo thứ tự để tránh tranh CPU trong test đo thời gian. Ba test ActivityLog khởi tạo/warm-up EF trước khi bấm giờ, chạy trong collection riêng và vẫn giữ ngưỡng 100/2000/3000 ms. Chúng dùng EF InMemory, chỉ là kiểm tra hiệu năng synthetic local, không chứng minh SLA SQL Server. Test còn kiểm đủ số bản ghi đã lưu để tránh coi việc không ghi dữ liệu là thành công.
+
+Nếu thấy `100 sequential writes too slow` và thông báo `Local tests failed`, script đã dừng trước bước apply. Các dòng `warning CS...` không phải lỗi làm dừng trong trường hợp này. Sau khi có bản sửa test/script, chạy lại lệnh bình thường ở bước 3; không dùng `-SkipTests` để vượt lỗi chưa được kiểm chứng. Nếu lỗi đo thời gian vẫn còn, gửi dòng lỗi và kết quả lệnh riêng sau:
+
+```powershell
+dotnet test WordSoul.Tests/WordSoul.Tests.csproj --no-build --no-restore --filter FullyQualifiedName~ActivityLogServicePerformanceTests --verbosity normal
+```
+
 ## 3. Áp migration vào database test riêng
 
 Chỉ chạy bước này sau khi xem SQL và xác nhận tên database test sau đây chưa dùng cho dữ liệu ứng dụng:
