@@ -410,6 +410,37 @@ public sealed class PronunciationPracticeServiceTests
     }
 
     [Fact]
+    public async Task ConsentWithdrawalDuringAudioCopy_ReturnsConsentErrorWithoutReservingAttempt()
+    {
+        var fixture = CreateFixture();
+        using var audio = new BlockingCopyStream();
+        var assessment = fixture.Service.AssessPronunciationAsync(
+            7, Guid.NewGuid(), 9, "en-US", 1000, audio, "audio/wav", null);
+        await audio.Started.Task.WaitAsync(TimeSpan.FromSeconds(2));
+
+        await fixture.Service.RecordConsentAsync(7, false);
+
+        Func<Task> act = async () => await assessment;
+        await act.Should().ThrowAsync<VoiceConsentRequiredException>();
+        fixture.Attempts.Verify(x => x.TryReserveQuotaAsync(
+            It.IsAny<PronunciationAttempt>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(),
+            It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+        fixture.Provider.Verify(x => x.AssessAsync(It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<string>(),
+            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private sealed class BlockingCopyStream : MemoryStream
+    {
+        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            Started.TrySetResult();
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return 0;
+        }
+    }
+
+    [Fact]
     public async Task Quota_exhaustion_is_reported_before_calling_provider()
     {
         var fixture = CreateFixture(quotaAvailable: false);
@@ -580,6 +611,24 @@ public sealed class PronunciationPracticeServiceTests
         var fixture = CreateFixture();
         await Assert.ThrowsAsync<BadRequestException>(() => fixture.Service.AssessPronunciationAsync(
             7, Guid.NewGuid(), 9, "en-US", durationMs, Wav(), "audio/wav", null));
+    }
+
+    [Theory]
+    [InlineData(44, 1000)]
+    [InlineData(100, 1000)]
+    [InlineData(7000, 1000)]
+    public async Task InvalidSampleData_IsRejectedBeforeAttemptOrProvider(int samplesDuration, int claimedDuration)
+    {
+        var fixture = CreateFixture();
+        var bytes = samplesDuration == 44 ? PronunciationPcmAudioTests.Wave()[..44] :
+            PronunciationPcmAudioTests.Wave(samplesDuration);
+        await Assert.ThrowsAsync<BadRequestException>(() => fixture.Service.AssessPronunciationAsync(
+            7, Guid.NewGuid(), 9, "en-US", claimedDuration, new MemoryStream(bytes), "audio/wav", null));
+        fixture.Attempts.Verify(x => x.TryReserveQuotaAsync(
+            It.IsAny<PronunciationAttempt>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(),
+            It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+        fixture.Provider.Verify(x => x.AssessAsync(It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<string>(),
+            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -1023,8 +1072,7 @@ public sealed class PronunciationPracticeServiceTests
 
     private static MemoryStream Wav()
     {
-        var bytes = new byte[44]; "RIFF"u8.CopyTo(bytes); "WAVE"u8.CopyTo(bytes.AsSpan(8));
-        return new MemoryStream(bytes);
+        return new MemoryStream(PronunciationPcmAudioTests.Wave());
     }
     private static PronunciationAssessmentOutput Output(double accuracy, double fluency,
         double completeness, double overall, params PhonemeAssessmentDetail[] phonemes) => new()

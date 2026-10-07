@@ -1,4 +1,5 @@
 import { authApi, endpoints } from './api';
+import { normalizePronunciationAudio } from './pronunciationAudio';
 
 export interface PhonemeTimingDto { phonemeSymbol: string; startTimeMs: number; endTimeMs: number; }
 export interface AudioModelSampleDto {
@@ -91,8 +92,6 @@ export const fetchPronunciationWords = async (pageSize = 10, cursor?: string): P
     params: cursor ? { pageSize, cursor } : { pageSize },
   })).data;
 
-const extensionFor = (mime: string) => mime.includes('ogg') ? 'ogg' : mime.includes('wav') ? 'wav' : 'webm';
-
 export const analyzeAudioSamples = (samples: Float32Array) => {
   if (!samples.length) throw new Error('AUDIO_SILENT');
   let energy = 0; let clipped = 0;
@@ -126,13 +125,13 @@ export const validateAudioQuality = async (blob: Blob) => {
 };
 
 export const assessPronunciation = async (audio: Blob, vocabularyId: number, audioAttemptId: string,
-  durationMs: number, targetAccent = 'en-US', petId?: number): Promise<PronunciationAssessResponse> => {
-  if (audio.size > 2 * 1024 * 1024) throw new Error('AUDIO_TOO_LARGE');
+  _durationMs: number, targetAccent = 'en-US', petId?: number): Promise<PronunciationAssessResponse> => {
+  const pcm = await normalizePronunciationAudio(audio);
   const formData = new FormData();
-  formData.append('audio', audio, `recording.${extensionFor(audio.type)}`);
+  formData.append('audio', pcm.audio, 'recording.wav');
   formData.append('vocabularyId', vocabularyId.toString());
   formData.append('audioAttemptId', audioAttemptId);
-  formData.append('durationMs', durationMs.toString());
+  formData.append('durationMs', pcm.durationMs.toString());
   formData.append('targetAccent', targetAccent);
   if (petId) formData.append('petId', petId.toString());
   return (await authApi.post<PronunciationAssessResponse>(endpoints.pronunciationAssess, formData)).data;

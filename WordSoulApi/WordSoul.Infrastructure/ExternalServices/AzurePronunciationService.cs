@@ -4,6 +4,7 @@ using Microsoft.CognitiveServices.Speech.PronunciationAssessment;
 using Microsoft.Extensions.Configuration;
 using WordSoul.Application.Exceptions;
 using WordSoul.Application.Interfaces.Services;
+using WordSoul.Application.Models;
 
 namespace WordSoul.Infrastructure.ExternalServices;
 
@@ -27,13 +28,13 @@ public sealed class AzurePronunciationService : IPronunciationAssessmentProvider
     public async Task<PronunciationAssessmentOutput> AssessAsync(ReadOnlyMemory<byte> audio, string contentType,
         string referenceText, string targetAccent, CancellationToken ct = default)
     {
-        if (contentType != "audio/wav" && contentType != "audio/x-wav")
-            throw new PronunciationUnavailableException("The live adapter currently accepts validated WAV audio only.");
-
+        var pcm = PronunciationPcmAudio.Parse(audio.Span, contentType);
         var speechConfig = SpeechConfig.FromSubscription(_subscriptionKey, _region);
         speechConfig.SpeechRecognitionLanguage = targetAccent;
-        using var push = AudioInputStream.CreatePushStream();
-        push.Write(audio.ToArray());
+        speechConfig.OutputFormat = OutputFormat.Detailed;
+        using var format = AudioStreamFormat.GetWaveFormatPCM(16000, 16, 1);
+        using var push = AudioInputStream.CreatePushStream(format);
+        push.Write(audio.Slice(pcm.DataOffset, pcm.DataLength).ToArray());
         push.Close();
         using var audioConfig = AudioConfig.FromStreamInput(push);
         using var recognizer = new SpeechRecognizer(speechConfig, audioConfig);
@@ -42,12 +43,7 @@ public sealed class AzurePronunciationService : IPronunciationAssessmentProvider
         var result = await recognizer.RecognizeOnceAsync().WaitAsync(ct);
         if (result.Reason != ResultReason.RecognizedSpeech)
             throw new PronunciationUnavailableException($"Provider returned technical result {result.Reason}.");
-        var score = PronunciationAssessmentResult.FromResult(result);
-        return new PronunciationAssessmentOutput
-        {
-            AccuracyScore = score.AccuracyScore, FluencyScore = score.FluencyScore,
-            CompletenessScore = score.CompletenessScore, PronunciationScore = score.PronunciationScore,
-            Confidence = 1
-        };
+        return AzurePronunciationResultMapper.Map(
+            result.Properties.GetProperty(PropertyId.SpeechServiceResponse_JsonResult), referenceText);
     }
 }

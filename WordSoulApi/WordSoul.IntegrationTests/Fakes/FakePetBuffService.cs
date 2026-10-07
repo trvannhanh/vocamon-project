@@ -12,7 +12,7 @@ namespace WordSoul.IntegrationTests.Fakes
     {
         public Task<PetBuffDto?> GetActivePetBuffAsync(int userId, CancellationToken ct = default)
         {
-            throw new NotImplementedException();
+            return Task.FromResult<PetBuffDto?>(null);
         }
     }
 }

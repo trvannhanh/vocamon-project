@@ -5,6 +5,8 @@ namespace WordSoul.Application.Interfaces.Repositories
 {
     public interface ILearningSessionRepository
     {
+        Task AddCompletionOutboxAsync(LearningSessionCompletedOutboxMessage message,
+            CancellationToken cancellationToken = default);
         // ----------------------------- CREATE -----------------------------
         Task<LearningSession> CreateLearningSessionAsync(
             LearningSession learningSession,

@@ -8,7 +8,7 @@ using WordSoul.Domain.Entities;
 
 namespace WordSoul.IntegrationTests.Fakes
 {
-    public class FakeSystemConfigurationService : ISystemConfigurationService
+    public class FakeSystemConfigurationService(string? failKey = null) : ISystemConfigurationService
     {
         public Task<List<SystemConfiguration>> GetAllConfigurationsAsync(CancellationToken cancellationToken = default)
         {
@@ -46,6 +46,7 @@ namespace WordSoul.IntegrationTests.Fakes
         public Task<T> GetValueAsync<T>(string key, T defaultValue, CancellationToken cancellationToken = default)
             where T : IParsable<T>
         {
+            if (key == failKey) throw new InvalidOperationException("forced configuration failure");
             return Task.FromResult(defaultValue);
         }
     }

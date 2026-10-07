@@ -82,20 +82,34 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
                 .FirstOrDefaultAsync(cancellationToken);
         }
 
-        // Lấy các từ vựng chưa học từ một bộ từ cụ thể, ngẫu nhiên
+        // Return effective set content in display order, ready for immutable session pinning.
         public async Task<IEnumerable<Vocabulary>> GetUnlearnedVocabulariesFromSetAsync(int userId, int setId, int take = 5, CancellationToken cancellationToken = default)
         {
             // Lấy các từ vựng trong bộ mà người dùng chưa học
             // Sử dụng AsNoTracking để tối ưu hiệu suất khi chỉ đọc dữ liệu
             return await _context.SetVocabularies
                 .AsNoTracking()
-                .Where(sv => sv.VocabularySetId == setId)
-                .Select(sv => sv.Vocabulary)
-                .Where(v => !_context.UserVocabularyProgresses
-                    .Any(uvp => uvp.UserId == userId && uvp.VocabularyId == v.Id))
-                .Select(v => new Vocabulary { Id = v.Id }) // Chỉ lấy Id
-                .OrderBy(v => Guid.NewGuid())
+                .Where(sv => sv.VocabularySetId == setId && !_context.UserVocabularyProgresses
+                    .Any(uvp => uvp.UserId == userId && uvp.VocabularyId == sv.VocabularyId))
+                .OrderBy(sv => sv.Order)
+                .ThenBy(sv => sv.VocabularyId)
                 .Take(take)
+                .Select(sv => new Vocabulary
+                {
+                    Id = sv.VocabularyId,
+                    Word = sv.Vocabulary!.Word,
+                    Meaning = sv.OverrideMeaning ?? sv.Vocabulary.Meaning,
+                    Pronunciation = sv.OverridePronunciation ?? sv.Vocabulary.Pronunciation,
+                    Description = sv.OverrideDescription ?? sv.Vocabulary.Description,
+                    ExampleSentence = sv.OverrideExampleSentence ?? sv.Vocabulary.ExampleSentence,
+                    PartOfSpeech = sv.Vocabulary.PartOfSpeech,
+                    CEFRLevel = sv.Vocabulary.CEFRLevel,
+                    ImageUrl = sv.Vocabulary.ImageUrl,
+                    PronunciationUrl = sv.Vocabulary.PronunciationUrl,
+                    ExampleSentenceAudioUrl = sv.Vocabulary.ExampleSentenceAudioUrl,
+                    ImageAssetId = sv.Vocabulary.ImageAssetId,
+                    PronunciationAssetId = sv.Vocabulary.PronunciationAssetId
+                })
                 .ToListAsync(cancellationToken);
         }
 
@@ -106,7 +120,6 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
                 .AsNoTracking()
                 .Where(uvp => uvp.UserId == userId && uvp.NextReviewTime <= DateTime.UtcNow)
                 .Select(uvp => uvp.Vocabulary)
-                .Select(v => new Vocabulary { Id = v.Id })
                 .OrderBy(v => v.Id)
                 .Take(take)
                 .ToListAsync(cancellationToken);

@@ -145,7 +145,9 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
                 return false;
             }
 
-            _context.VocabularySets.Remove(vocabularySet);
+            // Recall preserves pinned sessions, memberships and personal SRS history.
+            vocabularySet.IsActive = false;
+            vocabularySet.IsPublic = false;
             return true;
         }
 

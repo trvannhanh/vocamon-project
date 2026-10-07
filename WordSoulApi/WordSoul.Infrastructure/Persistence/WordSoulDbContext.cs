@@ -1,17 +1,24 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
 
 namespace WordSoul.Infrastructure.Persistence
 {
-    public class WordSoulDbContext(DbContextOptions<WordSoulDbContext> options) : DbContext(options)
+    public partial class WordSoulDbContext(DbContextOptions<WordSoulDbContext> options,
+        IDistributedCache? setMutationCache = null) : DbContext(options)
     {
+        private readonly IDistributedCache? _setMutationCache = setMutationCache;
+        public DbSet<SetMutationOutboxMessage> SetMutationOutboxMessages { get; set; }
+        public DbSet<SetMutationInboxClaim> SetMutationInboxClaims { get; set; }
+        public DbSet<SetMutationConsumerCursor> SetMutationConsumerCursors { get; set; }
         public DbSet<User> Users { get; set; }
         public DbSet<VocabularySet> VocabularySets { get; set; }
         public DbSet<Vocabulary> Vocabularies { get; set; }
         public DbSet<VocabularyVariant> VocabularyVariants { get; set; }
         public DbSet<VocabularyLifecycleOperation> VocabularyLifecycleOperations { get; set; }
         public DbSet<LearningAsset> LearningAssets { get; set; }
+        public DbSet<LearningSessionCompletedOutboxMessage> LearningSessionCompletedOutboxMessages { get; set; }
         public DbSet<VocabularyRevision> VocabularyRevisions { get; set; }
         public DbSet<VocabularyAssetReplacementOperation> VocabularyAssetReplacementOperations { get; set; }
         public DbSet<VocabularyAssetReplacementAudit> VocabularyAssetReplacementAudits { get; set; }
@@ -89,6 +96,24 @@ namespace WordSoul.Infrastructure.Persistence
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+            modelBuilder.Entity<SetMutationOutboxMessage>(entity =>
+            {
+                entity.HasKey(m => m.EventId);
+                entity.Property(m => m.ContractVersion).HasMaxLength(60);
+                entity.Property(m => m.MutationType).HasMaxLength(200);
+                entity.HasIndex(m => new { m.VocabularySetId, m.ContentVersion }).IsUnique();
+                entity.HasIndex(m => new { m.RetryAtUtc, m.OccurredAtUtc });
+            });
+            modelBuilder.Entity<SetMutationInboxClaim>(entity =>
+            {
+                entity.HasKey(m => new { m.EventId, m.Consumer });
+                entity.Property(m => m.Consumer).HasMaxLength(10);
+            });
+            modelBuilder.Entity<SetMutationConsumerCursor>(entity =>
+            {
+                entity.HasKey(m => new { m.VocabularySetId, m.Consumer });
+                entity.Property(m => m.Consumer).HasMaxLength(10);
+            });
             // Additional model configurations can go here
 
             modelBuilder.Entity<ActivityLog>()
@@ -770,6 +795,14 @@ namespace WordSoul.Infrastructure.Persistence
                 .Property(lsv => lsv.ContentRevisionDigest)
                 .HasMaxLength(64)
                 .IsFixedLength();
+
+            modelBuilder.Entity<LearningSessionCompletedOutboxMessage>(entity =>
+            {
+                entity.HasKey(message => message.EventId);
+                entity.HasIndex(message => message.SessionId).IsUnique();
+                entity.Property(message => message.ContractVersion).HasMaxLength(60).IsRequired();
+                // Delivery evidence survives session lifecycle; no cascading foreign key.
+            });
 
             modelBuilder.Entity<SessionVocabulary>()
                 .HasOne(sv => sv.LearningSession)

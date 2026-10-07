@@ -7,6 +7,8 @@ namespace WordSoul.Application.Interfaces.Services
 {
     public interface IDailyQuestService
     {
+        Task UpdateQuestProgressForDateAsync(int userId, QuestType questType, DateTime occurredAtUtc,
+            int increment = 1, double? accuracy = null, CancellationToken ct = default);
         Task GenerateDailyQuestsForUserAsync(
             int userId,
             CancellationToken ct = default);

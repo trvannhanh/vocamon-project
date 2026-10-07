@@ -9,6 +9,9 @@ using WordSoul.Application.Learning.QuestionFlow;
 using WordSoul.Application.Learning.ReviewOutcome;
 using WordSoul.Application.Services;
 using WordSoul.Application.Services.SRS;
+using WordSoul.Application.Models;
+using Microsoft.Extensions.Caching.Memory;
+using WordSoul.Infrastructure.Services;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
 using WordSoul.IntegrationTests.Fakes;
@@ -16,6 +19,7 @@ using WordSoul.IntegrationTests.Fakes;
 namespace WordSoul.IntegrationTests.Services
 {
     [Trait("Suite", "M04CrossFunctional")]
+    [Trait("Suite", "M03CrossFunctional")]
     public class LearningSessionServiceTests : IntegrationTestBase
     {
         private readonly LearningSessionService _service;
@@ -28,6 +32,13 @@ namespace WordSoul.IntegrationTests.Services
                 UtcNow = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
             };
 
+            _service = CreateService();
+        }
+
+        private LearningSessionService CreateService(ISetRewardPetService? rewardService = null,
+            bool durableActivity = false, ISystemConfigurationService? config = null)
+        {
+
             var srsService = new SRSService(
                 _unitOfWork,
                 _srsAlgorithm,
@@ -36,20 +47,22 @@ namespace WordSoul.IntegrationTests.Services
                 new FakeSrsAlgorithmSettingsProvider()
             );
 
-            _service = new LearningSessionService(
+            return new LearningSessionService(
                 _unitOfWork,
                 NullLogger<LearningSessionService>.Instance,
                 new FakeUserOwnedPetService(),
                 new FakeUserVocabularyProgressService(),
-                new FakeActivityLogService(),
-                new FakeSetRewardPetService(),
+                durableActivity
+                    ? new ActivityLogService(_unitOfWork, new MemoryCache(new MemoryCacheOptions()), NullLogger<ActivityLogService>.Instance)
+                    : new FakeActivityLogService(),
+                rewardService ?? new FakeSetRewardPetService(),
                 srsService,
                 new FakeDailyQuestService(),
                 new FakePetBuffService(),
                 new PetEffectCatalogService(_unitOfWork, _timeProvider),
                 _timeProvider,
                 new FakeGymLeaderService(),
-                new FakeSystemConfigurationService(),
+                config ?? new FakeSystemConfigurationService(),
                 CreateQuestionFlowResolver(),
                 CreateInitialRecallRecorder(),
                 new ReviewOutcomeProcessor(
@@ -58,6 +71,258 @@ namespace WordSoul.IntegrationTests.Services
                     new FakeDailyQuestService(),
                     _timeProvider)
             );
+        }
+
+        [Fact]
+        [Trait("Suite", "M02CrossFunctional")]
+        public async Task CreateLearning_RealRepository_PinsEffectiveContentAndSetOrder()
+        {
+            var user = await _dataBuilder.CreateUserAsync("snapshot_learner");
+            var apple = await _dataBuilder.CreateVocabularyAsync("apple", "canonical apple");
+            var pear = await _dataBuilder.CreateVocabularyAsync("pear", "canonical pear");
+            var set = new VocabularySet { Title = "snapshot set" };
+            var pet = new Pet { Name = "snapshot pet" };
+            _context.AddRange(set, pet);
+            await _context.SaveChangesAsync();
+            _context.AddRange(
+                new UserVocabularySet { UserId = user.Id, VocabularySetId = set.Id },
+                new SetVocabulary { VocabularySetId = set.Id, VocabularyId = apple.Id, Order = 2 },
+                new SetVocabulary { VocabularySetId = set.Id, VocabularyId = pear.Id, Order = 1,
+                    OverrideMeaning = "set pear", OverrideExampleSentence = "A pear grows here.",
+                    OverridePronunciation = "/set/", OverrideDescription = "set description" });
+            await _context.SaveChangesAsync();
+            var service = CreateService(new FakeSetRewardPetService(pet));
+
+            var created = await service.CreateLearningSessionAsync(user.Id, set.Id);
+            _context.ChangeTracker.Clear();
+            var current = await _context.Vocabularies.SingleAsync(v => v.Id == pear.Id);
+            current.Word = "edited";
+            current.Meaning = "edited meaning";
+            await _context.SaveChangesAsync();
+            _context.ChangeTracker.Clear();
+
+            var questions = (await service.GetSessionQuestionsAsync(user.Id, created.Id)).ToList();
+            questions.Select(q => q.VocabularyId).Should().Equal(pear.Id, apple.Id);
+            questions[0].Word.Should().Be("pear");
+            questions[0].Meaning.Should().Be("set pear");
+            var item = await _context.SessionVocabularies.SingleAsync(
+                v => v.LearningSessionId == created.Id && v.VocabularyId == pear.Id);
+            var snapshot = VocabularyContentSnapshot.Deserialize(item.ContentSnapshotJson)!;
+            snapshot.Pronunciation.Should().Be("/set/");
+            snapshot.ExampleSentence.Should().Be("A pear grows here.");
+            snapshot.Description.Should().Be("set description");
+            snapshot.Digest().Should().Be(item.ContentRevisionDigest);
+            _context.ChangeTracker.Clear();
+            var resumed = await service.CreateLearningSessionAsync(user.Id, set.Id);
+            resumed.Id.Should().Be(created.Id);
+            resumed.VocabularyIds.Should().Equal(pear.Id, apple.Id);
+            (await _context.LearningSessions.CountAsync()).Should().Be(1);
+        }
+
+        [Fact]
+        [Trait("Suite", "M02CrossFunctional")]
+        public async Task SubmitAndReplay_KeepPinnedAnswerAfterCatalogChanges()
+        {
+            var (user, vocab, session) = await SetupReviewSession(
+                QuestionFlowVersions.Current, 0);
+            var item = await _context.SessionVocabularies.SingleAsync(v => v.LearningSessionId == session.Id);
+            var snapshot = VocabularyContentSnapshot.From(vocab);
+            item.ContentSnapshotJson = snapshot.Serialize();
+            item.ContentRevisionDigest = snapshot.Digest();
+            vocab.Word = "pear";
+            await _context.SaveChangesAsync();
+            _context.ChangeTracker.Clear();
+            var request = new SubmitAnswerRequestDto
+            {
+                SubmissionId = Guid.NewGuid(), VocabularyId = vocab.Id,
+                QuestionType = QuestionType.FillInBlank, Answer = "apple", ResponseTimeSeconds = 2
+            };
+
+            var result = await _service.SubmitAnswerAsync(user.Id, session.Id, request);
+            result.IsCorrect.Should().BeTrue();
+            result.CorrectAnswer.Should().Be("apple");
+            var current = await _context.Vocabularies.SingleAsync(v => v.Id == vocab.Id);
+            current.Word = "changed again";
+            await _context.SaveChangesAsync();
+            _context.ChangeTracker.Clear();
+
+            var replay = await _service.SubmitAnswerAsync(user.Id, session.Id, request);
+            replay.Should().BeEquivalentTo(result);
+            (await _context.AnswerRecords.SingleAsync()).CorrectAnswerSnapshot.Should().Be("apple");
+        }
+
+        [Theory]
+        [InlineData("digest")]
+        [InlineData("identity")]
+        [InlineData("empty")]
+        [InlineData("null-json")]
+        [InlineData("missing-digest")]
+        [InlineData("invalid-json")]
+        [Trait("Suite", "M02CrossFunctional")]
+        public async Task Questions_RejectCorruptSnapshotWithoutFallingBackToLiveContent(string corruption)
+        {
+            var (user, vocab, session) = await SetupReviewSession();
+            var item = await _context.SessionVocabularies.SingleAsync(v => v.LearningSessionId == session.Id);
+            var snapshot = VocabularyContentSnapshot.From(vocab);
+            if (corruption == "identity") snapshot = snapshot with { VocabularyId = vocab.Id + 100 };
+            if (corruption == "empty") snapshot = snapshot with { Word = null };
+            item.ContentSnapshotJson = snapshot.Serialize();
+            item.ContentRevisionDigest = corruption == "digest" ? new string('0', 64) : snapshot.Digest();
+            if (corruption == "null-json") item.ContentSnapshotJson = "null";
+            if (corruption == "missing-digest") item.ContentRevisionDigest = null;
+            if (corruption == "invalid-json") item.ContentSnapshotJson = "{";
+            await _context.SaveChangesAsync();
+            _context.ChangeTracker.Clear();
+
+            var act = () => _service.GetSessionQuestionsAsync(user.Id, session.Id);
+            await act.Should().ThrowAsync<InvalidOperationException>()
+                .WithMessage("SESSION_CONTENT_SNAPSHOT_INVALID");
+            (await _context.AnswerRecords.CountAsync()).Should().Be(0);
+        }
+
+        [Fact]
+        [Trait("Suite", "M03CrossFunctional")]
+        public async Task Completion_ReplaysPersistedSummaryWithoutAwardingAgainOrChangingAp()
+        {
+            var (user, _, session) = await SetupReviewSession();
+            user.AP = 17;
+            var item = await _context.SessionVocabularies.SingleAsync(v => v.LearningSessionId == session.Id);
+            item.IsCompleted = true;
+            await _context.SaveChangesAsync();
+            var service = CreateService(durableActivity: true);
+
+            var result = await service.CompleteSessionAsync(user.Id, session.Id, SessionType.Review);
+            _context.ChangeTracker.Clear();
+            var replay = await service.CompleteSessionAsync(user.Id, session.Id, SessionType.Review);
+
+            replay.Should().BeEquivalentTo(result);
+            var persistedUser = await _context.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id);
+            persistedUser.XP.Should().Be(100);
+            persistedUser.AP.Should().Be(17);
+            (await _context.LearningSessionCompletedOutboxMessages.CountAsync()).Should().Be(1);
+            (await _context.ActivityLogs.CountAsync()).Should().Be(1);
+        }
+
+        [Fact]
+        [Trait("Suite", "M03CrossFunctional")]
+        public async Task Completion_FailureAfterActivitySaveRollsBackAllStateAndCanRetry()
+        {
+            var (user, _, session) = await SetupReviewSession();
+            var item = await _context.SessionVocabularies.SingleAsync(v => v.LearningSessionId == session.Id);
+            item.IsCompleted = true;
+            await _context.SaveChangesAsync();
+            var failing = CreateService(durableActivity: true,
+                config: new FakeSystemConfigurationService("XpRewardReviewSession"));
+
+            var act = () => failing.CompleteSessionAsync(user.Id, session.Id, SessionType.Review);
+            await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("forced configuration failure");
+
+            var persisted = await _context.LearningSessions.AsNoTracking().SingleAsync(s => s.Id == session.Id);
+            persisted.IsCompleted.Should().BeFalse();
+            persisted.CompletionSummaryJson.Should().BeNull();
+            (await _context.ActivityLogs.CountAsync()).Should().Be(0);
+            (await _context.LearningSessionCompletedOutboxMessages.CountAsync()).Should().Be(0);
+            (await _context.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id)).XP.Should().Be(0);
+            await CreateService(durableActivity: true).CompleteSessionAsync(user.Id, session.Id, SessionType.Review);
+            (await _context.LearningSessionCompletedOutboxMessages.CountAsync()).Should().Be(1);
+        }
+
+        [Fact]
+        public async Task Completion_EmptySessionCannotGrantRewardsOrPublishEvent()
+        {
+            var (user, _, session) = await SetupReviewSession();
+            _context.SessionVocabularies.RemoveRange(
+                await _context.SessionVocabularies.Where(v => v.LearningSessionId == session.Id).ToListAsync());
+            await _context.SaveChangesAsync();
+            _context.ChangeTracker.Clear();
+
+            var act = () => CreateService(durableActivity: true).CompleteSessionAsync(user.Id, session.Id, SessionType.Review);
+            await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*no vocabulary evidence*");
+            (await _context.LearningSessions.AsNoTracking().SingleAsync(s => s.Id == session.Id)).IsCompleted.Should().BeFalse();
+            (await _context.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id)).XP.Should().Be(0);
+            (await _context.ActivityLogs.CountAsync()).Should().Be(0);
+            (await _context.LearningSessionCompletedOutboxMessages.CountAsync()).Should().Be(0);
+        }
+
+        [Fact]
+        [Trait("Suite", "M03CrossFunctional")]
+        public async Task Completion_StaleFinalizationCannotOverwriteCommittedSummary()
+        {
+            var (user, _, session) = await SetupReviewSession();
+            var item = await _context.SessionVocabularies.SingleAsync(v => v.LearningSessionId == session.Id);
+            item.IsCompleted = true;
+            await _context.SaveChangesAsync();
+            var stale = await _context.LearningSessions.AsNoTracking().SingleAsync(s => s.Id == session.Id);
+            await _service.CompleteSessionAsync(user.Id, session.Id, SessionType.Review);
+            _context.ChangeTracker.Clear();
+            _context.Update(stale);
+            stale.IsCompleted = true;
+            stale.FinalizationConcurrencyToken = Guid.NewGuid();
+
+            var act = () => _context.SaveChangesAsync();
+            await act.Should().ThrowAsync<DbUpdateConcurrencyException>();
+            _context.ChangeTracker.Clear();
+            (await _context.LearningSessions.AsNoTracking().SingleAsync(s => s.Id == session.Id))
+                .CompletionSummaryJson.Should().NotBeNullOrEmpty();
+        }
+
+        [Fact]
+        [Trait("Suite", "M03CrossFunctional")]
+        public async Task CompletionDelivery_RollbackReplayAndUtcEventDayArePreserved()
+        {
+            var user = await _dataBuilder.CreateUserAsync("outbox_learner");
+            var template = new DailyQuest { Title = "review", QuestType = QuestType.Review, TargetValue = 10 };
+            _context.DailyQuests.Add(template);
+            await _context.SaveChangesAsync();
+            var prior = new UserDailyQuest { UserId = user.Id, DailyQuestId = template.Id, QuestDate = DateTime.UtcNow.Date.AddDays(-1) };
+            var today = new UserDailyQuest { UserId = user.Id, DailyQuestId = template.Id, QuestDate = DateTime.UtcNow.Date };
+            var message = new LearningSessionCompletedOutboxMessage
+            {
+                SessionId = 100, UserId = user.Id, SessionType = SessionType.Review,
+                OccurredAtUtc = DateTime.UtcNow.Date.AddDays(-1).AddHours(23)
+            };
+            _context.AddRange(prior, today, message);
+            await _context.SaveChangesAsync();
+            var failing = new LearningSessionCompletionDeliveryService(_context,
+                new FailingDeliveryQuestService(_context, prior.Id), new FakeGymLeaderService());
+            var act = () => failing.DeliverAsync(message.EventId);
+            await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("forced delivery failure");
+            (await _context.UserDailyQuests.AsNoTracking().SingleAsync(q => q.Id == prior.Id)).Progress.Should().Be(0);
+            (await _context.LearningSessionCompletedOutboxMessages.AsNoTracking().SingleAsync()).QuestDispatchedAtUtc.Should().BeNull();
+            var retry = await _context.LearningSessionCompletedOutboxMessages.AsNoTracking().SingleAsync();
+            retry.DeliveryFailureCount.Should().Be(1);
+            retry.RetryAtUtc.Should().BeAfter(DateTime.UtcNow);
+
+            var delivery = new LearningSessionCompletionDeliveryService(_context,
+                new DailyQuestService(_unitOfWork, new NoInventory(), NullLogger<DailyQuestService>.Instance),
+                new FakeGymLeaderService());
+            await delivery.DeliverAsync(message.EventId);
+            await delivery.DeliverAsync(message.EventId);
+            (await _context.UserDailyQuests.AsNoTracking().SingleAsync(q => q.Id == prior.Id)).Progress.Should().Be(1);
+            (await _context.UserDailyQuests.AsNoTracking().SingleAsync(q => q.Id == today.Id)).Progress.Should().Be(0);
+            var delivered = await _context.LearningSessionCompletedOutboxMessages.AsNoTracking().SingleAsync();
+            delivered.QuestDispatchedAtUtc.Should().NotBeNull();
+            delivered.GymDispatchedAtUtc.Should().NotBeNull();
+        }
+
+        private sealed class FailingDeliveryQuestService(WordSoul.Infrastructure.Persistence.WordSoulDbContext db, int questId)
+            : FakeDailyQuestService
+        {
+            public override async Task UpdateQuestProgressForDateAsync(int userId, QuestType questType,
+                DateTime occurredAtUtc, int increment = 1, double? accuracy = null, CancellationToken ct = default)
+            {
+                var quest = await db.UserDailyQuests.SingleAsync(q => q.Id == questId, ct);
+                quest.Progress++;
+                await db.SaveChangesAsync(ct);
+                throw new InvalidOperationException("forced delivery failure");
+            }
+        }
+
+        private sealed class NoInventory : IUserInventoryService
+        {
+            public Task AddItemToUserAsync(int userId, int itemId, int quantity, CancellationToken ct = default) => throw new NotSupportedException();
+            public Task RemoveItemFromUserAsync(int userId, int itemId, int quantity, CancellationToken ct = default) => throw new NotSupportedException();
+            public Task<List<UserItem>> GetUserInventoryAsync(int userId, CancellationToken ct = default) => throw new NotSupportedException();
         }
 
         // ======================================================

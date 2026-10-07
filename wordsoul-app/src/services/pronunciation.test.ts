@@ -9,19 +9,25 @@ vi.mock('./api', () => ({ authApi: api, endpoints: {
   pronunciationStats: '/pronunciation-attempts/stats',
   pronunciationTrend: '/pronunciation-attempts/stats/trend',
 } }));
+vi.mock('./pronunciationAudio', () => ({ normalizePronunciationAudio: async (audio: Blob) => {
+  if (audio.size > 2 * 1024 * 1024) throw new Error('AUDIO_TOO_LARGE');
+  return { audio: new Blob(['normalized PCM fixture'], { type: 'audio/wav' }), durationMs: 1000 };
+} }));
 
 import { analyzeAudioSamples, assessPronunciation, fetchPronunciationHistory, fetchPronunciationStats, fetchPronunciationTrend, fetchPronunciationWords, grantVoiceConsent, recordPronunciationModelPlayback, withdrawVoiceConsent } from './pronunciation';
 
 describe('pronunciation transport boundary', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('keeps the attempt id and media extension in multipart retries', async () => {
+  it('keeps the attempt id and sends normalized WAV and sample duration', async () => {
     api.post.mockResolvedValue({ data: { status: 'Completed' } });
     const blob = new Blob(['OggS-fixture'], { type: 'audio/ogg;codecs=opus' });
     await assessPronunciation(blob, 12, '7cd27286-0958-4be9-90d7-77b337b87b49', 1500);
     const body = api.post.mock.calls[0][1] as FormData;
     expect(body.get('audioAttemptId')).toBe('7cd27286-0958-4be9-90d7-77b337b87b49');
-    expect((body.get('audio') as File).name).toBe('recording.ogg');
+    expect((body.get('audio') as File).name).toBe('recording.wav');
+    expect((body.get('audio') as File).type).toBe('audio/wav');
+    expect(body.get('durationMs')).toBe('1000');
     expect(body.get('targetAccent')).toBe('en-US');
     expect(body.get('word')).toBeNull();
   });

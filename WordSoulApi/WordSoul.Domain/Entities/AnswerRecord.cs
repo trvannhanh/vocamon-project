@@ -19,6 +19,8 @@ namespace WordSoul.Domain.Entities
         [MaxLength(100)]
         public required string Answer { get; set; }
         public bool IsCorrect { get; set; }
+        [MaxLength(100)]
+        public string? CorrectAnswerSnapshot { get; set; }
         public int AttemptCount { get; set; } = 1;
         public int ResultingLevel { get; set; }
         public bool IsVocabularyCompleted { get; set; }

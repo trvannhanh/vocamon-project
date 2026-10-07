@@ -10,6 +10,7 @@ using WordSoul.Application.Exceptions;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Repositories;
 using WordSoul.Application.Interfaces.Services;
+using WordSoul.Application.Models;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
 
@@ -24,7 +25,6 @@ public sealed class PronunciationPracticeService(
     ILogger<PronunciationPracticeService> logger,
     ISpeechProviderGuard speechProviderGuard) : IPronunciationPracticeService
 {
-    private const int MaxAudioBytes = 2 * 1024 * 1024;
     private static readonly SemaphoreSlim[] UserLocks =
         Enumerable.Range(0, 256).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
     private readonly PronunciationOptions _options = options.Value;
@@ -285,6 +285,11 @@ public sealed class PronunciationPracticeService(
         }
         try { return await AssessCoreAsync(userId, audioAttemptId, vocabularyId, targetAccent, durationMs,
             audioStream, contentType, petId, operation); }
+        catch (OperationCanceledException) when (operation.Token.IsCancellationRequested)
+        {
+            ThrowCancellation(operation);
+            throw;
+        }
         finally { attemptLock.Release(); }
     }
 
@@ -314,9 +319,22 @@ public sealed class PronunciationPracticeService(
         var referenceText = accentVariant.Headword;
 
         byte[] audio;
-        using (var ms = new MemoryStream()) { await audioStream.CopyToAsync(ms, ct); audio = ms.ToArray(); }
-        ValidateAudio(audio, contentType, durationMs, referenceText.Contains(' '));
+        using (var ms = new MemoryStream())
+        {
+            var buffer = new byte[8192];
+            int count;
+            while ((count = await audioStream.ReadAsync(buffer, ct)) != 0)
+            {
+                if (ms.Length + count > PronunciationPcmAudio.MaxBytes)
+                    throw new BadRequestException("Audio exceeds 2 MB.");
+                await ms.WriteAsync(buffer.AsMemory(0, count), ct);
+            }
+            audio = ms.ToArray();
+        }
+        var parsedAudio = PronunciationPcmAudio.Parse(audio, contentType);
+        ValidateAudioDuration(parsedAudio.DurationMs, durationMs, referenceText.Contains(' '));
         var fingerprint = Fingerprint(audio, vocabularyId, accentVariant, durationMs);
+        durationMs = (int)Math.Ceiling(parsedAudio.DurationMs);
 
         var existing = await uow.PronunciationAttempt.GetByAudioAttemptIdAsync(userId, audioAttemptId, ct);
         if (existing is not null)
@@ -398,7 +416,7 @@ public sealed class PronunciationPracticeService(
                 attempt.Status = PronunciationAttemptStatus.SubstandardAudio;
                 attempt.FailureCode = PronunciationOutcomePolicy.AudioQualityFailureCode;
             }
-            else if (result.Confidence < .60)
+            else if (result.Confidence < .60 || result.QualityFlags.Contains("RECOGNIZED_TEXT_MISMATCH"))
             {
                 if (provider.RequiresEgressGuard)
                     _speechProviderGuard.ReportSuccess(SpeechCapability.Pronunciation);
@@ -692,17 +710,12 @@ public sealed class PronunciationPracticeService(
         return reasons;
     }
 
-    private static void ValidateAudio(byte[] bytes, string contentType, int durationMs, bool phrase)
+    private static void ValidateAudioDuration(double actualDurationMs, int durationMs, bool phrase)
     {
-        if (bytes.Length == 0 || bytes.Length > MaxAudioBytes) throw new BadRequestException("Audio must be between 1 byte and 2 MB.");
-        var mime = NormalizeContentType(contentType);
-        var wav = bytes.Length >= 12 && Encoding.ASCII.GetString(bytes, 0, 4) == "RIFF" && Encoding.ASCII.GetString(bytes, 8, 4) == "WAVE";
-        var ogg = bytes.Length >= 4 && Encoding.ASCII.GetString(bytes, 0, 4) == "OggS";
-        var webm = bytes.Length >= 4 && bytes[0] == 0x1A && bytes[1] == 0x45 && bytes[2] == 0xDF && bytes[3] == 0xA3;
-        var matches = (wav && (mime is "audio/wav" or "audio/x-wav")) || (ogg && mime is "audio/ogg") || (webm && mime is "audio/webm");
-        if (!matches) throw new BadRequestException("Audio MIME does not match its file signature.");
         var min = phrase ? 1000 : 500; var max = phrase ? 15000 : 6000;
-        if (durationMs < min || durationMs > max) throw new BadRequestException($"Audio duration must be between {min} and {max} ms.");
+        if (actualDurationMs < min || actualDurationMs > max || durationMs < min || durationMs > max ||
+            Math.Abs(actualDurationMs - durationMs) > 250)
+            throw new BadRequestException($"Audio duration must be between {min} and {max} ms and match its sample data.");
     }
 
     private static string NormalizeContentType(string value) => value.Split(';', 2)[0].Trim().ToLowerInvariant();
@@ -726,7 +739,9 @@ public sealed class PronunciationPracticeService(
     private static void ValidateProviderResult(PronunciationAssessmentOutput x)
     {
         var scores = new[] { x.AccuracyScore, x.FluencyScore, x.CompletenessScore, x.PronunciationScore };
-        if (scores.Any(s => double.IsNaN(s) || s < 0 || s > 100))
+        if (scores.Any(s => !double.IsFinite(s) || s < 0 || s > 100) ||
+            !double.IsFinite(x.Confidence) || x.Confidence < 0 || x.Confidence > 1 ||
+            x.Phonemes.Any(p => !double.IsFinite(p.AccuracyScore) || p.AccuracyScore < 0 || p.AccuracyScore > 100))
             throw new PronunciationUnavailableException("Provider result is malformed.");
     }
     private static PronunciationAssessResponse Map(PronunciationAttempt a)

@@ -362,12 +362,13 @@ public sealed class VocabularyLifecycleService(
         var progressCount = await dbContext.UserVocabularyProgresses.CountAsync(
             progress => progress.VocabularyId == sourceId, cancellationToken);
 
-        // Battle snapshots do not yet expose per-vocabulary references. Blocking on any active battle is
-        // deliberately conservative and prevents changing content beneath an immutable live match.
+        // Rounds pin vocabulary references. Legacy matches with no rounds remain unknown and blocking.
         var activeBattles = await dbContext.BattleSessions.CountAsync(
-            battle => battle.Status == BattleStatus.MatchInit ||
+            battle => (battle.Status == BattleStatus.MatchInit ||
                       battle.Status == BattleStatus.InProgress ||
-                      battle.Status == BattleStatus.Paused, cancellationToken);
+                      battle.Status == BattleStatus.Paused) &&
+                      (battle.Rounds.Any(round => round.VocabularyId == sourceId) || !battle.Rounds.Any()),
+            cancellationToken);
         return new(setCount, activeSessions, progressCount, activeBattles, 0);
     }
 

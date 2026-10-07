@@ -8,6 +8,8 @@ namespace WordSoul.IntegrationTests.Fakes
 {
     public class FakeDailyQuestService : IDailyQuestService
     {
+        public virtual Task UpdateQuestProgressForDateAsync(int userId, QuestType questType, DateTime occurredAtUtc,
+            int increment = 1, double? accuracy = null, CancellationToken ct = default) => Task.CompletedTask;
         public Task<ClaimQuestRewardResponseDto> ClaimRewardAsync(int userId, int userDailyQuestId, CancellationToken ct = default)
         {
             throw new NotImplementedException();

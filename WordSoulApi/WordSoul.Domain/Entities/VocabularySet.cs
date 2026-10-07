@@ -17,6 +17,8 @@ namespace WordSoul.Domain.Entities
         public decimal DifficultyScore { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow; 
         public bool IsActive { get; set; } = true;
+        [ConcurrencyCheck]
+        public long ContentVersion { get; set; }
 
         public int? CreatedById { get; set; }  // Foreign key đến User (nullable nếu set hệ thống)
         public User? CreatedBy { get; set; }

@@ -27,6 +27,7 @@ namespace WordSoul.Tests.Services
     /// Tập trung vào: validation, early-exit branches, key business logic.
     /// Orchestration phức tạp (happy-path full flow) được bao phủ bởi IntegrationTests.
     /// </summary>
+    [Trait("Suite", "M03CrossFunctional")]
     public class LearningSessionServiceTests
     {
         private static readonly DateTime FakeNow =
@@ -111,6 +112,8 @@ namespace WordSoul.Tests.Services
             uowMock.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()))
                    .ReturnsAsync(1);
             uowMock.Setup(x => x.BeginTransactionAsync(It.IsAny<CancellationToken>()))
+                .ReturnsAsync(transaction.Object);
+            uowMock.Setup(x => x.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(transaction.Object);
             vocabSetRepo
                 .Setup(x => x.GetVocabularySetByIdAsync(
@@ -475,7 +478,7 @@ namespace WordSoul.Tests.Services
                     default))
                 .ReturnsAsync(new[]
                 {
-                    new Vocabulary { Id = 10, Word = "Ephemeral" }
+                    new Vocabulary { Id = 10, Word = "Ephemeral", Meaning = "temporary" }
                 });
             deps.RewardPetService
                 .Setup(s => s.SelectRewardPetAsync(1, 0, default))
@@ -809,15 +812,17 @@ namespace WordSoul.Tests.Services
             deps.DailyQuestService.Verify(
                 x => x.UpdateQuestProgressAsync(
                     1, QuestType.Learn, 1, null, It.IsAny<CancellationToken>()),
-                Times.Once);
+                Times.Never);
             deps.GymLeaderService.Verify(
                 x => x.CheckAndUnlockGymsAsync(
                     1, It.IsAny<CancellationToken>()),
-                Times.Once);
+                Times.Never);
             deps.SessionRepo.Verify(
                 x => x.UpdateLearningSessionAsync(
                     It.Is<LearningSession>(s => s.IsCompleted), default),
-                Times.Once);
+                Times.Exactly(2));
+            deps.SessionRepo.Verify(x => x.AddCompletionOutboxAsync(
+                It.Is<LearningSessionCompletedOutboxMessage>(m => m.SessionId == 1 && m.UserId == 1), default), Times.Once);
         }
 
         #endregion
@@ -900,7 +905,8 @@ namespace WordSoul.Tests.Services
                         VocabularyId = current.Id,
                         Order = 1,
                         Vocabulary = current,
-                        ContentSnapshotJson = VocabularyContentSnapshot.From(pinned).Serialize()
+                        ContentSnapshotJson = VocabularyContentSnapshot.From(pinned).Serialize(),
+                        ContentRevisionDigest = VocabularyContentSnapshot.From(pinned).Digest()
                     }
                 ]);
 
@@ -1554,6 +1560,7 @@ namespace WordSoul.Tests.Services
                     LearningSessionId = 1,
                     VocabularyId = 10,
                     Vocabulary = new Vocabulary { Id = 10, Word = "secure" },
+                    CorrectAnswerSnapshot = "secure",
                     QuestionType = QuestionType.Listening,
                     Answer = "secure",
                     IsCorrect = true,

@@ -10,6 +10,10 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
     {
         private readonly WordSoulDbContext _context;
 
+        public async Task AddCompletionOutboxAsync(LearningSessionCompletedOutboxMessage message,
+            CancellationToken cancellationToken = default) =>
+            await _context.LearningSessionCompletedOutboxMessages.AddAsync(message, cancellationToken);
+
         public LearningSessionRepository(WordSoulDbContext context)
         {
             _context = context;
@@ -28,7 +32,6 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
         public async Task<LearningSession?> GetLearningSessionByIdAsync(int sessionId, CancellationToken cancellationToken = default)
         {
             return await _context.LearningSessions
-                .AsNoTracking() // Tối ưu hiệu suất khi chỉ đọc dữ liệu
                 .FirstOrDefaultAsync(ls => ls.Id == sessionId, cancellationToken);
         }
 
@@ -37,6 +40,7 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
         {
             return await _context.LearningSessions
                 .AsNoTracking()
+                .Include(ls => ls.SessionVocabularies.OrderBy(sv => sv.Order))
                 .FirstOrDefaultAsync(ls => ls.UserId == userId && ls.VocabularySetId == vocabularySetId && !ls.IsCompleted && ls.Type == SessionType.Learning, cancellationToken);
         }
 
@@ -45,6 +49,7 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
         {
             return await _context.LearningSessions
                 .AsNoTracking()
+                .Include(ls => ls.SessionVocabularies.OrderBy(sv => sv.Order))
                 .FirstOrDefaultAsync(ls => ls.UserId == userId && ls.Type == SessionType.Review && !ls.IsCompleted, cancellationToken);
         }
 

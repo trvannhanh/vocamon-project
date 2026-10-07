@@ -656,6 +656,10 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<double?>("CatchRateAfter")
                         .HasColumnType("float");
 
+                    b.Property<string>("CorrectAnswerSnapshot")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -1584,8 +1588,15 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<double?>("CatchRate")
                         .HasColumnType("float");
 
+                    b.Property<string>("CompletionSummaryJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime>("EndTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid>("FinalizationConcurrencyToken")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("FlowVersion")
                         .ValueGeneratedOnAdd()
@@ -1675,6 +1686,53 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.HasIndex("VocabularySetId");
 
                     b.ToTable("LearningSessions");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.LearningSessionCompletedOutboxMessage", b =>
+                {
+                    b.Property<Guid>("EventId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContractVersion")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<Guid>("DeliveryConcurrencyToken")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("DeliveryFailureCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("GymDispatchedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("QuestDispatchedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("RetryAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SessionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SessionType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("EventId");
+
+                    b.HasIndex("SessionId")
+                        .IsUnique();
+
+                    b.ToTable("LearningSessionCompletedOutboxMessages");
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.Notification", b =>
@@ -3302,6 +3360,100 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.ToTable("SessionVocabularies");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.SetMutationConsumerCursor", b =>
+                {
+                    b.Property<int>("VocabularySetId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Consumer")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<long>("ContentVersion")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("LastEventId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("VocabularySetId", "Consumer");
+
+                    b.ToTable("SetMutationConsumerCursors");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.SetMutationInboxClaim", b =>
+                {
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Consumer")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<DateTime>("ProcessedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("EventId", "Consumer");
+
+                    b.ToTable("SetMutationInboxClaims");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.SetMutationOutboxMessage", b =>
+                {
+                    b.Property<Guid>("EventId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CacheInvalidatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("ContentVersion")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ContractVersion")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<Guid>("DeliveryConcurrencyToken")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("DeliveryFailureCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("M03DispatchedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("M04DispatchedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("MutationType")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("RetryAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("VocabularySetId")
+                        .HasColumnType("int");
+
+                    b.HasKey("EventId");
+
+                    b.HasIndex("RetryAtUtc", "OccurredAtUtc");
+
+                    b.HasIndex("VocabularySetId", "ContentVersion")
+                        .IsUnique();
+
+                    b.ToTable("SetMutationOutboxMessages");
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.SetRewardConfiguration", b =>
                 {
                     b.Property<int>("VocabularySetId")
@@ -4881,6 +5033,10 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<long>("ContentVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");

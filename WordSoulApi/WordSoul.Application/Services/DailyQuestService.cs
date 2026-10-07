@@ -302,6 +302,14 @@ namespace WordSoul.Application.Services
             double? accuracy = null,
             CancellationToken ct = default)
         {
+            await UpdateQuestProgressForDateAsync(userId, questType, DateTime.UtcNow, increment, accuracy, ct);
+        }
+
+        public async Task UpdateQuestProgressForDateAsync(int userId, QuestType questType,
+            DateTime occurredAtUtc, int increment = 1, double? accuracy = null, CancellationToken ct = default)
+        {
+            if (occurredAtUtc.Kind != DateTimeKind.Utc || increment <= 0)
+                throw new ArgumentException("Quest event requires a UTC occurrence time and positive increment.");
             if (_uow.HasActiveTransaction)
             {
                 await UpdateQuestProgressCoreAsync(
@@ -309,6 +317,7 @@ namespace WordSoul.Application.Services
                     questType,
                     increment,
                     accuracy,
+                    occurredAtUtc.Date,
                     ct);
                 return;
             }
@@ -321,6 +330,7 @@ namespace WordSoul.Application.Services
                     questType,
                     increment,
                     accuracy,
+                    occurredAtUtc.Date,
                     ct);
                 await transaction.CommitAsync(ct);
             }
@@ -336,11 +346,11 @@ namespace WordSoul.Application.Services
             QuestType questType,
             int increment,
             double? accuracy,
+            DateTime questDate,
             CancellationToken ct)
         {
-            var today = DateTime.UtcNow.Date;
             var quests = await _uow.UserDailyQuest
-                .GetUserDailyQuestsByUserAndDateAsync(userId, today, ct);
+                .GetUserDailyQuestsByUserAndDateAsync(userId, questDate, ct);
 
             var targetQuest = quests
                 .FirstOrDefault(q => q.DailyQuest!.QuestType == questType);

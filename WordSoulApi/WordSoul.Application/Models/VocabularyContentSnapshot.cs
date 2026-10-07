@@ -40,6 +40,14 @@ public sealed record VocabularyContentSnapshot(
     public string Digest() => Convert.ToHexString(
         SHA256.HashData(Encoding.UTF8.GetBytes(Serialize()))).ToLowerInvariant();
 
+    public void Validate(int vocabularyId, string? expectedDigest = null)
+    {
+        if (VocabularyId != vocabularyId || string.IsNullOrWhiteSpace(Word) ||
+            string.IsNullOrWhiteSpace(Meaning) ||
+            (expectedDigest is not null && !string.Equals(Digest(), expectedDigest, StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException("SESSION_CONTENT_SNAPSHOT_INVALID");
+    }
+
     public static VocabularyContentSnapshot? Deserialize(string? json) =>
         string.IsNullOrWhiteSpace(json)
             ? null

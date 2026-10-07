@@ -9,6 +9,7 @@ using StackExchange.Redis;
 using System.Text;
 using System.Reflection;
 using FirebaseAdmin;
+using WordSoul.Api;
 using Google.Apis.Auth.OAuth2;
 using WordSoul.Api.Errors;
 using WordSoul.Api.Extensions;
@@ -331,15 +332,16 @@ builder.Services.AddScoped<IReviewOutcomeProcessor, ReviewOutcomeProcessor>();
 
 builder.Services.AddScoped<ITimeProvider, SystemTimeProvider>();
 builder.Services.AddScoped<IDailyQuestService, DailyQuestService>();
+builder.Services.AddScoped<SetMutationDeliveryService>();
+builder.Services.AddScoped<ISetMutationStateService, SetMutationStateService>();
+builder.Services.AddHostedService<SetMutationWorker>();
+builder.Services.AddScoped<LearningSessionCompletionDeliveryService>();
+builder.Services.AddHostedService<LearningSessionCompletionWorker>();
 builder.Services.AddScoped<IUserInventoryService, UserInventoryService>();
 
 // Pronunciation Practice
-builder.Services.AddSingleton<IPronunciationAssessmentProvider>(sp =>
-{
-    return pronunciationLiveEnabled && providerReleaseGateSatisfied
-        ? ActivatorUtilities.CreateInstance<AzurePronunciationService>(sp)
-        : ActivatorUtilities.CreateInstance<FakePronunciationAssessmentProvider>(sp);
-});
+builder.Services.AddGatedPronunciationProvider(
+    builder.Environment.EnvironmentName, pronunciationLiveEnabled, providerReleaseGateSatisfied);
 builder.Services.AddScoped<IPronunciationAttemptRepository, PronunciationAttemptRepository>();
 builder.Services.AddScoped<IVoiceConsentRepository, VoiceConsentRepository>();
 builder.Services.AddScoped<IPronunciationSkillProfileRepository, PronunciationSkillProfileRepository>();

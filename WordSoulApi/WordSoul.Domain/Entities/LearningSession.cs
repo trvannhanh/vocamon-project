@@ -10,6 +10,9 @@ namespace WordSoul.Domain.Entities
         public DateTime StartTime { get; set; } = DateTime.UtcNow;
         public DateTime EndTime { get; set; } = DateTime.UtcNow.AddHours(1);
         public bool IsCompleted { get; set; } = false;
+        public string? CompletionSummaryJson { get; set; }
+        [System.ComponentModel.DataAnnotations.ConcurrencyCheck]
+        public Guid FinalizationConcurrencyToken { get; set; } = Guid.NewGuid();
         public int UserId { get; set; }
         public User? User { get; set; } // Navigation property to User
         public int? VocabularySetId { get; set; }

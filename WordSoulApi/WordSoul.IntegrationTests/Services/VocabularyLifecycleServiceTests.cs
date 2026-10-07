@@ -92,6 +92,27 @@ public sealed class VocabularyLifecycleServiceTests
         (await fixture.Context.VocabularyLifecycleOperations.CountAsync()).Should().Be(0);
     }
 
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public async Task ScanImpact_UsesPinnedRoundVocabularyReferences(bool usesSource, int expectedCount)
+    {
+        await using var fixture = await LifecycleFixture.CreateAsync();
+        fixture.Context.BattleSessions.Add(new BattleSession
+        {
+            Id = 8110, ChallengerUserId = 8104,
+            Rounds = [new BattleRound
+            {
+                RoundIndex = 0,
+                VocabularyId = usesSource ? fixture.Source.Id : fixture.Target.Id
+            }]
+        });
+        await fixture.Context.SaveChangesAsync();
+
+        var impact = await fixture.Service.ScanImpactAsync(fixture.Source.Id);
+        impact.ActiveBattleCount.Should().Be(expectedCount);
+    }
+
     [Fact]
     public async Task Deprecate_TargetBelowQualityGate_IsRejected()
     {

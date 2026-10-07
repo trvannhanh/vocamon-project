@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Text.Json;
+using System.Data;
 using WordSoul.Application.Common;
 using WordSoul.Application.DTOs.AnswerRecord;
 using WordSoul.Application.DTOs.LearningSession;
@@ -294,9 +295,8 @@ namespace WordSoul.Application.Services
                     Order = index + 1,
                     CurrentStageIndex = 0,
                     IsCompleted = false,
-                    ContentSnapshotJson = VocabularyContentSnapshot.From(v).Serialize(),
-                    ContentRevisionDigest = v.AssetRevisionDigest
-                        ?? VocabularyContentSnapshot.From(v).Digest()
+                    ContentSnapshotJson = CreateContentSnapshot(v).Serialize(),
+                    ContentRevisionDigest = CreateContentSnapshot(v).Digest()
                 }).ToList(),
                 PetId = petId,
                 BuffPetId = petBuff?.PetId,
@@ -426,8 +426,25 @@ namespace WordSoul.Application.Services
 
         private static Vocabulary? GetPinnedVocabulary(SessionVocabulary sessionVocabulary)
         {
-            var snapshot = VocabularyContentSnapshot.Deserialize(sessionVocabulary.ContentSnapshotJson);
-            return snapshot?.ToVocabulary() ?? sessionVocabulary.Vocabulary;
+            if (string.IsNullOrWhiteSpace(sessionVocabulary.ContentSnapshotJson))
+                return sessionVocabulary.Vocabulary;
+            VocabularyContentSnapshot? snapshot;
+            try { snapshot = VocabularyContentSnapshot.Deserialize(sessionVocabulary.ContentSnapshotJson); }
+            catch (JsonException)
+            {
+                throw new InvalidOperationException("SESSION_CONTENT_SNAPSHOT_INVALID");
+            }
+            if (snapshot is null || string.IsNullOrWhiteSpace(sessionVocabulary.ContentRevisionDigest))
+                throw new InvalidOperationException("SESSION_CONTENT_SNAPSHOT_INVALID");
+            snapshot.Validate(sessionVocabulary.VocabularyId, sessionVocabulary.ContentRevisionDigest);
+            return snapshot.ToVocabulary();
+        }
+
+        private static VocabularyContentSnapshot CreateContentSnapshot(Vocabulary vocabulary)
+        {
+            var snapshot = VocabularyContentSnapshot.From(vocabulary);
+            snapshot.Validate(vocabulary.Id);
+            return snapshot;
         }
 
         // Helper: tạo QuizQuestionDto từ Vocabulary và QuestionType
@@ -628,7 +645,47 @@ namespace WordSoul.Application.Services
         /// Hoàn thành session: cập nhật trạng thái, cộng XP/AP, grant pet, upgrade pet, update progress.
         /// Trả về DTO tuỳ theo SessionType.
         /// </summary>
-        public async Task<object> CompleteSessionAsync(
+        public async Task<object> CompleteSessionAsync(int userId, int sessionId,
+            SessionType sessionType, CancellationToken ct = default)
+        {
+            if (userId <= 0) throw new ArgumentException("UserId must be greater than zero.", nameof(userId));
+            if (sessionId <= 0) throw new ArgumentException("SessionId must be greater than zero.", nameof(sessionId));
+            await using var transaction = await _uow.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+            try
+            {
+                var result = await CompleteSessionCoreAsync(userId, sessionId, sessionType, ct);
+                await transaction.CommitAsync(ct);
+                return result;
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                await transaction.RollbackAsync(CancellationToken.None);
+                _uow.ClearTrackedChanges();
+                var committed = await _uow.LearningSession.GetLearningSessionByIdAsync(sessionId, ct);
+                if (committed is not null && committed.UserId == userId &&
+                    committed.Type == sessionType && committed.IsCompleted)
+                    return ReadCompletionSummary(committed);
+                throw new InvalidOperationException("SESSION_FINALIZATION_CONFLICT");
+            }
+            catch
+            {
+                await transaction.RollbackAsync(CancellationToken.None);
+                _uow.ClearTrackedChanges();
+                throw;
+            }
+        }
+
+        private static object ReadCompletionSummary(LearningSession session)
+        {
+            if (string.IsNullOrWhiteSpace(session.CompletionSummaryJson))
+                throw new InvalidOperationException("Session is already completed; legacy summary is unavailable.");
+            object? result = session.Type == SessionType.Learning
+                ? JsonSerializer.Deserialize<CompleteLearningSessionResponseDto>(session.CompletionSummaryJson)
+                : JsonSerializer.Deserialize<CompleteReviewingSessionResponseDto>(session.CompletionSummaryJson);
+            return result ?? throw new InvalidOperationException("SESSION_COMPLETION_SUMMARY_INVALID");
+        }
+
+        private async Task<object> CompleteSessionCoreAsync(
             int userId,
             int sessionId,
             SessionType sessionType,
@@ -639,18 +696,23 @@ namespace WordSoul.Application.Services
 
             var session = await _uow.LearningSession.GetLearningSessionByIdAsync(sessionId, ct);
             if (session == null || session.UserId != userId) throw new UnauthorizedAccessException("User does not have access to this session");
-            if (session.IsCompleted) throw new InvalidOperationException("Session is already completed");
+
             if (session.Type != sessionType)
                 throw new InvalidOperationException(
                     $"Session type mismatch. Expected {session.Type}, received {sessionType}.");
+            if (session.IsCompleted) return ReadCompletionSummary(session);
 
             var sessionVocabs = await _uow.SessionVocabulary.GetSessionVocabulariesBySessionIdAsync(sessionId, ct);
+            if (!sessionVocabs.Any()) throw new InvalidOperationException("Session has no vocabulary evidence to complete.");
             if (sessionVocabs.Any(sv => !sv.IsCompleted)) throw new InvalidOperationException("Not all vocabularies are completed in this session");
 
             // Update session
             session.IsCompleted = true;
+            session.FinalizationConcurrencyToken = Guid.NewGuid();
             session.EndTime = _timeProvider.UtcNow;
             await _uow.LearningSession.UpdateLearningSessionAsync(session, ct);
+            // Claim completion with optimistic concurrency, holding its write lock until commit.
+            await _uow.SaveChangesAsync(ct);
 
             await _activityLogService.TrackFinishLearningSessionAsync(userId, sessionId, ct);
 
@@ -697,14 +759,11 @@ namespace WordSoul.Application.Services
             session.AppliedPetEffectsJson = JsonSerializer.Serialize(appliedSessionEffects);
             int xpEarned = (int)Math.Round(baseXp * (double)runtimeXpMultiplier);
 
-            int baseAp = sessionType == SessionType.Review
-                ? await _sysConfig.GetValueAsync("ReviewBaseAP", 3, ct)
-                : 0;
-            int apEarned = baseAp;
+            // D-011 / CT-07: AP is frozen; preserve its historical balance.
+            const int apEarned = 0;
             if (!rewardsAllowed)
             {
                 xpEarned = 0;
-                apEarned = 0;
                 appliedSessionEffects.Clear();
                 session.AppliedPetEffectsJson = "[]";
             }
@@ -789,39 +848,11 @@ namespace WordSoul.Application.Services
             // Commit all changes done so far
             await _uow.SaveChangesAsync(ct);
 
+            // Pin the exact response and event in the same transaction as rewards.
+            object result;
             if (sessionType == SessionType.Learning)
             {
-                await _dailyQuestService.UpdateQuestProgressAsync(
-                    userId,
-                    QuestType.Learn,
-                    1,
-                    null,
-                    ct);
-            }
-            else
-            {
-                await _dailyQuestService.UpdateQuestProgressAsync(
-                    userId,
-                    QuestType.Review,
-                    1,
-                    null,
-                    ct);
-            }
-
-            // ── Kiểm tra và mở khóa Gym Leader mới (fire-and-forget style, không block response) ──
-            try
-            {
-                await _gymLeaderService.CheckAndUnlockGymsAsync(userId, ct);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Non-critical: CheckAndUnlockGymsAsync failed for user {UserId}", userId);
-            }
-
-            // Return DTO
-            if (sessionType == SessionType.Learning)
-            {
-                return new CompleteLearningSessionResponseDto
+                result = new CompleteLearningSessionResponseDto
                 {
                     XpEarned = xpEarned,
                     IsPetRewardGranted = isPetRewardGranted,
@@ -856,7 +887,7 @@ namespace WordSoul.Application.Services
             }
             else
             {
-                return new CompleteReviewingSessionResponseDto
+                result = new CompleteReviewingSessionResponseDto
                 {
                     XpEarned = xpEarned,
                     ApEarned = apEarned,
@@ -872,6 +903,15 @@ namespace WordSoul.Application.Services
                     Message = "Phiên ôn tập đã hoàn thành! Bạn đã nhận được kinh nghiệm và điểm nâng cấp thú!"
                 };
             }
+            session.CompletionSummaryJson = JsonSerializer.Serialize(result, result.GetType());
+            await _uow.LearningSession.UpdateLearningSessionAsync(session, ct);
+            await _uow.LearningSession.AddCompletionOutboxAsync(new LearningSessionCompletedOutboxMessage
+            {
+                SessionId = session.Id, UserId = userId, SessionType = sessionType,
+                OccurredAtUtc = session.EndTime
+            }, ct);
+            await _uow.SaveChangesAsync(ct);
+            return result;
         }
 
         /// <summary>
@@ -928,7 +968,7 @@ namespace WordSoul.Application.Services
                     .GetSessionVocabularyAsync(sessionId, request.VocabularyId, ct)
                     ?? throw new KeyNotFoundException();
 
-                var vocab = sessionVocab.Vocabulary
+                var vocab = GetPinnedVocabulary(sessionVocab)
                     ?? throw new KeyNotFoundException();
 
                 if (sessionVocab.IsCompleted)
@@ -1043,6 +1083,7 @@ namespace WordSoul.Application.Services
                     session,
                     appliedPetEffects,
                     ct);
+                answerRecord.CorrectAnswerSnapshot = vocab.Word;
 
                 var initialRecall = _initialRecallRecorder.Capture(
                     session,
@@ -1295,7 +1336,8 @@ namespace WordSoul.Application.Services
             return new SubmitAnswerResponseDto
             {
                 IsCorrect = existingAnswer.IsCorrect,
-                CorrectAnswer = existingAnswer.Vocabulary?.Word ?? string.Empty,
+                CorrectAnswer = existingAnswer.CorrectAnswerSnapshot
+                    ?? await GetLegacyReplayAnswerAsync(existingAnswer, ct),
                 AttemptNumber = existingAnswer.AttemptCount,
                 NewStageIndex = existingAnswer.ResultingLevel,
                 IsVocabularyCompleted = existingAnswer.IsVocabularyCompleted,
@@ -1306,6 +1348,13 @@ namespace WordSoul.Application.Services
                 PetEffectCompositionVersion = existingAnswer.PetEffectCompositionVersion,
                 AppliedPetEffects = DeserializeAppliedPetEffects(existingAnswer.AppliedPetEffectsJson)
             };
+        }
+
+        private async Task<string> GetLegacyReplayAnswerAsync(AnswerRecord answer, CancellationToken ct)
+        {
+            var item = await _uow.SessionVocabulary.GetSessionVocabularyAsync(
+                answer.LearningSessionId, answer.VocabularyId, ct);
+            return (item is null ? answer.Vocabulary : GetPinnedVocabulary(item))?.Word ?? string.Empty;
         }
 
         // Helper: lấy catch rate theo rarity
