@@ -53,10 +53,41 @@ EF tạo database test nếu chưa có rồi áp các migration còn thiếu. N�
 
 Gửi lại kết quả build/test/model, thông báo migration apply thành công hoặc lỗi đã che thông tin nhạy cảm, và tên instance/database test. Đây là bằng chứng apply LocalDB; không thay kiểm concurrency bằng SQL Server nhiều process.
 
-## 4. Các đầu vào kiểm chứng riêng
+## 4. Kiểm SQL Server bằng hai tiến trình
+
+Kết quả `sqlcmd` owner cung cấp ngày 2026-10-08 xác nhận database `WordSoul_PhaseC_Acceptance` có đủ ba migration `FixSessionSnapshotAndFinalization`, `AddSessionCompletionDeliveryRetry`, `AddSetMutationRuntime`. LocalDB có thể tự khởi động khi kết nối; trạng thái `Stopped` ở lệnh trước truy vấn không phủ định kết quả SQL đã thành công.
+
+Trong PowerShell của `Nhanh\tranv`, chạy:
+
+```powershell
+Set-Location 'D:\NhanhWorkspace\vocamon-project\WordSoulApi'
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\Scripts\verify-phase-c-sql.ps1 -DatabaseName 'WordSoul_PhaseC_Acceptance' -LocalDbInstance 'MSSQLLocalDB'
+```
+
+Script build harness rồi kiểm kết nối/migration trước khi thêm fixture synthetic với GUID riêng cho từng lần chạy. Nó không áp migration, không reset/xóa database, không đọc `appsettings`, không khởi động API hoặc gọi provider. Các bản ghi test được giữ lại trong database test. Hai worker chạy ở cửa sổ ẩn, có barrier và timeout; khi lỗi script dừng và chỉ kết thúc các worker nó vừa tạo.
+
+Phạm vi kiểm:
+
+- Rollback mutation phải bỏ cả pin snapshot, phiên bản set và outbox; hai mutation commit phải tạo đúng version 1/2 và giữ snapshot nội dung override cũ, thứ tự item, membership và SRS.
+- Hai process đọc cùng concurrency token của một session item trước khi cùng ghi; kết quả phải có một `saved` và một `conflict`, progress chỉ tăng một lần.
+- Hai process giao event version 2 trước version 1 rồi replay version 2 qua service thật; cuối cùng phải có đúng bốn inbox claim, hai cursor giữ version 2 và đủ ack M03/M04. Retry chỉ giới hạn cho lỗi CAS/deadlock/unique conflict đã nhận diện.
+
+Kết quả mong đợi:
+
+```text
+SQL_SEED_ROLLBACK_AND_SNAPSHOT_PASS
+SQL_MULTIPROCESS_PASS: CAS saved=1 conflict=1; inbox=4; cursor=2; snapshot/order/SRS preserved.
+Receipt: ...\obj\phase-c-sql\<run-id>\summary.json
+```
+
+Gửi lại hai dòng `PASS` và nội dung `summary.json`. Nếu lỗi, gửi dòng lỗi và `*.stderr.log` trong thư mục run được in ra; không reset database để chạy lại. Mỗi lần chạy dùng fixture khác, nên có thể chạy lại sau khi sửa nguyên nhân lỗi.
+
+Harness dùng **cache trong bộ nhớ riêng của mỗi process**. Kết quả này không chứng minh Redis, UI/SignalR, SLA/tải hoặc completion XP/reward/gym đa tiến trình. Các phép kiểm này còn riêng. Các test SQLite của harness chỉ kiểm fixture/guard/assertion, không được ghi nhận thành bằng chứng SQL Server.
+
+## 5. Các đầu vào kiểm chứng riêng
 
 - SQL Server nhiều process: dùng database test riêng ở bước 3 hoặc một instance test cách ly; cung cấp server/database, không gửi mật khẩu. Harness chỉ được chạy sau khi endpoint test đã xác định và migration đã áp.
-- Redis: cung cấp endpoint test riêng và phạm vi key test. Không dùng cache đang phục vụ ứng dụng thật. Không chạy `FLUSHALL`, `FLUSHDB` hoặc xóa key ngoài namespace test.
+- Redis: phép thử TCP owner cung cấp ngày 2026-10-08 trả `False` cho `127.0.0.1:6379`; endpoint này chưa nhận kết nối. Có thể tiếp tục bước SQL ở trên mà chưa cần Redis. Kiểm Redis cần endpoint test riêng và phạm vi key test; không dùng cache đang phục vụ ứng dụng thật, không chạy `FLUSHALL`, `FLUSHDB` hoặc xóa key ngoài namespace test.
 - Microphone/browser: kiểm permission grant/deny/revoke, ghi âm 0.5–6 giây, nghe lại, gửi và retry cùng lượt; browser tự chuyển recording sang WAV PCM. Decode/permission lỗi phải cho ghi lại và không tạo điểm. Không cần gửi hoặc lưu bản ghi cá nhân để báo kết quả.
 - Staging/provider thật: tiếp tục giữ `C0-T002` bị chặn. Chỉ chạy sau khi release gate và môi trường được cho phép riêng; test với fake không chứng minh chất lượng giọng, fairness, chi phí hoặc provider thật.
 

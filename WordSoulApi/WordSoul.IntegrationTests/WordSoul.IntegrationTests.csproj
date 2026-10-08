@@ -21,6 +21,7 @@
     <ProjectReference Include="..\WordSoul.Application\WordSoul.Application.csproj" />
     <ProjectReference Include="..\WordSoul.Domain\WordSoul.Domain.csproj" />
     <ProjectReference Include="..\WordSoul.Infrastructure\WordSoul.Infrastructure.csproj" />
+    <ProjectReference Include="..\Scripts\PhaseCSqlVerification\PhaseCSqlVerification.csproj" />
   </ItemGroup>
 
   <ItemGroup>
