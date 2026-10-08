@@ -82,6 +82,14 @@ Receipt: ...\obj\phase-c-sql\<run-id>\summary.json
 
 Gửi lại hai dòng `PASS` và nội dung `summary.json`. Nếu lỗi, gửi dòng lỗi và `*.stderr.log` trong thư mục run được in ra; không reset database để chạy lại. Mỗi lần chạy dùng fixture khác, nên có thể chạy lại sau khi sửa nguyên nhân lỗi.
 
+Nếu bản script cũ báo `cas worker failed` nhưng hai file `cas-1.json`/`cas-2.json` có một `saved`, một `conflict` và stderr trống, đó là lỗi đọc exit code trong wrapper Windows PowerShell 5.1. Bản sửa giữ native process handle trước polling để đọc đúng exit code; lỗi exit khác 0 vẫn làm dừng script. Chạy lại lệnh ở bước 4 sau khi có bản sửa để thực hiện tiếp cả delivery và kiểm kết quả cuối. Lần chạy trước mới chứng minh seed/rollback/snapshot và CAS, chưa chứng minh toàn bộ harness.
+
+Regression của wrapper chạy hai process thật trả exit 0/0 và 7/0, kiểm cả stdout/stderr, không kết nối SQL/Redis:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\Scripts\test-phase-c-process.ps1
+```
+
 Harness dùng **cache trong bộ nhớ riêng của mỗi process**. Kết quả này không chứng minh Redis, UI/SignalR, SLA/tải hoặc completion XP/reward/gym đa tiến trình. Các phép kiểm này còn riêng. Các test SQLite của harness chỉ kiểm fixture/guard/assertion, không được ghi nhận thành bằng chứng SQL Server.
 
 ## 5. Các đầu vào kiểm chứng riêng

@@ -33,8 +33,11 @@ function Invoke-WorkerPair {
         $process = Start-Process -FilePath 'dotnet' -ArgumentList $workerArguments -PassThru -WindowStyle Hidden `
             -RedirectStandardOutput (Join-Path $runFolder "$Phase-$worker.stdout.log") `
             -RedirectStandardError (Join-Path $runFolder "$Phase-$worker.stderr.log")
-        $pair += $process
         $script:children += $process
+        # Windows PowerShell 5.1 returns a PID-associated Process. Retain its native
+        # handle before polling/Refresh so ExitCode remains available after exit.
+        $null = $process.Handle
+        $pair += $process
     }
     $deadline = [DateTime]::UtcNow.AddSeconds(120)
     while (-not ((Test-Path -LiteralPath (Join-Path $runFolder "$Phase-1.ready")) -and
@@ -54,7 +57,8 @@ function Invoke-WorkerPair {
             $process.Refresh()
         }
         $process.WaitForExit()
-        if ($process.ExitCode -ne 0) { throw "$Phase worker failed. Inspect stderr logs in $runFolder" }
+        if ($null -eq $process.ExitCode) { throw "$Phase worker exit code unavailable. Inspect receipts in $runFolder" }
+        if ($process.ExitCode -ne 0) { throw "$Phase worker failed (exit $($process.ExitCode)). Inspect stderr logs in $runFolder" }
     }
 }
 
