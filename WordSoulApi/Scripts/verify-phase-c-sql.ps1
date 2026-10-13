@@ -3,10 +3,26 @@ param(
     [ValidatePattern('\AWordSoul_PhaseC_[A-Za-z0-9_]{1,112}\z')]
     [string]$DatabaseName = 'WordSoul_PhaseC_Acceptance',
     [ValidatePattern('\A[A-Za-z0-9_-]{1,128}\z')]
-    [string]$LocalDbInstance = 'MSSQLLocalDB'
+    [string]$LocalDbInstance = 'MSSQLLocalDB',
+    [ValidatePattern('\A[A-Za-z0-9][A-Za-z0-9.-]{0,252}\z')]
+    [string]$RedisHost,
+    [ValidateRange(1, 65535)]
+    [int]$RedisPort = 6379,
+    [ValidateRange(0, 15)]
+    [int]$RedisDatabase = 0,
+    [switch]$RedisTls,
+    [ValidatePattern('\A[A-Za-z0-9_.-]{1,128}\z')]
+    [string]$RedisUser,
+    [switch]$RedisRequirePassword
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $RedisHost -and @('RedisPort','RedisDatabase','RedisTls','RedisUser','RedisRequirePassword' | Where-Object { $PSBoundParameters.ContainsKey($_) }).Count -gt 0) {
+    throw 'Redis options require an explicit RedisHost.'
+}
+if ($RedisRequirePassword -and -not [Environment]::GetEnvironmentVariable('WORDSOUL_PHASEC_REDIS_PASSWORD', 'Process')) {
+    throw 'Set WORDSOUL_PHASEC_REDIS_PASSWORD privately in this PowerShell process; never pass a password on the command line.'
+}
 if ([System.Security.Principal.WindowsIdentity]::GetCurrent().Name -ne 'Nhanh\tranv') {
     throw 'Run this SQL verification under Nhanh\tranv, using the isolated Phase C database.'
 }
@@ -67,8 +83,16 @@ try {
     & dotnet build $project --verbosity quiet
     if ($LASTEXITCODE -ne 0) { throw 'Harness build failed; no SQL fixtures were created.' }
     New-Item -ItemType Directory -Path $runFolder | Out-Null
+    if ($RedisHost) {
+        # Only endpoint metadata is written. Workers inherit the test password privately.
+        [ordered]@{ Host = $RedisHost; Port = $RedisPort; Database = $RedisDatabase; Tls = [bool]$RedisTls;
+            User = $(if ($RedisUser) { $RedisUser } else { $null }); RequirePassword = [bool]$RedisRequirePassword } |
+            ConvertTo-Json | Set-Content -LiteralPath (Join-Path $runFolder 'redis-test.json') -Encoding UTF8
+        Write-Host "Redis test enabled; key namespace phase-c:${runId}: (10 minute TTL)."
+    }
     Write-Host "Test database: $DatabaseName; run: $runId"
-    Write-Host 'Synthetic fixtures are retained. No migration, reset, Redis or provider call is performed.'
+    Write-Host 'Synthetic SQL fixtures are retained. No migration, reset or provider call is performed.'
+    if (-not $RedisHost) { Write-Host 'Using process-local memory cache; no Redis call is performed.' }
     Invoke-Verification 'seed'
     Invoke-WorkerPair 'cas'
     Invoke-WorkerPair 'deliver'

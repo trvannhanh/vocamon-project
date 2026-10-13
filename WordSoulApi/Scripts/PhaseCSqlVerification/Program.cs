@@ -17,11 +17,14 @@ try
     var worker = args.Length == 6 ? args[5] : "";
     Verification.Require(command is "cas" or "deliver" ? worker is "1" or "2" : worker == "", "INVALID_WORKER");
     using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+    using var cache = HarnessCache.FromFolder(folder, runId);
     await using var db = Verification.Open(connection);
     await Verification.PreflightAsync(db);
     if (command == "seed")
     {
+        if (cache.UsesRedis) await cache.ProbeAsync(timeout.Token);
         var seeded = await Verification.SeedAsync(db, runId);
+        if (cache.UsesRedis) await cache.PrimeAsync(seeded.SetId, timeout.Token);
         await File.WriteAllTextAsync(Path.Combine(folder, "fixture.json"), JsonSerializer.Serialize(seeded));
         Console.WriteLine("SQL_SEED_ROLLBACK_AND_SNAPSHOT_PASS");
         return 0;
@@ -44,6 +47,7 @@ try
     }
     else if (command == "deliver")
     {
+        if (cache.UsesRedis) await cache.WitnessAsync(fixture.SetId, timeout.Token);
         await BarrierAsync("deliver", worker);
         var retries = 0;
         foreach (var id in new[] { fixture.EventIds[1], fixture.EventIds[0], fixture.EventIds[1] })
@@ -54,7 +58,7 @@ try
                 await using var deliveryDb = Verification.Open(connection);
                 try
                 {
-                    await new SetMutationDeliveryService(deliveryDb, Verification.LocalCache()).DeliverAsync(id, timeout.Token);
+                    await new SetMutationDeliveryService(deliveryDb, cache.Cache).DeliverAsync(id, timeout.Token);
                     break;
                 }
                 catch (Exception ex) when (attempt < 5 && Verification.Retryable(ex))
@@ -64,7 +68,8 @@ try
                 }
             }
         }
-        await ResultAsync("deliver", new { Worker = worker, ProcessId = Environment.ProcessId, Outcome = "delivered", Retries = retries });
+        await ResultAsync("deliver", new { Worker = worker, ProcessId = Environment.ProcessId, Outcome = "delivered", Retries = retries,
+            CacheNamespace = cache.KeyNamespace, SawSharedLesson = cache.UsesRedis });
     }
     else
     {
@@ -76,13 +81,21 @@ try
         Verification.Require(delivery.Select(r => r.GetProperty("ProcessId").GetInt32()).Distinct().Count() == 2 &&
             delivery.All(r => r.GetProperty("Outcome").GetString() == "delivered"), "DELIVERY_PROCESSES_INVALID");
         await Verification.VerifyDeliveryAsync(db, fixture);
+        if (cache.UsesRedis)
+        {
+            Verification.Require(delivery.All(r => r.GetProperty("SawSharedLesson").GetBoolean() &&
+                r.GetProperty("CacheNamespace").GetString() == cache.KeyNamespace), "REDIS_WORKER_WITNESS_INVALID");
+            await cache.VerifyInvalidationAsync(fixture.SetId, timeout.Token);
+        }
         await File.WriteAllTextAsync(Path.Combine(folder, "summary.json"), JsonSerializer.Serialize(new {
             Status = "PASS", Database = args[2], RunId = runId, fixture.SetId, fixture.SessionId,
             Cas = cas, Delivery = delivery, InboxClaims = 4, CursorVersion = 2,
-            Cache = "process-local memory; Redis not verified",
+            Cache = cache.UsesRedis ? "isolated Redis; shared lesson invalidated; control key preserved" : "process-local memory; Redis not verified",
+            CacheNamespace = cache.KeyNamespace,
             Scope = "mutation rollback/snapshot, item CAS, outbox replay/out-of-order; completion rewards not verified"
         }, new JsonSerializerOptions { WriteIndented = true }));
         Console.WriteLine("SQL_MULTIPROCESS_PASS: CAS saved=1 conflict=1; inbox=4; cursor=2; snapshot/order/SRS preserved.");
+        if (cache.UsesRedis) Console.WriteLine("REDIS_MULTIPROCESS_PASS: both workers saw shared lesson; invalidation observed; control key preserved.");
     }
     return 0;
 

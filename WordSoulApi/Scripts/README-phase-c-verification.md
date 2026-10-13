@@ -64,7 +64,7 @@ Set-Location 'D:\NhanhWorkspace\vocamon-project\WordSoulApi'
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\Scripts\verify-phase-c-sql.ps1 -DatabaseName 'WordSoul_PhaseC_Acceptance' -LocalDbInstance 'MSSQLLocalDB'
 ```
 
-Script build harness rồi kiểm kết nối/migration trước khi thêm fixture synthetic với GUID riêng cho từng lần chạy. Nó không áp migration, không reset/xóa database, không đọc `appsettings`, không khởi động API hoặc gọi provider. Các bản ghi test được giữ lại trong database test. Hai worker chạy ở cửa sổ ẩn, có barrier và timeout; khi lỗi script dừng và chỉ kết thúc các worker nó vừa tạo.
+Script build harness rồi kiểm kết nối/migration trước khi thêm fixture synthetic với GUID riêng cho từng lần chạy. Nó không áp migration, không reset/xóa database, không đọc `appsettings`, không khởi động API hoặc gọi provider. Các bản ghi test được giữ lại trong database test. Hai worker chạy ở cửa sổ ẩn, có barrier và timeout; khi lỗi script dừng và chỉ kết thúc các worker nó vừa tạo. Mặc định dùng cache memory; Redis chỉ được bật khi truyền `-RedisHost` rõ ràng ở bước 5.
 
 Phạm vi kiểm:
 
@@ -90,9 +90,47 @@ Regression của wrapper chạy hai process thật trả exit 0/0 và 7/0, kiể
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\Scripts\test-phase-c-process.ps1
 ```
 
-Harness dùng **cache trong bộ nhớ riêng của mỗi process**. Kết quả này không chứng minh Redis, UI/SignalR, SLA/tải hoặc completion XP/reward/gym đa tiến trình. Các phép kiểm này còn riêng. Các test SQLite của harness chỉ kiểm fixture/guard/assertion, không được ghi nhận thành bằng chứng SQL Server.
+Lệnh mặc định ở bước 4 dùng **cache trong bộ nhớ riêng của mỗi process**. Kết quả này không chứng minh Redis, UI/SignalR, SLA/tải hoặc completion XP/reward/gym đa tiến trình. Các phép kiểm này còn riêng. Các test SQLite của harness chỉ kiểm fixture/guard/assertion, không được ghi nhận thành bằng chứng SQL Server.
 
-## 5. Các đầu vào kiểm chứng riêng
+## 5. Kiểm cache trên Redis test riêng
+
+Trước khi chạy cần xác định host, port, Redis database (0–15), TLS/xác thực và cho phép namespace `phase-c:<run-id>:` trên endpoint test. Không lấy connection string Redis của ứng dụng thật. Chủ máy đã báo có Redis test riêng; endpoint/DB/TLS/xác thực vẫn cần xác định. Không suy kết quả TCP cũ ở `127.0.0.1:6379` thành tình trạng của endpoint khác.
+
+Sau khi endpoint test được xác định, nhập host/port/database tại máy bạn rồi chạy:
+
+```powershell
+Set-Location 'D:\NhanhWorkspace\vocamon-project\WordSoulApi'
+$phasecRedisHost = Read-Host 'Host Redis test (khong kem port/password)'
+$phasecRedisPort = [int](Read-Host 'Port Redis test')
+$phasecRedisDb = [int](Read-Host 'Redis database test (0-15)')
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\Scripts\verify-phase-c-sql.ps1 -RedisHost $phasecRedisHost -RedisPort $phasecRedisPort -RedisDatabase $phasecRedisDb
+```
+
+Nếu dùng TLS, thêm `-RedisTls`. Nếu dùng Redis ACL, thêm `-RedisUser 'ten-user-test'`. Nếu cần mật khẩu, không nhập vào command line, file JSON, `appsettings` hoặc gửi trong chat. Trong cùng PowerShell, dùng secure prompt rồi truyền mật khẩu riêng qua môi trường process; thay lệnh gọi trong `try` bằng các tham số endpoint/TLS/user đã xác định:
+
+```powershell
+$phasecSecret = Read-Host 'Mat khau Redis test (khong gui vao chat)' -AsSecureString
+$phasecSecretPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($phasecSecret)
+$phasecPreviousSecret = [Environment]::GetEnvironmentVariable('WORDSOUL_PHASEC_REDIS_PASSWORD', 'Process')
+try {
+    [Environment]::SetEnvironmentVariable('WORDSOUL_PHASEC_REDIS_PASSWORD', [Runtime.InteropServices.Marshal]::PtrToStringBSTR($phasecSecretPointer), 'Process')
+    powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\Scripts\verify-phase-c-sql.ps1 -RedisHost $phasecRedisHost -RedisPort $phasecRedisPort -RedisDatabase $phasecRedisDb -RedisRequirePassword
+}
+finally {
+    [Environment]::SetEnvironmentVariable('WORDSOUL_PHASEC_REDIS_PASSWORD', $phasecPreviousSecret, 'Process')
+    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($phasecSecretPointer)
+    $phasecSecret.Dispose()
+    $phasecPreviousSecret = $null
+}
+```
+
+Redis preflight ghi/đọc key đối chứng synthetic trước khi tạo fixture SQL. Sau seed, harness nạp cache bài học test; cả hai worker phải đọc được cùng nội dung trước barrier, rồi giao outbox qua `SetMutationDeliveryService` thật. Process kiểm cuối xác nhận cache bài học bị invalidation, key đối chứng giữ nguyên và các assertion SQL vẫn đạt. `InstanceName` bị cố định vào namespace GUID riêng; các key test có TTL 10 phút. Không dùng scan/flush/admin command, không đọc/xóa key ngoài namespace và không sửa cache ứng dụng.
+
+Kết quả cần có cả `SQL_MULTIPROCESS_PASS`, `REDIS_MULTIPROCESS_PASS` và `summary.json` với `CacheNamespace` bắt đầu `phase-c:`. Gửi các dòng PASS và summary; không gửi credential hoặc `redis-test.json` chứa endpoint nội bộ nếu không cần. Nếu lỗi, gửi mã lỗi đã được rút gọn và stderr trong thư mục run; không reset SQL hoặc flush Redis. Script giữ fixture SQL; Redis key synthetic còn lại tự hết hạn.
+
+Kết quả này chỉ chứng minh chia sẻ cache/invalidation hai process với endpoint test. Nó chưa chứng minh Redis outage/recovery thật, lease/rate-limit/SignalR, UI polling, SLA/tải hoặc completion XP/reward/gym. Test memory của helper chỉ kiểm guard và assertion, không thay bằng chứng Redis.
+
+## 6. Các đầu vào kiểm chứng riêng
 
 - SQL Server nhiều process: dùng database test riêng ở bước 3 hoặc một instance test cách ly; cung cấp server/database, không gửi mật khẩu. Harness chỉ được chạy sau khi endpoint test đã xác định và migration đã áp.
 - Redis: phép thử TCP owner cung cấp ngày 2026-10-08 trả `False` cho `127.0.0.1:6379`; endpoint này chưa nhận kết nối. Có thể tiếp tục bước SQL ở trên mà chưa cần Redis. Kiểm Redis cần endpoint test riêng và phạm vi key test; không dùng cache đang phục vụ ứng dụng thật, không chạy `FLUSHALL`, `FLUSHDB` hoặc xóa key ngoài namespace test.
