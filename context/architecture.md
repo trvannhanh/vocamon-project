@@ -26,7 +26,7 @@
 - `wordsoul-app/src/` — learner-web features, pages, shared UI, state, services, i18n, config.
 - `wordsoul-admin/src/` — admin routes, components, contexts, services, theme.
 - `wordsoul-mobile/src/` — screens, navigation, contexts, services, types, reusable components.
-- `WordSoulApi/docs/` — canonical product decisions, Phase A execution, gates, and evidence.
+- `WordSoulApi/docs/` — product decisions, tasks, and concise implementation results.
 - `context/` — concise developer/AI orientation, synchronized when repository-level context changes.
 
 ## Storage Model
@@ -50,7 +50,7 @@
 1. Dependencies point inward: Domain → Application contracts/use cases → Infrastructure implementations → API composition/delivery.
 2. Controllers, pages, and screens do not become alternate sources of business truth.
 3. Retry, concurrency, worker restart, or provider timeout must not duplicate accounts, rewards, ledger changes, progress, or battle outcomes.
-4. Account state, authorization, ownership, consent, and CT/REL gates are enforced server-side; client visibility is not authorization.
+4. Account state, authorization, ownership, consent, and applicable runtime policies are enforced server-side; client visibility is not authorization.
 5. Scheduled/long work belongs in restart-safe workers with idempotency, checkpoint/compensation, health, and reconciliation.
 6. Provider failure follows an explicit fail-open/fail-closed contract and cannot silently lower protections.
 7. Secrets and raw sensitive payloads never appear in source, logs, screenshots, docs, or evidence.

@@ -4,13 +4,13 @@
 
 WordSoul (Vocamon) is a gamified English-vocabulary learning ecosystem for long-term retention and repeated practice. It combines guided learning and SM-2-style review with pets, quests, achievements, groups, notifications, pronunciation practice, PvE gym battles, and real-time PvP. The repository contains one API and three clients: learner web, administration web, and mobile.
 
-This file is quick implementation context. Canonical business scope, decisions, tasks, release gates, and evidence remain under `WordSoulApi/docs/`.
+This file is quick implementation context. Current business scope, decisions, and tasks are in `WordSoulApi/docs/`; development follows `ai-workflow-rules.md`.
 
 ## Goals
 
 1. Provide a complete journey from account creation through vocabulary learning, review, progress, rewards, and battle.
 2. Keep identity, progress, assets, and administrative changes consistent across API, web, admin, and mobile.
-3. Make sensitive actions verifiable through authorization, audit, rate limiting, health signals, and evidence-based release gates.
+3. Keep sensitive actions reliable through authorization, audit, rate limiting, health signals, and appropriate runtime checks.
 
 ## Core User Flow
 
@@ -54,13 +54,13 @@ This file is quick implementation context. Canonical business scope, decisions, 
 ### Out of Scope
 
 - Replacing canonical business decisions with assumptions in these context files.
-- Enabling capabilities held closed by an active CT, REL, gate, or deferred `-A` scope.
+- Enabling external providers or changing live behavior outside the user's requested work.
 - Treating generated artifacts, package internals, or real credentials as project source.
-- Claiming production readiness from documentation or partial implementation without passing the executor's selected verification.
+- Claiming production readiness for behavior that has not been verified.
 
 ## Success Criteria
 
 1. A valid learner can complete registration/sign-in, learning, review, progress, and an eligible battle without duplicate state or unauthorized access.
 2. Applicable API/client builds and tests pass, and failures use predictable contracts without leaking secrets or personal data.
 3. Sensitive administration enforces role/scope, re-authentication, denial, audit, rollback, and reconciliation rules.
-4. Phase A opens only after WSA-7K2 completes the applicable A-G01–A-G06 and REL self-checklists with no severe unresolved blocker.
+4. Changes are implemented, checked for their actual behavior, recorded briefly in the task, and committed; technical gaps are stated directly.

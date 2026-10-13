@@ -48,7 +48,7 @@
 - EF entities/migrations represent durable relational state; repositories/application services own access patterns.
 - Redis is cache/coordination with an explicit degradation policy, not accidental durable storage.
 - Large media uses the configured asset service; store references and ownership metadata in SQL.
-- Schema/config changes need validation, compatibility impact, recovery plan, and tests.
+- Check validation, compatibility, and recovery behavior when changing schema/config; document only what the change needs.
 - Do not rewrite applied migrations; add a migration when planned schema evolution requires one.
 
 ## File Organization
@@ -60,7 +60,7 @@
 - `wordsoul-app/src/features/` — learner features; `shared/` only for cross-feature reuse.
 - `wordsoul-admin/src/app/` and `components/` — admin routes and reusable admin UI.
 - `wordsoul-mobile/src/` — mobile screens, navigation, services, types, components.
-- `context/` — these six context files; `WordSoulApi/docs/` remains canonical for business decisions/evidence.
+- `context/` — concise implementation context; `WordSoulApi/docs/` holds business decisions, tasks, and short check results.
 
 ## Verification Commands
 

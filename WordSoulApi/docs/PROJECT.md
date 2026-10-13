@@ -19,29 +19,28 @@ WordSoul là hệ sinh thái học từ vựng tiếng Anh có ôn tập lặp l
 
 ## Cách làm việc
 
-- WSA-7K2 là người thực hiện và tự nghiệm thu duy nhất.
-- Trạng thái và thứ tự công việc nằm trong [TASKS.md](./TASKS.md).
-- Quyết định đang có hiệu lực nằm trong [DECISIONS.md](./DECISIONS.md).
-- Chỉ đọc tài liệu module, REL/CT hoặc gate khi task đang làm liên kết tới phạm vi đó.
-- Tài liệu trong các thư mục đánh số là nguồn tham khảo chi tiết, không phải tracker hoạt động.
+Quy trình: **sửa theo dependency → kiểm tra phù hợp → cập nhật task → commit**.
 
-## Ranh giới xuất bản
+- Làm tiếp công việc đã được yêu cầu, tự chọn giải pháp triển khai thông thường và bảo toàn thay đổi có sẵn của người dùng.
+- Chỉ đọc mã nguồn/tài liệu liên quan đến thay đổi. Tài liệu đánh số là tham khảo; các quy định thủ tục cũ không tạo điều kiện chặn công việc.
+- Không yêu cầu reviewer, agent review, chữ ký, Evidence ID, biên bản, checklist REL/CT hoặc bước bàn giao để bắt đầu hay hoàn thành một thay đổi.
+- [TASKS.md](./TASKS.md) giữ trạng thái và kết quả ngắn gọn; Git lưu lịch sử công việc. [DECISIONS.md](./DECISIONS.md) chỉ ghi quyết định lâu dài cần cho triển khai sau này.
+- Chỉ hỏi người dùng khi có thông tin còn thiếu ảnh hưởng đến kết quả, thay đổi phạm vi đáng kể hoặc thao tác cần họ thực hiện. Không xin phép lại cho công việc đã được yêu cầu.
+- Chạy test/build/lint phù hợp với phần sửa; không chạy lại toàn bộ chỉ để đáp ứng thủ tục. Nêu rõ phần chưa kiểm được và bước tiếp theo.
 
-- Public origin chỉ nhận code/tài liệu đã được phân loại `PUBLIC` và qua kiểm tra lịch sử; không suy `đã commit` thành `được phép công khai`.
-- Task tracker, roadmap chi tiết, threat/finding, secret inventory, data map, quyền quản trị, runbook sự cố, SLO/chi phí và bằng chứng vận hành mặc định là `INTERNAL` hoặc `RESTRICTED`.
-- Secret, token, PII thật và raw provider/runtime payload là `NEVER-GIT`; phát hiện phải xoay/thu hồi trước khi làm sạch lịch sử.
-- Push ra remote là thay đổi trạng thái bên ngoài và cần chủ repository cho phép rõ. `.gitignore` không loại nội dung đã nằm trong commit.
-- Khi code cần public nhưng tài liệu cần kín, ưu tiên repository private riêng cho full docs và chỉ sinh bản public bằng allowlist đã được làm sạch.
+## Git và môi trường
+
+- Chỉ stage các file thuộc thay đổi; commit local khi kiểm tra đã đảm bảo. Push/deploy thực hiện khi người dùng yêu cầu.
+- Giữ secret và dữ liệu cá nhân ngoài Git/log. Không cần quy trình phân loại `PUBLIC`/`INTERNAL`/`RESTRICTED` hay hồ sơ xét duyệt để commit công việc thông thường.
+- Thay đổi dữ liệu thật phải thuộc phạm vi đã yêu cầu. Giới hạn quyền của công cụ hoặc tài khoản Windows được xử lý trực tiếp và giải thích cụ thể.
 
 ## Definition of Done chung
 
 Một task được hoàn thành khi:
 
-1. Đầu ra được mô tả trong task đã tồn tại.
-2. Dependency và phạm vi parent `-A` được xử lý đúng.
-3. Kiểm tra phù hợp đã chạy và kết quả được ghi trong `TASKS.md`.
-4. Không có thay đổi ngoài phạm vi, secret, PII hoặc generated output ngoài ý muốn.
-5. Thay đổi được commit; Git commit là nhật ký công việc.
+1. Thay đổi đáp ứng yêu cầu, dependency kỹ thuật và phạm vi đang thực hiện.
+2. Kiểm tra phù hợp đã đạt; phần chưa kiểm được được ghi rõ, không coi là đã đạt.
+3. Kết quả được ghi ngắn gọn trong `TASKS.md` và các file liên quan được commit.
 
 ## Lệnh kiểm tra thường dùng
 

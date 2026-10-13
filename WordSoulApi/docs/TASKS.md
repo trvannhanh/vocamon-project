@@ -1,13 +1,13 @@
 # Tasks
 
-Đây là nguồn trạng thái duy nhất của dự án. WSA-7K2 đã hoàn thành 167 task Giai đoạn A và 202 task Giai đoạn B; C0 theo dõi chuyển tiếp, 117 task baseline Giai đoạn C đã được đăng ký và một follow-up implementation được thêm khi hiện thực hóa. Code/test local được phép sau C0-T003; C0-T002 là release/runtime gate cho staging, provider thật và phát hành live. Dữ liệu size/điểm và baseline cũ chỉ còn để tham chiếu trong `03-ke-hoach-giai-doan-a/`.
+Đây là nguồn trạng thái duy nhất của dự án. Các task Giai đoạn A/B và baseline Giai đoạn C được giữ để tra cứu. Công việc hiện hành theo quy trình developer tại [PROJECT.md](./PROJECT.md): sửa theo dependency kỹ thuật, kiểm tra phù hợp, ghi kết quả và commit. Các mã REL/CT/gate, bí danh và hồ sơ bàn giao trong tài liệu cũ là tham khảo, không tạo bước xét duyệt cho công việc phát triển. Cấu hình bật provider/staging/live và thay đổi dữ liệu thật là hành vi runtime riêng, không tự thay đổi khi đơn giản hóa quy trình.
 
 ## Cách dùng
 
-1. Chọn task có phụ thuộc đã đáp ứng và đổi `Chưa bắt đầu` thành `Đang thực hiện`.
-2. Thực hiện, tự kiểm tra điều kiện hoàn thành và các REL/CT/cổng được ghi trong cột `Hoàn thành khi`.
-3. Ghi kết quả kiểm tra ngắn gọn vào cột `Kết quả`, rồi đổi thành `Hoàn thành`; Git tự lưu commit tương ứng.
-4. Chỉ dùng `Bị chặn` khi thiếu dữ liệu, công cụ hoặc phụ thuộc kỹ thuật thật; ghi lý do và hành động tiếp theo trong cột kết quả.
+1. Chọn task hoặc nhóm task liên quan, giải quyết dependency kỹ thuật và chuyển thành `Đang thực hiện`.
+2. Sửa phần cần thiết và chạy kiểm tra phù hợp với hành vi đã thay đổi.
+3. Ghi ngắn gọn kết quả, hoàn thành phần đã đảm bảo và commit; giữ task mở nếu phạm vi thực tế còn việc phải làm.
+4. Dùng `Bị chặn` khi thực sự thiếu thông tin, công cụ hoặc dependency; ghi rõ bước cần làm tiếp. Không chặn vì thiếu biểu mẫu, reviewer, Evidence ID hay bàn giao.
 
 Trạng thái hợp lệ: `Chưa bắt đầu`, `Đang thực hiện`, `Bị chặn`, `Hoàn thành`. Git là nhật ký; không cập nhật tracker hoặc nhật ký cũ.
 
@@ -15,6 +15,7 @@ Trạng thái hợp lệ: `Chưa bắt đầu`, `Đang thực hiện`, `Bị ch�
 
 | ID | Module | Task | Phụ thuộc | Trạng thái | Hoàn thành khi | Kết quả |
 |---|---|---|---|---|---|---|
+| DEV-T001 | Quy trình | Bỏ thủ tục xét duyệt trong quy trình phát triển | Không | Hoàn thành | Hướng dẫn hiện hành thống nhất quy trình sửa, kiểm tra, cập nhật task và commit | D-519: thêm AGENTS cho API; đơn giản hóa PROJECT, hướng dẫn TASKS, skill tài liệu và context workflow; loại yêu cầu reviewer/agent review, REL/CT checklist, Evidence ID, biên bản và bàn giao. Kiểm liên kết, bảng/ID và phạm vi diff; không thay runtime hoặc ghi nhận test chưa chạy. |
 | A0-T001 | Điều phối | Mở hồ sơ REL-01 tuổi và đồng ý | Không | Hoàn thành | Đầu ra đạt; tự kiểm A-G01; REL-01 | Đã mở REL-01 theo D-001; tự kiểm cấu trúc, phạm vi và liên kết A-G01 đạt; câu hỏi pháp lý/sản phẩm còn mở được giữ rõ. |
 | A0-T002 | Điều phối | Mở hồ sơ REL-02 quyền và audit | Không | Hoàn thành | Đầu ra đạt; tự kiểm A-G02, A-G06; REL-02 | Đã mở REL-02 theo D-001/D-008; tự kiểm cấu trúc, phạm vi và liên kết A-G02/A-G06 đạt; câu hỏi quyền/audit còn mở được giữ rõ. |
 | A0-T003 | Điều phối | Mở hồ sơ REL-03 bí mật và tích hợp | Không | Hoàn thành | Đầu ra đạt; tự kiểm A-G04–A-G06; REL-03 | Đã mở REL-03 theo D-001/D-008; tự kiểm phạm vi, ranh giới dữ liệu, task tham chiếu và liên kết A-G04–A-G06 đạt; inventory còn mở được giữ rõ. |

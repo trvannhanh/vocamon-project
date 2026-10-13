@@ -4,14 +4,16 @@ Chỉ cập nhật file này khi thay đổi hành vi sản phẩm, kiến trúc
 
 ## Quyết định đang có hiệu lực
 
+D-519 là quy trình phát triển hiện hành và thay thế các yêu cầu thủ tục trong tài liệu/skill cũ. Chỉ tra cứu quyết định liên quan đến thay đổi đang làm.
+
 | ID | Quyết định | Hệ quả |
 |---|---|---|
-| D-001 | WSA-7K2 là người thực hiện và tự nghiệm thu duy nhất | Không cần reviewer, authority, bàn giao hoặc chữ ký; REL/CT/gate là checklist tự kiểm |
+| D-001 | Người phát triển tự thực hiện và kiểm tra công việc | Không dùng bí danh hoặc vai trò xét duyệt bắt buộc; quy trình hiện hành theo D-519 |
 | D-002 | Dùng checkout hiện tại của `vocamon-project` | Không tạo worktree hoặc nhánh theo bí danh; luôn bảo toàn thay đổi có sẵn |
 | D-003 | `TASKS.md` là nguồn task và trạng thái duy nhất | Bảng import, tracker theo lát và nhật ký WSA cũ chỉ để tham chiếu |
 | D-004 | Git commit là nhật ký công việc | Không duy trì `NHAT-KY.md`; kết quả ngắn gọn nằm trong task và chi tiết nằm trong diff/commit |
 | D-005 | Chỉ dùng bốn trạng thái | `Chưa bắt đầu`, `Đang thực hiện`, `Bị chặn`, `Hoàn thành` |
-| D-006 | Evidence ID là tùy chọn | Chỉ tạo khi kết quả cần truy vết lâu dài; không phải điều kiện hoàn thành mặc định |
+| D-006 | Ghi kết quả kiểm tra trực tiếp trong task và Git | Không cần Evidence ID, biên bản hoặc hồ sơ nghiệm thu riêng cho công việc phát triển |
 | D-007 | Kiến trúc API theo lớp | Domain → Application → Infrastructure → API; client không cung cấp domain truth đáng tin cậy |
 | D-008 | Dữ liệu và bí mật được bảo vệ tại ranh giới | SQL là durable store, Redis là cache/coordination; không ghi secret, token, PII hoặc payload thô |
 | D-009 | Task hậu tố `-A` chỉ hoàn thành phạm vi lát A | Không tự đóng parent hoặc phạm vi hoãn còn lại |
@@ -522,6 +524,8 @@ Chỉ cập nhật file này khi thay đổi hành vi sản phẩm, kiến trúc
 | D-517 | Chuẩn hóa audio transport và đóng đường chấm giả ngoài môi trường local | Bản ghi trình duyệt được decode/resample local thành WAV PCM16 mono 16 kHz trước upload; API chỉ nhận transport này tối đa 2 MB, parse đầy đủ RIFF/fmt/data và kiểm duration thực từ mẫu (word 0.5–6s, phrase 1–15s; claim lệch tối đa 250ms) trước quota/provider. Không coi magic header hoặc duration client là bằng chứng audio hợp lệ; compressed upload trực tiếp bị từ chối, decode lỗi không tạo attempt. SDK chỉ nhận PCM data, lấy confidence/phoneme thật từ JSON transient và đánh dấu recognized-text mismatch không đáng tin; không lưu raw provider payload hoặc tự tạo char alignment. Fake chỉ Development/Test/Testing; ngoài local cần đồng thời live flag và release gate, nếu thiếu thì disabled. HTTP SystemLog chỉ lưu method/route template/status/duration/time, không body/header/query/raw path/IP/user; không thay hoặc purge log lịch sử trong DB. Consent cancellation bao phủ cả đọc audio. Synthetic checks không thay bằng chứng provider/browser/device/fairness của C0-T002; M05 acceptance/handoff được mở lại vì producer/consumer runtime chưa đủ. |
 
 | D-518 | Ghi nhận mutation bộ từ trong transaction và thu hồi thay xóa vật lý | DbContext chụp effective content cũ cho phiên active legacy trước thay link/override/order/canonical; review toàn cục được pin cả khi không thuộc set. Snapshot đã có giữ nguyên; SRS và thứ tự phiên không bị viết lại. Mutation có ContentVersion CAS và một `SetMutatedIntegrationEventV1`/set/version cùng transaction; rollback không evict cache, sau commit xóa `lesson_payload` và worker retry. Inbox riêng M03/M04 cùng cursor đơn điệu ghi nhận invalidation, có state API theo quyền; đây là nền tảng invalidation local, chưa có UI polling/SignalR hay bằng chứng liên tiến trình/SLA. DELETE set thu hồi IsActive/IsPublic, giữ history/membership/progress; DbContext chặn xóa vật lý. Migration tăng dần `AddSetMutationRuntime`; EF design factory không khởi tạo API/Redis/provider, script kiểm chứng không apply mặc định và chỉ cho apply database test Phase C dưới tài khoản chủ máy. M02-T045/T023-A và C0-T002 tiếp tục mở với phần nghiệm thu còn thiếu. |
+
+| D-519 | Trở lại quy trình thực hiện của developer theo yêu cầu người dùng ngày 2026-10-13 | Sửa theo dependency kỹ thuật, kiểm tra phù hợp, cập nhật task ngắn gọn và commit khi đảm bảo. Bỏ bước xét duyệt, reviewer/agent review bắt buộc, hội đồng, chữ ký, Evidence ID, checklist REL/CT và bàn giao như điều kiện phát triển. Skill và tài liệu cũ chỉ hỗ trợ tra cứu, không thêm thủ tục hoặc xin phép lại cho công việc đã yêu cầu. Chỉ hỏi khi thiếu thông tin ảnh hưởng kết quả hoặc cần người dùng thao tác; giữ thay đổi có sẵn và bí mật ngoài Git. Tình trạng runtime/test được ghi đúng thực tế; thay đổi quy trình không tự bật provider, sửa quyền ứng dụng hoặc đánh dấu task còn thiếu là hoàn thành. |
 
 ## Khi nào cần thêm quyết định
 
