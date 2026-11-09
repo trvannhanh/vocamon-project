@@ -1,0 +1,4 @@
+interface:
+  display_name: "WordSoul Documentation Workflow"
+  short_description: "Read and update WordSoul documentation safely"
+  default_prompt: "Use $wordsoul-doc-workflow to update assigned WordSoul tasks, documentation, evidence, and handoffs consistently."

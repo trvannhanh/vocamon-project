@@ -104,6 +104,7 @@ Thumbs.db
 ehthumbs.db
 .env
 .env.*
+!.env.example
 
 # MSBuild Binary and Structured Log
 *.binlog
@@ -116,3 +117,8 @@ ehthumbs.db
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+# AI Agent artifacts & scratch plans
+.antigravity
+plans/
+**/plans/

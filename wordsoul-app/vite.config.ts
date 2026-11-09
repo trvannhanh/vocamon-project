@@ -15,19 +15,19 @@ export default defineConfig({
     proxy: {
       // Forward tất cả /api request sang backend (tránh CORS + self-signed cert)
       '/api': {
-        target: 'https://localhost:7272',
+        target: 'https://localhost:63982',
         changeOrigin: true,
         secure: false, // bỏ qua self-signed certificate ở local
       },
       // Forward SignalR hub
       '/notificationHub': {
-        target: 'https://localhost:7272',
+        target: 'https://localhost:63982',
         changeOrigin: true,
         secure: false,
         ws: true,
       },
       '/battleHub': {
-        target: 'https://localhost:7272',
+        target: 'https://localhost:63982',
         changeOrigin: true,
         secure: false,
         ws: true,
