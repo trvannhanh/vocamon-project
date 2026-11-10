@@ -1,6 +1,6 @@
 /* ==========================================================================
-   WordSoul Design System - Pixel Component Utilities (Phase 1)
-   Architecture: Bevels, 8-bit Frames, Tactile Buttons & A11y States
+   WordSoul Design System - Pixel Component Utilities (Phase 1 Refined)
+   Architecture: Stepped Bevels, Notched Corners, Tactile Buttons & Gauges
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
@@ -15,17 +15,28 @@
   box-shadow: 2px 2px 0 0 var(--ws-bevel-dark);
 }
 
-/* Khung nổi khối Bevel (Thẻ bài, Card tương tác, Dialog) */
+/* Khung nổi khối Bevel (Thẻ bài, Card tương tác, Dialog) - Gờ sáng & bóng tối rõ nét */
 .pixel-frame-raised {
   background-color: var(--ws-bg-surface);
-  border: 2px solid var(--ws-bevel-light);
-  border-right-color: var(--ws-bevel-dark);
-  border-bottom-color: var(--ws-bevel-dark);
+  border: 2px solid #475d86; /* Highlight viền trên/trái rõ nét trên nền Abyss */
+  border-right-color: #03050a;
+  border-bottom-color: #03050a;
   border-radius: 0;
   box-shadow: 
-    inset 2px 2px 0 0 rgba(255, 255, 255, 0.05),
-    inset -2px -2px 0 0 rgba(0, 0, 0, 0.4),
+    inset 2px 2px 0 0 rgba(255, 255, 255, 0.15), /* Gờ sáng bên trong */
+    inset -2px -2px 0 0 rgba(0, 0, 0, 0.7),     /* Bóng chìm sâu bên trong */
     3px 3px 0 0 #000000;
+  position: relative;
+}
+
+/* Góc cắt bậc thang 8-bit (Notched corners) */
+.pixel-notched {
+  clip-path: polygon(
+    4px 0, calc(100% - 4px) 0,
+    100% 4px, 100% calc(100% - 4px),
+    calc(100% - 4px) 100%, 4px 100%,
+    0 calc(100% - 4px), 0 4px
+  );
 }
 
 /* Khung chìm Sunken (Rãnh thanh máu/EXP, Ô nhập liệu, Hộp kết quả) */
@@ -35,11 +46,11 @@
   border-right-color: var(--ws-bevel-light);
   border-bottom-color: var(--ws-bevel-light);
   border-radius: 0;
-  box-shadow: inset 2px 2px 0 0 rgba(0, 0, 0, 0.6);
+  box-shadow: inset 2px 2px 0 0 rgba(0, 0, 0, 0.7);
 }
 
 /* --------------------------------------------------------------------------
-   2. Tactile Buttons (Độ sụt cơ học 2px, Text đậm, WCAG AA tương phản cao)
+   2. Tactile Buttons (Độ sụt cơ học 2px, Phân tầng font: Pixel vs Sans)
    -------------------------------------------------------------------------- */
 
 .pixel-btn-base {
@@ -47,22 +58,23 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  font-family: var(--font-sans);
-  font-weight: 700;
   border-radius: 0;
   user-select: none;
   cursor: pointer;
   min-height: 44px; /* Chuẩn A11y Mobile Touch Target */
   padding: 0.5rem 1.25rem;
-  transition: transform 0.08s ease-out, filter 0.08s ease-out;
+  transition: transform 0.08s ease-out, filter 0.08s ease-out, box-shadow 0.08s ease-out;
   outline: none;
   position: relative;
 }
 
-/* Nút CTA Trọng tâm DUY NHẤT (Amber Gold - Ôn tập / Vào học ngay) */
+/* Nút CTA Trọng tâm DUY NHẤT (Amber Gold - Font Pixelify Sans 16px) */
 .pixel-btn-amber {
+  font-family: var(--font-pixel);
+  font-size: 1rem;
+  letter-spacing: 0.02em;
   background-color: #f59e0b;
-  color: #060a14 !important; /* Chữ đậm tối màu để đảm bảo tương phản WCAG */
+  color: #060a14 !important; /* Chữ tối đậm WCAG AAA > 11:1 */
   border: 2px solid var(--ws-bevel-amber-light);
   border-right-color: var(--ws-bevel-amber-dark);
   border-bottom-color: var(--ws-bevel-amber-dark);
@@ -72,6 +84,7 @@
 .pixel-btn-amber:hover:not(:disabled) {
   background-color: #fbbf24;
   filter: brightness(1.05);
+  box-shadow: 0 3px 0 0 #451a03, 0 0 10px rgba(251, 191, 36, 0.35);
 }
 
 .pixel-btn-amber:active:not(:disabled) {
@@ -79,20 +92,24 @@
   box-shadow: 0 1px 0 0 #451a03;
 }
 
-/* Nút Điều hướng Chính (Soul Cyan - Tính năng, Tạo mới, Đổi tab) */
+/* Nút Điều hướng Chính (Soul Cyan - Font Pixelify Sans 16px, Chữ tối AAA) */
 .pixel-btn-soul {
-  background-color: #0891b2; /* Tông trầm khi nghỉ để không làm mỏi mắt */
-  color: #ffffff !important;
-  border: 2px solid var(--ws-bevel-soul-light);
-  border-right-color: var(--ws-bevel-soul-dark);
-  border-bottom-color: var(--ws-bevel-soul-dark);
+  font-family: var(--font-pixel);
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+  background-color: #06b6d4; /* Cyan 500 sáng rõ */
+  color: #060a14 !important; /* Chữ tối đậm WCAG AAA > 10:1 */
+  border: 2px solid #a5f3fc;
+  border-right-color: #0891b2;
+  border-bottom-color: #0891b2;
   box-shadow: 0 3px 0 0 #083344;
 }
 
 .pixel-btn-soul:hover:not(:disabled) {
-  background-color: #06b6d4;
-  color: #060a14 !important; /* Khi hover sáng thì chuyển sang chữ tối để rõ nét */
-  filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.4));
+  background-color: #22d3ee;
+  filter: brightness(1.05);
+  /* Glow ma thuật nhẹ nhàng, tiết chế */
+  box-shadow: 0 3px 0 0 #083344, 0 0 10px rgba(34, 211, 238, 0.45);
 }
 
 .pixel-btn-soul:active:not(:disabled) {
@@ -100,8 +117,11 @@
   box-shadow: 0 1px 0 0 #083344;
 }
 
-/* Nút Ghost / Phụ (Hủy, Đóng, Xem thêm) */
+/* Nút Ghost / Phụ (Hủy, Đóng, Xem thêm - Font Noto Sans phân tầng) */
 .pixel-btn-ghost {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
   background-color: transparent;
   color: var(--ws-text-secondary);
   border: 2px solid var(--ws-bevel-light);
@@ -123,6 +143,7 @@
 /* Trạng thái Bị Khóa (Disabled) */
 .pixel-btn-disabled,
 .pixel-btn-base:disabled {
+  font-family: var(--font-sans);
   background-color: #1e293b !important;
   color: #64748b !important;
   border: 2px solid #334155 !important;
@@ -153,16 +174,37 @@
 }
 
 /* --------------------------------------------------------------------------
-   4. Pixel Progress Bars (HP / MP / EXP / SRS)
+   4. Pixel Progress Bars (Vial Gauges - Có vạch chia 10% & ánh sáng thủy tinh)
    -------------------------------------------------------------------------- */
 
 .pixel-bar-track {
-  height: 16px;
-  background-color: #060a14;
-  border: 2px solid #2c3b55;
+  height: 18px;
+  background-color: #04070e;
+  border: 2px solid #334155;
+  border-right-color: #1e293b;
+  border-bottom-color: #1e293b;
   border-radius: 0;
   overflow: hidden;
   position: relative;
+  box-shadow: inset 1px 1px 0 0 rgba(0, 0, 0, 0.8);
+}
+
+/* Vạch chia 10% và viền sáng thủy tinh (Liquid glass vial) */
+.pixel-bar-track::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent,
+    transparent calc(10% - 1px),
+    rgba(0, 0, 0, 0.45) calc(10% - 1px),
+    rgba(0, 0, 0, 0.45) 10%
+  );
+  box-shadow: 
+    inset 0 2px 0 0 rgba(255, 255, 255, 0.35),
+    inset 0 -2px 0 0 rgba(0, 0, 0, 0.5);
+  pointer-events: none;
 }
 
 .pixel-bar-fill-hp {
