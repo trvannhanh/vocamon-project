@@ -31,5 +31,15 @@
     "TrapWords": "Từ dễ gây nhầm lẫn",
     "System": "Hệ thống & Luật lệ",
     "Custom": "Khác"
+  },
+  "difficulties": {
+    "Beginner": "Dễ",
+    "Easy": "Dễ",
+    "Intermediate": "Vừa",
+    "Medium": "Vừa",
+    "Advanced": "Khó",
+    "Hard": "Khó",
+    "Expert": "Chuyên gia",
+    "Master": "Bậc thầy"
   }
 }

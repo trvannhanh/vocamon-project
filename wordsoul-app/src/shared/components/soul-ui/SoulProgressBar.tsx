@@ -1,0 +1,81 @@
+import React from 'react';
+import { Heart, Zap, Star } from 'lucide-react';
+
+export type SoulBarType = 'hp' | 'mana' | 'exp';
+
+export interface SoulProgressBarProps extends React.HTMLAttributes<HTMLDivElement> {
+  type?: SoulBarType;
+  value: number;
+  max: number;
+  label?: string;
+  showValue?: boolean;
+  unit?: string;
+  icon?: React.ReactNode;
+}
+
+const defaultIcons: Record<SoulBarType, React.ReactNode> = {
+  hp: <Heart className="w-4 h-4 fill-red-500 text-red-500" strokeWidth={2.5} />,
+  mana: <Zap className="w-4 h-4 fill-cyan-400 text-cyan-400" strokeWidth={2.5} />,
+  exp: <Star className="w-4 h-4 fill-amber-400 text-amber-400" strokeWidth={2.5} />,
+};
+
+const labelColors: Record<SoulBarType, string> = {
+  hp: 'text-red-400',
+  mana: 'text-cyan-400',
+  exp: 'text-amber-400',
+};
+
+const fillClasses: Record<SoulBarType, string> = {
+  hp: 'pixel-bar-fill-hp',
+  mana: 'pixel-bar-fill-mana',
+  exp: 'pixel-bar-fill-exp',
+};
+
+export const SoulProgressBar: React.FC<SoulProgressBarProps> = ({
+  type = 'exp',
+  value,
+  max,
+  label,
+  showValue = true,
+  unit = '',
+  icon,
+  className = '',
+  ...props
+}) => {
+  const safeMax = max > 0 ? max : 1;
+  const clampedValue = Math.min(Math.max(value, 0), safeMax);
+  const percentage = Math.round((clampedValue / safeMax) * 100);
+  const displayIcon = icon ?? defaultIcons[type];
+
+  return (
+    <div className={`space-y-1.5 ${className}`} {...props}>
+      {(label || showValue) && (
+        <div className="flex items-center justify-between text-xs font-pixel">
+          <span className={`flex items-center gap-1.5 ${labelColors[type]}`}>
+            {displayIcon}
+            {label && <span>{label}</span>}
+          </span>
+          {showValue && (
+            <span className="text-slate-200 font-mono font-bold">
+              {clampedValue} / {safeMax} {unit} ({percentage}%)
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Vial Track with Dual-Tick Segments */}
+      <div className="pixel-bar-track">
+        <div
+          className={fillClasses[type]}
+          style={{ width: `${percentage}%` }}
+          role="progressbar"
+          aria-valuenow={clampedValue}
+          aria-valuemin={0}
+          aria-valuemax={safeMax}
+        />
+      </div>
+    </div>
+  );
+};
+
+export default SoulProgressBar;

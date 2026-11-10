@@ -31,5 +31,15 @@
     "TrapWords": "Tricky Words",
     "System": "Macro System & Laws",
     "Custom": "Other"
+  },
+  "difficulties": {
+    "Beginner": "Beginner",
+    "Easy": "Easy",
+    "Intermediate": "Intermediate",
+    "Medium": "Medium",
+    "Advanced": "Advanced",
+    "Hard": "Hard",
+    "Expert": "Expert",
+    "Master": "Master"
   }
 }

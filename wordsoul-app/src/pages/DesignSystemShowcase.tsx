@@ -12,15 +12,29 @@ import {
   BookOpen, 
   Eye,
   Layers,
-  MousePointerClick
+  MousePointerClick,
+  Code2,
+  RefreshCw,
+  Plus,
+  Minus
 } from 'lucide-react';
+import { 
+  SoulButton, 
+  SoulCard, 
+  SoulProgressBar, 
+  SoulBadge, 
+  SoulTabs 
+} from '../shared/components/soul-ui';
+import { translateTheme, translateDifficulty } from '../shared/utils/i18nBridge';
 
 const DesignSystemShowcase: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'tokens' | 'typography' | 'frames' | 'buttons'>('tokens');
+  const [activeTab, setActiveTab] = useState<'tokens' | 'typography' | 'frames' | 'buttons' | 'components'>('tokens');
   const [streakCount] = useState(14);
-  const [expProgress] = useState(65);
-  const [hpProgress] = useState(80);
-  const [manaProgress] = useState(50);
+  const [expProgress, setExpProgress] = useState(65);
+  const [hpProgress, setHpProgress] = useState(80);
+  const [manaProgress, setManaProgress] = useState(50);
+  const [isBtnLoading, setIsBtnLoading] = useState(false);
+  const [demoActiveSubTab, setDemoActiveSubTab] = useState('srs');
 
   return (
     <div className="min-h-screen bg-[var(--ws-bg-canvas)] text-[var(--ws-text-primary)] font-sans p-4 sm:p-8">
@@ -42,8 +56,8 @@ const DesignSystemShowcase: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex gap-2">
-            {(['tokens', 'typography', 'frames', 'buttons'] as const).map((tab) => (
+          <div className="flex flex-wrap gap-2">
+            {(['tokens', 'typography', 'frames', 'buttons', 'components'] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"
@@ -52,7 +66,7 @@ const DesignSystemShowcase: React.FC = () => {
                   activeTab === tab ? 'pixel-btn-amber' : 'pixel-btn-ghost'
                 }`}
               >
-                {tab}
+                {tab === 'components' ? 'React Primitives' : tab}
               </button>
             ))}
           </div>
@@ -72,7 +86,7 @@ const DesignSystemShowcase: React.FC = () => {
                   <Sparkles className="w-5 h-5 text-cyan-400" strokeWidth={2.5} />
                   1. Core Color Palettes (Scale 50 - 950)
                 </h2>
-                <p className="text-xs text-slate-300 mt-1">
+                <p className="text-sm text-slate-300 mt-1">
                   Tất cả ô màu đều có viền 1px slate-700 để không bị chìm vào nền tối.
                 </p>
               </div>
@@ -249,7 +263,7 @@ const DesignSystemShowcase: React.FC = () => {
                   <BookOpen className="w-5 h-5 text-cyan-400" strokeWidth={2.5} />
                   2. Quy tắc Typography Phân tầng (Dual-Font System)
                 </h2>
-                <p className="text-xs text-slate-300 mt-1">
+                <p className="text-sm text-slate-300 mt-1">
                   Font Pixelify Sans cho tiêu đề/số liệu. Font Noto Sans cho nội dung học tập.
                 </p>
               </div>
@@ -336,7 +350,7 @@ const DesignSystemShowcase: React.FC = () => {
                   <Layers className="w-5 h-5 text-cyan-400" strokeWidth={2.5} />
                   3. Công thức Viền Bậc Thang 8-Bit & Ống Thủy Tinh (Vial Gauges)
                 </h2>
-                <p className="text-xs text-slate-300 mt-1">
+                <p className="text-sm text-slate-300 mt-1">
                   Viền nổi khối có gờ sáng 25%; góc cắt 8-bit notched corners; vạch kép Dual-Tick rõ cả 2 bên.
                 </p>
               </div>
@@ -453,7 +467,7 @@ const DesignSystemShowcase: React.FC = () => {
                   <MousePointerClick className="w-5 h-5 text-cyan-400" strokeWidth={2.5} />
                   4. Ma Trận Nút Bấm Xúc Giác (Tactile Buttons & States)
                 </h2>
-                <p className="text-xs text-slate-300 mt-1">
+                <p className="text-sm text-slate-300 mt-1">
                   Nút Amber & Soul dùng font <strong>Pixelify Sans (18px Bold)</strong> đạt trọng lượng thị giác cao nhất. Nút phụ dùng Sans. Nút Soul bật sáng rõ rệt.
                 </p>
               </div>
@@ -517,6 +531,325 @@ const DesignSystemShowcase: React.FC = () => {
                 <button type="button" className="pixel-btn-base pixel-btn-soul">
                   Bấm Tab vào đây
                 </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ===================================================================
+            TAB 5: REACT PRIMITIVES COMPONENT & I18N BRIDGE PLAYGROUND (PHASE 2)
+           =================================================================== */}
+        {activeTab === 'components' && (
+          <div className="space-y-10">
+            {/* Header intro */}
+            <div className="pixel-frame-raised p-6">
+              <div className="mb-6">
+                <h2 className="text-lg font-pixel text-amber-300 flex items-center gap-2">
+                  <Code2 className="w-5 h-5 text-cyan-400" strokeWidth={2.5} />
+                  5. Thư viện React Primitives (`soul-ui`) & Tầng i18n Bridge
+                </h2>
+                <p className="text-sm text-slate-300 mt-1">
+                  Toàn bộ các component nguyên tử đã được đóng gói thành React Components chuẩn TypeScript, tự động quản lý A11y, layout slots và kết nối i18n.
+                </p>
+              </div>
+
+              {/* 1. SoulButton Playground */}
+              <div className="mb-10 p-5 bg-slate-900/50 border border-slate-700/80">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                  <h3 className="font-pixel text-sm text-cyan-300 flex items-center gap-2">
+                    <MousePointerClick className="w-4 h-4 text-cyan-400" strokeWidth={2.5} />
+                    &lt;SoulButton /&gt; (Amber, Soul, Ghost, Danger, Sizes, Loading)
+                  </h3>
+                  <SoulButton
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setIsBtnLoading(!isBtnLoading)}
+                    leftIcon={<RefreshCw className={`w-3.5 h-3.5 ${isBtnLoading ? 'animate-spin' : ''}`} />}
+                  >
+                    {isBtnLoading ? 'Tắt Loading' : 'Test Trạng thái Loading'}
+                  </SoulButton>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {/* Amber CTA */}
+                  <div className="p-3 bg-black/40 border border-slate-800 space-y-2">
+                    <span className="text-[11px] font-mono text-amber-400">variant="amber" (1 per screen)</span>
+                    <SoulButton
+                      variant="amber"
+                      fullWidth
+                      isLoading={isBtnLoading}
+                      leftIcon={<Flame className="w-4 h-4 fill-amber-950 text-amber-950" strokeWidth={2.5} />}
+                    >
+                      Ôn tập hôm nay
+                    </SoulButton>
+                  </div>
+
+                  {/* Soul Action */}
+                  <div className="p-3 bg-black/40 border border-slate-800 space-y-2">
+                    <span className="text-[11px] font-mono text-cyan-400">variant="soul"</span>
+                    <SoulButton
+                      variant="soul"
+                      fullWidth
+                      isLoading={isBtnLoading}
+                      rightIcon={<ArrowRight className="w-4 h-4 text-black" strokeWidth={2.5} />}
+                    >
+                      Vào đấu trường
+                    </SoulButton>
+                  </div>
+
+                  {/* Ghost Button */}
+                  <div className="p-3 bg-black/40 border border-slate-800 space-y-2">
+                    <span className="text-[11px] font-mono text-slate-300">variant="ghost"</span>
+                    <SoulButton
+                      variant="ghost"
+                      fullWidth
+                      isLoading={isBtnLoading}
+                    >
+                      Xem lịch sử
+                    </SoulButton>
+                  </div>
+
+                  {/* Danger Button */}
+                  <div className="p-3 bg-black/40 border border-slate-800 space-y-2">
+                    <span className="text-[11px] font-mono text-red-400">variant="danger"</span>
+                    <SoulButton
+                      variant="danger"
+                      fullWidth
+                      isLoading={isBtnLoading}
+                      leftIcon={<AlertTriangle className="w-4 h-4 text-white" strokeWidth={2.5} />}
+                    >
+                      Bỏ chạy
+                    </SoulButton>
+                  </div>
+                </div>
+
+                {/* Size Matrix */}
+                <div className="mt-4 pt-4 border-t border-slate-800 flex flex-wrap items-center gap-3">
+                  <span className="text-xs font-mono text-slate-400">Kích thước (size):</span>
+                  <SoulButton size="sm" variant="soul">Size SM (38px)</SoulButton>
+                  <SoulButton size="md" variant="soul">Size MD (44px chuẩn A11y)</SoulButton>
+                  <SoulButton size="lg" variant="amber">Size LG (52px Hero CTA)</SoulButton>
+                </div>
+              </div>
+
+              {/* 2. SoulCard Playground */}
+              <div className="mb-10 p-5 bg-slate-900/50 border border-slate-700/80">
+                <h3 className="font-pixel text-sm text-cyan-300 mb-4 flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-cyan-400" strokeWidth={2.5} />
+                  &lt;SoulCard /&gt; (Góc cắt Notched 8-bit, Header & Footer Slots)
+                </h3>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Notched Raised Card */}
+                  <SoulCard
+                    variant="raised"
+                    notched
+                    title="Nhiệm Vụ Rèn Luyện Hằng Ngày"
+                    subtitle="Hoàn thành nhiệm vụ để nhận rương ma thuật"
+                    action={<SoulBadge variant="streak">14 ngày liên tiếp</SoulBadge>}
+                    footer={
+                      <>
+                        <span className="text-xs text-slate-400 font-mono">Cập nhật lúc: 00:00 mỗi ngày</span>
+                        <SoulButton size="sm" variant="amber">Nhận quà</SoulButton>
+                      </>
+                    }
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between text-xs text-slate-200">
+                        <span>Ôn tập 15 từ vựng khó</span>
+                        <span className="font-mono text-amber-300">12 / 15</span>
+                      </div>
+                      <SoulProgressBar type="exp" value={12} max={15} showValue={false} />
+                    </div>
+                  </SoulCard>
+
+                  {/* Sunken Slot Card */}
+                  <SoulCard
+                    variant="sunken"
+                    padding="md"
+                    title="Khay Trang Bị & Thần Thú Đồng Hành"
+                    subtitle="Card chìm giả lập khay chứa (variant='sunken')"
+                  >
+                    <div className="grid grid-cols-3 gap-3 text-center">
+                      <div className="p-3 bg-black/60 border border-slate-800">
+                        <SoulBadge variant="soul" size="sm">Slot 1</SoulBadge>
+                        <div className="font-pixel text-xs text-amber-300 mt-2">Pikachu</div>
+                        <div className="text-[11px] text-slate-400">LV. 24</div>
+                      </div>
+                      <div className="p-3 bg-black/60 border border-slate-800">
+                        <SoulBadge variant="legendary" size="sm">Slot 2</SoulBadge>
+                        <div className="font-pixel text-xs text-purple-300 mt-2">Mewtwo</div>
+                        <div className="text-[11px] text-slate-400">LV. 50</div>
+                      </div>
+                      <div className="p-3 bg-black/40 border border-dashed border-slate-700 flex flex-col items-center justify-center min-h-[70px]">
+                        <Plus className="w-5 h-5 text-slate-500" />
+                        <span className="text-[10px] text-slate-500 font-pixel mt-1">Trống</span>
+                      </div>
+                    </div>
+                  </SoulCard>
+                </div>
+              </div>
+
+              {/* 3. SoulProgressBar Interactive */}
+              <div className="mb-10 p-5 bg-slate-900/50 border border-slate-700/80">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                  <h3 className="font-pixel text-sm text-cyan-300 flex items-center gap-2">
+                    <Zap className="w-4 h-4 text-cyan-400" strokeWidth={2.5} />
+                    &lt;SoulProgressBar /&gt; (Ống Thủy Tinh Phản Quang & Dual-Tick Kép)
+                  </h3>
+                  <div className="flex items-center gap-2">
+                    <SoulButton
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setHpProgress((prev) => Math.max(prev - 10, 0));
+                        setManaProgress((prev) => Math.max(prev - 10, 0));
+                        setExpProgress((prev) => Math.max(prev - 10, 0));
+                      }}
+                      leftIcon={<Minus className="w-3.5 h-3.5" />}
+                    >
+                      -10%
+                    </SoulButton>
+                    <SoulButton
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setHpProgress((prev) => Math.min(prev + 10, 100));
+                        setManaProgress((prev) => Math.min(prev + 10, 100));
+                        setExpProgress((prev) => Math.min(prev + 10, 100));
+                      }}
+                      leftIcon={<Plus className="w-3.5 h-3.5" />}
+                    >
+                      +10%
+                    </SoulButton>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <SoulProgressBar
+                    type="hp"
+                    value={hpProgress}
+                    max={100}
+                    label="Sinh Mệnh Linh Hồn (HP)"
+                    unit="HP"
+                  />
+                  <SoulProgressBar
+                    type="mana"
+                    value={manaProgress}
+                    max={100}
+                    label="Năng Lượng Ma Thuật (MP)"
+                    unit="MP"
+                  />
+                  <SoulProgressBar
+                    type="exp"
+                    value={expProgress}
+                    max={100}
+                    label="Kinh Nghiệm Học Tập (EXP)"
+                    unit="EXP"
+                  />
+                </div>
+              </div>
+
+              {/* 4. SoulBadge Matrix */}
+              <div className="mb-10 p-5 bg-slate-900/50 border border-slate-700/80">
+                <h3 className="font-pixel text-sm text-cyan-300 mb-3 flex items-center gap-2">
+                  <Star className="w-4 h-4 text-cyan-400" strokeWidth={2.5} />
+                  &lt;SoulBadge /&gt; (B1, B2, C1, Độ Khó, Chuỗi Ngày, Hệ Quái)
+                </h3>
+                <div className="flex flex-wrap gap-2.5 items-center">
+                  <SoulBadge variant="b1">B1 Trung Cấp</SoulBadge>
+                  <SoulBadge variant="b2">B2 Cao Cấp</SoulBadge>
+                  <SoulBadge variant="c1">C1 Chuyên Gia</SoulBadge>
+                  <SoulBadge variant="easy">Dễ (Easy)</SoulBadge>
+                  <SoulBadge variant="medium">Vừa (Medium)</SoulBadge>
+                  <SoulBadge variant="hard">Khó (Hard)</SoulBadge>
+                  <SoulBadge variant="streak">Chuỗi 14 ngày</SoulBadge>
+                  <SoulBadge variant="struggle">5 từ cần ôn</SoulBadge>
+                  <SoulBadge variant="success">Hoàn thành</SoulBadge>
+                  <SoulBadge variant="legendary">Huyền Thoại</SoulBadge>
+                  <SoulBadge variant="soul">Hệ Linh Hồn</SoulBadge>
+                </div>
+              </div>
+
+              {/* 5. SoulTabs Interactive Demo */}
+              <div className="mb-10 p-5 bg-slate-900/50 border border-slate-700/80">
+                <h3 className="font-pixel text-sm text-cyan-300 mb-2 flex items-center gap-2">
+                  <BookOpen className="w-4 h-4 text-cyan-400" strokeWidth={2.5} />
+                  &lt;SoulTabs /&gt; (Giải Pháp Gom Gọn Dashboard Tránh Kéo Dài Màn Hình)
+                </h3>
+                <p className="text-xs text-slate-300 mb-4">
+                  Đây là vũ khí chiến lược cho Phase 3: thay vì trải dọc 7 widget, người dùng chuyển tab tức thì 1 chạm trên mobile.
+                </p>
+
+                <SoulTabs
+                  activeTab={demoActiveSubTab}
+                  onChange={setDemoActiveSubTab}
+                  fullWidth
+                  tabs={[
+                    { id: 'srs', label: 'Thống Kê SRS', icon: <Star className="w-3.5 h-3.5" />, badge: '5 cấp' },
+                    { id: 'pronunciation', label: 'Luyện Phát Âm', icon: <Zap className="w-3.5 h-3.5" />, badge: 'Mới' },
+                    { id: 'struggle', label: 'Từ Cần Rèn Luyện', icon: <AlertTriangle className="w-3.5 h-3.5" />, badge: 8 },
+                  ]}
+                />
+
+                <div className="mt-4 p-4 bg-slate-950 border border-slate-800 min-h-[100px] flex items-center justify-center text-center">
+                  {demoActiveSubTab === 'srs' && (
+                    <div className="space-y-1">
+                      <div className="font-pixel text-amber-300 text-sm">Giao diện Tab 1: Tiến độ thuật toán ghi nhớ lặp lại (SRS)</div>
+                      <div className="text-xs text-slate-400">Biểu đồ radar và số lượng từ thuộc từng level (Apprentice ➔ Master)</div>
+                    </div>
+                  )}
+                  {demoActiveSubTab === 'pronunciation' && (
+                    <div className="space-y-1">
+                      <div className="font-pixel text-cyan-300 text-sm">Giao diện Tab 2: Thử thách phát âm giọng chuẩn</div>
+                      <div className="text-xs text-slate-400">Microphone thu âm, đối chiếu phổ âm thanh AI và chấm điểm</div>
+                    </div>
+                  )}
+                  {demoActiveSubTab === 'struggle' && (
+                    <div className="space-y-1">
+                      <div className="font-pixel text-red-400 text-sm">Giao diện Tab 3: Danh sách 8 từ vựng sai nhiều lần</div>
+                      <div className="text-xs text-slate-400">Các thẻ từ có tỷ lệ trả lời sai &gt; 50% cần ưu tiên rèn luyện ngay</div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* 6. i18n Bridge Verification */}
+              <div className="p-5 bg-slate-900/50 border border-slate-700/80">
+                <h3 className="font-pixel text-sm text-cyan-300 mb-2 flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" strokeWidth={2.5} />
+                  Tầng i18n Bridge (`translateTheme` & `translateDifficulty`)
+                </h3>
+                <p className="text-xs text-slate-300 mb-4">
+                  Không còn code cứng object `THEME_VI` hay `DIFF_VI` trong component nữa. Tất cả đều tự động gắn với từ điển đa ngôn ngữ i18n của hệ thống.
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs">
+                  <div className="p-2.5 bg-black/60 border border-slate-800">
+                    <span className="text-slate-500 font-mono">Theme: "DailyLife" ➔ </span>
+                    <span className="font-bold text-amber-300">{translateTheme('DailyLife')}</span>
+                  </div>
+                  <div className="p-2.5 bg-black/60 border border-slate-800">
+                    <span className="text-slate-500 font-mono">Theme: "Technology" ➔ </span>
+                    <span className="font-bold text-amber-300">{translateTheme('Technology')}</span>
+                  </div>
+                  <div className="p-2.5 bg-black/60 border border-slate-800">
+                    <span className="text-slate-500 font-mono">Theme: "Challenge" ➔ </span>
+                    <span className="font-bold text-amber-300">{translateTheme('Challenge')}</span>
+                  </div>
+                  <div className="p-2.5 bg-black/60 border border-slate-800">
+                    <span className="text-slate-500 font-mono">Diff: "Beginner" ➔ </span>
+                    <span className="font-bold text-cyan-300">{translateDifficulty('Beginner')}</span>
+                  </div>
+                  <div className="p-2.5 bg-black/60 border border-slate-800">
+                    <span className="text-slate-500 font-mono">Diff: "Intermediate" ➔ </span>
+                    <span className="font-bold text-cyan-300">{translateDifficulty('Intermediate')}</span>
+                  </div>
+                  <div className="p-2.5 bg-black/60 border border-slate-800">
+                    <span className="text-slate-500 font-mono">Diff: "Advanced" ➔ </span>
+                    <span className="font-bold text-cyan-300">{translateDifficulty('Advanced')}</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

@@ -141,6 +141,31 @@
   box-shadow: none;
 }
 
+/* Nút Danger / Hủy / Bỏ chạy (Crimson Red - Font Pixelify Sans) */
+.pixel-btn-danger {
+  font-family: var(--font-pixel);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background-color: #dc2626;
+  color: #ffffff !important;
+  border: 2px solid #f87171;
+  border-right-color: #991b1b;
+  border-bottom-color: #991b1b;
+  box-shadow: 0 3px 0 0 #450a0a;
+}
+
+.pixel-btn-danger:hover:not(:disabled) {
+  background-color: #ef4444;
+  filter: brightness(1.05);
+  box-shadow: 0 3px 0 0 #450a0a, 0 0 10px rgba(239, 68, 68, 0.4);
+}
+
+.pixel-btn-danger:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 #450a0a;
+}
+
 /* Trạng thái Bị Khóa (Disabled) */
 .pixel-btn-disabled,
 .pixel-btn-base:disabled {
