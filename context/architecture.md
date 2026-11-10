@@ -4,10 +4,10 @@
 
 | Layer | Technology | Role |
 |---|---|---|
-| API | ASP.NET Core Web API on .NET 9 | REST, middleware, OpenAPI/Scalar, health endpoints |
+| API | ASP.NET Core Web API on .NET 10 (LTS) | REST, middleware, OpenAPI/Scalar, health endpoints |
 | Domain | C# entities, enums, domain services | Core business concepts and rules |
 | Application | C# services, DTOs, interfaces, policies | Use cases and contracts |
-| Persistence | EF Core 9 + SQL Server | Durable domain state and relationships |
+| Persistence | EF Core 10 + SQL Server | Durable domain state and relationships |
 | Cache/coordination | Redis + in-memory cache | Cache, rate limiting, transient coordination |
 | Realtime | ASP.NET Core SignalR | Notifications, matchmaking, PvP |
 | Learner web | React 19, Vite 7, TypeScript 5.8, Tailwind 4 | Browser learner experience |

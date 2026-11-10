@@ -82,32 +82,25 @@ builder.Services.AddOpenApi(options =>
         document.Info.Description = "Hệ thống API hỗ trợ học từ vựng và quản lý thú ảo.";
 
         // Cấu hình bảo mật
-        var scheme = new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+        var scheme = new Microsoft.OpenApi.OpenApiSecurityScheme
         {
-            Type = Microsoft.OpenApi.Models.SecuritySchemeType.Http,
+            Type = Microsoft.OpenApi.SecuritySchemeType.Http,
             Name = "Authorization",
-            In = Microsoft.OpenApi.Models.ParameterLocation.Header,
+            In = Microsoft.OpenApi.ParameterLocation.Header,
             Scheme = "Bearer",
             BearerFormat = "JWT",
             Description = "Nhập Token JWT (chỉ phần chuỗi, không bao gồm 'Bearer ')."
         };
 
-        document.Components ??= new Microsoft.OpenApi.Models.OpenApiComponents();
+        document.Components ??= new Microsoft.OpenApi.OpenApiComponents();
         document.Components.SecuritySchemes.Add("Bearer", scheme);
 
         // Áp dụng Security Requirement cho tất cả các endpoint (Yêu cầu ổ khóa xuất hiện)
-        document.SecurityRequirements.Add(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
+        document.Security ??= new List<Microsoft.OpenApi.OpenApiSecurityRequirement>();
+        document.Security.Add(new Microsoft.OpenApi.OpenApiSecurityRequirement
         {
             {
-                new Microsoft.OpenApi.Models.OpenApiSecurityScheme
-                {
-                    Reference = new Microsoft.OpenApi.Models.OpenApiReference
-                    {
-                        Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
-                        Id = "Bearer"
-                    }
-                },
-                Array.Empty<string>()
+                new Microsoft.OpenApi.OpenApiSecuritySchemeReference("Bearer", document), []
             }
         });
 

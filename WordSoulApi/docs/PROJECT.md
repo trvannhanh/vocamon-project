@@ -4,7 +4,7 @@
 
 WordSoul là hệ sinh thái học từ vựng tiếng Anh có ôn tập lặp lại, tiến độ, gamification, cộng đồng, quản trị và nhiều client. Repository gồm:
 
-- `WordSoulApi/`: .NET 9 API, domain, application, infrastructure, workers và tests.
+- `WordSoulApi/`: .NET 10 (LTS) API, domain, application, infrastructure, workers và tests.
 - `wordsoul-app/`: learner web bằng React/Vite.
 - `wordsoul-admin/`: admin web bằng Next.js.
 - `wordsoul-mobile/`: mobile bằng Expo/React Native.

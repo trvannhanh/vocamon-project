@@ -13,8 +13,8 @@
 </h4>
 
 <p align="center">
-  <a href="https://dotnet.microsoft.com/download/dotnet/9.0">
-    <img src="https://img.shields.io/badge/.NET-9.0-512BD4?style=flat-square&logo=dotnet" alt=".NET 9">
+  <a href="https://dotnet.microsoft.com/download/dotnet/10.0">
+    <img src="https://img.shields.io/badge/.NET-10.0%20LTS-512BD4?style=flat-square&logo=dotnet" alt=".NET 10 LTS">
   </a>
   <a href="https://reactjs.org/">
     <img src="https://img.shields.io/badge/React-19.x-61DAFB?style=flat-square&logo=react" alt="React">
@@ -56,7 +56,7 @@ The platform ships as four coordinated sub-projects:
 
 | Sub-project | Description |
 |---|---|
-| `WordSoulApi` | ASP.NET Core 9 REST API + SignalR back-end |
+| `WordSoulApi` | ASP.NET Core 10 REST API + SignalR back-end |
 | `wordsoul-app` | React 19 + Vite learner web application |
 | `wordsoul-admin` | Next.js 16 back-office admin panel |
 | `wordsoul-mobile` | React Native + Expo 56 mobile app |
@@ -67,7 +67,7 @@ The platform ships as four coordinated sub-projects:
 
 ```
 vocamon-project/
-├── WordSoulApi/        ← ASP.NET Core 9  (port 63982)
+├── WordSoulApi/        ← ASP.NET Core 10 (port 63982)
 ├── wordsoul-app/       ← React 19 + Vite  (port 5173)
 ├── wordsoul-admin/     ← Next.js 16        (port 3000)
 ├── wordsoul-mobile/    ← React Native / Expo
@@ -115,7 +115,7 @@ WordSoulApi/
 
 | Concern | Technology |
 |---|---|
-| Runtime | .NET 9 / ASP.NET Core |
+| Runtime | .NET 10 / ASP.NET Core |
 | Database | Azure SQL / SQL Server via EF Core (Code First) |
 | Real-time | SignalR (`BattleHub`, `NotificationHub`) |
 | Auth | JWT Bearer + Google OAuth |
@@ -192,7 +192,7 @@ damage = basePower × typeEffectiveness × (accuracy_score / maxScore)
 
 ### Prerequisites
 
-- [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 - [Node.js 18+](https://nodejs.org/)
 - SQL Server or Azure SQL (configure connection string in `WordSoulApi/WordSoul.Api/Appsettings/appsettings.Development.json`)
 - Android Studio + AVD **or** Expo Go app (for mobile)

@@ -9,8 +9,8 @@ This document provides a comprehensive overview of the current development statu
 ### 1.1 Backend: `WordSoulApi`
 The backend is designed using **Clean / Onion Architecture**, ensuring separation of concerns, testability, and maintainability.
 
-*   **Runtime & Framework:** .NET 9 / ASP.NET Core 9
-*   **Database:** SQL Server / Azure SQL Database using Entity Framework Core (EF Core 9) Code-First.
+*   **Runtime & Framework:** .NET 10 (LTS) / ASP.NET Core 10
+*   **Database:** SQL Server / Azure SQL Database using Entity Framework Core (EF Core 10) Code-First.
 *   **Real-time Communication:** SignalR Hubs for PvP battles (`BattleHub`) and notifications (`NotificationHub`).
 *   **Authentication & Identity:** JWT Bearer tokens + Google OAuth 2.0 integration.
 *   **Cache Layer:** In-memory cache + Redis (`StackExchange.Redis`) caching for high-speed lookup (e.g., AI vocabulary assistance caching).
