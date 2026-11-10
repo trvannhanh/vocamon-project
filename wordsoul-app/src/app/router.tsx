@@ -37,6 +37,9 @@ const ProfilePage = lazy(() => import('../features/userProfile/ProfilePage'));
 const CreateVocabularySet = lazy(() => import('../features/vocabularySet/CreateVocabularySet'));
 const VocabularySet = lazy(() => import('../features/vocabularySet/VocabularySet'));
 const VocabularySetDetail = lazy(() => import('../features/vocabularySet/VocabularySetDetail'));
+const DesignSystemShowcase = import.meta.env.DEV
+  ? lazy(() => import('../pages/DesignSystemShowcase'))
+  : null;
 
 const routeFallback = (
   <div className="min-h-screen flex items-center justify-center background-color text-color font-pixel text-xs">
@@ -66,6 +69,9 @@ export function AppRouter() {
 
                 <Route path="/gym" element={<GymMap />} />
                 <Route path="/gym/:gymId" element={<GymDetail />} />
+                {import.meta.env.DEV && DesignSystemShowcase && (
+                  <Route path="/design-system" element={<DesignSystemShowcase />} />
+                )}
               </Route>
 
               <Route path="/learningSession/:id" element={<LearningSession />} />

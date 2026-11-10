@@ -1,10 +1,15 @@
 /* Import Google Font trước */
 @import url("https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap");
 @import url("https://fonts.googleapis.com/css2?family=VT323&display=swap");
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,100..900;1,100..900&family=Press+Start+2P&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,100..900;1,100..900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap');
 
 /* Sau đó mới đến Tailwind */
 @import "tailwindcss";
+
+/* WordSoul Design System */
+@import "./styles/tokens.css";
+@import "./styles/pixel.css";
 
 @font-face {
   font-family: "PixelFont";

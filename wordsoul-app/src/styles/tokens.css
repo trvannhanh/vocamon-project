@@ -1,0 +1,122 @@
+/* ==========================================================================
+   WordSoul Design System - Tokens (Phase 1)
+   Architecture: Tailwind v4 Theme & Semantic Variables
+   ========================================================================== */
+
+@theme {
+  /* ------------------------------------------------------------------------
+     1. Core Palette: Soul Energy (Mana, Mystic Link, Secondary Action)
+     ------------------------------------------------------------------------ */
+  --color-soul-50: #ecfeff;
+  --color-soul-100: #cffafe;
+  --color-soul-200: #a5f3fc;
+  --color-soul-300: #67e8f9;
+  --color-soul-400: #22d3ee;
+  --color-soul-500: #06b6d4;
+  --color-soul-600: #0891b2;
+  --color-soul-700: #0e7490;
+  --color-soul-800: #155e75;
+  --color-soul-900: #164e63;
+  --color-soul-950: #083344;
+
+  /* ------------------------------------------------------------------------
+     2. Core Palette: Arcade Amber (Primary CTA Ôn Tập, Streak, EXP)
+     ------------------------------------------------------------------------ */
+  --color-amber-50: #fffbeb;
+  --color-amber-100: #fef3c7;
+  --color-amber-200: #fde68a;
+  --color-amber-300: #fcd34d;
+  --color-amber-400: #fbbf24;
+  --color-amber-500: #f59e0b;
+  --color-amber-600: #d97706;
+  --color-amber-700: #b45309;
+  --color-amber-800: #92400e;
+  --color-amber-900: #78350f;
+  --color-amber-950: #451a03;
+
+  /* ------------------------------------------------------------------------
+     3. Core Palette: Mystic Arcane (Rarity, Legendary Pets, Special Soul)
+     ------------------------------------------------------------------------ */
+  --color-mystic-50: #faf5ff;
+  --color-mystic-100: #f3e8ff;
+  --color-mystic-200: #e9d5ff;
+  --color-mystic-300: #d8b4fe;
+  --color-mystic-400: #c084fc;
+  --color-mystic-500: #a855f7;
+  --color-mystic-600: #9333ea;
+  --color-mystic-700: #7e22ce;
+  --color-mystic-800: #6b21a8;
+  --color-mystic-900: #581c87;
+  --color-mystic-950: #3b0764;
+
+  /* ------------------------------------------------------------------------
+     4. Core Palette: Abyss Deep Slate (Background, Panels, Elevation)
+     ------------------------------------------------------------------------ */
+  --color-abyss-50: #f8fafc;
+  --color-abyss-100: #f1f5f9;
+  --color-abyss-200: #e2e8f0;
+  --color-abyss-300: #cbd5e1;
+  --color-abyss-400: #94a3b8;
+  --color-abyss-500: #64748b;
+  --color-abyss-600: #475569;
+  --color-abyss-700: #2c3b55;
+  --color-abyss-800: #182338;
+  --color-abyss-900: #0d1526;
+  --color-abyss-950: #060a14;
+
+  /* ------------------------------------------------------------------------
+     5. Core Palette: Crimson (HP, Danger, Struggle Words) & Emerald (Heal, Success)
+     ------------------------------------------------------------------------ */
+  --color-crimson-400: #f87171;
+  --color-crimson-500: #ef4444;
+  --color-crimson-600: #dc2626;
+  --color-crimson-950: #450a0a;
+
+  --color-emerald-400: #34d399;
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #059669;
+  --color-emerald-950: #022c22;
+
+  /* ------------------------------------------------------------------------
+     6. Typography Tokens
+     ------------------------------------------------------------------------ */
+  --font-pixel: "Pixelify Sans", "PixelFont", system-ui, sans-serif;
+  --font-retro: "Press Start 2P", monospace;
+  --font-sans: "Noto Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* ==========================================================================
+   Semantic Theme Variables Layer (Mapped to core tokens)
+   ========================================================================== */
+:root {
+  /* Surfaces */
+  --ws-bg-canvas: #060a14;
+  --ws-bg-surface: #0d1526;
+  --ws-bg-elevated: #182338;
+  --ws-bg-inset: #04070e;
+
+  /* Text & Readability */
+  --ws-text-primary: #f8fafc;
+  --ws-text-secondary: #94a3b8;
+  --ws-text-muted: #64748b;
+  --ws-text-on-soul: #060a14;
+  --ws-text-on-amber: #060a14;
+
+  /* Pixel Bevels (Light on Top/Left, Dark on Bottom/Right) */
+  --ws-bevel-light: #2c3b55;
+  --ws-bevel-dark: #03050a;
+  --ws-bevel-amber-light: #fcd34d;
+  --ws-bevel-amber-dark: #78350f;
+  --ws-bevel-soul-light: #67e8f9;
+  --ws-bevel-soul-dark: #0e7490;
+
+  /* Status */
+  --ws-success: #10b981;
+  --ws-danger: #ef4444;
+  --ws-warning: #f59e0b;
+  --ws-magic: #06b6d4;
+  --ws-legendary: #a855f7;
+
+  /* Focus Indicator (A11y) */
+  --ws-focus-ring: #22d3ee;
+}
