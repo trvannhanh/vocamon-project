@@ -184,10 +184,29 @@ namespace WordSoul.Domain.Entities
 
         public void TransitionTo(BattleStatus nextState, DateTime occurredAtUtc)
         {
+            var previousStatus = Status;
             Status = MatchLifecycleStateMachine.Transition(Status, nextState);
             StateChangedAtUtc = AsUtc(occurredAtUtc);
             if (MatchLifecycleStateMachine.IsTerminal(Status))
+            {
                 CompletedAt = StateChangedAtUtc;
+                if (previousStatus == BattleStatus.MatchInit)
+                {
+                    if (string.IsNullOrEmpty(FormationSnapshotVersion))
+                    {
+                        FormationSnapshotVersion = "UNINITIALIZED";
+                        FormationSnapshotDigest = new string('0', 64);
+                        FormationSnapshotJson = "{}";
+                        FormationSnapshottedAtUtc = StateChangedAtUtc;
+                    }
+                    if (string.IsNullOrEmpty(QuestionSetContractVersion))
+                    {
+                        QuestionSetContractVersion = "UNINITIALIZED";
+                        QuestionSetContentVersion = new string('0', 64);
+                        QuestionGradingPolicyVersion = "UNINITIALIZED";
+                    }
+                }
+            }
         }
 
         public bool ExpireIfDue(DateTime nowUtc)

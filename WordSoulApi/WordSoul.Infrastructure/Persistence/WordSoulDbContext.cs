@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Distributed;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
@@ -1102,6 +1102,7 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<BattleSession>()
                 .ToTable(table =>
                 {
+                    table.HasTrigger("TR_BattleSessions_ImmutableFormationSnapshot");
                     table.HasCheckConstraint(
                         "CK_BattleSessions_FormationSnapshotBoundary",
                         "[Status] = 0 OR ([FormationSnapshotJson] <> '' AND [FormationSnapshotDigest] <> '' AND [FormationSnapshotVersion] <> '')");

@@ -108,6 +108,17 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                 maxLength: 50,
                 nullable: true);
 
+            migrationBuilder.Sql(
+                """
+                UPDATE [BattleSessions]
+                SET [FormationSnapshotVersion] = 'LEGACY_UNVERIFIED',
+                    [FormationSnapshotDigest] = REPLICATE('0', 64),
+                    [FormationSnapshotJson] = '{"schemaVersion":"LEGACY_UNVERIFIED","units":[]}',
+                    [FormationSnapshottedAtUtc] = COALESCE([StartedAt], SYSUTCDATETIME())
+                WHERE [Status] <> 0
+                  AND [FormationSnapshotVersion] = '';
+                """);
+
             migrationBuilder.AddCheckConstraint(
                 name: "CK_BattleSessions_FormationSnapshotBoundary",
                 table: "BattleSessions",
