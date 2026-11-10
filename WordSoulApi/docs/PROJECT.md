@@ -1,60 +1,61 @@
 # WordSoul Project
 
-## Mục tiêu
+## 1. Mục tiêu
 
-WordSoul là hệ sinh thái học từ vựng tiếng Anh có ôn tập lặp lại, tiến độ, gamification, cộng đồng, quản trị và nhiều client. Repository gồm:
+WordSoul (Vocamon) là hệ sinh thái học từ vựng tiếng Anh kết hợp phương pháp lặp lại ngắt quãng (SM-2 SRS), tiến độ cá nhân hóa, gamification thú cưng và đấu trường thời gian thực. 
 
-- `WordSoulApi/`: .NET 10 (LTS) API, domain, application, infrastructure, workers và tests.
-- `wordsoul-app/`: learner web bằng React/Vite.
-- `wordsoul-admin/`: admin web bằng Next.js.
-- `wordsoul-mobile/`: mobile bằng Expo/React Native.
+Repository gồm 4 subproject:
+- `WordSoulApi/`: Backend .NET 10 (LTS) API, domain, application, infrastructure, background workers và tests.
+- `wordsoul-app/`: Ứng dụng Web người học (React 19 + TypeScript + Vite + Tailwind v4).
+- `wordsoul-admin/`: Cổng quản trị và vận hành nội dung (Next.js 16 + React 19 + Ant Design 6).
+- `wordsoul-mobile/`: Ứng dụng di động đa nền tảng (Expo SDK 56 + React Native).
 
-## Ranh giới kỹ thuật
+---
 
-- Luồng API: Domain → Application → Infrastructure → API composition.
-- SQL Server giữ dữ liệu quan hệ bền vững; Redis dùng cho cache/coordination; tài sản lớn dùng media/blob storage.
-- API là nguồn sự thật cho danh tính, quyền, ownership, tiến độ, phần thưởng và trạng thái nghiệp vụ.
-- Mọi mutation nhạy cảm phải xét authentication, authorization, account state, ownership, idempotency/concurrency và audit phù hợp.
-- Không để secret, token, PII thật, payload nhà cung cấp hoặc generated output vào Git hay tài liệu.
+## 2. Ranh giới Kỹ thuật (Technical Boundaries)
 
-## Cách làm việc
+- **Luồng Clean Architecture**: `Domain` ➔ `Application` ➔ `Infrastructure` ➔ `API Composition`.
+- **Lưu trữ**: SQL Server đảm bảo dữ liệu quan hệ bền vững; Redis dùng làm distributed cache và rate-limiter; Cloudinary/Azure Blob quản lý media và audio.
+- **Source of Truth**: Backend API là nguồn sự thật duy nhất cho danh tính, quyền hạn, sở hữu pet, tiến độ học tập, tính toán chỉ số và phần thưởng.
+- **An toàn & Toàn vẹn**: Mọi mutation nhạy cảm phải đi qua xác thực JWT, phân quyền theo Role/Ownership, đảm bảo tính bất biến (idempotency) và có kiểm toán phù hợp.
+- **Bảo mật**: Tuyệt đối không đưa secret, API key, JWT token hoặc dữ liệu cá nhân thật vào Git hay tài liệu.
 
-Quy trình: **sửa theo dependency → kiểm tra phù hợp → cập nhật task → commit**.
+---
 
-- Làm tiếp công việc đã được yêu cầu, tự chọn giải pháp triển khai thông thường và bảo toàn thay đổi có sẵn của người dùng.
-- Chỉ đọc mã nguồn/tài liệu liên quan đến thay đổi. Tài liệu đánh số là tham khảo; các quy định thủ tục cũ không tạo điều kiện chặn công việc.
-- Không yêu cầu reviewer, agent review, chữ ký, Evidence ID, biên bản, checklist REL/CT hoặc bước bàn giao để bắt đầu hay hoàn thành một thay đổi.
-- [TASKS.md](./TASKS.md) giữ trạng thái và kết quả ngắn gọn; Git lưu lịch sử công việc. [DECISIONS.md](./DECISIONS.md) chỉ ghi quyết định lâu dài cần cho triển khai sau này.
-- Chỉ hỏi người dùng khi có thông tin còn thiếu ảnh hưởng đến kết quả, thay đổi phạm vi đáng kể hoặc thao tác cần họ thực hiện. Không xin phép lại cho công việc đã được yêu cầu.
-- Chạy test/build/lint phù hợp với phần sửa; không chạy lại toàn bộ chỉ để đáp ứng thủ tục. Nêu rõ phần chưa kiểm được và bước tiếp theo.
+## 3. Quy trình Làm việc Thực tế (Developer Workflow)
 
-## Git và môi trường
+Quy trình chuẩn 5 bước của một Software Engineer:
+```text
+Chọn Task ➔ Lập Kế hoạch Kỹ thuật ➔ Viết Code Sạch ➔ Kiểm tra Tự động ➔ Commit & Cập nhật Task
+```
 
-- Chỉ stage các file thuộc thay đổi; commit local khi kiểm tra đã đảm bảo. Push/deploy thực hiện khi người dùng yêu cầu.
-- Giữ secret và dữ liệu cá nhân ngoài Git/log. Không cần quy trình phân loại `PUBLIC`/`INTERNAL`/`RESTRICTED` hay hồ sơ xét duyệt để commit công việc thông thường.
-- Thay đổi dữ liệu thật phải thuộc phạm vi đã yêu cầu. Giới hạn quyền của công cụ hoặc tài khoản Windows được xử lý trực tiếp và giải thích cụ thể.
+1. **Pick Task**: Nhận task từ [TASKS.md](./TASKS.md), làm rõ yêu cầu và tiêu chí nghiệm thu (Acceptance Criteria).
+2. **Technical Plan**: Thiết kế luồng dữ liệu theo Clean Architecture, xác định các layer cần can thiệp.
+3. **Implementation**: Tự quyết định các chi tiết triển khai thông thường; bảo toàn thay đổi sẵn có của người dùng; tuân thủ chuẩn code (C# .NET 10 nullable, async/await, Problem Details).
+4. **Verification**: Chạy unit/integration test phù hợp với phạm vi thay đổi; đảm bảo build thành công và lint sạch.
+5. **Commit & Task Status**: Commit atomic theo Conventional Commits (`feat:`, `fix:`, `refactor:`); cập nhật trạng thái ngắn gọn trong [TASKS.md](./TASKS.md).
 
-## Definition of Done chung
+> [!NOTE]
+> Không bắt buộc reviewer, agent review, hội đồng, chữ ký, Evidence ID, checklist REL/CT hay biên bản bàn giao. Lập trình viên tập trung 100% vào mã nguồn, kiểm thử thực tế và chất lượng runtime.
 
-Một task được hoàn thành khi:
+---
 
-1. Thay đổi đáp ứng yêu cầu, dependency kỹ thuật và phạm vi đang thực hiện.
-2. Kiểm tra phù hợp đã đạt; phần chưa kiểm được được ghi rõ, không coi là đã đạt.
-3. Kết quả được ghi ngắn gọn trong `TASKS.md` và các file liên quan được commit.
+## 4. Definition of Done (DoD)
 
-## Lệnh kiểm tra thường dùng
+Một task được coi là hoàn thành khi:
+1. Mã nguồn đáp ứng đầy đủ yêu cầu nghiệp vụ và tuân thủ ranh giới Clean Architecture.
+2. Kiểm tra phù hợp (Unit Tests / Integration Tests) đã chạy và đạt; không suy đoán hoặc báo cáo ảo.
+3. Cập nhật kết quả ngắn gọn vào [TASKS.md](./TASKS.md) (và [DECISIONS.md](./DECISIONS.md) nếu có quyết định kiến trúc lâu dài mới).
+4. Các file liên quan được stage và commit sạch sẽ vào Git.
 
-- API: `dotnet test WordSoulApi/WordSoulApi.sln` hoặc `dotnet build WordSoulApi/WordSoulApi.sln`.
-- LocalDB là instance theo tài khoản Windows: sandbox `Nhanh\CodexSandboxOffline` chỉ kiểm tra model/sinh script; việc `database update` cho instance của `Nhanh\tranv` phải chạy trong PowerShell của chính tài khoản đó. Lỗi `Cannot create an automatic instance` từ sandbox không chứng minh database hoặc migration bị hỏng.
-- Learner web: chạy lint, test và build liên quan trong `wordsoul-app`.
-- Admin: chạy lint và build trong `wordsoul-admin`.
-- Mobile: chạy `npx tsc --noEmit` và kiểm tra hành trình Expo bị tác động.
-- Task tài liệu: kiểm tra liên kết Markdown, bảng, trạng thái và phạm vi diff; không cần build mã nguồn.
+---
 
-## Tài liệu chi tiết khi cần
+## 5. Bản đồ Tài liệu Tham khảo
 
-- [Tổng quan cũ](./01-tong-quan/TONG-QUAN-HE-THONG.md)
-- [Danh mục module](./02-modules/README.md)
-- [Kế hoạch Giai đoạn A](./03-ke-hoach-giai-doan-a/KE-HOACH-TRIEN-KHAI-GIAI-DOAN-A-B.md)
-- [REL/CT Lát 0](./04-thuc-thi/lat-0/README.md)
-- [Bộ kiểm tra Cổng A](./05-bang-chung/cong-a/README.md)
+- 🏛️ [Kiến trúc Hệ thống (ARCHITECTURE.md)](./ARCHITECTURE.md)
+- 🛠️ [Hướng dẫn Phát triển & Setup (DEVELOPMENT_GUIDE.md)](./DEVELOPMENT_GUIDE.md)
+- 🗺️ [Lộ trình Sản phẩm (ROADMAP.md)](./ROADMAP.md)
+- 📋 [Bảng Backlog & Task (TASKS.md)](./TASKS.md)
+- ⚖️ [Sổ Quyết định Kiến trúc ADR (DECISIONS.md)](./DECISIONS.md)
+- 📖 [Đặc tả nghiệp vụ chi tiết các module (specs/)](./specs/README.md)
+- 📦 [Kho tài liệu lưu trữ giai đoạn cũ (archive/)](./archive/)

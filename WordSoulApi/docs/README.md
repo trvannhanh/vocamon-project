@@ -1,27 +1,73 @@
-# WordSoul Docs
+# WordSoul Documentation
 
-Chỉ có ba tài liệu vận hành cần đọc và cập nhật thường xuyên:
+Chào mừng đến với tài liệu kỹ thuật của hệ sinh thái **WordSoul (Vocamon)** — Nền tảng học từ vựng tiếng Anh kết hợp thuật toán lặp lại ngắt quãng (SM-2 SRS) và cơ chế Gamification đấu trường Pokémon (PvE Gym Leader & Realtime PvP 1v1).
 
-1. [PROJECT.md](./PROJECT.md): mục tiêu, kiến trúc, quy tắc và Definition of Done.
-2. [DECISIONS.md](./DECISIONS.md): quyết định đang có hiệu lực và câu hỏi chưa chốt.
-3. [TASKS.md](./TASKS.md): backlog, dependency, trạng thái và kết quả/commit.
+---
 
-Mốc chuyển pha hiện tại: [Tổng kết Giai đoạn A và khởi động Giai đoạn B](./00-dinh-huong/TONG-KET-GIAI-DOAN-A-VA-KHOI-DONG-GIAI-DOAN-B.md).
+## 1. Cấu trúc Hệ thống
 
-Mốc mới nhất: [Tổng kết Giai đoạn B và đánh giá chuyển tiếp C](./00-dinh-huong/TONG-KET-GIAI-DOAN-B-VA-CHUYEN-TIEP-C.md). Trước khi publish, đọc [đánh giá xuất bản tài liệu lên repository public](./00-dinh-huong/DANH-GIA-XUAT-BAN-TAI-LIEU-REPO-PUBLIC.md).
+Dự án được tổ chức dạng monorepo gồm 4 subproject chính:
 
-Backlog C đã chọn: [Kế hoạch triển khai Giai đoạn C](./00-dinh-huong/KE-HOACH-TRIEN-KHAI-GIAI-DOAN-C.md); execution tiếp tục phụ thuộc C0-T002.
+| Dự án | Công nghệ | Vai trò |
+|---|---|---|
+| **`WordSoulApi/`** | .NET 10 (LTS), ASP.NET Core 10, EF Core 10, SignalR | Backend REST API, Domain Engine, Realtime Hubs, Background Workers |
+| **`wordsoul-app/`** | React 19, TypeScript, Vite 7, Tailwind CSS v4, Redux Toolkit | Ứng dụng Web dành cho người học (Learner Web SPA) |
+| **`wordsoul-admin/`** | Next.js 16, React 19, TypeScript, Ant Design 6 | Cổng thông tin quản trị nội dung và vận hành hệ thống |
+| **`wordsoul-mobile/`** | Expo SDK 56, React Native 0.85, TypeScript, NativeWind | Ứng dụng di động đa nền tảng (iOS / Android) |
 
-## Quy trình
+---
 
-```text
-Chọn task → Đang thực hiện → Làm → Kiểm tra → Ghi kết quả/commit → Hoàn thành
+## 2. Bản đồ Tài liệu (Core Docs)
+
+Toàn bộ tài liệu vận hành và phát triển của dự án được tập trung tại các tài liệu cốt lõi sau:
+
+1. 🏛️ **[ARCHITECTURE.md](./ARCHITECTURE.md)**: Kiến trúc hệ thống toàn diện, Clean Architecture 4 tầng, mô hình dữ liệu quan hệ (31 bảng), cơ chế cache/coordination Redis, giao tiếp Real-time SignalR và hệ thống xác thực.
+2. 🛠️ **[DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md)**: Hướng dẫn thiết lập môi trường, cấu hình LocalDB SQL Server, chạy migrations, kiểm thử Unit/Integration và quy chuẩn code (Code Standards).
+3. 🗺️ **[ROADMAP.md](./ROADMAP.md)**: Lộ trình phát triển sản phẩm theo các Milestone thực tế (Core Learning Loop, Pet System, Battle Arena, Gamification & AI Integration).
+4. 📋 **[TASKS.md](./TASKS.md)**: Bảng theo dõi công việc và Backlog tính năng đang thực hiện.
+5. ⚖️ **[DECISIONS.md](./DECISIONS.md)**: Sổ ghi nhận các quyết định kiến trúc cốt lõi (Architecture Decision Records - ADR) có hiệu lực lâu dài.
+6. 📖 **[specs/](./specs/README.md)**: Đặc tả chi tiết các module nghiệp vụ (Học từ vựng, SRS SM-2, Pet & Tiến hóa, Đấu trường, Daily Quest, Thành tựu).
+7. 📦 **[archive/](./archive/)**: Kho lưu trữ các tài liệu, biên bản và báo cáo của các giai đoạn trước đây.
+
+---
+
+## 3. Khởi động nhanh (Quick Start)
+
+### Backend API (`WordSoulApi`)
+```bash
+# Build toàn bộ solution
+dotnet build WordSoulApi.sln
+
+# Chạy toàn bộ 1,119 tests (Unit + Integration)
+dotnet test
+
+# Cập nhật database SQL Server LocalDB
+dotnet ef database update --project WordSoul.Infrastructure --startup-project WordSoul.Api
+
+# Khởi chạy API Server (Swagger / Scalar & Background Workers)
+dotnet run --project WordSoul.Api
 ```
 
-Nếu thiếu dữ liệu, công cụ hoặc dependency kỹ thuật thật, dùng `Bị chặn` và ghi hành động tiếp theo. WSA-7K2 tự quyết định và tự nghiệm thu; Git là nhật ký công việc.
+### Learner Web (`wordsoul-app`)
+```bash
+cd wordsoul-app
+npm install
+npm run dev      # http://localhost:5173
+npm test         # Chạy Vitest
+npm run build    # Kiểm tra production build
+```
 
-## Tài liệu tham khảo
+### Admin Portal (`wordsoul-admin`)
+```bash
+cd wordsoul-admin
+npm install
+npm run dev      # http://localhost:3000
+npm run build
+```
 
-Các thư mục `01-tong-quan` đến `05-bang-chung` chứa phân tích module, kế hoạch cũ, REL/CT và checklist chi tiết. Chỉ đọc khi task liên quan; không đồng bộ trạng thái vào các tracker, bảng import, sổ bàn giao hoặc nhật ký cũ. `90-luu-tru` chỉ dùng để truy vết.
-
-Codex dùng [`$wordsoul-doc-workflow`](../.agents/skills/wordsoul-doc-workflow/SKILL.md) cho mọi thay đổi task hoặc tài liệu WordSoul.
+### Mobile App (`wordsoul-mobile`)
+```bash
+cd wordsoul-mobile
+npm install
+npx expo start
+```

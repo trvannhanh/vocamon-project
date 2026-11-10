@@ -1,0 +1,102 @@
+# WordSoul Development Guide
+
+Hướng dẫn chi tiết dành cho lập trình viên phát triển hệ thống **WordSoul**.
+
+---
+
+## 1. Yêu cầu Môi trường (Prerequisites)
+
+- **.NET 10 SDK** (phiên bản `10.0.300` trở lên): Kiểm tra bằng lệnh `dotnet --version`.
+- **Node.js** (phiên bản LTS 20.x hoặc 22.x) & npm.
+- **SQL Server LocalDB** (đi kèm Visual Studio hoặc cài đặt độc lập `SqlLocalDB.msi`).
+- **Git** (đã cấu hình name và email).
+- **Trình soạn thảo / IDE**: Visual Studio 2026, VS Code (kèm C# Dev Kit), hoặc JetBrains Rider.
+
+---
+
+## 2. Thiết lập Môi trường Local (Local Setup)
+
+### 2.1 Cấu hình `appsettings.Development.json`
+Đảm bảo file [`WordSoul.Api/Appsettings/appsettings.Development.json`](file:///d:/NhanhWorkspace/vocamon-project/WordSoulApi/WordSoul.Api/Appsettings/appsettings.Development.json) có chuỗi kết nối cục bộ:
+
+```json
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=(localdb)\\MSSQLLocalDB;Database=wordsoul-sql-dev-local;Trusted_Connection=True;TrustServerCertificate=True;"
+  }
+}
+```
+
+> [!NOTE]
+> Instance `(localdb)\MSSQLLocalDB` chạy dưới tài khoản Windows của bạn. Nếu instance chưa được khởi chạy, bạn có thể chạy:
+> ```powershell
+> sqllocaldb start MSSQLLocalDB
+> ```
+
+### 2.2 Cập nhật Database (EF Core Migrations)
+Để áp dụng toàn bộ migrations lên cơ sở dữ liệu local:
+```bash
+dotnet ef database update --project WordSoul.Infrastructure --startup-project WordSoul.Api
+```
+
+Khi bạn thay đổi model trong `WordSoul.Domain` hoặc cấu hình Fluent API trong `WordSoulDbContext`:
+```bash
+dotnet ef migrations add <TenMigration> --project WordSoul.Infrastructure --startup-project WordSoul.Api
+```
+
+> [!IMPORTANT]
+> - Nếu thêm cột `NOT NULL` hoặc `CHECK constraint` lên bảng đã có dữ liệu, hãy luôn viết câu lệnh `UPDATE` backfill dữ liệu cũ trong phương thức `Up()` trước khi gọi `AddCheckConstraint`.
+> - Nếu bảng có Database Trigger (như `BattleSessions`), hãy luôn đăng ký `table.HasTrigger(...)` trong `WordSoulDbContext` để EF Core không dùng mệnh đề `OUTPUT` gây lỗi SQL Server.
+
+---
+
+## 3. Quy trình Kiểm thử (Testing)
+
+Dự án sở hữu bộ test toàn diện với hơn 1,100 automated tests.
+
+### Chạy kiểm thử Backend:
+```bash
+# Chạy toàn bộ 1,119 tests
+dotnet test
+
+# Chạy riêng Unit Tests (WordSoul.Tests - 974 tests)
+dotnet test WordSoul.Tests
+
+# Chạy riêng Integration Tests (WordSoul.IntegrationTests - 145 tests)
+dotnet test WordSoul.IntegrationTests
+```
+
+### Chạy kiểm thử Frontend:
+```bash
+# Trong thư mục wordsoul-app
+cd wordsoul-app
+npm test
+```
+
+---
+
+## 4. Quy chuẩn Viết Code (Code Conventions)
+
+### 4.1 C# / .NET 10 Standards
+- **Nullable Reference Types**: Bật `Nullable` trên toàn bộ dự án. Không sử dụng toán tử dập tắt cảnh báo `!` tùy tiện trừ khi đã kiểm tra an toàn.
+- **Clean Architecture Boundaries**:
+  - Không truy vấn trực tiếp `DbContext` từ Controller; luôn gọi qua Application Service.
+  - Không truyền trực tiếp Domain Entity ra ngoài API; luôn ánh xạ (map) qua DTO.
+- **Xử lý Ngoại lệ**:
+  - Ném các Exception nghiệp vụ được định nghĩa trong `WordSoul.Application.Exceptions` (ví dụ: `ActiveMatchExistsException`, `PetAlreadyClaimedException`).
+  - Middleware `ApiProblemDetailsExceptionHandler` sẽ tự động chuyển đổi thành phản hồi HTTP Problem Details (RFC 7807) chuẩn mực.
+- **Async/Await**: Sử dụng `async`/`await` cho tất cả các thao tác I/O (Database, Network, File), truyền `CancellationToken` xuyên suốt.
+
+### 4.2 TypeScript / React Standards
+- Bật Strict Mode trong `tsconfig.json`. Không sử dụng kiểu `any`.
+- Giữ logic gọi API và quản lý State tách biệt khỏi giao diện (tách vào custom hooks và services).
+- Sử dụng Tailwind CSS utilities cho styling đồng nhất.
+
+### 4.3 Quy tắc Commit (Git Commits)
+Sử dụng chuẩn **Conventional Commits**:
+- `feat: <nội dung>` — Thêm tính năng mới.
+- `fix: <nội dung>` — Sửa lỗi.
+- `refactor: <nội dung>` — Tối ưu hóa code mà không thay đổi hành vi nghiệp vụ.
+- `test: <nội dung>` — Bổ sung hoặc sửa test.
+- `docs: <nội dung>` — Cập nhật tài liệu.
+- `chore: <nội dung>` — Thay đổi cấu hình build, dependency packages.

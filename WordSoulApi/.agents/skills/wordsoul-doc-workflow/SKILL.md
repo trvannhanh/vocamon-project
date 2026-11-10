@@ -3,14 +3,23 @@ name: wordsoul-doc-workflow
 description: Keep WordSoul task results and useful project documentation concise while following the ordinary developer workflow.
 ---
 
-# WordSoul developer workflow
+# WordSoul Developer Workflow
 
-Follow the user's task: implement in dependency order, run appropriate checks, update the task briefly, and commit when verified. User instructions take precedence over process suggestions in this skill.
+Follow the user's task: plan technically, implement in Clean Architecture dependency order, run appropriate checks, update the task in `docs/TASKS.md`, and commit when verified.
 
-- Read only the code and documentation needed for the current change. `docs/PROJECT.md` contains project guidance; `docs/TASKS.md` contains current tasks; consult `docs/DECISIONS.md` only for relevant decisions.
-- Make routine implementation choices and continue authorized work. Ask only when missing information affects the result, the scope changes significantly, or the user must perform an unavailable action.
-- Do not require reviewer or agent review, an approval board, signatures, Evidence IDs, REL/CT checklists, handoff records, or separate acceptance reports. Older procedural documents are references.
-- Choose tests/build/lint for the changed behavior. Record the outcome and any unverified part honestly; do not repeat broad checks without a technical reason.
-- Update the affected task with a short result. Use `Chưa bắt đầu`, `Đang thực hiện`, `Bị chặn`, or `Hoàn thành`; leave incomplete scope open and describe real blockers directly.
-- Update `DECISIONS.md` only for a durable decision and `PROJECT.md` only when common guidance changes. Git supplies the work log; do not create parallel trackers or paperwork.
-- Preserve existing user changes and keep secrets/personal data out of Git. Stage only the current work and commit according to the user's existing instruction.
+- **Developer First**: Focus on executable code, automated tests, and real runtime behavior. Do not require approval boards, reviewer sign-offs, Evidence IDs, REL/CT checklists, or duplicate trackers.
+- **Documentation Map**:
+  - `docs/README.md`: Entry point and quick start.
+  - `docs/ARCHITECTURE.md`: Clean Architecture, Storage, SignalR, Auth, and Invariants.
+  - `docs/DEVELOPMENT_GUIDE.md`: Local setup, migrations, tests, and conventions.
+  - `docs/ROADMAP.md`: Realistic product roadmap.
+  - `docs/TASKS.md`: Active feature backlog and task status.
+  - `docs/DECISIONS.md`: Living Architecture Decision Records (ADRs).
+  - `docs/specs/`: Detailed module specifications (M01 to M12).
+  - `docs/archive/`: Historical records and archived phase deliverables.
+- **Workflow Steps**:
+  1. Pick or confirm the task in `docs/TASKS.md`.
+  2. Implement cleanly across `Domain` ➔ `Application` ➔ `Infrastructure` ➔ `Api` / `Frontend`.
+  3. Run relevant unit/integration tests and verify builds.
+  4. Record a concise result in `docs/TASKS.md` (`Chưa bắt đầu`, `Đang thực hiện`, `Bị chặn`, `Hoàn thành`).
+  5. Stage relevant files and create clean Conventional Commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`).
