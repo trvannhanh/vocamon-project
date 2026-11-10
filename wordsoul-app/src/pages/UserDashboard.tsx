@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { 
   Sparkles, 
@@ -7,11 +7,7 @@ import {
   AlertTriangle, 
   Mic, 
   CalendarCheck, 
-  LayoutDashboard,
-  Swords,
-  BookOpen,
-  PawPrint,
-  ChevronRight
+  LayoutDashboard
 } from 'lucide-react';
 import { createReviewSession } from '../services/learningSession';
 import { getUserProgress } from '../services/user';
@@ -182,86 +178,20 @@ const UserDashboard: React.FC = () => {
       {/* Main Single-Viewport Content Area (No Global Page Scroll) */}
       <main className="flex-1 min-h-0 relative z-10 overflow-hidden px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
         <div className="max-w-7xl mx-auto h-full flex flex-col overflow-hidden">
-          {/* TAB 1: OVERVIEW (Balanced 2-Column Command Center, Zero Void) */}
+          {/* TAB 1: OVERVIEW */}
           {activeTab === 'overview' && (
             <div className="h-full overflow-y-auto custom-scrollbar pr-1">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
-                {/* Left Column (Hero Deck + 3 Quick Action Tiles) */}
-                <div className="lg:col-span-7 xl:col-span-8 space-y-4">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <div className="lg:col-span-7 xl:col-span-8">
                   <ReviewBox
                     progress={dashboard}
                     loading={loading}
                     onCreateReviewSession={handleCreateReviewSession}
                   />
-
-                  {/* 3 Quick Game Mode Launchers (Functional, No Empty Void, Zero Fluff) */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <Link
-                      to="/pvp"
-                      className="p-3 bg-[var(--ws-bg-surface)] border-2 border-[var(--ws-border-color)] hover:border-amber-400 pixel-notched transition-all group flex items-center justify-between"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="p-2 bg-amber-500/10 text-amber-500 rounded-none shrink-0 border border-amber-500/30">
-                          <Swords className="w-4 h-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <span className="font-pixel text-xs text-[var(--ws-text-primary)] group-hover:text-amber-500 block truncate">
-                            Đấu Trường
-                          </span>
-                          <span className="text-[11px] text-[var(--ws-text-secondary)] block truncate">
-                            PvP & Gym
-                          </span>
-                        </div>
-                      </div>
-                      <ChevronRight className="w-3.5 h-3.5 text-[var(--ws-text-muted)] group-hover:text-amber-500 shrink-0" />
-                    </Link>
-
-                    <Link
-                      to="/vocabularySet"
-                      className="p-3 bg-[var(--ws-bg-surface)] border-2 border-[var(--ws-border-color)] hover:border-cyan-400 pixel-notched transition-all group flex items-center justify-between"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="p-2 bg-cyan-500/10 text-cyan-500 rounded-none shrink-0 border border-cyan-500/30">
-                          <BookOpen className="w-4 h-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <span className="font-pixel text-xs text-[var(--ws-text-primary)] group-hover:text-cyan-500 block truncate">
-                            Bộ Từ Vựng
-                          </span>
-                          <span className="text-[11px] text-[var(--ws-text-secondary)] block truncate">
-                            Khám phá mới
-                          </span>
-                        </div>
-                      </div>
-                      <ChevronRight className="w-3.5 h-3.5 text-[var(--ws-text-muted)] group-hover:text-cyan-500 shrink-0" />
-                    </Link>
-
-                    <Link
-                      to="/pets"
-                      className="p-3 bg-[var(--ws-bg-surface)] border-2 border-[var(--ws-border-color)] hover:border-purple-400 pixel-notched transition-all group flex items-center justify-between"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="p-2 bg-purple-500/10 text-purple-500 rounded-none shrink-0 border border-purple-500/30">
-                          <PawPrint className="w-4 h-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <span className="font-pixel text-xs text-[var(--ws-text-primary)] group-hover:text-purple-500 block truncate">
-                            Kho Thú Cưng
-                          </span>
-                          <span className="text-[11px] text-[var(--ws-text-secondary)] block truncate">
-                            Đồng hành
-                          </span>
-                        </div>
-                      </div>
-                      <ChevronRight className="w-3.5 h-3.5 text-[var(--ws-text-muted)] group-hover:text-purple-500 shrink-0" />
-                    </Link>
-                  </div>
                 </div>
 
-                {/* Right Column (Trainer Profile + Daily Quests) */}
-                <div className="lg:col-span-5 xl:col-span-4 space-y-4">
+                <div className="lg:col-span-5 xl:col-span-4">
                   <ProfileCard />
-                  <QuestList />
                 </div>
               </div>
             </div>
