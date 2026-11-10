@@ -21,9 +21,9 @@ const StruggleWordsBox: React.FC<StruggleWordsBoxProps> = ({
     return (
       <SoulCard variant="raised" padding="md" className="text-center">
         <div className="flex flex-col items-center py-6">
-          <CheckCircle2 className="w-10 h-10 text-emerald-400 mb-2" strokeWidth={2.5} />
-          <h4 className="font-pixel text-sm text-emerald-300">{t('dashboard:struggle.empty_title')}</h4>
-          <p className="font-sans text-xs text-slate-300 mt-1 max-w-sm">
+          <CheckCircle2 className="w-10 h-10 text-emerald-500 mb-2" strokeWidth={2.5} />
+          <h4 className="font-pixel text-sm text-emerald-600 dark:text-emerald-300">{t('dashboard:struggle.empty_title')}</h4>
+          <p className="font-sans text-xs text-[var(--ws-text-secondary)] mt-1 max-w-sm">
             {t('dashboard:struggle.empty_desc')}
           </p>
         </div>
@@ -62,19 +62,19 @@ const StruggleWordsBox: React.FC<StruggleWordsBoxProps> = ({
         {displayedWords.map((item, index) => (
           <div
             key={`${item.vocabularyId}-${index}`}
-            className="flex items-center justify-between p-2.5 bg-slate-950/80 border border-slate-800 hover:border-red-600/70 transition-colors"
+            className="flex items-center justify-between p-2.5 bg-[var(--ws-bg-inset)] border border-[var(--ws-border-color)] hover:border-red-500 transition-colors"
           >
             <div className="min-w-0 pr-2">
-              <span className="font-pixel text-xs text-cyan-300 block truncate">
+              <span className="font-pixel text-xs text-cyan-600 dark:text-cyan-300 block truncate">
                 {item.word}
               </span>
-              <span className="font-sans text-[11px] text-slate-300 block mt-0.5 truncate">
+              <span className="font-sans text-[11px] text-[var(--ws-text-secondary)] block mt-0.5 truncate">
                 {item.meaning}
               </span>
             </div>
 
             <div className="shrink-0">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-red-950/50 border border-red-700 text-red-300 font-pixel text-[11px]">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-red-500/10 border border-red-500/40 text-red-700 dark:text-red-300 font-pixel text-[11px]">
                 {t('dashboard:struggle.wrong_count', { count: item.wrongCount })}
               </span>
             </div>

@@ -1,6 +1,6 @@
 /* ==========================================================================
-   WordSoul Design System - Tokens (Phase 1)
-   Architecture: Tailwind v4 Theme & Semantic Variables
+   WordSoul Design System - Tokens (Phase 1 Refined with Light/Dark Support)
+   Architecture: Tailwind v4 Theme & Dual Mode Semantic Variables
    ========================================================================== */
 
 @theme {
@@ -86,14 +86,60 @@
 }
 
 /* ==========================================================================
-   Semantic Theme Variables Layer (Mapped to core tokens)
+   Semantic Theme Variables: Light Mode (Default :root)
    ========================================================================== */
 :root {
+  /* Surfaces */
+  --ws-bg-canvas: #f1f5f9;
+  --ws-bg-surface: #ffffff;
+  --ws-bg-elevated: #e2e8f0;
+  --ws-bg-inset: #f8fafc;
+
+  /* Borders & Dividers */
+  --ws-border-color: #cbd5e1;
+  --ws-bevel-light: #ffffff;
+  --ws-bevel-dark: #94a3b8;
+  --ws-bevel-amber-light: #fef08a;
+  --ws-bevel-amber-dark: #b45309;
+  --ws-bevel-soul-light: #a5f3fc;
+  --ws-bevel-soul-dark: #0891b2;
+
+  /* Text & Readability */
+  --ws-text-primary: #0f172a;
+  --ws-text-secondary: #475569;
+  --ws-text-muted: #64748b;
+  --ws-text-on-soul: #060a14;
+  --ws-text-on-amber: #060a14;
+
+  /* Status */
+  --ws-success: #059669;
+  --ws-danger: #dc2626;
+  --ws-warning: #d97706;
+  --ws-magic: #0891b2;
+  --ws-legendary: #9333ea;
+
+  /* Focus Indicator (A11y) */
+  --ws-focus-ring: #0891b2;
+}
+
+/* ==========================================================================
+   Semantic Theme Variables: Dark Mode (.dark class on html/documentElement)
+   ========================================================================== */
+.dark {
   /* Surfaces */
   --ws-bg-canvas: #060a14;
   --ws-bg-surface: #0d1526;
   --ws-bg-elevated: #182338;
   --ws-bg-inset: #04070e;
+
+  /* Borders & Dividers */
+  --ws-border-color: #1e293b;
+  --ws-bevel-light: #5b729f;
+  --ws-bevel-dark: #03050a;
+  --ws-bevel-amber-light: #fcd34d;
+  --ws-bevel-amber-dark: #78350f;
+  --ws-bevel-soul-light: #67e8f9;
+  --ws-bevel-soul-dark: #0e7490;
 
   /* Text & Readability */
   --ws-text-primary: #f8fafc;
@@ -101,14 +147,6 @@
   --ws-text-muted: #64748b;
   --ws-text-on-soul: #060a14;
   --ws-text-on-amber: #060a14;
-
-  /* Pixel Bevels (Light on Top/Left, Dark on Bottom/Right) */
-  --ws-bevel-light: #2c3b55;
-  --ws-bevel-dark: #03050a;
-  --ws-bevel-amber-light: #fcd34d;
-  --ws-bevel-amber-dark: #78350f;
-  --ws-bevel-soul-light: #67e8f9;
-  --ws-bevel-soul-dark: #0e7490;
 
   /* Status */
   --ws-success: #10b981;

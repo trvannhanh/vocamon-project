@@ -58,10 +58,10 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
       <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />
 
       {/* Header status bar */}
-      <div className="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-800">
+      <div className="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-[var(--ws-border-color)]">
         <div className="flex items-center gap-2">
           <span className="w-2.5 h-2.5 bg-emerald-400 animate-pulse" />
-          <span className="font-pixel text-xs text-amber-300 uppercase tracking-wider">
+          <span className="font-pixel text-xs text-amber-500 dark:text-amber-300 uppercase tracking-wider">
             {t('dashboard:title')}
           </span>
         </div>
@@ -79,14 +79,16 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
       {/* Pet Companion Section */}
       {petLoading ? (
         <div className="flex justify-center items-center h-24 mb-4 animate-pulse">
-          <span className="font-pixel text-xs text-amber-300">{t('dashboard:hero.pet_loading')}</span>
+          <span className="font-pixel text-xs text-amber-500 dark:text-amber-300">
+            {t('dashboard:hero.pet_loading')}
+          </span>
         </div>
       ) : pet ? (
-        <div className="flex flex-col sm:flex-row items-center gap-4 p-3.5 bg-slate-900/80 border border-slate-700/80 mb-4 pixel-notched">
+        <div className="flex flex-col sm:flex-row items-center gap-4 p-3.5 bg-[var(--ws-bg-elevated)] border border-[var(--ws-border-color)] mb-4 pixel-notched">
           {/* Pet Sprite Box */}
           <div
-            className={`w-16 h-16 shrink-0 border-2 border-slate-600 flex items-center justify-center overflow-hidden bg-cover bg-center ${
-              typeBackgrounds[pet.type] || 'bg-slate-950'
+            className={`w-16 h-16 shrink-0 border-2 border-[var(--ws-border-color)] flex items-center justify-center overflow-hidden bg-cover bg-center ${
+              typeBackgrounds[pet.type] || 'bg-[var(--ws-bg-inset)]'
             }`}
           >
             <img
@@ -103,7 +105,7 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
           {/* Pet Info */}
           <div className="flex-1 min-w-0 text-center sm:text-left w-full">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h4 className="font-pixel text-sm sm:text-base text-amber-300 truncate">
+              <h4 className="font-pixel text-sm sm:text-base text-amber-500 dark:text-amber-300 truncate">
                 {pet.name.toUpperCase()}
               </h4>
               <SoulBadge variant="b1" size="sm">
@@ -113,9 +115,9 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
 
             {/* EXP Bar */}
             <div className="mt-2">
-              <div className="flex justify-between text-[11px] font-mono text-slate-300 mb-1">
+              <div className="flex justify-between text-[11px] font-mono text-[var(--ws-text-secondary)] mb-1">
                 <span>{t('dashboard:hero.pet_exp')}</span>
-                <span className="text-amber-400 font-bold">{pet.experience ?? 0} / 100</span>
+                <span className="text-amber-500 dark:text-amber-400 font-bold">{pet.experience ?? 0} / 100</span>
               </div>
               <div className="pixel-bar-track h-3">
                 <div
@@ -127,13 +129,13 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
           </div>
         </div>
       ) : (
-        <div className="flex flex-col items-center p-3 bg-slate-900/50 border border-slate-800 mb-4 text-center">
+        <div className="flex flex-col items-center p-3 bg-[var(--ws-bg-elevated)] border border-[var(--ws-border-color)] mb-4 text-center">
           <img
             src="https://res.cloudinary.com/dqpkxxzaf/image/upload/v1756453095/boy_c1k3lt.gif"
             alt="Trainer"
             className="w-12 h-12 object-cover pixel-art mb-1.5"
           />
-          <p className="font-sans text-xs text-slate-300 mb-2.5">
+          <p className="font-sans text-xs text-[var(--ws-text-secondary)] mb-2.5">
             {t('dashboard:hero.pet_empty')}
           </p>
           <Link to="/pets">
@@ -148,13 +150,13 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
       <div className="text-center">
         {hasReviewWords ? (
           <div className="space-y-3">
-            <div className="p-2.5 bg-amber-950/30 border border-amber-600/50 text-amber-200">
+            <div className="p-2.5 bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-200">
               <p className="font-sans text-xs sm:text-sm leading-relaxed">
                 <span>
                   {t('dashboard:hero.review_words_count', { count: progress?.reviewWordCount })}
                 </span>
                 {progress?.nextReviewTime && (
-                  <span className="block text-xs text-slate-300 font-mono mt-0.5">
+                  <span className="block text-xs text-[var(--ws-text-secondary)] font-mono mt-0.5">
                     ({t('dashboard:hero.review_next_time', { time: new Date(progress.nextReviewTime).toLocaleTimeString() })})
                   </span>
                 )}
@@ -175,7 +177,7 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="p-2.5 bg-slate-900/60 border border-slate-700/80 text-slate-200">
+            <div className="p-2.5 bg-[var(--ws-bg-inset)] border border-[var(--ws-border-color)] text-[var(--ws-text-primary)]">
               <p className="font-sans text-xs sm:text-sm leading-relaxed">
                 {pet ? (
                   <span>
