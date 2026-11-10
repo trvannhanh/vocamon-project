@@ -1,0 +1,47 @@
+{
+  "title": "Dashboard",
+  "subtitle": "Learning Control Center",
+  "hero": {
+    "status_ready": "Ready",
+    "streak_days": "{{count}}-day streak",
+    "pet_loading": "Loading companion pet...",
+    "pet_empty": "No active companion pet selected.",
+    "pet_select": "Select Pet",
+    "pet_exp": "EXP",
+    "review_words_count": "You have {{count}} words due for review today.",
+    "review_next_time": "Next session: {{time}}",
+    "review_btn": "Review Now",
+    "review_feed_btn": "Feed & Review",
+    "completed_title": "Review completed for today.",
+    "completed_pet_desc": "{{name}} is fully fed. Learn new words to gain more EXP!",
+    "completed_no_pet_desc": "You have finished all reviews for today. Ready to explore new words!",
+    "learn_new_btn": "Learn New Words"
+  },
+  "tabs": {
+    "overview": "Overview",
+    "srs": "SRS Stats",
+    "struggle": "Struggle Words",
+    "pronunciation": "Pronunciation",
+    "quests": "Daily Quests"
+  },
+  "profile": {
+    "title": "Trainer Profile",
+    "subtitle": "Rank and statistics",
+    "level": "Lv. {{level}}",
+    "xp": "Total EXP",
+    "ap": "Total AP",
+    "pets": "Pets",
+    "streak": "Streak",
+    "detail_btn": "View Details"
+  },
+  "struggle": {
+    "title": "Struggle Words",
+    "subtitle": "Words with high error rates needing review",
+    "empty_title": "No Struggle Words",
+    "empty_desc": "Great job! All learned words were answered accurately.",
+    "wrong_count": "Missed: {{count}}",
+    "practice_btn": "Practice Weak Words"
+  },
+  "loading": "Loading data...",
+  "retry": "Retry"
+}

@@ -1,37 +1,39 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Award, Shield, Flame, UserCheck } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../../hooks/Auth/useAuth';
 import { SoulCard } from '../soul-ui/SoulCard';
 import { SoulButton } from '../soul-ui/SoulButton';
 import { SoulBadge } from '../soul-ui/SoulBadge';
 
 const ProfileCard: React.FC = () => {
+  const { t } = useTranslation(['dashboard', 'common']);
   const { user } = useAuth();
 
   return (
     <SoulCard
       variant="raised"
       notched
-      padding="md"
-      title="Hồ Sơ Nhà Huấn Luyện"
-      subtitle="Thống kê tổng quan & cấp bậc tài khoản"
+      padding="sm"
+      title={t('dashboard:profile.title')}
+      subtitle={t('dashboard:profile.subtitle')}
       action={
         <SoulBadge variant="b1" size="sm">
-          Cấp {user?.level ?? 1}
+          {t('dashboard:profile.level', { level: user?.level ?? 1 })}
         </SoulBadge>
       }
       footer={
         <Link to="/profile" className="w-full">
           <SoulButton variant="ghost" fullWidth size="sm">
-            Xem chi tiết hồ sơ
+            {t('dashboard:profile.detail_btn')}
           </SoulButton>
         </Link>
       }
     >
       {/* Avatar & Trainer Info */}
-      <div className="flex items-center gap-4 mb-5 pb-4 border-b border-slate-800">
-        <div className="w-14 h-14 shrink-0 border-2 border-slate-600 overflow-hidden bg-slate-950 pixel-frame-sunken">
+      <div className="flex items-center gap-3 mb-3 pb-3 border-b border-slate-800">
+        <div className="w-12 h-12 shrink-0 border-2 border-slate-600 overflow-hidden bg-slate-950 pixel-frame-sunken">
           <img
             src={
               user?.avatarUrl ??
@@ -42,54 +44,54 @@ const ProfileCard: React.FC = () => {
           />
         </div>
         <div className="min-w-0 flex-1">
-          <h4 className="font-pixel text-base text-amber-300 truncate">
-            {user?.username ?? 'Tập Sự'}
+          <h4 className="font-pixel text-sm sm:text-base text-amber-300 truncate">
+            {user?.username ?? 'Trainer'}
           </h4>
-          <span className="text-xs text-slate-300 font-sans">
-            Huấn luyện viên WordSoul
+          <span className="text-xs text-slate-400 font-sans">
+            WordSoul
           </span>
         </div>
       </div>
 
       {/* 4 Core Stats Grid */}
-      <div className="grid grid-cols-2 gap-3">
-        <div className="p-3 bg-slate-950/70 border border-slate-800">
-          <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-1">
-            <Award className="w-3.5 h-3.5 text-amber-400" />
-            <span>Kinh nghiệm</span>
+      <div className="grid grid-cols-2 gap-2 text-xs">
+        <div className="p-2 bg-slate-950/70 border border-slate-800">
+          <div className="flex items-center gap-1 text-[11px] text-slate-400 mb-0.5">
+            <Award className="w-3 h-3 text-amber-400" />
+            <span>{t('dashboard:profile.xp')}</span>
           </div>
-          <div className="font-pixel text-base text-amber-300">
+          <div className="font-pixel text-sm text-amber-300">
             {user?.totalXP?.toLocaleString() ?? 0}
           </div>
         </div>
 
-        <div className="p-3 bg-slate-950/70 border border-slate-800">
-          <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-1">
-            <Shield className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Tổng điểm (AP)</span>
+        <div className="p-2 bg-slate-950/70 border border-slate-800">
+          <div className="flex items-center gap-1 text-[11px] text-slate-400 mb-0.5">
+            <Shield className="w-3 h-3 text-cyan-400" />
+            <span>{t('dashboard:profile.ap')}</span>
           </div>
-          <div className="font-pixel text-base text-cyan-300">
+          <div className="font-pixel text-sm text-cyan-300">
             {user?.totalAP?.toLocaleString() ?? 0}
           </div>
         </div>
 
-        <div className="p-3 bg-slate-950/70 border border-slate-800">
-          <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-1">
-            <UserCheck className="w-3.5 h-3.5 text-purple-400" />
-            <span>Thú cưng</span>
+        <div className="p-2 bg-slate-950/70 border border-slate-800">
+          <div className="flex items-center gap-1 text-[11px] text-slate-400 mb-0.5">
+            <UserCheck className="w-3 h-3 text-purple-400" />
+            <span>{t('dashboard:profile.pets')}</span>
           </div>
-          <div className="font-pixel text-base text-purple-300">
+          <div className="font-pixel text-sm text-purple-300">
             {user?.petCount ?? 0}
           </div>
         </div>
 
-        <div className="p-3 bg-slate-950/70 border border-slate-800">
-          <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-1">
-            <Flame className="w-3.5 h-3.5 text-amber-400" />
-            <span>Chuỗi Streak</span>
+        <div className="p-2 bg-slate-950/70 border border-slate-800">
+          <div className="flex items-center gap-1 text-[11px] text-slate-400 mb-0.5">
+            <Flame className="w-3 h-3 text-amber-400" />
+            <span>{t('dashboard:profile.streak')}</span>
           </div>
-          <div className="font-pixel text-base text-amber-400">
-            {user?.streakDays ?? 0} ngày
+          <div className="font-pixel text-sm text-amber-400">
+            {user?.streakDays ?? 0}
           </div>
         </div>
       </div>

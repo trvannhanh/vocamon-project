@@ -64,7 +64,6 @@ export function AppRouter() {
                 <Route path="/vocabularySet" element={<VocabularySet />} />
                 <Route path="/vocabulary-sets/create" element={<CreateVocabularySet />} />
 
-                <Route path="/home" element={<UserDashboard />} />
                 <Route path="/profile" element={<ProfilePage />} />
 
                 <Route path="/gym" element={<GymMap />} />
@@ -89,6 +88,7 @@ export function AppRouter() {
               <Route path="/pronunciation/session" element={<PronunciationSession />} />
 
               <Route element={<NoFooterLayout />}>
+                <Route path="/home" element={<UserDashboard />} />
                 <Route path="/pets" element={<Pets />} />
                 <Route path="/pets/:id" element={<PetDetailPage />} />
                 <Route path="/community" element={<Community />} />

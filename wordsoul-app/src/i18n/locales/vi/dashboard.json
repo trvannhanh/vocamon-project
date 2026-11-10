@@ -1,0 +1,47 @@
+{
+  "title": "Tổng quan",
+  "subtitle": "Bảng điều khiển học tập",
+  "hero": {
+    "status_ready": "Sẵn sàng",
+    "streak_days": "Chuỗi {{count}} ngày",
+    "pet_loading": "Đang tải thú cưng...",
+    "pet_empty": "Chưa chọn thú cưng đồng hành.",
+    "pet_select": "Chọn thú cưng",
+    "pet_exp": "Kinh nghiệm",
+    "review_words_count": "Bạn có {{count}} từ cần ôn tập hôm nay.",
+    "review_next_time": "Phiên tiếp theo: {{time}}",
+    "review_btn": "Ôn tập ngay",
+    "review_feed_btn": "Cho ăn & Ôn tập",
+    "completed_title": "Đã hoàn thành ôn tập hôm nay.",
+    "completed_pet_desc": "{{name}} đã được cho ăn đầy đủ. Hãy học thêm từ mới để nhận thêm EXP!",
+    "completed_no_pet_desc": "Bạn đã ôn tập xong tất cả từ vựng hôm nay. Khám phá thêm bộ từ mới nhé!",
+    "learn_new_btn": "Học từ mới"
+  },
+  "tabs": {
+    "overview": "Tổng quan",
+    "srs": "Tiến độ SRS",
+    "struggle": "Từ cần ôn",
+    "pronunciation": "Phát âm",
+    "quests": "Nhiệm vụ"
+  },
+  "profile": {
+    "title": "Hồ sơ cá nhân",
+    "subtitle": "Cấp độ và chỉ số tài khoản",
+    "level": "Cấp {{level}}",
+    "xp": "Tổng EXP",
+    "ap": "Tổng AP",
+    "pets": "Thú cưng",
+    "streak": "Chuỗi ngày",
+    "detail_btn": "Xem chi tiết"
+  },
+  "struggle": {
+    "title": "Từ vựng cần rèn luyện",
+    "subtitle": "Các từ có tỷ lệ trả lời sai cần ưu tiên ôn tập",
+    "empty_title": "Không có từ yếu",
+    "empty_desc": "Tuyệt vời! Bạn đã trả lời đúng tất cả các từ vựng đã học.",
+    "wrong_count": "Sai: {{count}}",
+    "practice_btn": "Rèn luyện từ yếu"
+  },
+  "loading": "Đang tải dữ liệu...",
+  "retry": "Thử lại"
+}
