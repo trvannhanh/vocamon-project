@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { Flame, BookOpen, Utensils, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../../hooks/Auth/useAuth';
 import { fetchPetDetailById } from '../../../services/pet';
 import { typeBackgrounds, type PetDetailDto } from '../../../types/PetDto';
 import type { UserProgressDto } from '../../../types/UserDto';
+import { SoulButton } from '../soul-ui/SoulButton';
+import { SoulCard } from '../soul-ui/SoulCard';
+import { SoulBadge } from '../soul-ui/SoulBadge';
 
 interface ReviewBoxProps {
   progress: UserProgressDto | null;
@@ -40,130 +43,169 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
     loadActivePet();
   }, [user?.petActiveId]);
 
+  const hasReviewWords = progress && progress.reviewWordCount > 0;
+
   return (
-    <motion.div
-      className="review-box-background pixel-border rounded-xl p-6 text-center"
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
+    <SoulCard
+      variant="raised"
+      notched
+      padding="lg"
+      className="relative overflow-hidden"
     >
+      {/* Ambient background glow */}
+      <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />
+
+      {/* Header status bar */}
+      <div className="flex items-center justify-between gap-3 mb-6 pb-4 border-b border-slate-700/60">
+        <div className="flex items-center gap-2">
+          <span className="w-2.5 h-2.5 bg-emerald-400 animate-pulse" />
+          <span className="font-pixel text-xs text-amber-300 uppercase tracking-wider">
+            Command Center • Trung Tâm Huấn Luyện
+          </span>
+        </div>
+        {user?.streakDays && user.streakDays > 0 ? (
+          <SoulBadge variant="streak" size="sm">
+            Streak {user.streakDays} ngày
+          </SoulBadge>
+        ) : (
+          <SoulBadge variant="soul" size="sm">
+            Sẵn sàng rèn luyện
+          </SoulBadge>
+        )}
+      </div>
+
+      {/* Pet Companion Section */}
       {petLoading ? (
-        <div className="flex justify-center items-center h-20 mb-4 animate-pulse">
-          <span className="font-pixel text-[10px] text-yellow-300">Đang tìm đồng hành...</span>
+        <div className="flex justify-center items-center h-28 mb-6 animate-pulse">
+          <span className="font-pixel text-xs text-amber-300">Đang triệu hồi đồng hành...</span>
         </div>
       ) : pet ? (
-        <div className="flex flex-col items-center mb-4">
-          {/* Unified active pet companion container */}
-          <div className="flex gap-4 items-center bg-black/50 p-3 rounded-lg border border-gray-700 w-full max-w-md text-left">
-            <div
-              className={`w-16 h-16 rounded border-2 border-double border-white/35 flex items-center justify-center overflow-hidden bg-cover bg-center ${typeBackgrounds[pet.type] || 'bg-gray-900'
-                }`}
-            >
-              <img
-                src={imgSrc}
-                alt={pet.name}
-                className="w-12 h-12 object-contain pixel-art transform hover:scale-115 transition-transform"
-                style={{ imageRendering: 'pixelated' }}
-                onError={() => {
-                  if (imgSrc !== pet.imageUrl) setImgSrc(pet.imageUrl);
-                }}
-              />
+        <div className="flex flex-col sm:flex-row items-center gap-5 p-4 bg-slate-900/70 border border-slate-700/80 mb-6 pixel-notched">
+          {/* Pet Sprite Box */}
+          <div
+            className={`w-20 h-20 shrink-0 border-2 border-slate-600 flex items-center justify-center overflow-hidden bg-cover bg-center ${
+              typeBackgrounds[pet.type] || 'bg-slate-950'
+            }`}
+          >
+            <img
+              src={imgSrc}
+              alt={pet.name}
+              className="w-16 h-16 object-contain pixel-art transform hover:scale-115 transition-transform"
+              style={{ imageRendering: 'pixelated' }}
+              onError={() => {
+                if (imgSrc !== pet.imageUrl) setImgSrc(pet.imageUrl);
+              }}
+            />
+          </div>
+
+          {/* Pet Info */}
+          <div className="flex-1 min-w-0 text-center sm:text-left w-full">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h4 className="font-pixel text-base sm:text-lg text-amber-300 truncate">
+                {pet.name.toUpperCase()}
+              </h4>
+              <SoulBadge variant="b1" size="sm">
+                LV. {pet.level ?? 1}
+              </SoulBadge>
             </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex justify-between items-baseline">
-                <span className="font-press text-[10px] sm:text-xs text-yellow-300 truncate">
-                  {pet.name.toUpperCase()}
-                </span>
-                <span className="font-pixel text-[10px] text-yellow-500">Lv.{pet.level ?? 1}</span>
+
+            {/* EXP Bar */}
+            <div className="mt-2.5">
+              <div className="flex justify-between text-[11px] font-mono text-slate-300 mb-1">
+                <span>Kinh nghiệm pet</span>
+                <span className="text-amber-400 font-bold">{pet.experience ?? 0} / 100 EXP</span>
               </div>
-              {/* Pet XP Bar */}
-              <div className="w-full bg-gray-900 border border-gray-800 h-2.5 p-[1px] rounded-sm mt-1 overflow-hidden">
+              <div className="pixel-bar-track h-3.5">
                 <div
-                  className="bg-yellow-400 h-full rounded-sm"
+                  className="pixel-bar-fill-exp"
                   style={{ width: `${Math.min(100, Math.max(0, pet.experience ?? 0))}%` }}
                 />
-              </div>
-              <div className="flex justify-between text-[8px] text-gray-500 font-pixel mt-0.5">
-                <span>Kinh nghiệm</span>
-                <span>{pet.experience ?? 0} / 100</span>
               </div>
             </div>
           </div>
         </div>
       ) : (
-        <div className="flex flex-col items-center mb-4">
-          <div className="flex justify-center mb-2">
-            <img
-              src="https://res.cloudinary.com/dqpkxxzaf/image/upload/v1756453095/boy_c1k3lt.gif"
-              alt="minh hoa"
-              className="w-14 h-14 object-cover pixelated"
-            />
-          </div>
-          <p className="font-pixel text-[10px] text-gray-400 mb-2">
-            Bạn chưa dắt thú cưng đồng hành theo.
+        <div className="flex flex-col items-center p-4 bg-slate-900/50 border border-slate-800 mb-6 text-center">
+          <img
+            src="https://res.cloudinary.com/dqpkxxzaf/image/upload/v1756453095/boy_c1k3lt.gif"
+            alt="Trainer"
+            className="w-14 h-14 object-cover pixel-art mb-2"
+          />
+          <p className="font-sans text-xs text-slate-300 mb-3">
+            Bạn chưa chọn thú cưng đồng hành theo để cùng tích lũy kinh nghiệm.
           </p>
-          <Link to="/pets" className="mb-2">
-            <button className="bg-yellow-600 hover:bg-yellow-500 text-black px-3 py-1.5 rounded font-pixel text-[10px] border border-black animate-pulse transition-transform hover:scale-105 active:translate-y-0.5">
-              Chọn thú cưng đồng hành
-            </button>
+          <Link to="/pets">
+            <SoulButton size="sm" variant="soul" rightIcon={<ArrowRight className="w-3.5 h-3.5" />}>
+              Chọn thú cưng ngay
+            </SoulButton>
           </Link>
         </div>
       )}
 
-      {progress && progress.reviewWordCount > 0 ? (
-        <>
-          <p className="font-pixel text-xs sm:text-sm text-yellow-300 mb-4 leading-relaxed">
-            {pet ? (
-              <span>
-                Bạn có {progress.reviewWordCount} từ cần ôn tập để cho <b>{pet.name}</b> ăn!
-              </span>
-            ) : (
-              <span>Bạn có {progress.reviewWordCount} từ cần ôn tập!</span>
-            )}
-            {progress.nextReviewTime &&
-              ` (tiếp theo sau ${new Date(progress.nextReviewTime).toLocaleTimeString()})`}
-          </p>
-          <div className="flex justify-center">
-            <motion.button
-              className="relative flex items-center justify-center w-40 px-4 py-2 bg-yellow-400 text-black font-pixel text-sm rounded pixel-border-dark hover:bg-yellow-300 custom-cursor"
-              onClick={onCreateReviewSession}
-              disabled={loading}
-              whileHover={{ scale: 1.05, boxShadow: '0 0 10px rgba(255, 204, 0, 0.7)' }}
-              whileTap={{ scale: 0.95 }}
-            >
-              <span className="absolute left-0 w-1 h-full bg-yellow-600" />
-              <span>{pet ? 'Cho ăn (Ôn tập)' : 'Ôn tập'}</span>
-              <span className="absolute right-0 w-1 h-full bg-yellow-600" />
-            </motion.button>
-          </div>
-        </>
-      ) : (
-        <>
-          <p className="text-xs sm:text-sm text-gray-200 mb-4 leading-relaxed">
-            {pet ? (
-              <span>
-                <b>{pet.name}</b> đã no rồi! Hãy học thêm bộ từ vựng mới để cùng lớn lên nào! 🌟
-              </span>
-            ) : (
-              <span>Hành trình của bạn chỉ mới bắt đầu, cùng khám phá nào!!</span>
-            )}
-          </p>
-          <div className="flex justify-center">
-            <Link to="/vocabularySet" className="no-underline">
-              <motion.button
-                className="relative flex items-center justify-center w-36 px-4 py-2 bg-yellow-400 text-black font-pixel text-sm rounded pixel-border-dark hover:bg-yellow-300 custom-cursor"
-                whileHover={{ scale: 1.05, boxShadow: '0 0 10px rgba(255, 204, 0, 0.7)' }}
-                whileTap={{ scale: 0.95 }}
+      {/* Review Call To Action */}
+      <div className="text-center pt-2">
+        {hasReviewWords ? (
+          <div className="space-y-4">
+            <div className="p-3 bg-amber-950/30 border border-amber-600/50 text-amber-200">
+              <p className="font-sans text-sm sm:text-base leading-relaxed">
+                {pet ? (
+                  <span>
+                    Bạn có <strong className="font-pixel text-amber-400 text-base">{progress?.reviewWordCount}</strong> từ cần ôn tập để cho <strong>{pet.name}</strong> ăn!
+                  </span>
+                ) : (
+                  <span>
+                    Bạn có <strong className="font-pixel text-amber-400 text-base">{progress?.reviewWordCount}</strong> từ cần ôn tập hôm nay!
+                  </span>
+                )}
+                {progress?.nextReviewTime && (
+                  <span className="block text-xs text-slate-300 font-mono mt-1">
+                    (Phiên ôn tập tiếp theo: {new Date(progress.nextReviewTime).toLocaleTimeString()})
+                  </span>
+                )}
+              </p>
+            </div>
+
+            <div className="flex justify-center pt-2">
+              <SoulButton
+                variant="amber"
+                size="lg"
+                isLoading={loading}
+                onClick={onCreateReviewSession}
+                leftIcon={pet ? <Utensils className="w-5 h-5 fill-amber-950 text-amber-950" strokeWidth={2.5} /> : <Flame className="w-5 h-5 fill-amber-950 text-amber-950" strokeWidth={2.5} />}
               >
-                <span className="absolute left-0 w-1 h-full bg-yellow-600" />
-                <span>Học từ mới</span>
-                <span className="absolute right-0 w-1 h-full bg-yellow-600" />
-              </motion.button>
-            </Link>
+                {pet ? 'Cho ăn (Ôn tập ngay)' : 'Bắt đầu ôn tập'}
+              </SoulButton>
+            </div>
           </div>
-        </>
-      )}
-    </motion.div>
+        ) : (
+          <div className="space-y-4">
+            <div className="p-3 bg-slate-900/60 border border-slate-700/80 text-slate-200">
+              <p className="font-sans text-sm sm:text-base leading-relaxed">
+                {pet ? (
+                  <span>
+                    <strong>{pet.name}</strong> đã no bụng và tràn đầy năng lượng! Hãy khám phá thêm bộ từ mới để cùng nhau tiến hóa! 🌟
+                  </span>
+                ) : (
+                  <span>Hành trình của bạn đã sẵn sàng, hãy chọn một bộ từ vựng mới để tiếp tục khám phá!</span>
+                )}
+              </p>
+            </div>
+
+            <div className="flex justify-center pt-2">
+              <Link to="/vocabularySet">
+                <SoulButton
+                  variant="soul"
+                  size="lg"
+                  leftIcon={<BookOpen className="w-5 h-5 text-black" strokeWidth={2.5} />}
+                >
+                  Khám phá bộ từ mới
+                </SoulButton>
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
+    </SoulCard>
   );
 };
 

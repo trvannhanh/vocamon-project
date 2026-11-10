@@ -1,52 +1,99 @@
-// import { useEffect } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import StatCard from './StatCard';
+import { Award, Shield, Flame, UserCheck } from 'lucide-react';
 import { useAuth } from '../../../hooks/Auth/useAuth';
-
+import { SoulCard } from '../soul-ui/SoulCard';
+import { SoulButton } from '../soul-ui/SoulButton';
+import { SoulBadge } from '../soul-ui/SoulBadge';
 
 const ProfileCard: React.FC = () => {
   const { user } = useAuth();
 
   return (
-    <motion.div
-      className="background-color pixel-border rounded-xl p-6"
-      initial={{ opacity: 0, x: 20 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.5 }}
+    <SoulCard
+      variant="raised"
+      notched
+      padding="md"
+      title="Hồ Sơ Nhà Huấn Luyện"
+      subtitle="Thống kê tổng quan & cấp bậc tài khoản"
+      action={
+        <SoulBadge variant="b1" size="sm">
+          Cấp {user?.level ?? 1}
+        </SoulBadge>
+      }
+      footer={
+        <Link to="/profile" className="w-full">
+          <SoulButton variant="ghost" fullWidth size="sm">
+            Xem chi tiết hồ sơ
+          </SoulButton>
+        </Link>
+      }
     >
-      <div className="flex gap-4 mb-4">
-        <div className="w-12 h-12">
+      {/* Avatar & Trainer Info */}
+      <div className="flex items-center gap-4 mb-5 pb-4 border-b border-slate-800">
+        <div className="w-14 h-14 shrink-0 border-2 border-slate-600 overflow-hidden bg-slate-950 pixel-frame-sunken">
           <img
             src={
               user?.avatarUrl ??
               'https://res.cloudinary.com/dqpkxxzaf/image/upload/v1779778616/subtitute_jg49qb.jpg'
             }
             alt="avatar"
-            className="w-full h-full object-cover pixelated rounded"
+            className="w-full h-full object-cover pixel-art"
           />
         </div>
-        <div>
-          <div className="font-pixel text-lg text-color">{user?.username ?? 'Guest'}</div>
-          <div className="text-xs text-color">Cấp độ {user?.level ?? 0}</div>
+        <div className="min-w-0 flex-1">
+          <h4 className="font-pixel text-base text-amber-300 truncate">
+            {user?.username ?? 'Tập Sự'}
+          </h4>
+          <span className="text-xs text-slate-300 font-sans">
+            Huấn luyện viên WordSoul
+          </span>
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-4 mb-4">
-        <StatCard label="Tổng kinh nghiệm" value={user?.totalXP ?? 0} />
-        <StatCard label="Tổng điểm" value={user?.totalAP ?? 0} />
-        <StatCard label="Thú cưng" value={user?.petCount ?? 0} />
-        <StatCard label="Chuỗi ngày học" value={user?.streakDays ?? 0} />
+
+      {/* 4 Core Stats Grid */}
+      <div className="grid grid-cols-2 gap-3">
+        <div className="p-3 bg-slate-950/70 border border-slate-800">
+          <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-1">
+            <Award className="w-3.5 h-3.5 text-amber-400" />
+            <span>Kinh nghiệm</span>
+          </div>
+          <div className="font-pixel text-base text-amber-300">
+            {user?.totalXP?.toLocaleString() ?? 0}
+          </div>
+        </div>
+
+        <div className="p-3 bg-slate-950/70 border border-slate-800">
+          <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-1">
+            <Shield className="w-3.5 h-3.5 text-cyan-400" />
+            <span>Tổng điểm (AP)</span>
+          </div>
+          <div className="font-pixel text-base text-cyan-300">
+            {user?.totalAP?.toLocaleString() ?? 0}
+          </div>
+        </div>
+
+        <div className="p-3 bg-slate-950/70 border border-slate-800">
+          <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-1">
+            <UserCheck className="w-3.5 h-3.5 text-purple-400" />
+            <span>Thú cưng</span>
+          </div>
+          <div className="font-pixel text-base text-purple-300">
+            {user?.petCount ?? 0}
+          </div>
+        </div>
+
+        <div className="p-3 bg-slate-950/70 border border-slate-800">
+          <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-1">
+            <Flame className="w-3.5 h-3.5 text-amber-400" />
+            <span>Chuỗi Streak</span>
+          </div>
+          <div className="font-pixel text-base text-amber-400">
+            {user?.streakDays ?? 0} ngày
+          </div>
+        </div>
       </div>
-      <Link to="/profile" className="no-underline">
-        <motion.button
-          className="w-full px-4 py-2 background-color text-color font-pixel text-sm rounded pixel-border hover:bg-blue-400 custom-cursor"
-          whileHover={{ scale: 1.05, boxShadow: '0 0 10px rgba(59, 130, 246, 0.7)' }}
-          whileTap={{ scale: 0.95 }}
-        >
-          Xem thông tin
-        </motion.button>
-      </Link>
-    </motion.div>
+    </SoulCard>
   );
 };
 

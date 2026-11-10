@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { BarChart3, AlertTriangle, Mic, Sparkles } from 'lucide-react';
 import { createReviewSession } from '../services/learningSession';
 import { getUserProgress } from '../services/user';
 import ReviewBox from '../shared/components/UserDashboard/ReviewBox';
@@ -10,6 +11,9 @@ import QuestList from '../shared/components/DailyQuest/QuestList';
 import PronunciationWidget from '../shared/components/UserDashboard/PronunciationWidget';
 import type { UserProgressDto } from '../types/UserDto';
 import { extractApiError } from '../shared/errors';
+import { SoulTabs } from '../shared/components/soul-ui/SoulTabs';
+import { SoulButton } from '../shared/components/soul-ui/SoulButton';
+import { SoulBadge } from '../shared/components/soul-ui/SoulBadge';
 
 const dashboardParticles = Array.from({ length: 20 }, (_, index) => ({
   id: index,
@@ -24,8 +28,8 @@ const UserDashboard: React.FC = () => {
   const [dashboard, setDashboard] = useState<UserProgressDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [activeDeskTab, setActiveDeskTab] = useState<'srs' | 'struggle' | 'pronunciation'>('srs');
   const navigate = useNavigate();
-
 
   const handleCreateReviewSession = async () => {
     setError(null);
@@ -35,8 +39,8 @@ const UserDashboard: React.FC = () => {
       navigate(`/learningSession/${session.id}?mode=review`, {
         state: { currentCorrectAnswered: session.currentCorrectAnswered },
       });
-    } catch (error: unknown) {
-      setError(extractApiError(error).message);
+    } catch (err: unknown) {
+      setError(extractApiError(err).message);
     } finally {
       setLoading(false);
     }
@@ -63,36 +67,40 @@ const UserDashboard: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="bg-black text-white h-screen flex items-center justify-center">
-        <div className="font-pixel text-xl">Đang tải...</div>
+      <div className="min-h-screen bg-[var(--ws-bg-canvas)] text-white flex items-center justify-center font-pixel p-4">
+        <div className="text-center space-y-3">
+          <div className="text-3xl animate-bounce">⚔️</div>
+          <div className="text-amber-400 text-lg">Đang kết nối trung tâm huấn luyện...</div>
+          <div className="text-xs text-slate-400 font-mono">WordSoul Command Center</div>
+        </div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="bg-black text-white h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="font-pixel text-red-500 text-xl">{error}</div>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="mt-6 rounded-lg bg-blue-600 px-4 py-2 font-pixel text-sm text-white hover:bg-blue-500"
-          >
+      <div className="min-h-screen bg-[var(--ws-bg-canvas)] text-white flex items-center justify-center font-pixel p-4">
+        <div className="pixel-frame-raised p-6 max-w-md text-center space-y-4">
+          <div className="text-red-400 text-sm leading-relaxed">{error}</div>
+          <SoulButton variant="amber" onClick={() => window.location.reload()}>
             Thử lại
-          </button>
+          </SoulButton>
         </div>
       </div>
     );
   }
 
+  const struggleCount = dashboard?.struggleWords?.length ?? 0;
+
   return (
-    <div className="review-box-background bg-fixed text-white min-h-screen font-pixel relative overflow-auto">
+    <div className="min-h-screen bg-[var(--ws-bg-canvas)] text-[var(--ws-text-primary)] font-sans relative overflow-x-hidden">
+      {/* Ambient background glow & atmospheric particles */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-cyan-900/10 blur-[140px] pointer-events-none" />
         {dashboardParticles.map((particle) => (
           <span
             key={particle.id}
-            className="absolute rounded-full bg-yellow-300/70 shadow-[0_0_8px_rgba(250,204,21,0.7)] animate-pulse"
+            className="absolute rounded-none bg-amber-400/50 shadow-[0_0_6px_rgba(251,191,36,0.5)] animate-pulse"
             style={{
               left: particle.left,
               top: particle.top,
@@ -103,28 +111,113 @@ const UserDashboard: React.FC = () => {
             }}
           />
         ))}
-      </div>      <div className="container mx-auto w-full sm:w-10/12 lg:w-8/12 xl:w-7/12 flex flex-col sm:flex-row items-start gap-6 sm:gap-8 pt-16 sm:pt-20 pb-6 sm:pb-10 relative z-10">
-        {/* Cột trái: Review, Biểu đồ thống kê và Từ vựng cần rèn luyện */}
-        <div className="w-full sm:w-7/12 space-y-6">
-          <ReviewBox
-            progress={dashboard}
-            loading={loading}
-            onCreateReviewSession={handleCreateReviewSession}
-          />
-          <PronunciationWidget />
-          <SrsStatsDashboard progress={dashboard} />
-          {dashboard && (
-            <StruggleWordsBox
-              struggleWords={dashboard.struggleWords || []}
-              onCreateReviewSession={handleCreateReviewSession}
-            />
-          )}
+      </div>
+
+      {/* Main Command Center Container */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10 pb-16 relative z-10 space-y-8">
+        {/* Top Command Banner */}
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="font-pixel text-xs text-amber-400 tracking-wider uppercase">
+                Bảng Điều Khiển Học Tập
+              </span>
+              <span className="text-slate-600">•</span>
+              <span className="text-xs text-slate-300 font-mono">Phiên bản mới 2.0</span>
+            </div>
+            <h1 className="font-pixel text-xl sm:text-2xl text-white tracking-wide">
+              TRUNG TÂM CHỈ HUY WORDSOUL
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <SoulBadge variant="soul" size="md">
+              <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+              Sẵn Sàng Rèn Luyện
+            </SoulBadge>
+          </div>
         </div>
 
-        {/* Cột phải: Profile Card, Quests */}
-        <div className="w-full sm:w-5/12 space-y-6">
-          <ProfileCard />
-          <QuestList />
+        {/* Responsive Grid: 12 Columns on Desktop */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+          {/* =================================================================
+              LEFT / PRIMARY COLUMN (8 cols): Hero Deck & Interactive Desk Tabs
+             ================================================================= */}
+          <div className="lg:col-span-7 xl:col-span-8 space-y-8">
+            {/* 1. HERO DECK (Review Action & Active Pet Companion) */}
+            <ReviewBox
+              progress={dashboard}
+              loading={loading}
+              onCreateReviewSession={handleCreateReviewSession}
+            />
+
+            {/* 2. ANALYTICS & PRACTICE DESK (Tabs to eliminate infinite scrolling!) */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-pixel text-sm text-amber-300 flex items-center gap-2">
+                  <BarChart3 className="w-4 h-4 text-cyan-400" strokeWidth={2.5} />
+                  Khu Vực Phân Tích & Rèn Luyện
+                </h3>
+                <span className="text-xs text-slate-400 font-sans hidden sm:inline">
+                  Chuyển tab để xem chi tiết
+                </span>
+              </div>
+
+              {/* SoulTabs Navigation */}
+              <SoulTabs
+                activeTab={activeDeskTab}
+                onChange={(tabId) => setActiveDeskTab(tabId as any)}
+                fullWidth
+                tabs={[
+                  {
+                    id: 'srs',
+                    label: 'SRS Thống Kê',
+                    icon: <BarChart3 className="w-4 h-4" strokeWidth={2.5} />,
+                  },
+                  {
+                    id: 'struggle',
+                    label: 'Từ Cần Rèn Luyện',
+                    icon: <AlertTriangle className="w-4 h-4" strokeWidth={2.5} />,
+                    badge: struggleCount > 0 ? struggleCount : undefined,
+                  },
+                  {
+                    id: 'pronunciation',
+                    label: 'Luyện Phát Âm',
+                    icon: <Mic className="w-4 h-4" strokeWidth={2.5} />,
+                  },
+                ]}
+              />
+
+              {/* Active Tab Panel */}
+              <div className="transition-all duration-200">
+                {activeDeskTab === 'srs' && (
+                  <SrsStatsDashboard progress={dashboard} />
+                )}
+
+                {activeDeskTab === 'struggle' && dashboard && (
+                  <StruggleWordsBox
+                    struggleWords={dashboard.struggleWords || []}
+                    onCreateReviewSession={handleCreateReviewSession}
+                  />
+                )}
+
+                {activeDeskTab === 'pronunciation' && (
+                  <PronunciationWidget />
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* =================================================================
+              RIGHT / SIDEBAR COLUMN (4 cols): Trainer Profile & Quests
+             ================================================================= */}
+          <div className="lg:col-span-5 xl:col-span-4 space-y-6">
+            {/* Trainer Profile Card */}
+            <ProfileCard />
+
+            {/* Daily Quests List */}
+            <QuestList />
+          </div>
         </div>
       </div>
     </div>
