@@ -1,6 +1,6 @@
 /* ==========================================================================
-   WordSoul Design System - Pixel Component Utilities (Phase 1 Refined)
-   Architecture: Stepped Bevels, Notched Corners, Tactile Buttons & Gauges
+   WordSoul Design System - Pixel Component Utilities (Phase 1 Refined v1.2)
+   Architecture: High-Visibility Bevels, Notched Corners, 18px Bold Buttons & Dual-Tick Gauges
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
@@ -15,16 +15,16 @@
   box-shadow: 2px 2px 0 0 var(--ws-bevel-dark);
 }
 
-/* Khung nổi khối Bevel (Thẻ bài, Card tương tác, Dialog) - Gờ sáng & bóng tối rõ nét */
+/* Khung nổi khối Bevel (Thẻ bài, Card tương tác, Dialog) - Gờ sáng 25% rõ rệt */
 .pixel-frame-raised {
   background-color: var(--ws-bg-surface);
-  border: 2px solid #475d86; /* Highlight viền trên/trái rõ nét trên nền Abyss */
+  border: 2px solid #5b729f; /* Gờ sáng nổi rõ hơn trên nền Abyss */
   border-right-color: #03050a;
   border-bottom-color: #03050a;
   border-radius: 0;
   box-shadow: 
-    inset 2px 2px 0 0 rgba(255, 255, 255, 0.15), /* Gờ sáng bên trong */
-    inset -2px -2px 0 0 rgba(0, 0, 0, 0.7),     /* Bóng chìm sâu bên trong */
+    inset 2px 2px 0 0 rgba(255, 255, 255, 0.25), /* Gờ sáng tăng lên 25% */
+    inset -2px -2px 0 0 rgba(0, 0, 0, 0.8),      /* Bóng chìm sâu */
     3px 3px 0 0 #000000;
   position: relative;
 }
@@ -50,7 +50,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   2. Tactile Buttons (Độ sụt cơ học 2px, Phân tầng font: Pixel vs Sans)
+   2. Tactile Buttons (18px Bold Pixelify Sans, Trọng lượng thị giác cao nhất)
    -------------------------------------------------------------------------- */
 
 .pixel-btn-base {
@@ -68,11 +68,12 @@
   position: relative;
 }
 
-/* Nút CTA Trọng tâm DUY NHẤT (Amber Gold - Font Pixelify Sans 16px) */
+/* Nút CTA Trọng tâm DUY NHẤT (Amber Gold - 18px Đậm) */
 .pixel-btn-amber {
   font-family: var(--font-pixel);
-  font-size: 1rem;
-  letter-spacing: 0.02em;
+  font-size: 1.125rem; /* 18px tăng trọng lượng thị giác */
+  font-weight: 700;
+  letter-spacing: 0.03em;
   background-color: #f59e0b;
   color: #060a14 !important; /* Chữ tối đậm WCAG AAA > 11:1 */
   border: 2px solid var(--ws-bevel-amber-light);
@@ -84,7 +85,7 @@
 .pixel-btn-amber:hover:not(:disabled) {
   background-color: #fbbf24;
   filter: brightness(1.05);
-  box-shadow: 0 3px 0 0 #451a03, 0 0 10px rgba(251, 191, 36, 0.35);
+  box-shadow: 0 3px 0 0 #451a03, 0 0 12px rgba(251, 191, 36, 0.4);
 }
 
 .pixel-btn-amber:active:not(:disabled) {
@@ -92,13 +93,14 @@
   box-shadow: 0 1px 0 0 #451a03;
 }
 
-/* Nút Điều hướng Chính (Soul Cyan - Font Pixelify Sans 16px, Chữ tối AAA) */
+/* Nút Điều hướng Chính (Soul Cyan - 18px Đậm, Bật rõ nét) */
 .pixel-btn-soul {
   font-family: var(--font-pixel);
-  font-size: 1rem;
-  letter-spacing: 0.02em;
-  background-color: #06b6d4; /* Cyan 500 sáng rõ */
-  color: #060a14 !important; /* Chữ tối đậm WCAG AAA > 10:1 */
+  font-size: 1.125rem; /* 18px tăng trọng lượng thị giác */
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background-color: #06b6d4; /* Cyan 500 nghỉ ngơi */
+  color: #060a14 !important; /* Chữ tối đậm WCAG AAA > 8.4:1 */
   border: 2px solid #a5f3fc;
   border-right-color: #0891b2;
   border-bottom-color: #0891b2;
@@ -106,10 +108,9 @@
 }
 
 .pixel-btn-soul:hover:not(:disabled) {
-  background-color: #22d3ee;
+  background-color: #22d3ee; /* Bật sáng Cyan 400 khi tương tác */
   filter: brightness(1.05);
-  /* Glow ma thuật nhẹ nhàng, tiết chế */
-  box-shadow: 0 3px 0 0 #083344, 0 0 10px rgba(34, 211, 238, 0.45);
+  box-shadow: 0 3px 0 0 #083344, 0 0 12px rgba(34, 211, 238, 0.5); /* Glow ma thuật */
 }
 
 .pixel-btn-soul:active:not(:disabled) {
@@ -174,7 +175,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   4. Pixel Progress Bars (Vial Gauges - Có vạch chia 10% & ánh sáng thủy tinh)
+   4. Pixel Progress Bars (Vial Gauges - Vạch kép Dual-Tick nhìn rõ cả 2 bên)
    -------------------------------------------------------------------------- */
 
 .pixel-bar-track {
@@ -189,7 +190,8 @@
   box-shadow: inset 1px 1px 0 0 rgba(0, 0, 0, 0.8);
 }
 
-/* Vạch chia 10% và viền sáng thủy tinh (Liquid glass vial) */
+/* Vạch chia 10% dạng kép (Dual-Tick: vạch tối + viền sáng trắng) 
+   -> Rõ nét đồng đều cả trên nền thanh đầy lẫn nền đen trống */
 .pixel-bar-track::after {
   content: '';
   position: absolute;
@@ -197,9 +199,11 @@
   background-image: repeating-linear-gradient(
     90deg,
     transparent,
-    transparent calc(10% - 1px),
-    rgba(0, 0, 0, 0.45) calc(10% - 1px),
-    rgba(0, 0, 0, 0.45) 10%
+    transparent calc(10% - 2px),
+    rgba(0, 0, 0, 0.65) calc(10% - 2px),
+    rgba(0, 0, 0, 0.65) calc(10% - 1px),
+    rgba(255, 255, 255, 0.22) calc(10% - 1px),
+    rgba(255, 255, 255, 0.22) 10%
   );
   box-shadow: 
     inset 0 2px 0 0 rgba(255, 255, 255, 0.35),

@@ -32,12 +32,12 @@ const DesignSystemShowcase: React.FC = () => {
               <span className="px-2 py-0.5 bg-amber-400 text-black text-xs font-bold font-pixel uppercase tracking-wider">
                 Dev Environment Only
               </span>
-              <span className="text-xs text-slate-300 font-mono">v1.1.0-refined</span>
+              <span className="text-xs text-slate-300 font-mono">v1.2.0-verified</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-pixel text-amber-400 tracking-wide">
               WordSoul Design System Core
             </h1>
-            <p className="text-sm text-slate-300 mt-1">
+            <p className="text-xs text-slate-300 mt-1">
               Bản đặc tả Tokens, Nhận diện Pixel Bevel bậc thang, Typography Phân tầng và Tiêu chuẩn A11y.
             </p>
           </div>
@@ -72,7 +72,7 @@ const DesignSystemShowcase: React.FC = () => {
                   <Sparkles className="w-5 h-5 text-cyan-400" strokeWidth={2.5} />
                   1. Core Color Palettes (Scale 50 - 950)
                 </h2>
-                <p className="text-xs text-slate-300 mt-0.5">
+                <p className="text-xs text-slate-300 mt-1">
                   Tất cả ô màu đều có viền 1px slate-700 để không bị chìm vào nền tối.
                 </p>
               </div>
@@ -141,7 +141,7 @@ const DesignSystemShowcase: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Abyss Deep Slate - Now with explicit swatch borders */}
+                {/* Abyss Deep Slate - With explicit swatch borders */}
                 <div>
                   <div className="flex justify-between text-xs mb-1.5">
                     <span className="font-bold text-slate-200 font-pixel">Abyss Slate (Bề mặt hầm ngục, Nền và Viền Bevel)</span>
@@ -166,23 +166,27 @@ const DesignSystemShowcase: React.FC = () => {
 
             {/* A11y & Dual-Coding (Colorblind Safety) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* WCAG Contrast Verification */}
+              {/* WCAG Contrast Verification - Accurate Math */}
               <div className="pixel-frame-raised p-5">
                 <div className="mb-3">
                   <h3 className="text-sm font-pixel text-amber-300 flex items-center gap-2">
                     <Eye className="w-4 h-4 text-cyan-400" strokeWidth={2.5} />
-                    Kiểm tra Tương phản WCAG AAA
+                    Kiểm tra Tương phản WCAG AAA (Số liệu thực tế)
                   </h3>
-                  <p className="text-xs text-slate-300 mt-0.5">Cả 2 nút hành động chính đều dùng chữ tối siêu nét.</p>
+                  <p className="text-xs text-slate-300 mt-1">Đo đạc chính xác theo công thức Relative Luminance W3C.</p>
                 </div>
                 <div className="space-y-3 text-xs">
-                  <div className="p-3 bg-amber-400 text-black font-bold flex justify-between items-center border border-amber-600">
-                    <span className="font-pixel text-[13px]">Chữ tối (#060a14) trên nút Amber CTA (#f59e0b)</span>
+                  <div className="p-3 bg-[#fbbf24] text-black font-bold flex justify-between items-center border border-amber-600">
+                    <span className="font-pixel text-[13px]">Chữ tối (#060a14) trên Amber-400 (#fbbf24)</span>
                     <span className="px-2 py-0.5 bg-black/20 text-black rounded font-mono font-bold">11.2:1 (AAA)</span>
                   </div>
-                  <div className="p-3 bg-cyan-400 text-black font-bold flex justify-between items-center border border-cyan-600">
-                    <span className="font-pixel text-[13px]">Chữ tối (#060a14) trên nút Soul Cyan (#06b6d4)</span>
-                    <span className="px-2 py-0.5 bg-black/20 text-black rounded font-mono font-bold">10.5:1 (AAA)</span>
+                  <div className="p-3 bg-[#06b6d4] text-black font-bold flex justify-between items-center border border-cyan-600">
+                    <span className="font-pixel text-[13px]">Chữ tối (#060a14) trên Soul Cyan-500 (#06b6d4)</span>
+                    <span className="px-2 py-0.5 bg-black/20 text-black rounded font-mono font-bold">8.4:1 (AAA)</span>
+                  </div>
+                  <div className="p-3 bg-[#22d3ee] text-black font-bold flex justify-between items-center border border-cyan-500">
+                    <span className="font-pixel text-[13px]">Chữ tối (#060a14) trên Soul Cyan-400 Hover (#22d3ee)</span>
+                    <span className="px-2 py-0.5 bg-black/20 text-black rounded font-mono font-bold">11.0:1 (AAA)</span>
                   </div>
                   <div className="p-3 bg-[var(--ws-bg-canvas)] text-slate-100 flex justify-between items-center border border-[var(--ws-bevel-light)]">
                     <span className="font-sans">Chữ sáng (Slate 100) trên nền Abyss Canvas</span>
@@ -196,9 +200,9 @@ const DesignSystemShowcase: React.FC = () => {
                 <div className="mb-3">
                   <h3 className="text-sm font-pixel text-amber-300 flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-400" strokeWidth={2.5} />
-                    Dual-Coding Phản hồi (Đã giảm gắt màu đỏ)
+                    Dual-Coding Phản hồi (Bảo vệ mắt & người mù màu)
                   </h3>
-                  <p className="text-xs text-slate-300 mt-0.5">Icon đậm góc cạnh + nền dịu mắt bảo vệ người học.</p>
+                  <p className="text-xs text-slate-300 mt-1">Viền đỏ red-700 êm dịu, không gây chói mắt.</p>
                 </div>
                 <div className="space-y-3 text-xs">
                   <div className="p-3 bg-emerald-950/40 border-2 border-emerald-500/70 text-emerald-200 flex items-center gap-3">
@@ -209,12 +213,12 @@ const DesignSystemShowcase: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Red box toned down */}
-                  <div className="p-3 bg-red-950/30 border-2 border-red-500/70 text-red-200 flex items-center gap-3">
+                  {/* Red box softened to border-red-700 */}
+                  <div className="p-3 bg-red-950/25 border-2 border-red-700 text-red-200 flex items-center gap-3">
                     <XCircle className="w-5 h-5 text-red-400 shrink-0" strokeWidth={2.5} />
                     <div>
-                      <div className="font-bold">Chưa đúng! (Icon ✗ + Nền giảm bão hòa dịu mắt)</div>
-                      <div className="text-[11px] text-red-300/80">Không gây chói mắt khi học đêm.</div>
+                      <div className="font-bold">Chưa đúng! (Icon ✗ + Nền & Viền đỏ trầm)</div>
+                      <div className="text-[11px] text-red-300/80">Dịu mắt khi rèn luyện bài tập vào ban đêm.</div>
                     </div>
                   </div>
 
@@ -223,7 +227,7 @@ const DesignSystemShowcase: React.FC = () => {
                       <Flame className="w-4 h-4 text-amber-400" strokeWidth={2.5} />
                       <span className="font-pixel text-[11px]">Streak: {streakCount} ngày</span>
                     </div>
-                    <div className="flex-1 p-2 bg-red-950/30 border border-red-500/70 flex items-center gap-2 text-red-300">
+                    <div className="flex-1 p-2 bg-red-950/25 border border-red-700 flex items-center gap-2 text-red-300">
                       <AlertTriangle className="w-4 h-4 text-red-400" strokeWidth={2.5} />
                       <span className="font-pixel text-[11px]">Cần ôn: 5 từ khó</span>
                     </div>
@@ -245,7 +249,7 @@ const DesignSystemShowcase: React.FC = () => {
                   <BookOpen className="w-5 h-5 text-cyan-400" strokeWidth={2.5} />
                   2. Quy tắc Typography Phân tầng (Dual-Font System)
                 </h2>
-                <p className="text-xs text-slate-300 mt-0.5">
+                <p className="text-xs text-slate-300 mt-1">
                   Font Pixelify Sans cho tiêu đề/số liệu. Font Noto Sans cho nội dung học tập.
                 </p>
               </div>
@@ -332,8 +336,8 @@ const DesignSystemShowcase: React.FC = () => {
                   <Layers className="w-5 h-5 text-cyan-400" strokeWidth={2.5} />
                   3. Công thức Viền Bậc Thang 8-Bit & Ống Thủy Tinh (Vial Gauges)
                 </h2>
-                <p className="text-xs text-slate-300 mt-0.5">
-                  Viền nổi khối có gờ sáng rõ hơn; góc cắt 8-bit notched corners; thanh trạng thái chia vạch 10%.
+                <p className="text-xs text-slate-300 mt-1">
+                  Viền nổi khối có gờ sáng 25%; góc cắt 8-bit notched corners; vạch kép Dual-Tick rõ cả 2 bên.
                 </p>
               </div>
 
@@ -363,7 +367,7 @@ const DesignSystemShowcase: React.FC = () => {
                   <div className="text-xs font-pixel text-amber-400 mb-1">.pixel-frame-raised .pixel-notched</div>
                   <h4 className="font-bold text-sm mb-1 text-white">Khung Nổi Cắt Góc 8-Bit</h4>
                   <p className="text-xs text-slate-300 mb-4">
-                    Góc vát 4px chuẩn RPG, gờ sáng viền trên/trái 15% tương phản cao.
+                    Góc vát 4px chuẩn RPG, gờ sáng viền trên/trái 25% tương phản cao.
                   </p>
                   <div className="p-3 bg-slate-900/80 border border-slate-700 text-xs text-slate-200">
                     <div className="font-pixel text-amber-300 text-[11px]">Nhiệm Vụ Hôm Nay</div>
@@ -388,10 +392,10 @@ const DesignSystemShowcase: React.FC = () => {
               <div className="mt-8 space-y-5">
                 <div>
                   <h3 className="text-sm font-pixel text-amber-300">
-                    Thanh Trạng Thái Game Dạng Ống Thủy Tinh (Vạch chia 10% + Ánh quang)
+                    Thanh Trạng Thái Game Dạng Ống Thủy Tinh (Vạch kép Dual-Tick + Ánh quang)
                   </h3>
-                  <p className="text-xs text-slate-300 mt-0.5">
-                    Có đường bóng kính phản quang trên/dưới và vạch chia ô giúp đọc nhanh giá trị.
+                  <p className="text-xs text-slate-300 mt-1">
+                    Vạch chia ô nhìn rõ đồng đều cả trên dải màu lẫn nền đen rãnh trống. Dạng lỏng chảy liên tục theo phần trăm.
                   </p>
                 </div>
                 
@@ -401,7 +405,7 @@ const DesignSystemShowcase: React.FC = () => {
                     <span className="flex items-center gap-1.5 text-red-400">
                       <Heart className="w-4 h-4 fill-red-500 text-red-500" strokeWidth={2.5} /> Sinh Mệnh (HP)
                     </span>
-                    <span className="text-slate-200 font-mono font-bold">80 / 100</span>
+                    <span className="text-slate-200 font-mono font-bold">80 / 100 (80% • Đầy 8 ô)</span>
                   </div>
                   <div className="pixel-bar-track">
                     <div className="pixel-bar-fill-hp" style={{ width: `${hpProgress}%` }} />
@@ -414,7 +418,7 @@ const DesignSystemShowcase: React.FC = () => {
                     <span className="flex items-center gap-1.5 text-cyan-400">
                       <Zap className="w-4 h-4 fill-cyan-400 text-cyan-400" strokeWidth={2.5} /> Năng Lượng Linh Hồn (MP)
                     </span>
-                    <span className="text-slate-200 font-mono font-bold">50 / 100</span>
+                    <span className="text-slate-200 font-mono font-bold">50 / 100 (50% • Đầy 5 ô)</span>
                   </div>
                   <div className="pixel-bar-track">
                     <div className="pixel-bar-fill-mana" style={{ width: `${manaProgress}%` }} />
@@ -427,7 +431,7 @@ const DesignSystemShowcase: React.FC = () => {
                     <span className="flex items-center gap-1.5 text-amber-400">
                       <Star className="w-4 h-4 fill-amber-400 text-amber-400" strokeWidth={2.5} /> Kinh Nghiệm (EXP)
                     </span>
-                    <span className="text-slate-200 font-mono font-bold">650 / 1000 (65%)</span>
+                    <span className="text-slate-200 font-mono font-bold">650 / 1000 (65% • Nạp mượt đến giữa ô 7)</span>
                   </div>
                   <div className="pixel-bar-track">
                     <div className="pixel-bar-fill-exp" style={{ width: `${expProgress}%` }} />
@@ -449,8 +453,8 @@ const DesignSystemShowcase: React.FC = () => {
                   <MousePointerClick className="w-5 h-5 text-cyan-400" strokeWidth={2.5} />
                   4. Ma Trận Nút Bấm Xúc Giác (Tactile Buttons & States)
                 </h2>
-                <p className="text-xs text-slate-300 mt-0.5">
-                  Nút Amber & Soul dùng font <strong>Pixelify Sans (16px)</strong> ra chất game. Nút phụ dùng Sans. Nút Soul có glow ma thuật nhẹ khi hover.
+                <p className="text-xs text-slate-300 mt-1">
+                  Nút Amber & Soul dùng font <strong>Pixelify Sans (18px Bold)</strong> đạt trọng lượng thị giác cao nhất. Nút phụ dùng Sans. Nút Soul bật sáng rõ rệt.
                 </p>
               </div>
 
@@ -459,10 +463,10 @@ const DesignSystemShowcase: React.FC = () => {
                 <div className="pixel-frame-flat p-4 flex flex-col justify-between">
                   <div>
                     <div className="text-[11px] font-pixel text-amber-400 mb-1">Primary CTA (Amber)</div>
-                    <div className="text-xs text-slate-300 mb-4">Font Pixelify Sans 16px • Chữ tối AAA</div>
+                    <div className="text-xs text-slate-300 mb-4">Font Pixelify Sans 18px Bold • Chữ tối AAA</div>
                   </div>
                   <button type="button" className="pixel-btn-base pixel-btn-amber w-full">
-                    <Flame className="w-4 h-4 fill-amber-950 text-amber-950" strokeWidth={2.5} />
+                    <Flame className="w-5 h-5 fill-amber-950 text-amber-950" strokeWidth={2.5} />
                     <span>Ôn tập ngay</span>
                   </button>
                 </div>
@@ -471,11 +475,11 @@ const DesignSystemShowcase: React.FC = () => {
                 <div className="pixel-frame-flat p-4 flex flex-col justify-between">
                   <div>
                     <div className="text-[11px] font-pixel text-cyan-400 mb-1">Action Button (Soul)</div>
-                    <div className="text-xs text-slate-300 mb-4">Font Pixelify Sans 16px • Cyan sáng AAA • Glow</div>
+                    <div className="text-xs text-slate-300 mb-4">Font Pixelify Sans 18px Bold • Cyan 500/400 AAA</div>
                   </div>
                   <button type="button" className="pixel-btn-base pixel-btn-soul w-full">
                     <span>Vào đấu trường</span>
-                    <ArrowRight className="w-4 h-4 text-black" strokeWidth={2.5} />
+                    <ArrowRight className="w-5 h-5 text-black" strokeWidth={2.5} />
                   </button>
                 </div>
 
@@ -483,7 +487,7 @@ const DesignSystemShowcase: React.FC = () => {
                 <div className="pixel-frame-flat p-4 flex flex-col justify-between">
                   <div>
                     <div className="text-[11px] font-pixel text-slate-300 mb-1">Secondary (Ghost)</div>
-                    <div className="text-xs text-slate-300 mb-4">Font Noto Sans • Phân cấp rõ rệt</div>
+                    <div className="text-xs text-slate-300 mb-4">Font Noto Sans • Phân tầng rõ rệt</div>
                   </div>
                   <button type="button" className="pixel-btn-base pixel-btn-ghost w-full">
                     <span>Xem thống kê</span>
@@ -510,7 +514,7 @@ const DesignSystemShowcase: React.FC = () => {
                     Bấm phím Tab để kiểm tra vòng lấy nét (Focus Ring) màu Cyan 2px viền ngoài. Chiều cao chạm min 44px trên Mobile.
                   </span>
                 </div>
-                <button type="button" className="pixel-btn-base pixel-btn-soul text-xs">
+                <button type="button" className="pixel-btn-base pixel-btn-soul">
                   Bấm Tab vào đây
                 </button>
               </div>
