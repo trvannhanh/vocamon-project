@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import type { UserDailyQuestDto } from '../../../types/DailyQuestDto';
 import { getTodayQuests } from '../../../services/dailyQuest';
 import QuestCard from './QuestCard';
@@ -20,6 +21,7 @@ const formatCountdown = (totalSeconds: number): string => {
 };
 
 const QuestList: React.FC = () => {
+    const { t } = useTranslation('dashboard');
     const [quests, setQuests] = useState<UserDailyQuestDto[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -34,13 +36,13 @@ const QuestList: React.FC = () => {
                 const data = await getTodayQuests();
                 setQuests(data);
             } catch {
-                setError('Không thể tải nhiệm vụ hằng ngày.');
+                setError(t('quests.load_error'));
             } finally {
                 setLoading(false);
             }
         };
         fetchQuests();
-    }, []);
+    }, [t]);
 
     // Countdown timer — tick every second
     useEffect(() => {
@@ -76,7 +78,7 @@ const QuestList: React.FC = () => {
             >
                 <div className="flex items-center gap-2">
                     <h2 className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-brass)' }}>
-                        Nhiệm vụ hằng ngày
+                        {t('quests.title')}
                     </h2>
                 </div>
                 {!loading && totalCount > 0 && (
@@ -94,7 +96,7 @@ const QuestList: React.FC = () => {
                     borderColor: 'var(--ws-border-soft)',
                 }}
             >
-                <span className="font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>Làm mới sau</span>
+                <span className="font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>{t('quests.reset_in')}</span>
                 <span className="font-mono text-xs font-bold tracking-wider" style={{ color: 'var(--ws-brass)' }}>
                     {formatCountdown(countdown)}
                 </span>
@@ -124,7 +126,7 @@ const QuestList: React.FC = () => {
             {/* Empty state */}
             {!loading && !error && quests.length === 0 && (
                 <div className="text-center py-6">
-                    <p className="font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>Không có nhiệm vụ hôm nay.</p>
+                    <p className="font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>{t('quests.empty')}</p>
                 </div>
             )}
 

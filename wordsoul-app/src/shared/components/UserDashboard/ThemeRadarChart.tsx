@@ -8,8 +8,10 @@ import {
   Legend,
 } from 'chart.js';
 import { Radar } from 'react-chartjs-2';
+import { useTranslation } from 'react-i18next';
 import type { ThemePreferenceDto } from '../../../types/UserDto';
 import { useSettings } from '../../../store/SettingsContext';
+import { translateTheme } from '../../utils/i18nBridge';
 
 ChartJS.register(RadialLinearScale, PointElement, LineElement, Filler, Tooltip, Legend);
 
@@ -37,6 +39,7 @@ interface ThemeRadarChartProps {
 }
 
 const ThemeRadarChart: React.FC<ThemeRadarChartProps> = ({ preferences }) => {
+  const { t } = useTranslation('dashboard');
   const { isDarkMode } = useSettings();
   const inkColor = isDarkMode ? '#f3ead8' : '#1e232c';
   const mutedColor = isDarkMode ? '#a8a095' : '#57606f';
@@ -50,17 +53,17 @@ const ThemeRadarChart: React.FC<ThemeRadarChartProps> = ({ preferences }) => {
           className="font-pixel text-sm sm:text-base font-bold mb-2 pb-2 border-b"
           style={{ color: 'var(--ws-brass)', borderColor: 'var(--ws-border-soft)' }}
         >
-          Chủ đề ưu tiên
+          {t('radar.title')}
         </h3>
         <p className="font-sans text-xs text-center py-5 leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
-          Hoàn thành thêm ít nhất 2 chủ đề khác nhau để hiển thị biểu đồ phân bố.
+          {t('radar.need_more')}
         </p>
       </div>
     );
   }
 
   const labels = preferences.map(
-    (p) => `${themeEmoji[p.theme] ?? '📚'} ${p.theme}`,
+    (p) => `${themeEmoji[p.theme] ?? '📚'} ${translateTheme(p.theme)}`,
   );
   const values = preferences.map((p) => p.completedSessionsCount);
   const maxVal = Math.max(...values, 1);
@@ -69,7 +72,7 @@ const ThemeRadarChart: React.FC<ThemeRadarChartProps> = ({ preferences }) => {
     labels,
     datasets: [
       {
-        label: 'Phiên đã hoàn thành',
+        label: t('radar.dataset_label'),
         data: values,
         backgroundColor: isDarkMode ? 'rgba(245, 158, 11, 0.22)' : 'rgba(217, 119, 6, 0.18)',
         borderColor: accentColor,
@@ -90,7 +93,7 @@ const ThemeRadarChart: React.FC<ThemeRadarChartProps> = ({ preferences }) => {
       tooltip: {
         callbacks: {
           label: (ctx: { parsed: { r: number } }) =>
-            ` ${ctx.parsed.r} phiên hoàn thành`,
+            t('radar.tooltip_sessions', { count: ctx.parsed.r }),
         },
       },
     },
@@ -120,10 +123,10 @@ const ThemeRadarChart: React.FC<ThemeRadarChartProps> = ({ preferences }) => {
         className="font-pixel text-sm sm:text-base font-bold mb-1 pb-2 border-b"
         style={{ color: 'var(--ws-brass)', borderColor: 'var(--ws-border-soft)' }}
       >
-        Chủ đề ưu tiên
+        {t('radar.title')}
       </h3>
       <p className="font-sans text-xs mb-3 mt-2" style={{ color: 'var(--ws-ink-muted)' }}>
-        Dựa trên {values.reduce((a, b) => a + b, 0)} phiên học đã hoàn thành
+        {t('radar.subtitle', { count: values.reduce((a, b) => a + b, 0) })}
       </p>
       <div className="max-w-xs mx-auto">
         <Radar data={data} options={options} />

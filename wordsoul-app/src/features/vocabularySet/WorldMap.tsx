@@ -1,32 +1,32 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import worldmap from '../../assets/worldmap.png';
 
 interface Hotspot {
     theme: string;
     label: string;
-    viLabel: string;
     top: string;
     left: string;
     color: string;
 }
 
 const HOTSPOTS: Hotspot[] = [
-    { theme: 'DailyLife', label: 'Starting Village', viLabel: 'Làng Khởi Đầu', top: '88%', left: '33%', color: '#a8d8a8' },
-    { theme: 'Nature', label: 'Green Forest', viLabel: 'Rừng Xanh', top: '63%', left: '33%', color: '#4caf50' },
-    { theme: 'Weather', label: 'Snowy Region', viLabel: 'Vùng Tuyết', top: '16%', left: '23%', color: '#90caf9' },
-    { theme: 'Food', label: 'Seaport', viLabel: 'Cảng Biển', top: '40%', left: '89%', color: '#ffca28' },
-    { theme: 'Technology', label: 'Electric City', viLabel: 'Thành Phố Điện', top: '41%', left: '34%', color: '#ce93d8' },
-    { theme: 'Travel', label: 'Sky Region', viLabel: 'Vùng Trời Cao', top: '10%', left: '51%', color: '#29b6f6' },
-    { theme: 'Health', label: 'Wisdom Region', viLabel: 'Thung Lũng Huyền Ảo', top: '72%', left: '61%', color: '#f48fb1' },
-    { theme: 'Sports', label: 'Arena', viLabel: 'Đấu Trường', top: '53%', left: '51%', color: '#ff7043' },
-    { theme: 'Business', label: 'Iron City', viLabel: 'Thành Thép', top: '45%', left: '14%', color: '#90a4ae' },
-    { theme: 'Science', label: 'Knowledge Tower', viLabel: 'Tháp Tri Thức', top: '75%', left: '72%', color: '#7986cb' },
-    { theme: 'Art', label: 'Dragon Mountain', viLabel: 'Núi Rồng', top: '25%', left: '37%', color: '#ef5350' },
-    { theme: 'Mystery', label: 'Ghost Castle', viLabel: 'Lâu Đài Ma', top: '36%', left: '74%', color: '#9575cd' },
-    { theme: 'Dark', label: 'Mystery Region', viLabel: 'Vùng Tối', top: '15%', left: '90%', color: '#546e7a' },
-    { theme: 'Custom', label: 'Volcano', viLabel: 'Núi Lửa', top: '21%', left: '67%', color: '#ff5722' },
-    { theme: 'Challenge', label: 'Cave', viLabel: 'Hang Đá', top: '25%', left: '22%', color: '#a1887f' },
-    { theme: 'Poison', label: 'Swamp', viLabel: 'Đầm Lầy', top: '88%', left: '84%', color: '#aed581' },
+    { theme: 'DailyLife', label: 'Starting Village', top: '88%', left: '33%', color: '#a8d8a8' },
+    { theme: 'Nature', label: 'Green Forest', top: '63%', left: '33%', color: '#4caf50' },
+    { theme: 'Weather', label: 'Snowy Region', top: '16%', left: '23%', color: '#90caf9' },
+    { theme: 'Food', label: 'Seaport', top: '40%', left: '89%', color: '#ffca28' },
+    { theme: 'Technology', label: 'Electric City', top: '41%', left: '34%', color: '#ce93d8' },
+    { theme: 'Travel', label: 'Sky Region', top: '10%', left: '51%', color: '#29b6f6' },
+    { theme: 'Health', label: 'Wisdom Region', top: '72%', left: '61%', color: '#f48fb1' },
+    { theme: 'Sports', label: 'Arena', top: '53%', left: '51%', color: '#ff7043' },
+    { theme: 'Business', label: 'Iron City', top: '45%', left: '14%', color: '#90a4ae' },
+    { theme: 'Science', label: 'Knowledge Tower', top: '75%', left: '72%', color: '#7986cb' },
+    { theme: 'Art', label: 'Dragon Mountain', top: '25%', left: '37%', color: '#ef5350' },
+    { theme: 'Mystery', label: 'Ghost Castle', top: '36%', left: '74%', color: '#9575cd' },
+    { theme: 'Dark', label: 'Mystery Region', top: '15%', left: '90%', color: '#546e7a' },
+    { theme: 'Custom', label: 'Volcano', top: '21%', left: '67%', color: '#ff5722' },
+    { theme: 'Challenge', label: 'Cave', top: '25%', left: '22%', color: '#a1887f' },
+    { theme: 'Poison', label: 'Swamp', top: '88%', left: '84%', color: '#aed581' },
 ];
 
 interface WorldMapProps {
@@ -35,11 +35,15 @@ interface WorldMapProps {
 }
 
 const WorldMap: React.FC<WorldMapProps> = ({ activeTheme, onSelect }) => {
+    const { t } = useTranslation('vocabulary');
     const [hoveredTheme, setHoveredTheme] = useState<string | null>(null);
 
     const handleClick = (theme: string) => {
         onSelect(activeTheme === theme ? null : theme);
     };
+
+    const getRegionName = (theme: string, fallback: string) =>
+        t(`world_map.regions.${theme}`, { defaultValue: fallback });
 
     return (
         <div className="w-full mb-6">
@@ -47,7 +51,7 @@ const WorldMap: React.FC<WorldMapProps> = ({ activeTheme, onSelect }) => {
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2">
                     <span className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
-                        Bản đồ vùng chủ đề
+                        {t('world_map.title')}
                     </span>
                     {activeTheme && (
                         <span
@@ -58,7 +62,7 @@ const WorldMap: React.FC<WorldMapProps> = ({ activeTheme, onSelect }) => {
                                 borderColor: HOTSPOTS.find(h => h.theme === activeTheme)?.color ?? 'var(--ws-border)',
                             }}
                         >
-                            {HOTSPOTS.find(h => h.theme === activeTheme)?.viLabel}
+                            {getRegionName(activeTheme, HOTSPOTS.find(h => h.theme === activeTheme)?.label ?? activeTheme)}
                         </span>
                     )}
                 </div>
@@ -73,7 +77,7 @@ const WorldMap: React.FC<WorldMapProps> = ({ activeTheme, onSelect }) => {
                             backgroundColor: 'var(--ws-paper-alt)',
                         }}
                     >
-                        Bỏ chọn
+                        {t('world_map.clear')}
                     </button>
                 )}
             </div>
@@ -104,7 +108,7 @@ const WorldMap: React.FC<WorldMapProps> = ({ activeTheme, onSelect }) => {
                             onMouseLeave={() => setHoveredTheme(null)}
                             className="absolute transform -translate-x-1/2 -translate-y-1/2 transition-all duration-200 group"
                             style={{ top: spot.top, left: spot.left }}
-                            title={spot.viLabel}
+                            title={getRegionName(spot.theme, spot.label)}
                         >
                             {/* Pulse ring when active */}
                             {isActive && (
@@ -136,7 +140,7 @@ const WorldMap: React.FC<WorldMapProps> = ({ activeTheme, onSelect }) => {
                                     className="absolute z-20 bottom-full mb-2 left-1/2 -translate-x-1/2 whitespace-nowrap text-white text-xs font-bold px-2 py-1 rounded shadow-lg pointer-events-none"
                                     style={{ backgroundColor: spot.color + 'ee' }}
                                 >
-                                    {spot.viLabel}
+                                    {getRegionName(spot.theme, spot.label)}
                                     <span className="block text-center text-white/70 font-normal">{spot.label}</span>
                                 </span>
                             )}
@@ -158,7 +162,7 @@ const WorldMap: React.FC<WorldMapProps> = ({ activeTheme, onSelect }) => {
                             border: `1px solid ${spot.color}`,
                         }}
                     >
-                        {spot.viLabel}
+                        {getRegionName(spot.theme, spot.label)}
                     </button>
                 ))}
             </div>

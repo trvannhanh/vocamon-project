@@ -11,7 +11,8 @@
     "retry": "Thử lại",
     "search": "Tìm kiếm",
     "submit": "Gửi",
-    "see_more": "Xem thêm"
+    "see_more": "Xem thêm",
+    "processing": "Đang xử lý..."
   },
   "status": {
     "success": "Thành công",
@@ -24,13 +25,60 @@
     "network": "Không thể kết nối tới máy chủ. Vui lòng kiểm tra kết nối mạng.",
     "unauthorized": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
     "forbidden": "Bạn không có quyền thực hiện thao tác này.",
-    "not_found": "Không tìm thấy dữ liệu yêu cầu."
+    "not_found": "Không tìm thấy dữ liệu yêu cầu.",
+    "api": {
+      "400": "Yêu cầu không hợp lệ.",
+      "401": "Bạn cần đăng nhập để tiếp tục.",
+      "403": "Bạn không có quyền thực hiện thao tác này.",
+      "404": "Không tìm thấy dữ liệu được yêu cầu.",
+      "409": "Dữ liệu đã thay đổi hoặc bị xung đột.",
+      "422": "Dữ liệu nhập vào chưa hợp lệ.",
+      "429": "Bạn thao tác quá nhanh. Vui lòng thử lại sau.",
+      "500": "Hệ thống đang gặp sự cố. Vui lòng thử lại sau.",
+      "fallback": "Đã xảy ra lỗi. Vui lòng thử lại.",
+      "cancelled": "Yêu cầu đã bị huỷ.",
+      "timeout": "Yêu cầu mất quá nhiều thời gian. Vui lòng thử lại.",
+      "network": "Không thể kết nối tới máy chủ. Vui lòng kiểm tra kết nối mạng.",
+      "retry_after": " Vui lòng thử lại sau {{seconds}} giây.",
+      "trace_id": "Mã đối soát: {{traceId}}",
+      "session_expired": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."
+    }
+  },
+  "toast": {
+    "region_aria": "Thông báo ứng dụng",
+    "close_aria": "Đóng thông báo"
+  },
+  "notifications": {
+    "new_message": "Bạn có một thông báo mới."
+  },
+  "app": {
+    "default_subtitle": "Học từ vựng cùng thú cưng"
+  },
+  "error_boundary": {
+    "tag": "LỖI HỆ THỐNG",
+    "title": "Ứng dụng gặp sự cố",
+    "description": "Đã xảy ra lỗi ngoài dự kiến. Bạn có thể thử tải lại màn hình hoặc quay về trang chủ.",
+    "retry": "Thử lại",
+    "home": "Về trang chủ",
+    "reload": "Tải lại trang"
   },
   "book": {
     "atlas_title": "Sổ Thực Địa WordSoul",
     "back_to_chapter": "Quay lại chương",
     "prev_page": "Trang trước",
     "next_page": "Trang sau",
+    "left_page": "Trang trái",
+    "right_page": "Trang phải",
+    "arena_spread": {
+      "left_title": "Đấu trường Gym & Huy hiệu",
+      "left_subtitle": "16 Gym Leader và điều kiện mở khóa",
+      "mobile_left": "Bản đồ Gym",
+      "pvp_title": "Sảnh PvP",
+      "pvp_subtitle": "Ghép trận trực tuyến, phòng đấu và lịch sử",
+      "community_title": "Bảng xếp hạng",
+      "community_subtitle": "Thứ hạng kinh nghiệm XP và điểm đấu trường AP",
+      "community_tab": "Xếp hạng"
+    },
     "chapters": {
       "station": {
         "roman": "I",
@@ -99,5 +147,63 @@
       "Ghi tên lên bìa sổ ở bước tiếp theo để mở khóa trang đầu tiên."
     ],
     "cta_sign_cover": "Ghi tên lên bìa sổ"
+  },
+  "admin": {
+    "user_updated": "Cập nhật người dùng thành công.",
+    "role_assigned": "Gán vai trò thành công.",
+    "role_removed": "Xóa vai trò thành công.",
+    "user_details_title": "Chi tiết người dùng - ID: {{id}}",
+    "username": "Tên người dùng",
+    "role": "Vai trò",
+    "role_placeholder": "Nhập vai trò (ví dụ: Admin)",
+    "assign_role": "Gán vai trò",
+    "remove_role": "Xóa vai trò",
+    "save_changes": "Lưu thay đổi",
+    "activities": "Hoạt động",
+    "action": "Hành động",
+    "details": "Chi tiết",
+    "timestamp": "Thời gian",
+    "panel_title": "Quản trị hệ thống",
+    "dashboard_title": "Bảng điều khiển quản trị",
+    "nav_users": "Người dùng",
+    "nav_vocabulary_sets": "Bộ từ vựng",
+    "nav_vocabularies": "Từ vựng",
+    "nav_pets": "Thú cưng",
+    "nav_activities": "Nhật ký hoạt động",
+    "activity_log_title": "Nhật ký hoạt động hệ thống",
+    "user_col": "Người dùng",
+    "user_list_title": "Danh sách người dùng",
+    "id_col": "ID",
+    "actions_col": "Thao tác",
+    "view_details": "Xem chi tiết",
+    "pets_title": "Thú cưng",
+    "name_placeholder": "Tên",
+    "description_placeholder": "Mô tả",
+    "create_pet": "Tạo thú cưng",
+    "create_bulk_pets": "Tạo hàng loạt",
+    "details_for": "Chi tiết: {{name}}",
+    "select_user": "Chọn người dùng",
+    "initial_level_placeholder": "Cấp ban đầu",
+    "initial_exp_placeholder": "Kinh nghiệm ban đầu",
+    "assign_pet": "Gán thú cưng",
+    "exp_to_add_placeholder": "Kinh nghiệm cộng thêm",
+    "update_pet": "Cập nhật thú cưng",
+    "delete_pet": "Xóa thú cưng",
+    "confirm_delete_title": "Xác nhận xóa",
+    "confirm_delete_pet": "Bạn có chắc muốn xóa thú cưng này?",
+    "vocab_sets_title": "Bộ từ vựng",
+    "title_placeholder": "Tiêu đề",
+    "create_set": "Tạo bộ từ",
+    "word_placeholder": "Từ vựng",
+    "meaning_placeholder": "Nghĩa",
+    "add_vocab": "Thêm từ",
+    "remove": "Gỡ",
+    "update_set": "Cập nhật bộ từ",
+    "confirm_delete_set": "Bạn có chắc muốn xóa bộ từ vựng này?"
+  },
+  "fallbacks": {
+    "no_companion": "Chưa có bạn đồng hành",
+    "trainer": "Nhà thám hiểm",
+    "avatar": "Ảnh đại diện"
   }
 }

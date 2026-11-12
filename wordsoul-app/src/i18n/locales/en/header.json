@@ -13,6 +13,7 @@
   },
   "notifications": {
     "title": "Notifications",
+    "new_badge": "NEW",
     "mark_all_read": "Mark all as read",
     "mark_read": "Mark as read",
     "view_now": "View now",

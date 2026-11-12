@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { setupArenaBattle } from '../../services/gym';
 import { useAuth } from '../../hooks/Auth/useAuth';
 import { fetchPets } from '../../services/pet';
@@ -15,6 +16,7 @@ interface OwnedPet {
 }
 
 export default function PetSelector() {
+    const { t, i18n } = useTranslation('gym');
     const { gymId } = useParams<{ gymId: string }>();
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -61,10 +63,10 @@ export default function PetSelector() {
         } catch (err: unknown) {
             const appError = extractApiError(err);
             if (appError.code === 'ACTIVE_MATCH_EXISTS' && appError.activeMatchId) {
-                setError(`${appError.message} Active match: #${appError.activeMatchId}.`);
+                setError(t('pet_selector.active_match_error', { message: appError.message, id: appError.activeMatchId }));
             } else if (appError.code === 'ROOM_COOLDOWN_ACTIVE' && appError.availableAtUtc) {
-                const availableAt = new Date(appError.availableAtUtc).toLocaleTimeString();
-                setError(`${appError.message} Try again at ${availableAt}.`);
+                const availableAt = new Date(appError.availableAtUtc).toLocaleTimeString(i18n.language?.startsWith('en') ? 'en-US' : 'vi-VN');
+                setError(t('pet_selector.cooldown_error', { message: appError.message, time: availableAt }));
             } else {
                 setError(appError.message);
             }
@@ -74,9 +76,9 @@ export default function PetSelector() {
 
     if (loading) {
         return (
-            <AppendixPageFrame title="Chọn đội hình Hội Quán" backPath={`/gym/${gymId}`}>
+            <AppendixPageFrame title={t('pet_selector.title')} backPath={`/gym/${gymId}`}>
                 <div className="ledger-box p-8 text-center font-pixel text-xs animate-pulse" style={{ background: 'var(--ws-paper-alt)', color: 'var(--ws-ink-muted)' }}>
-                    Đang tải danh sách sinh vật...
+                    {t('pet_selector.loading')}
                 </div>
             </AppendixPageFrame>
         );
@@ -84,8 +86,8 @@ export default function PetSelector() {
 
     return (
         <AppendixPageFrame
-            title="Chọn đội hình Hội Quán"
-            subtitle="Chọn đúng 3 sinh vật để mang vào trận"
+            title={t('pet_selector.title')}
+            subtitle={t('pet_selector.subtitle')}
             backPath={`/gym/${gymId}`}
         >
             <div className="max-w-xl mx-auto flex flex-col items-center gap-5 font-noto">
@@ -94,7 +96,7 @@ export default function PetSelector() {
                         className="w-full p-3.5 border text-center font-pixel text-xs"
                         style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-crimson)', color: 'var(--ws-crimson)' }}
                     >
-                        Bạn cần ít nhất 3 sinh vật để bắt đầu trận đấu.
+                        {t('pet_selector.min_pets_error')}
                     </div>
                 )}
 
@@ -111,7 +113,7 @@ export default function PetSelector() {
                     {pets.map(pet => {
                         const isSelected = selected.includes(pet.id);
                         const slotIndex = selected.indexOf(pet.id);
-                        const slotRole = slotIndex === 0 ? 'CHÍNH' : `HỖ TRỢ ${slotIndex}`;
+                        const slotRole = slotIndex === 0 ? t('pet_selector.slot_main_upper') : t('pet_selector.slot_support_upper', { num: slotIndex });
                         return (
                             <button
                                 key={pet.id}
@@ -141,7 +143,7 @@ export default function PetSelector() {
                                 <span className="font-display-serif text-sm font-bold text-center" style={{ color: 'var(--ws-ink)' }}>
                                     {pet.petName}
                                 </span>
-                                <span className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>Cấp {pet.level}</span>
+                                <span className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>{t('pet_selector.level', { level: pet.level })}</span>
                             </button>
                         );
                     })}
@@ -161,7 +163,7 @@ export default function PetSelector() {
                                     color: filled ? 'var(--ws-amber)' : 'var(--ws-ink-muted)',
                                 }}
                             >
-                                {i === 0 ? 'Chính' : `Hỗ trợ ${i}`}
+                                {i === 0 ? t('pet_selector.slot_main') : t('pet_selector.slot_support', { num: i })}
                             </div>
                         );
                     })}
@@ -178,7 +180,7 @@ export default function PetSelector() {
                             : { background: 'var(--ws-paper-deep)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink-muted)', cursor: 'not-allowed' }
                     }
                 >
-                    {starting ? 'Đang chuẩn bị trận đấu...' : selected.length === 3 ? 'Bắt đầu trận đấu' : `Chọn thêm ${3 - selected.length}`}
+                    {starting ? t('pet_selector.preparing') : selected.length === 3 ? t('pet_selector.start') : t('pet_selector.select_more', { count: 3 - selected.length })}
                 </button>
             </div>
         </AppendixPageFrame>

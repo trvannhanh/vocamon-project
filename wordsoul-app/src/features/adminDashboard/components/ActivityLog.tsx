@@ -1,12 +1,15 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { getAllActivities } from '../../../services/user';
 import type { ActivityLogDto } from '../../../types/UserDto';
 
 
 
 const ActivityLog = () => {
+  const { t, i18n } = useTranslation('common');
   const [activities, setActivities] = useState<ActivityLogDto[]>([]);
   const [loading, setLoading] = useState(true);
+  const dateLocale = i18n.language?.startsWith('en') ? 'en-US' : 'vi-VN';
 
   useEffect(() => {
     const fetchActivities = async () => {
@@ -22,19 +25,19 @@ const ActivityLog = () => {
     fetchActivities();
   }, []);
 
-  if (loading) return <div className="text-center">Loading...</div>;
+  if (loading) return <div className="text-center">{t('buttons.loading')}</div>;
 
   return (
     <div className="bg-white p-6 rounded-lg shadow">
-      <h2 className="text-2xl font-semibold mb-6">System Activity Log</h2>
+      <h2 className="text-2xl font-semibold mb-6">{t('admin.activity_log_title')}</h2>
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">User</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Action</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Details</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Timestamp</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('admin.user_col')}</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('admin.action')}</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('admin.details')}</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('admin.timestamp')}</th>
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
@@ -43,7 +46,7 @@ const ActivityLog = () => {
                 <td className="px-6 py-4 whitespace-nowrap">{activity.username}</td>
                 <td className="px-6 py-4 whitespace-nowrap">{activity.action}</td>
                 <td className="px-6 py-4 whitespace-nowrap">{activity.details}</td>
-                <td className="px-6 py-4 whitespace-nowrap">{new Date(activity.timestamp).toLocaleString()}</td>
+                <td className="px-6 py-4 whitespace-nowrap">{new Date(activity.timestamp).toLocaleString(dateLocale)}</td>
               </tr>
             ))}
           </tbody>

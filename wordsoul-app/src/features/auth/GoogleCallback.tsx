@@ -1,19 +1,19 @@
 import React, { useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { authApi, endpoints } from "../../services/api";
 import { setToken, ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY } from "../../helpers/authHelpers";
 import { useAuth } from "../../hooks/Auth/useAuth";
 
 /**
- * GoogleCallback — Trang xử lý redirect từ backend sau khi đăng nhập Google thành công.
- * Backend redirect về: /auth/callback?accessToken=...&refreshToken=...
- * Trang này lưu token và fetch thông tin user, sau đó redirect /home.
+ * GoogleCallback — Handles redirect from backend after Google sign-in.
  */
 const GoogleCallback: React.FC = () => {
+  const { t } = useTranslation("auth");
   const [searchParams] = useSearchParams();
   const { setUser } = useAuth();
   const navigate = useNavigate();
-  const handledRef = useRef(false); // tránh double-run do StrictMode
+  const handledRef = useRef(false);
 
   useEffect(() => {
     if (handledRef.current) return;
@@ -26,34 +26,31 @@ const GoogleCallback: React.FC = () => {
 
       if (error || !accessToken || !refreshToken) {
         const msg = error === "google_denied"
-          ? "Bạn đã hủy đăng nhập bằng Google."
-          : "Đăng nhập Google thất bại. Vui lòng thử lại.";
+          ? t("google_callback.denied")
+          : t("google_callback.failed");
         navigate(`/login?googleError=${encodeURIComponent(msg)}`, { replace: true });
         return;
       }
 
       try {
-        // Set token
         setToken(ACCESS_TOKEN_KEY, accessToken);
         setToken(REFRESH_TOKEN_KEY, refreshToken);
 
-        // Get user info
         const res = await authApi.get(endpoints.currentUser, {
           headers: { Authorization: `Bearer ${accessToken}` },
         });
         setUser(res.data);
 
-        // Remove pet temp ID in localStorage
         localStorage.removeItem('onboarding_starter_pet_id');
 
         navigate("/home", { replace: true });
       } catch {
-        navigate("/login?googleError=Đã xảy ra lỗi khi lấy thông tin tài khoản.", { replace: true });
+        navigate(`/login?googleError=${encodeURIComponent(t("google_callback.fetch_user_failed"))}`, { replace: true });
       }
     };
 
     handleCallback();
-  }, [navigate, searchParams, setUser]);
+  }, [navigate, searchParams, setUser, t]);
 
   return (
     <div className="w-full h-[100dvh] desk-bg flex items-center justify-center p-4">
@@ -65,9 +62,9 @@ const GoogleCallback: React.FC = () => {
             borderTopColor: "var(--ws-amber)",
           }}
         />
-        <p className="font-pixel text-base font-bold">Đang xác thực tài khoản Google...</p>
+        <p className="font-pixel text-base font-bold">{t("google_callback.verifying")}</p>
         <p className="text-xs" style={{ color: "var(--ws-ink-muted)" }}>
-          Vui lòng chờ trong giây lát
+          {t("google_callback.please_wait")}
         </p>
       </div>
     </div>

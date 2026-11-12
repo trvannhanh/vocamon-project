@@ -1,4 +1,5 @@
 import React, { forwardRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
 export type SoulButtonVariant = 'amber' | 'soul' | 'ghost' | 'danger';
 export type SoulButtonSize = 'sm' | 'md' | 'lg';
@@ -37,6 +38,7 @@ export const SoulButton = forwardRef<HTMLButtonElement, SoulButtonProps>(({
   className = '',
   ...props
 }, ref) => {
+  const { t } = useTranslation('common');
   const isDisabled = disabled || isLoading;
 
   return (
@@ -53,7 +55,7 @@ export const SoulButton = forwardRef<HTMLButtonElement, SoulButtonProps>(({
           <span className="w-1.5 h-1.5 bg-current" />
           <span className="w-1.5 h-1.5 bg-current" />
           <span className="w-1.5 h-1.5 bg-current" />
-          <span className="ml-1">Đang xử lý...</span>
+          <span className="ml-1">{t('buttons.processing')}</span>
         </span>
       ) : (
         <>

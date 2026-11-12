@@ -1,5 +1,7 @@
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import type { PetDto } from '../../../types/PetDto';
+import { translatePetRarity } from '../../utils/i18nBridge';
 
 interface PetCardProps {
   pet: PetDto;
@@ -8,6 +10,7 @@ interface PetCardProps {
 }
 
 const PetCard: React.FC<PetCardProps> = ({ pet, onSelect, isSelected = false }) => {
+  const { t } = useTranslation('pets');
   const navigate = useNavigate();
 
   const handleClick = () => {
@@ -43,11 +46,11 @@ const PetCard: React.FC<PetCardProps> = ({ pet, onSelect, isSelected = false }) 
               color: 'var(--ws-brass)',
             }}
           >
-            {pet.rarity}
+            {translatePetRarity(pet.rarity)}
           </span>
         ) : (
           <span className="font-mono text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
-            Chưa gặp
+            {t('not_encountered')}
           </span>
         )}
       </div>
@@ -64,7 +67,7 @@ const PetCard: React.FC<PetCardProps> = ({ pet, onSelect, isSelected = false }) 
       >
         <img
           src={pet.imageUrl}
-          alt={pet.isOwned ? pet.name : 'Sinh vật chưa phát hiện'}
+          alt={pet.isOwned ? pet.name : t('unknown_creature_alt')}
           className={`w-16 h-16 object-contain pixel-art transition-transform duration-200 ${
             pet.isOwned ? 'hover:scale-105' : 'grayscale brightness-50 opacity-50'
           }`}

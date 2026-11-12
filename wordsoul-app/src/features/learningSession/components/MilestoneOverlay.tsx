@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useTranslation } from "react-i18next";
 
 interface MilestoneOverlayProps {
     milestone: 25 | 50 | 75;
@@ -10,23 +11,14 @@ interface MilestoneOverlayProps {
 const milestoneConfig = {
     25: {
         label: "25%",
-        tag: "Chặng I",
-        text: "Khởi đầu vững vàng",
-        subText: "Đã hoàn thành 1/4 lộ trình ghi chép.",
         accentColor: "var(--ws-emerald)",
     },
     50: {
         label: "50%",
-        tag: "Chặng II",
-        text: "Đi qua nửa chặng",
-        subText: "Nhịp độ ổn định, tiếp tục giữ vững.",
         accentColor: "var(--ws-soul)",
     },
     75: {
         label: "75%",
-        tag: "Chặng III",
-        text: "Sắp hoàn tất phiên học",
-        subText: "Chỉ còn vài mục nữa để khép lại trang này.",
         accentColor: "var(--ws-brass)",
     },
 };
@@ -36,6 +28,7 @@ const MilestoneOverlay: React.FC<MilestoneOverlayProps> = ({
     encounteredPet,
     onClose,
 }) => {
+    const { t } = useTranslation("learning");
     const config = milestoneConfig[milestone];
 
     useEffect(() => {
@@ -72,7 +65,7 @@ const MilestoneOverlay: React.FC<MilestoneOverlayProps> = ({
                             backgroundColor: "var(--ws-paper-alt)",
                         }}
                     >
-                        {config.tag}
+                        {t(`milestone.${milestone}.tag`)}
                     </span>
 
                     {/* Milestone badge */}
@@ -117,7 +110,7 @@ const MilestoneOverlay: React.FC<MilestoneOverlayProps> = ({
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.3 }}
                     >
-                        {config.text}
+                        {t(`milestone.${milestone}.text`)}
                     </motion.p>
                     <motion.p
                         className="font-noto text-xs"
@@ -126,7 +119,7 @@ const MilestoneOverlay: React.FC<MilestoneOverlayProps> = ({
                         animate={{ opacity: 1 }}
                         transition={{ delay: 0.45 }}
                     >
-                        {config.subText}
+                        {t(`milestone.${milestone}.sub_text`)}
                     </motion.p>
 
                     {/* Auto-close progress bar */}

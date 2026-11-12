@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useSettings } from '../../../store/SettingsContext';
 import { Doughnut, Bar } from 'react-chartjs-2';
 import {
@@ -21,14 +22,6 @@ interface SrsStatsDashboardProps {
   progress: UserProgressDto | null;
 }
 
-const STATE_LABELS: Record<string, string> = {
-  New: 'Mới học',
-  Learning: 'Làm quen',
-  Review: 'Ghi nhớ',
-  Mastered: 'Khắc sâu',
-  Relearning: 'Cần ôn lại',
-};
-
 const STATE_COLORS: Record<string, string> = {
   New: 'rgba(148, 163, 184, 0.8)',
   Learning: 'rgba(96, 165, 250, 0.8)',
@@ -37,24 +30,29 @@ const STATE_COLORS: Record<string, string> = {
   Relearning: 'rgba(248, 113, 113, 0.8)',
 };
 
-const LEVEL_LABELS: Record<number, string> = {
-  0: 'Mới học',
-  1: 'Làm quen',
-  2: 'Ghi nhớ',
-  3: 'Thành thạo',
-  4: 'Khắc sâu',
-};
-
 const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
+  const { t } = useTranslation('dashboard');
   const { isDarkMode } = useSettings();
   const chartTextColor = isDarkMode ? '#f3ead8' : '#1e232c';
   const chartGridColor = isDarkMode ? 'rgba(243, 234, 216, 0.14)' : 'rgba(30, 35, 44, 0.14)';
   const chartSliceBorder = isDarkMode ? '#14171f' : '#efe3c6';
 
+  const getStateLabel = (state: string) => {
+    const key = `srs.states.${state}`;
+    const res = t(key as 'srs.states.New');
+    return res !== key ? res : state;
+  };
+
+  const getLevelLabel = (level: number) => {
+    const key = `srs.levels.${level}`;
+    const res = t(key as 'srs.levels.0');
+    return res !== key ? res : t('srs.level_fallback', { level });
+  };
+
   if (!progress) {
     return (
       <div className="ledger-box p-4 sm:p-5 animate-pulse">
-        <p className="font-sans text-xs text-center" style={{ color: 'var(--ws-ink-muted)' }}>Đang tải dữ liệu học...</p>
+        <p className="font-sans text-xs text-center" style={{ color: 'var(--ws-ink-muted)' }}>{t('srs.loading')}</p>
       </div>
     );
   }
@@ -78,12 +76,12 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
           className="font-pixel text-sm sm:text-base font-bold border-b pb-2 text-left"
           style={{ color: 'var(--ws-brass)', borderColor: 'var(--ws-border-soft)' }}
         >
-          Tiến trình học tập (SRS)
+          {t('srs.title')}
         </h3>
         <div className="py-5 flex flex-col items-center">
-          <p className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-ink)' }}>CHƯA CÓ TIẾN TRÌNH HỌC TẬP</p>
+          <p className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-ink)' }}>{t('srs.empty_title')}</p>
           <p className="font-sans text-xs mt-2 max-w-sm leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
-            Hệ thống lặp lại ngắt quãng SM-2 ghi nhận độ ổn định từng từ và tốc độ phản xạ sau mỗi phiên học.
+            {t('srs.empty_desc')}
           </p>
           <Link to="/vocabularySet" className="mt-4">
             <button
@@ -95,7 +93,7 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
                 color: '#14171f',
               }}
             >
-              Mở Cổ thư từ vựng
+              {t('srs.open_codex')}
             </button>
           </Link>
         </div>
@@ -105,8 +103,8 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
 
   // 1. Doughnut chart configuration (Memory States or Level stats fallback)
   const chartLabels = hasSRSData
-    ? memoryStateStats.map((s) => STATE_LABELS[s.state] || s.state)
-    : (progress.vocabularyStats || []).map((s) => LEVEL_LABELS[s.level] || `Cấp độ ${s.level} 🎓`);
+    ? memoryStateStats.map((s) => getStateLabel(s.state))
+    : (progress.vocabularyStats || []).map((s) => getLevelLabel(s.level));
 
   const chartData = hasSRSData
     ? memoryStateStats.map((s) => s.count)
@@ -142,7 +140,7 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
       },
       tooltip: {
         callbacks: {
-          label: (ctx: TooltipItem<'doughnut'>) => String(ctx.raw) + ' từ',
+          label: (ctx: TooltipItem<'doughnut'>) => String(ctx.raw) + t('srs.tooltip_word_suffix'),
         },
       },
     },
@@ -154,7 +152,7 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
     labels: weeklyActivities.map((a) => a.dateLabel),
     datasets: [
       {
-        label: 'Số từ đã ôn',
+        label: t('srs.weekly_dataset'),
         data: weeklyActivities.map((a) => a.count),
         backgroundColor: isDarkMode ? 'rgba(245, 158, 11, 0.78)' : 'rgba(217, 119, 6, 0.78)',
         borderColor: isDarkMode ? '#f59e0b' : '#b45309',
@@ -195,7 +193,7 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
         className="font-pixel text-sm sm:text-base font-bold border-b pb-2"
         style={{ color: 'var(--ws-brass)', borderColor: 'var(--ws-border-soft)' }}
       >
-        Tiến trình học tập (SRS)
+        {t('srs.title')}
       </h3>
 
       {/* Top row: Memory distribution circle vs Statistics text cards */}
@@ -208,7 +206,7 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
           {/* Centered count label inside the doughnut hole */}
           <div className="absolute top-[38%] left-1/2 -translate-y-1/2 -translate-x-1/2 flex flex-col items-center pointer-events-none">
             <span className="font-mono text-base font-bold" style={{ color: 'var(--ws-brass)' }}>{totalWords}</span>
-            <span className="font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>Từ học</span>
+            <span className="font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>{t('srs.total_words_label')}</span>
           </div>
         </div>
 
@@ -223,7 +221,7 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
             }}
           >
             <span className="font-pixel text-xs font-bold block uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
-              Tỉ lệ ghi nhớ
+              {t('srs.retention_label')}
             </span>
             <div className="flex items-baseline gap-2 mt-1">
               <span className="font-mono text-lg font-bold" style={{ color: 'var(--ws-emerald)' }}>
@@ -233,8 +231,8 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
             </div>
             <p className="font-sans text-xs sm:text-sm mt-1 leading-snug" style={{ color: 'var(--ws-ink-muted)' }}>
               {retentionRate > 85
-                ? 'Độ giữ chân từ ổn định.'
-                : 'Cần ôn tập đúng hạn để cải thiện.'}
+                ? t('srs.retention_good')
+                : t('srs.retention_need_review')}
             </p>
           </div>
 
@@ -247,16 +245,16 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
             }}
           >
             <span className="font-pixel text-xs font-bold block uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
-              Tốc độ phản xạ
+              {t('srs.speed_label')}
             </span>
             <div className="flex items-baseline gap-2 mt-1">
               <span className="font-mono text-lg font-bold" style={{ color: 'var(--ws-soul)' }}>
                 {averageRecallSpeed}s
               </span>
-              <span className="font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>giây</span>
+              <span className="font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>{t('srs.seconds_unit')}</span>
             </div>
             <p className="font-sans text-xs sm:text-sm mt-1 leading-snug" style={{ color: 'var(--ws-ink-muted)' }}>
-              Thời gian trung bình để đưa ra đáp án.
+              {t('srs.speed_desc')}
             </p>
           </div>
         </div>
@@ -265,7 +263,7 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
       {/* Bottom Section: Weekly review activity frequency */}
       <div className="border-t pt-4" style={{ borderColor: 'var(--ws-border-soft)' }}>
         <h4 className="font-pixel text-sm font-bold mb-2" style={{ color: 'var(--ws-ink)' }}>
-          Tần suất ôn tập (7 ngày qua)
+          {t('srs.weekly_title')}
         </h4>
         <div className="w-full h-36">
           <Bar data={barData} options={barOptions} />

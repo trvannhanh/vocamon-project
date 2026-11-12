@@ -120,7 +120,7 @@ export const BookShellLayout: React.FC = () => {
           {/* Fixed Right-Edge 5-Bookmark Index Rail (Desktop) */}
           <nav
             aria-label={t('book.atlas_title')}
-            className="hidden md:flex flex-col justify-start gap-3 pt-4 -ml-[2px] w-[126px] lg:w-[152px] shrink-0 z-30"
+            className="hidden md:flex flex-col justify-start gap-2 pt-3 -ml-[2px] w-[86px] lg:w-[104px] shrink-0 z-30"
           >
             {BOOK_CHAPTERS.map((chap) => {
               const isActive = chap.index === activeChapter.index;
@@ -129,18 +129,12 @@ export const BookShellLayout: React.FC = () => {
                   key={chap.id}
                   type="button"
                   onClick={() => navigate(chap.path)}
-                  className={`thumb-tab text-left px-3 py-3 font-pixel text-sm cursor-pointer ${
+                  className={`thumb-tab text-left px-1.5 py-2 font-pixel text-xs cursor-pointer ${
                     isActive ? 'active' : ''
                   }`}
                   title={t(chap.titleKey)}
                 >
-                  <div className="font-bold leading-tight truncate">{t(chap.shortKey)}</div>
-                  <div
-                    className="text-xs font-sans truncate mt-0.5"
-                    style={{ color: isActive ? 'var(--ws-brass)' : 'var(--ws-ink-muted)' }}
-                  >
-                    tr. {chap.folioLeft}–{chap.folioRight}
-                  </div>
+                  <div className="font-bold leading-snug truncate">{t(chap.shortKey)}</div>
                 </button>
               );
             })}

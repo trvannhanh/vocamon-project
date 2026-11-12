@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { aiCreateVocabularySet, aiPreviewVocabularySet, updateVocabularyInSet } from '../../services/vocabularySet';
 import { VocabularySetThemeEnum as themeValues } from '../../types/VocabularySetDto';
 import { VocabularyDifficultyLevelEnum as difficultyValues } from '../../types/VocabularyDto';
@@ -21,30 +22,9 @@ const MAX_WORDS_PER_REQUEST = 20;
 const UNSAFE_CHARS_RE = /[<>]/;
 
 const CreateVocabularySet: React.FC = () => {
+  const { t } = useTranslation('vocabulary');
   const navigate = useNavigate();
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
-
-  const THEME_VI: Record<string, string> = {
-    DailyLife: 'Cuộc sống hàng ngày',
-    Nature: 'Thiên nhiên',
-    Food: 'Ẩm thực',
-    Weather: 'Thời tiết',
-    Technology: 'Công nghệ',
-    Travel: 'Du lịch',
-    Health: 'Sức khỏe',
-    Sports: 'Thể thao',
-    Business: 'Kinh doanh',
-    Science: 'Khoa học',
-    Art: 'Nghệ thuật',
-    Communication: 'Giao tiếp',
-    Mystery: 'Bí ẩn',
-    Dark: 'Tối tăm',
-    Academic: 'Học thuật',
-    Challenge: 'Thử thách',
-    TrapWords: 'Từ bẫy',
-    System: 'Hệ thống',
-    Custom: 'Tùy chỉnh',
-  };
 
   // Set Info
   const [title, setTitle] = useState<string>('');
@@ -78,7 +58,7 @@ const CreateVocabularySet: React.FC = () => {
       }
 
       if (words.length > MAX_WORDS_PER_REQUEST) {
-        setFileError(`File có ${words.length} từ, vượt quá giới hạn ${MAX_WORDS_PER_REQUEST} từ. Chỉ lấy ${MAX_WORDS_PER_REQUEST} từ đầu.`);
+        setFileError(t('create_set.err_file_limit', { total: words.length, max: MAX_WORDS_PER_REQUEST }));
         words = words.slice(0, MAX_WORDS_PER_REQUEST);
       }
 
@@ -107,13 +87,13 @@ const CreateVocabularySet: React.FC = () => {
 
   const validateStep1 = (): string | null => {
     const trimmedTitle = title.trim();
-    if (!trimmedTitle) return 'Tiêu đề không được để trống';
-    if (trimmedTitle.length < 3) return 'Tiêu đề phải có ít nhất 3 ký tự';
-    if (trimmedTitle.length > MAX_TITLE_LENGTH) return `Tiêu đề không được quá ${MAX_TITLE_LENGTH} ký tự`;
-    if (UNSAFE_CHARS_RE.test(trimmedTitle)) return 'Tiêu đề không được chứa ký tự < hoặc >';
-    if (description.length > MAX_SET_DESC_LENGTH) return `Mô tả không được quá ${MAX_SET_DESC_LENGTH} ký tự`;
-    if (description && UNSAFE_CHARS_RE.test(description)) return 'Mô tả không được chứa ký tự < hoặc >';
-    if (imageFile && imageFile.size > 5 * 1024 * 1024) return 'Ảnh đại diện không được lớn hơn 5 MB';
+    if (!trimmedTitle) return t('create_set.err_title_empty');
+    if (trimmedTitle.length < 3) return t('create_set.err_title_min');
+    if (trimmedTitle.length > MAX_TITLE_LENGTH) return t('create_set.err_title_max', { max: MAX_TITLE_LENGTH });
+    if (UNSAFE_CHARS_RE.test(trimmedTitle)) return t('create_set.err_title_unsafe');
+    if (description.length > MAX_SET_DESC_LENGTH) return t('create_set.err_desc_max', { max: MAX_SET_DESC_LENGTH });
+    if (description && UNSAFE_CHARS_RE.test(description)) return t('create_set.err_desc_unsafe');
+    if (imageFile && imageFile.size > 5 * 1024 * 1024) return t('create_set.err_image_size');
     return null;
   };
 
@@ -149,16 +129,17 @@ const CreateVocabularySet: React.FC = () => {
       .filter((word) => word.length > 0);
 
     if (words.length === 0) {
-      setError('Vui lòng nhập ít nhất một từ vựng');
+      setError(t('create_set.err_enter_word'));
       return;
     }
     if (words.length > MAX_WORDS_PER_REQUEST) {
-      setError(`Vui lòng nhập tối đa ${MAX_WORDS_PER_REQUEST} từ. Hiện tại có ${words.length} từ.`);
+      setError(t('create_set.err_max_words', { max: MAX_WORDS_PER_REQUEST, count: words.length }));
       return;
     }
     const tooLong = words.filter(w => w.length > MAX_WORD_LENGTH);
     if (tooLong.length > 0) {
-      setError(`Từ quá dài (tối đa ${MAX_WORD_LENGTH} ký tự): ${tooLong.slice(0, 3).map(w => `"${w}"`).join(', ')}${tooLong.length > 3 ? '...' : ''}`);
+      const preview = `${tooLong.slice(0, 3).map(w => `"${w}"`).join(', ')}${tooLong.length > 3 ? '...' : ''}`;
+      setError(t('create_set.err_word_too_long', { max: MAX_WORD_LENGTH, preview }));
       return;
     }
 
@@ -221,7 +202,7 @@ const CreateVocabularySet: React.FC = () => {
 
   const handleCreateSet = async () => {
     if (selectedWordIndices.length === 0) {
-      setError('Vui lòng chọn ít nhất một từ vựng');
+      setError(t('create_set.err_select_one'));
       return;
     }
 
@@ -229,25 +210,25 @@ const CreateVocabularySet: React.FC = () => {
     const wordErrors: string[] = [];
     selectedWordIndices.forEach((i) => {
       const v = previewList[i];
-      const label = v.word?.trim() ? `"${v.word}"` : `Dòng ${i + 1}`;
+      const label = v.word?.trim() ? `"${v.word}"` : t('create_set.row_label', { row: i + 1 });
       if (!v.word?.trim()) {
-        wordErrors.push(`${label}: Từ vựng không được để trống`);
+        wordErrors.push(t('create_set.err_row_word_empty', { label }));
       } else if (v.word.length > MAX_WORD_LENGTH) {
-        wordErrors.push(`${label}: Từ vựng quá dài (tối đa ${MAX_WORD_LENGTH} ký tự)`);
+        wordErrors.push(t('create_set.err_row_word_long', { label, max: MAX_WORD_LENGTH }));
       }
       if (!v.isExisting && !v.meaning?.trim()) {
-        wordErrors.push(`${label}: Nghĩa tiếng Việt không được để trống`);
+        wordErrors.push(t('create_set.err_row_meaning_empty', { label }));
       } else if (v.meaning && v.meaning.length > MAX_MEANING_LENGTH) {
-        wordErrors.push(`${label}: Nghĩa quá dài (tối đa ${MAX_MEANING_LENGTH} ký tự)`);
+        wordErrors.push(t('create_set.err_row_meaning_long', { label, max: MAX_MEANING_LENGTH }));
       }
       if (v.pronunciation && v.pronunciation.length > MAX_PRONUNCIATION_LENGTH) {
-        wordErrors.push(`${label}: Phát âm quá dài (tối đa ${MAX_PRONUNCIATION_LENGTH} ký tự)`);
+        wordErrors.push(t('create_set.err_row_pron_long', { label, max: MAX_PRONUNCIATION_LENGTH }));
       }
       if (v.description && v.description.length > MAX_VOCAB_DESC_LENGTH) {
-        wordErrors.push(`${label}: Mô tả quá dài (tối đa ${MAX_VOCAB_DESC_LENGTH} ký tự)`);
+        wordErrors.push(t('create_set.err_row_desc_long', { label, max: MAX_VOCAB_DESC_LENGTH }));
       }
       if (v.exampleSentence && v.exampleSentence.length > MAX_EXAMPLE_LENGTH) {
-        wordErrors.push(`${label}: Câu ví dụ quá dài (tối đa ${MAX_EXAMPLE_LENGTH} ký tự)`);
+        wordErrors.push(t('create_set.err_row_example_long', { label, max: MAX_EXAMPLE_LENGTH }));
       }
     });
     if (wordErrors.length > 0) {
@@ -326,8 +307,8 @@ const CreateVocabularySet: React.FC = () => {
 
   return (
     <AppendixPageFrame
-      title="Tạo bộ từ vựng"
-      subtitle={`Bước ${step} / 4`}
+      title={t('create_set.page_title')}
+      subtitle={t('create_set.step_subtitle', { step })}
       backPath="/vocabularySet"
     >
       {loading && <LoadingScreen disableAudio={true} />}
@@ -350,12 +331,12 @@ const CreateVocabularySet: React.FC = () => {
         {step === 1 && (
           <div className="double-ink p-5 sm:p-6 flex flex-col gap-4" style={{ background: 'var(--ws-paper-alt)', color: 'var(--ws-ink)' }}>
             <h2 className="font-display-serif text-lg font-bold border-b pb-2" style={{ borderColor: 'var(--ws-border-soft)' }}>
-              Bước 1: Thông tin bộ từ vựng
+              {t('create_set.step1.heading')}
             </h2>
 
             <div>
               <div className="flex justify-between items-baseline mb-1">
-                <label className="text-xs font-semibold">Tiêu đề <span style={{ color: 'var(--ws-crimson)' }}>*</span></label>
+                <label className="text-xs font-semibold">{t('create_set.step1.title_label')} <span style={{ color: 'var(--ws-crimson)' }}>*</span></label>
                 <span className="text-xs font-mono" style={{ color: title.length > MAX_TITLE_LENGTH ? 'var(--ws-crimson)' : 'var(--ws-ink-muted)' }}>
                   {title.length}/{MAX_TITLE_LENGTH}
                 </span>
@@ -364,7 +345,7 @@ const CreateVocabularySet: React.FC = () => {
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Nhập tiêu đề bộ từ vựng"
+                placeholder={t('create_set.step1.title_placeholder')}
                 maxLength={MAX_TITLE_LENGTH}
                 className="w-full p-2 border text-sm focus:outline-none"
                 style={{
@@ -374,13 +355,13 @@ const CreateVocabularySet: React.FC = () => {
                 }}
               />
               {title.length > 0 && title.trim().length < 3 && (
-                <p className="text-xs mt-1" style={{ color: 'var(--ws-amber)' }}>Tiêu đề phải có ít nhất 3 ký tự</p>
+                <p className="text-xs mt-1" style={{ color: 'var(--ws-amber)' }}>{t('create_set.step1.title_min_hint')}</p>
               )}
             </div>
 
             <div>
               <div className="flex justify-between items-baseline mb-1">
-                <label className="text-xs font-semibold">Mô tả</label>
+                <label className="text-xs font-semibold">{t('create_set.step1.desc_label')}</label>
                 <span className="text-xs font-mono" style={{ color: description.length > MAX_SET_DESC_LENGTH ? 'var(--ws-crimson)' : 'var(--ws-ink-muted)' }}>
                   {description.length}/{MAX_SET_DESC_LENGTH}
                 </span>
@@ -388,7 +369,7 @@ const CreateVocabularySet: React.FC = () => {
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Nhập mô tả (không bắt buộc)"
+                placeholder={t('create_set.step1.desc_placeholder')}
                 maxLength={MAX_SET_DESC_LENGTH}
                 className="w-full p-2 border text-sm focus:outline-none"
                 style={{
@@ -401,7 +382,7 @@ const CreateVocabularySet: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1">Ảnh bìa bộ từ vựng</label>
+              <label className="block text-xs font-semibold mb-1">{t('create_set.step1.cover_label')}</label>
               <input
                 type="file"
                 accept="image/*"
@@ -413,7 +394,7 @@ const CreateVocabularySet: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold mb-1">Chủ đề</label>
+                <label className="block text-xs font-semibold mb-1">{t('create_set.step1.theme_label')}</label>
                 <select
                   value={theme}
                   onChange={(e) => setTheme(Number(e.target.value) as VocabularySetThemeEnum)}
@@ -421,21 +402,21 @@ const CreateVocabularySet: React.FC = () => {
                   style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                 >
                   {Object.entries(themeValues).map(([key, value]) => (
-                    <option key={key} value={value}>{THEME_VI[key] ?? key}</option>
+                    <option key={key} value={value}>{t(`themes.${key}`, { defaultValue: key })}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1">Độ khó</label>
+                <label className="block text-xs font-semibold mb-1">{t('create_set.step1.difficulty_label')}</label>
                 <select
                   value={difficultyLevel}
                   onChange={(e) => setDifficultyLevel(Number(e.target.value) as VocabularyDifficultyLevelEnum)}
                   className="w-full p-2 border text-sm focus:outline-none"
                   style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                 >
-                  <option value={difficultyValues.Beginner}>Dễ</option>
-                  <option value={difficultyValues.Intermediate}>Vừa</option>
-                  <option value={difficultyValues.Advanced}>Khó</option>
+                  <option value={difficultyValues.Beginner}>{t('create_set.step1.diff_easy')}</option>
+                  <option value={difficultyValues.Intermediate}>{t('create_set.step1.diff_medium')}</option>
+                  <option value={difficultyValues.Advanced}>{t('create_set.step1.diff_hard')}</option>
                 </select>
               </div>
             </div>
@@ -447,7 +428,7 @@ const CreateVocabularySet: React.FC = () => {
                 onChange={(e) => setIsPublic(e.target.checked)}
                 className="h-4 w-4"
               />
-              <span>Công khai cho mọi người học cùng</span>
+              <span>{t('create_set.step1.public_checkbox')}</span>
             </label>
 
             <div className="flex justify-end mt-2">
@@ -457,7 +438,7 @@ const CreateVocabularySet: React.FC = () => {
                 className="px-5 py-2 border font-pixel text-xs font-bold"
                 style={{ background: 'var(--ws-soul)', borderColor: 'var(--ws-border)', color: '#ffffff' }}
               >
-                Tiếp tục →
+                {t('create_set.step1.next_btn')}
               </button>
             </div>
           </div>
@@ -467,18 +448,18 @@ const CreateVocabularySet: React.FC = () => {
         {step === 2 && (
           <div className="double-ink p-5 sm:p-6 flex flex-col gap-4" style={{ background: 'var(--ws-paper-alt)', color: 'var(--ws-ink)' }}>
             <h2 className="font-display-serif text-lg font-bold border-b pb-2" style={{ borderColor: 'var(--ws-border-soft)' }}>
-              Bước 2: Danh sách từ vựng
+              {t('create_set.step2.heading')}
             </h2>
             <p className="text-xs leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
-              Nhập danh sách từ vựng. {useAi ? 'Hệ thống AI tự động tạo nghĩa, IPA, mô tả và câu ví dụ cho từ mới.' : 'Các từ chưa có sẵn sẽ để trống để bạn tự điền.'}
+              {useAi ? t('create_set.step2.intro_ai') : t('create_set.step2.intro_manual')}
             </p>
 
             {/* Toggle AI */}
             <div className="flex items-center justify-between p-3 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
               <div className="flex flex-col">
-                <span className="text-sm font-semibold">Sử dụng AI sinh thông tin</span>
+                <span className="text-sm font-semibold">{t('create_set.step2.ai_toggle_title')}</span>
                 <span className="text-xs mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
-                  {useAi ? 'AI sẽ tự động điền nghĩa, IPA, định nghĩa và câu ví dụ' : 'Bạn tự điền thông tin cho từng từ vựng'}
+                  {useAi ? t('create_set.step2.ai_toggle_on') : t('create_set.step2.ai_toggle_off')}
                 </span>
               </div>
               <button
@@ -501,7 +482,7 @@ const CreateVocabularySet: React.FC = () => {
             <textarea
               value={wordsInput}
               onChange={(e) => setWordsInput(e.target.value)}
-              placeholder="Nhập danh sách từ vựng (cách nhau bởi dấu phẩy hoặc dòng mới, ví dụ: apple, banana)"
+              placeholder={t('create_set.step2.words_placeholder')}
               className="w-full p-3 border font-mono text-sm focus:outline-none"
               style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
               rows={7}
@@ -510,7 +491,7 @@ const CreateVocabularySet: React.FC = () => {
               const count = wordsInput.split(/[\n,]+/).map(l => l.trim()).filter(l => l.length > 0).length;
               return count > 0 ? (
                 <p className="text-xs" style={{ color: count > MAX_WORDS_PER_REQUEST ? 'var(--ws-crimson)' : 'var(--ws-ink-muted)' }}>
-                  {count} từ{count > MAX_WORDS_PER_REQUEST ? ` — vượt giới hạn ${MAX_WORDS_PER_REQUEST} từ` : ` / tối đa ${MAX_WORDS_PER_REQUEST}`}
+                  {t('create_set.step2.word_count', { count })} {count > MAX_WORDS_PER_REQUEST ? t('create_set.step2.word_limit_exceeded', { max: MAX_WORDS_PER_REQUEST }) : t('create_set.step2.word_limit_ok', { max: MAX_WORDS_PER_REQUEST })}
                 </p>
               ) : null;
             })()}
@@ -519,7 +500,7 @@ const CreateVocabularySet: React.FC = () => {
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-3">
                 <div className="flex-1 border-t" style={{ borderColor: 'var(--ws-border-soft)' }} />
-                <span className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>hoặc tải lên file</span>
+                <span className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>{t('create_set.step2.or_upload')}</span>
                 <div className="flex-1 border-t" style={{ borderColor: 'var(--ws-border-soft)' }} />
               </div>
               <label
@@ -529,10 +510,10 @@ const CreateVocabularySet: React.FC = () => {
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
                 </svg>
-                Chọn file .txt / .csv
+                {t('create_set.step2.choose_file')}
                 <input type="file" accept=".txt,.csv" onChange={handleFileUpload} className="hidden" />
               </label>
-              <p className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>.txt: mỗi dòng 1 từ · .csv: cột đầu tiên là từ (tối đa 20 từ)</p>
+              <p className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>{t('create_set.step2.file_hint', { max: MAX_WORDS_PER_REQUEST })}</p>
               {fileError && <p className="text-xs" style={{ color: 'var(--ws-amber)' }}>{fileError}</p>}
             </div>
 
@@ -543,7 +524,7 @@ const CreateVocabularySet: React.FC = () => {
                 className="px-4 py-2 border font-pixel text-xs"
                 style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
               >
-                ← Quay lại
+                {t('create_set.step2.back_btn')}
               </button>
               <div className="flex items-center gap-2">
                 <button
@@ -551,9 +532,9 @@ const CreateVocabularySet: React.FC = () => {
                   onClick={handleSkipToStep3}
                   className="px-4 py-2 border font-pixel text-xs"
                   style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink-muted)' }}
-                  title="Bỏ qua bước nhập từ, thêm từ thủ công ở bước sau"
+                  title={t('create_set.step2.skip_title')}
                 >
-                  Bỏ qua
+                  {t('create_set.step2.skip_btn')}
                 </button>
                 <button
                   type="button"
@@ -566,7 +547,7 @@ const CreateVocabularySet: React.FC = () => {
                   }}
                   disabled={loading}
                 >
-                  {useAi ? 'Phân tích bằng AI' : 'Tiếp tục →'}
+                  {useAi ? t('create_set.step2.analyze_ai') : t('create_set.step2.next_btn')}
                 </button>
               </div>
             </div>
@@ -577,16 +558,16 @@ const CreateVocabularySet: React.FC = () => {
         {step === 3 && (
           <div className="double-ink p-5 flex flex-col gap-4" style={{ background: 'var(--ws-paper-alt)', color: 'var(--ws-ink)' }}>
             <div className="flex flex-wrap justify-between items-center gap-2 border-b pb-2" style={{ borderColor: 'var(--ws-border-soft)' }}>
-              <h2 className="font-display-serif text-lg font-bold">Bước 3: Lọc &amp; Chỉnh sửa từ vựng</h2>
+              <h2 className="font-display-serif text-lg font-bold">{t('create_set.step3.heading')}</h2>
               <span
                 className="font-pixel text-xs px-3 py-1 border"
                 style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-soul)' }}
               >
-                Đã chọn: {selectedWordIndices.length} / {previewList.length} từ
+                {t('create_set.step3.selected_count', { selected: selectedWordIndices.length, total: previewList.length })}
               </span>
             </div>
             <p className="text-xs leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
-              Chỉnh sửa trực tiếp nội dung trước khi lưu hoặc bỏ chọn các từ không cần thiết. Từ đánh dấu "Đã có sẵn" được tái sử dụng từ hệ thống.
+              {t('create_set.step3.hint')}
             </p>
 
             <div className="overflow-x-auto border max-h-[56vh] overflow-y-auto book-scroll" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
@@ -607,12 +588,12 @@ const CreateVocabularySet: React.FC = () => {
                         className="h-4 w-4"
                       />
                     </th>
-                    <th scope="col" className="p-2.5 w-32">Từ vựng</th>
-                    <th scope="col" className="p-2.5 w-36">Nghĩa VN</th>
-                    <th scope="col" className="p-2.5 w-28">Phát âm</th>
-                    <th scope="col" className="p-2.5 w-28">Loại từ</th>
-                    <th scope="col" className="p-2.5 min-w-[180px]">Mô tả (EN)</th>
-                    <th scope="col" className="p-2.5 min-w-[200px]">Câu ví dụ</th>
+                    <th scope="col" className="p-2.5 w-32">{t('create_set.step3.col_word')}</th>
+                    <th scope="col" className="p-2.5 w-36">{t('create_set.step3.col_meaning')}</th>
+                    <th scope="col" className="p-2.5 w-28">{t('create_set.step3.col_pron')}</th>
+                    <th scope="col" className="p-2.5 w-28">{t('create_set.step3.col_pos')}</th>
+                    <th scope="col" className="p-2.5 min-w-[180px]">{t('create_set.step3.col_desc')}</th>
+                    <th scope="col" className="p-2.5 min-w-[200px]">{t('create_set.step3.col_example')}</th>
                     <th scope="col" className="p-2.5 w-10"></th>
                   </tr>
                 </thead>
@@ -643,7 +624,7 @@ const CreateVocabularySet: React.FC = () => {
                                 value={item.word}
                                 onChange={(e) => handleEditPreviewData(index, 'word', e.target.value)}
                                 disabled={!isSelected}
-                                placeholder="Nhập từ..."
+                                placeholder={t('create_set.step3.word_placeholder')}
                                 className="w-full border px-2 py-1 focus:outline-none disabled:opacity-50 font-bold"
                                 style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                               />
@@ -654,7 +635,7 @@ const CreateVocabularySet: React.FC = () => {
                                   className="text-xs border px-1.5 py-0.5 w-fit whitespace-nowrap"
                                   style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-emerald)', color: 'var(--ws-emerald)' }}
                                 >
-                                  Đã có sẵn
+                                  {t('create_set.step3.existing_badge')}
                                 </span>
                               </>
                             )}
@@ -696,7 +677,7 @@ const CreateVocabularySet: React.FC = () => {
                               className="w-full border px-2 py-1 focus:outline-none disabled:opacity-50 text-xs"
                               style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                             >
-                              <option value="">-- Chọn --</option>
+                              <option value="">{t('create_set.step3.select_placeholder')}</option>
                               <option value="noun">Noun</option>
                               <option value="verb">Verb</option>
                               <option value="adjective">Adjective</option>
@@ -737,7 +718,7 @@ const CreateVocabularySet: React.FC = () => {
                             onClick={() => handleDeleteRow(index)}
                             className="transition-colors"
                             style={{ color: 'var(--ws-crimson)' }}
-                            title="Xóa dòng này"
+                            title={t('create_set.step3.delete_row')}
                           >
                             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -757,7 +738,7 @@ const CreateVocabularySet: React.FC = () => {
               className="flex items-center gap-1.5 font-pixel text-xs w-fit"
               style={{ color: 'var(--ws-soul)' }}
             >
-              <span>+ Thêm từ mới</span>
+              <span>{t('create_set.step3.add_row')}</span>
             </button>
 
             <div className="flex justify-between mt-2">
@@ -768,7 +749,7 @@ const CreateVocabularySet: React.FC = () => {
                 style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                 disabled={loading}
               >
-                ← Quay lại
+                {t('create_set.step3.back_btn')}
               </button>
               <button
                 type="button"
@@ -777,7 +758,7 @@ const CreateVocabularySet: React.FC = () => {
                 className="px-5 py-2 border font-pixel text-xs font-bold disabled:opacity-50"
                 style={{ background: 'var(--ws-emerald)', borderColor: 'var(--ws-border)', color: '#ffffff' }}
               >
-                Hoàn tất &amp; Lưu bộ từ vựng
+                {t('create_set.step3.finish_btn')}
               </button>
             </div>
           </div>
@@ -794,32 +775,32 @@ const CreateVocabularySet: React.FC = () => {
                 ✓
               </div>
               <h2 className="font-display-serif text-xl font-bold" style={{ color: 'var(--ws-emerald)' }}>
-                Đã lưu bộ từ vựng mới.
+                {t('create_set.step4.saved_title')}
               </h2>
               <p className="text-sm mt-1" style={{ color: 'var(--ws-ink-muted)' }}>
-                Bộ từ vựng <span className="font-bold" style={{ color: 'var(--ws-ink)' }}>{result.vocabularySet.title}</span> đã sẵn sàng.
+                {t('create_set.step4.ready_desc_prefix')} <span className="font-bold" style={{ color: 'var(--ws-ink)' }}>{result.vocabularySet.title}</span> {t('create_set.step4.ready_desc_suffix')}
               </p>
             </div>
 
             <div className="grid grid-cols-3 gap-3 text-center">
               <div className="p-3 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
                 <p className="font-pixel text-2xl font-bold" style={{ color: 'var(--ws-soul)' }}>{result.totalWords}</p>
-                <p className="text-xs mt-1" style={{ color: 'var(--ws-ink-muted)' }}>Tổng số từ</p>
+                <p className="text-xs mt-1" style={{ color: 'var(--ws-ink-muted)' }}>{t('create_set.step4.stat_total')}</p>
               </div>
               <div className="p-3 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
                 <p className="font-pixel text-2xl font-bold" style={{ color: 'var(--ws-emerald)' }}>{result.newlyCreated}</p>
-                <p className="text-xs mt-1" style={{ color: 'var(--ws-ink-muted)' }}>Từ mới (AI)</p>
+                <p className="text-xs mt-1" style={{ color: 'var(--ws-ink-muted)' }}>{t('create_set.step4.stat_new')}</p>
               </div>
               <div className="p-3 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
                 <p className="font-pixel text-2xl font-bold" style={{ color: 'var(--ws-amber)' }}>{result.alreadyExisted}</p>
-                <p className="text-xs mt-1" style={{ color: 'var(--ws-ink-muted)' }}>Từ tái sử dụng</p>
+                <p className="text-xs mt-1" style={{ color: 'var(--ws-ink-muted)' }}>{t('create_set.step4.stat_reused')}</p>
               </div>
             </div>
 
             {result.failedWords.length > 0 && (
               <div className="p-3.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-crimson)' }}>
                 <h3 className="text-xs font-bold mb-2" style={{ color: 'var(--ws-crimson)' }}>
-                  Từ chưa xử lý được ({result.failedWords.length}):
+                  {t('create_set.step4.failed_words', { count: result.failedWords.length })}
                 </h3>
                 <div className="flex flex-wrap gap-1.5">
                   {result.failedWords.map((word, i) => (
@@ -842,7 +823,7 @@ const CreateVocabularySet: React.FC = () => {
                 className="px-6 py-2.5 border font-pixel text-xs font-bold"
                 style={{ background: 'var(--ws-amber)', borderColor: 'var(--ws-border)', color: '#ffffff' }}
               >
-                Mở trang chi tiết bộ từ vựng →
+                {t('create_set.step4.open_detail_btn')}
               </button>
             </div>
           </div>

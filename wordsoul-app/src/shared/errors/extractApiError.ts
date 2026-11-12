@@ -1,15 +1,16 @@
 import axios, { AxiosError } from 'axios';
+import i18n from '../../i18n';
 import { AppError, type ProblemDetails } from './types';
 
-const FALLBACK_MESSAGES: Record<number, string> = {
-  400: 'Yêu cầu không hợp lệ.',
-  401: 'Bạn cần đăng nhập để tiếp tục.',
-  403: 'Bạn không có quyền thực hiện thao tác này.',
-  404: 'Không tìm thấy dữ liệu được yêu cầu.',
-  409: 'Dữ liệu đã thay đổi hoặc bị xung đột.',
-  422: 'Dữ liệu nhập vào chưa hợp lệ.',
-  429: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau.',
-  500: 'Hệ thống đang gặp sự cố. Vui lòng thử lại sau.',
+const FALLBACK_MESSAGE_BUILDERS: Record<number, () => string> = {
+  400: () => i18n.t('common:errors.api.400'),
+  401: () => i18n.t('common:errors.api.401'),
+  403: () => i18n.t('common:errors.api.403'),
+  404: () => i18n.t('common:errors.api.404'),
+  409: () => i18n.t('common:errors.api.409'),
+  422: () => i18n.t('common:errors.api.422'),
+  429: () => i18n.t('common:errors.api.429'),
+  500: () => i18n.t('common:errors.api.500'),
 };
 
 const CODE_BY_STATUS: Record<number, string> = {
@@ -60,10 +61,10 @@ const readRetryAfter = (
 };
 
 const fallbackMessage = (status?: number) =>
-  (status && FALLBACK_MESSAGES[status]) ||
+  (status && FALLBACK_MESSAGE_BUILDERS[status]?.()) ||
   (status && status >= 500
-    ? FALLBACK_MESSAGES[500]
-    : 'Đã xảy ra lỗi. Vui lòng thử lại.');
+    ? FALLBACK_MESSAGE_BUILDERS[500]()
+    : i18n.t('common:errors.api.fallback'));
 
 export const extractApiError = (error: unknown): AppError => {
   if (error instanceof AppError) {
@@ -74,7 +75,7 @@ export const extractApiError = (error: unknown): AppError => {
     return new AppError({
       kind: 'cancelled',
       code: 'REQUEST_CANCELLED',
-      message: 'Yêu cầu đã bị huỷ.',
+      message: i18n.t('common:errors.api.cancelled'),
       cause: error,
     });
   }
@@ -89,7 +90,7 @@ export const extractApiError = (error: unknown): AppError => {
       return new AppError({
         kind: 'timeout',
         code: 'REQUEST_TIMEOUT',
-        message: 'Yêu cầu mất quá nhiều thời gian. Vui lòng thử lại.',
+        message: i18n.t('common:errors.api.timeout'),
         isRetryable: true,
         cause: error,
       });
@@ -99,7 +100,7 @@ export const extractApiError = (error: unknown): AppError => {
       return new AppError({
         kind: 'network',
         code: 'NETWORK_ERROR',
-        message: 'Không thể kết nối tới máy chủ. Vui lòng kiểm tra kết nối mạng.',
+        message: i18n.t('common:errors.api.network'),
         isRetryable: true,
         cause: error,
       });
@@ -141,7 +142,7 @@ export const extractApiError = (error: unknown): AppError => {
     return new AppError({
       kind: 'unknown',
       code: 'UNKNOWN_ERROR',
-      message: error.message || 'Đã xảy ra lỗi. Vui lòng thử lại.',
+      message: error.message || i18n.t('common:errors.api.fallback'),
       cause: error,
     });
   }
@@ -149,7 +150,7 @@ export const extractApiError = (error: unknown): AppError => {
   return new AppError({
     kind: 'unknown',
     code: 'UNKNOWN_ERROR',
-    message: 'Đã xảy ra lỗi. Vui lòng thử lại.',
+    message: i18n.t('common:errors.api.fallback'),
     cause: error,
   });
 };

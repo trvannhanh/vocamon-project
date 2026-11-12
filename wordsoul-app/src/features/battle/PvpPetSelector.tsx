@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../hooks/Auth/useAuth';
 import { fetchPets } from '../../services/pet';
 import { createPvpSession, joinPvpSession } from '../../services/pvp';
@@ -15,6 +16,7 @@ interface OwnedPet {
 }
 
 export default function PvpPetSelector() {
+    const { t } = useTranslation('pvp');
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const mode = searchParams.get('mode') || 'create';
@@ -75,16 +77,20 @@ export default function PvpPetSelector() {
         }
     };
 
-    const pageTitle = mode === 'create' ? 'Tạo phòng PvP' : mode === 'matchmaking' ? 'Tìm đối thủ xếp hạng' : `Vào phòng ${roomCode}`;
+    const pageTitle = mode === 'create'
+        ? t('pet_selector.title_create')
+        : mode === 'matchmaking'
+            ? t('pet_selector.title_matchmaking')
+            : t('pet_selector.title_join', { code: roomCode });
     const pageSubtitle = mode === 'matchmaking'
-        ? 'Chọn 3 sinh vật để ghép cặp với người chơi có điểm ELO tương đồng.'
-        : 'Chọn đúng 3 sinh vật để tham gia trận đấu PvP.';
+        ? t('pet_selector.subtitle_matchmaking')
+        : t('pet_selector.subtitle_default');
 
     if (loading) {
         return (
             <AppendixPageFrame title={pageTitle} backPath="/pvp">
                 <div className="ledger-box p-8 text-center font-pixel text-xs animate-pulse" style={{ background: 'var(--ws-paper-alt)', color: 'var(--ws-ink-muted)' }}>
-                    Đang tải danh sách sinh vật...
+                    {t('pet_selector.loading')}
                 </div>
             </AppendixPageFrame>
         );
@@ -98,7 +104,7 @@ export default function PvpPetSelector() {
                         className="w-full p-3.5 border text-center font-pixel text-xs"
                         style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-crimson)', color: 'var(--ws-crimson)' }}
                     >
-                        Bạn cần ít nhất 3 sinh vật để tham gia PvP.
+                        {t('pet_selector.min_pets_error')}
                     </div>
                 )}
 
@@ -115,7 +121,7 @@ export default function PvpPetSelector() {
                     {pets.map(pet => {
                         const isSelected = selected.includes(pet.id);
                         const slotIndex = selected.indexOf(pet.id);
-                        const slotRole = slotIndex === 0 ? 'CHÍNH' : `HỖ TRỢ ${slotIndex}`;
+                        const slotRole = slotIndex === 0 ? t('pet_selector.slot_main_upper') : t('pet_selector.slot_support_upper', { num: slotIndex });
                         return (
                             <button
                                 key={pet.id}
@@ -146,7 +152,7 @@ export default function PvpPetSelector() {
                                     {pet.petName}
                                 </span>
                                 <span className="text-xs px-1.5 py-0.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink-muted)' }}>
-                                    Cấp {pet.level}
+                                    {t('pet_selector.level', { level: pet.level })}
                                 </span>
                             </button>
                         );
@@ -166,7 +172,7 @@ export default function PvpPetSelector() {
                                     color: filled ? 'var(--ws-soul)' : 'var(--ws-ink-muted)',
                                 }}
                             >
-                                {i === 0 ? 'Chính' : `Hỗ trợ ${i}`}
+                                {i === 0 ? t('pet_selector.slot_main') : t('pet_selector.slot_support', { num: i })}
                             </div>
                         );
                     })}
@@ -184,14 +190,14 @@ export default function PvpPetSelector() {
                     }
                 >
                     {starting
-                        ? 'Đang chuẩn bị...'
+                        ? t('pet_selector.preparing')
                         : selected.length === 3
                             ? mode === 'create'
-                                ? 'Tạo phòng đấu'
+                                ? t('pet_selector.btn_create')
                                 : mode === 'matchmaking'
-                                    ? 'Tìm đối thủ'
-                                    : 'Vào phòng'
-                            : `Chọn thêm ${3 - selected.length}`}
+                                    ? t('pet_selector.btn_matchmaking')
+                                    : t('pet_selector.btn_join')
+                            : t('pet_selector.select_more', { count: 3 - selected.length })}
                 </button>
             </div>
         </AppendixPageFrame>

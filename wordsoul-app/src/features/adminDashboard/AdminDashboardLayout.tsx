@@ -1,17 +1,19 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
-import { useState } from 'react';
 
 const DashboardLayout = () => {
+  const { t } = useTranslation('common');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const location = useLocation();
 
   const navItems = [
-    { path: '/admin', label: 'Users' },
-    { path: '/admin/vocabulary-sets', label: 'Vocabulary Sets' },
-    { path: '/admin/vocabularies', label: 'Vocabularies' },
-    { path: '/admin/pets', label: 'Pets' },
-    { path: '/admin/activities', label: 'Activity Log' },
+    { path: '/admin', label: t('admin.nav_users') },
+    { path: '/admin/vocabulary-sets', label: t('admin.nav_vocabulary_sets') },
+    { path: '/admin/vocabularies', label: t('admin.nav_vocabularies') },
+    { path: '/admin/pets', label: t('admin.nav_pets') },
+    { path: '/admin/activities', label: t('admin.nav_activities') },
   ];
 
   return (
@@ -22,10 +24,11 @@ const DashboardLayout = () => {
           } md:relative md:translate-x-0 w-64 bg-blue-800 text-white transition duration-200 ease-in-out z-50 md:z-auto`}
       >
         <div className="p-4">
-          <h2 className="text-2xl font-bold">Admin Panel</h2>
+          <h2 className="text-2xl font-bold">{t('admin.panel_title')}</h2>
           <button
             onClick={() => setIsSidebarOpen(false)}
             className="md:hidden absolute top-4 right-4 text-white"
+            aria-label={t('buttons.close')}
           >
             <X size={24} />
           </button>
@@ -48,10 +51,10 @@ const DashboardLayout = () => {
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Header */}
         <header className="bg-white shadow p-4 flex justify-between items-center md:hidden">
-          <button onClick={() => setIsSidebarOpen(true)} className="text-blue-600">
+          <button onClick={() => setIsSidebarOpen(true)} className="text-blue-600" aria-label={t('admin.panel_title')}>
             <Menu size={24} />
           </button>
-          <h1 className="text-xl font-semibold">Admin Dashboard</h1>
+          <h1 className="text-xl font-semibold">{t('admin.dashboard_title')}</h1>
         </header>
 
         {/* Content Area */}

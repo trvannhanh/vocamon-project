@@ -15,6 +15,11 @@
   "evolve": "Tiến hóa",
   "stats": "Chỉ số",
   "skills": "Kỹ năng",
+  "not_encountered": "Chưa gặp",
+  "unknown_creature_alt": "Sinh vật chưa phát hiện",
+  "profile_btn": "Hồ sơ",
+  "level_short": "Cấp",
+  "active_hint": "Chọn một bạn đồng hành để ghi nhận kinh nghiệm trong mỗi phiên ôn tập.",
   "rarity": {
     "Common": "Thường",
     "Uncommon": "Ít gặp",
@@ -41,5 +46,50 @@
     "Dark": "Bóng tối",
     "Steel": "Thép",
     "Fairy": "Tiên"
+  },
+  "spread": {
+    "left_title": "Danh mục sinh vật",
+    "left_subtitle": "Tìm kiếm, lọc thuộc tính và quản lý bộ sưu tập",
+    "right_title": "Hồ sơ sinh vật",
+    "right_subtitle": "Cho ăn tăng cấp, tiến hóa và chọn bạn đồng hành",
+    "mobile_left": "Danh mục",
+    "mobile_right": "Hồ sơ",
+    "select_prompt": "Chọn một sinh vật ở trang bên trái để xem hồ sơ chi tiết.",
+    "favorite_add": "Yêu thích",
+    "favorite_remove": "Bỏ yêu thích",
+    "move_up": "Di chuyển lên",
+    "move_down": "Di chuyển xuống"
+  },
+  "detail": {
+    "upgrade_success": "Nâng cấp thú cưng thành công.",
+    "active_success": "Đã chọn thú cưng đồng hành.",
+    "loading": "Đang tải hồ sơ sinh vật...",
+    "select_prompt": "Chọn một sinh vật bên trang trái để xem chi tiết.",
+    "evolving_banner": "{{name}} đang tiến hóa",
+    "locked_alt": "Sinh vật chưa mở khóa",
+    "level_label": "Cấp độ",
+    "level_value": "Lv.{{level}}",
+    "exp_label": "Kinh nghiệm",
+    "favorite_label": "Yêu thích:",
+    "yes": "Có",
+    "no": "Không",
+    "acquired_label": "Thu phục:",
+    "required_level_label": "Cấp yêu cầu:",
+    "required_level_value": "Cấp {{level}}",
+    "evolution_label": "Tiến hóa:",
+    "has_next_form": "Có dạng tiếp theo",
+    "feeding": "Đang cho ăn...",
+    "feed_berry": "Cho ăn (Berry)",
+    "activating": "Đang thiết lập...",
+    "currently_active": "Đang đồng hành",
+    "set_active": "Mang theo",
+    "not_owned": "Chưa sở hữu sinh vật này trong Sổ Thực Địa."
+  },
+  "admin": {
+    "create_success": "Tạo thú cưng thành công.",
+    "bulk_create_success": "Tạo danh sách thú cưng thành công.",
+    "update_success": "Cập nhật thú cưng thành công.",
+    "delete_success": "Xóa thú cưng thành công.",
+    "assign_success": "Gán thú cưng thành công."
   }
 }

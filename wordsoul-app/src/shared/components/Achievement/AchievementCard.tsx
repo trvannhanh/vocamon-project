@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { Lock } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { UserAchievementDto } from '../../../types/AchievementDto';
 
 interface AchievementCardProps {
@@ -13,6 +14,7 @@ const AchievementCard: React.FC<AchievementCardProps> = ({
   isClaimed,
   onOpenModal,
 }) => {
+  const { t } = useTranslation('dashboard');
   const isUnlocked = achievement.isCompleted;
   const percent = Math.min(Math.round(achievement.progressPercent), 100);
 
@@ -58,7 +60,7 @@ const AchievementCard: React.FC<AchievementCardProps> = ({
               color: 'var(--ws-ink-muted)',
             }}
           >
-            Đã nhận
+            {t('achievements.claimed')}
           </span>
         ) : (
           <span
@@ -69,7 +71,7 @@ const AchievementCard: React.FC<AchievementCardProps> = ({
               color: '#14171f',
             }}
           >
-            Sẵn sàng
+            {t('achievements.ready')}
           </span>
         )}
       </div>
@@ -85,7 +87,7 @@ const AchievementCard: React.FC<AchievementCardProps> = ({
       <div>
         <div className="flex justify-between mb-1">
           <span className="text-xs font-sans" style={{ color: 'var(--ws-ink-muted)' }}>
-            Tiến trình
+            {t('achievements.progress')}
           </span>
           <span className="text-xs font-mono font-bold" style={{ color: 'var(--ws-ink)' }}>
             {achievement.progressValue}/{achievement.targetValue}

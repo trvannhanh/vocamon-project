@@ -39,13 +39,13 @@ const ProfileCard: React.FC = () => {
               user?.avatarUrl ??
               'https://res.cloudinary.com/dqpkxxzaf/image/upload/v1779778616/subtitute_jg49qb.jpg'
             }
-            alt="avatar"
+            alt={t('common:fallbacks.avatar')}
             className="w-full h-full object-cover pixel-art"
           />
         </div>
         <div className="min-w-0 flex-1">
           <h4 className="font-pixel text-sm sm:text-base font-bold text-[var(--ws-brass)] truncate">
-            {user?.username ?? 'Trainer'}
+            {user?.username ?? t('common:fallbacks.trainer')}
           </h4>
           <span className="text-xs text-[var(--ws-text-secondary)] font-sans">
             WordSoul

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { usePvpBattle } from './hooks/usePvpBattle';
 import { useAuth } from '../../hooks/Auth/useAuth';
 import type { PetStateDto } from './types';
@@ -18,6 +19,7 @@ import {
 import type { SpriteState } from './components';
 
 export default function PvpBattleArena() {
+    const { t } = useTranslation('pvp');
     const { sessionId: sessionIdStr } = useParams<{ sessionId: string }>();
     const [searchParams] = useSearchParams();
     const roomCode = searchParams.get('code') || '';
@@ -91,7 +93,7 @@ export default function PvpBattleArena() {
                 <div className="double-ink rounded-lg px-8 py-7 text-center max-w-sm w-full">
                     <div className="text-4xl mb-4 animate-pulse">📡</div>
                     <p className="font-press text-xs animate-pulse" style={{ color: 'var(--ws-ink)' }}>
-                        ĐANG KẾT NỐI PHÒNG ĐẤU...
+                        {t('arena.connecting')}
                     </p>
                 </div>
             </div>
@@ -109,7 +111,7 @@ export default function PvpBattleArena() {
                         onClick={() => navigate('/pvp')}
                         className="desk-tool font-pixel text-xs font-bold rounded px-4 py-2 cursor-pointer"
                     >
-                        ← Quay lại Sảnh đấu
+                        {t('arena.back_to_lobby')}
                     </button>
                 </div>
             </div>
@@ -121,19 +123,19 @@ export default function PvpBattleArena() {
             <div className="h-screen w-full desk-bg overflow-hidden flex flex-col items-center justify-center p-4">
                 <div className="double-ink rounded-lg p-7 sm:p-9 max-w-md w-full text-center space-y-6">
                     <h1 className="font-press text-lg sm:text-xl" style={{ color: 'var(--ws-soul)' }}>
-                        ĐANG CHỜ ĐỐI THỦ
+                        {t('arena.waiting_title')}
                     </h1>
                     
                     {roomCode && (
                         <div className="ledger-box border-2 rounded p-6" style={{ borderColor: 'var(--ws-soul)' }}>
                             <p className="font-pixel text-xs mb-3 uppercase tracking-wider" style={{ color: 'var(--ws-ink-muted)' }}>
-                                Mã phòng
+                                {t('arena.room_code_label')}
                             </p>
                             <p className="font-press text-3xl sm:text-4xl tracking-[0.2em] mb-2" style={{ color: 'var(--ws-brass)' }}>
                                 {roomCode}
                             </p>
                             <p className="font-noto text-xs mt-3" style={{ color: 'var(--ws-ink-muted)' }}>
-                                Chia sẻ mã phòng này cho người tham gia cùng trận.
+                                {t('arena.room_code_hint')}
                             </p>
                         </div>
                     )}
@@ -147,7 +149,7 @@ export default function PvpBattleArena() {
                         onClick={() => navigate('/pvp')}
                         className="desk-tool px-5 py-2 rounded font-pixel text-xs font-bold cursor-pointer"
                     >
-                        Hủy và rời phòng
+                        {t('arena.cancel_leave')}
                     </button>
                 </div>
             </div>
@@ -167,7 +169,7 @@ export default function PvpBattleArena() {
                 <BattleIntroOverlay
                     p1Avatar={user?.avatarUrl}
                     p2Avatar={state.opponent?.avatarUrl}
-                    p2Name={state.opponent?.name || 'Đối thủ'}
+                    p2Name={state.opponent?.name || t('arena.opponent_fallback')}
                     onDone={handleIntroDone}
                 />
             )}
@@ -216,7 +218,7 @@ export default function PvpBattleArena() {
                         <div className="mt-1.5 flex flex-col items-end gap-1">
                             <PartyBalls pets={state.p1Pets} flipped />
                             <div className="bg-black/60 border border-white/25 rounded px-2.5 py-0.5 mt-0.5 inline-block">
-                                <span className="font-pixel text-xs text-white">{user?.username || 'Bạn'}</span>
+                                <span className="font-pixel text-xs text-white">{user?.username || t('arena.you_fallback')}</span>
                             </div>
                         </div>
                     </div>
@@ -263,7 +265,7 @@ export default function PvpBattleArena() {
                                         }
                                 }
                             >
-                                {(q.roundIndex ?? 0) >= 9 ? 'LƯỢT QUYẾT ĐỊNH' : `Vòng ${(q.roundIndex ?? 0) + 1}`}
+                                {(q.roundIndex ?? 0) >= 9 ? t('arena.final_round') : t('arena.round_num', { num: (q.roundIndex ?? 0) + 1 })}
                             </div>
                             <div className="shrink-0 flex items-center gap-1.5">
                                 <span className="font-press text-sm" style={{ color: 'var(--ws-soul)' }}>
@@ -307,7 +309,7 @@ export default function PvpBattleArena() {
                                             className="font-pixel text-xs uppercase tracking-widest mb-1.5"
                                             style={{ color: 'var(--ws-ink-muted)' }}
                                         >
-                                            Chọn nghĩa đúng của từ:
+                                            {t('arena.prompt_mc')}
                                         </p>
                                         <p className="font-press text-lg sm:text-2xl mb-1" style={{ color: 'var(--ws-brass)' }}>
                                             {q.word}
@@ -324,7 +326,7 @@ export default function PvpBattleArena() {
                                             className="font-pixel text-xs uppercase tracking-widest mb-1.5"
                                             style={{ color: 'var(--ws-ink-muted)' }}
                                         >
-                                            Điền từ còn thiếu:
+                                            {t('arena.prompt_fib')}
                                         </p>
                                         <p
                                             className="font-noto font-medium text-sm sm:text-base text-center leading-relaxed"
@@ -386,7 +388,7 @@ export default function PvpBattleArena() {
                             style={{ borderColor: 'var(--ws-border-soft)' }}
                         >
                             <span className="font-pixel text-xs animate-pulse" style={{ color: 'var(--ws-soul)' }}>
-                                Đang chuẩn bị vòng tiếp theo...
+                                {t('arena.preparing_next')}
                             </span>
                         </div>
                     )}
@@ -397,7 +399,7 @@ export default function PvpBattleArena() {
                     <RoundResultOverlay
                         result={state.lastRoundResult}
                         onDone={() => setShowOverlay(false)}
-                        opponentLabel="ĐỐI THỦ"
+                        opponentLabel={t('arena.opponent_upper')}
                     />
                 )}
             </div>

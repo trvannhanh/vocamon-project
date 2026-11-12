@@ -1,8 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import rootI18n from '../../i18n';
 import { getLeaderBoard } from '../../services/user';
 import type { LeaderBoardDto } from '../../types/UserDto';
 
 const Community: React.FC<{ embedded?: boolean }> = () => {
+    const { t } = useTranslation('community');
     const [xpLeaderboard, setXpLeaderboard] = useState<LeaderBoardDto[]>([]);
     const [apLeaderboard, setApLeaderboard] = useState<LeaderBoardDto[]>([]);
     const [activeTab, setActiveTab] = useState<'xp' | 'ap'>('xp');
@@ -23,7 +26,7 @@ const Community: React.FC<{ embedded?: boolean }> = () => {
                 setApLeaderboard(apData);
             }
         } catch {
-            setError('Error loading leaderboard');
+            setError(rootI18n.t('community:error_load'));
         } finally {
             setLoading(false);
         }
@@ -124,7 +127,7 @@ const Community: React.FC<{ embedded?: boolean }> = () => {
                         }
                         onClick={() => handleTabSwitch('xp')}
                     >
-                        Bảng XP
+                        {t('tab_xp')}
                     </button>
                     <button
                         type="button"
@@ -136,7 +139,7 @@ const Community: React.FC<{ embedded?: boolean }> = () => {
                         }
                         onClick={() => handleTabSwitch('ap')}
                     >
-                        Bảng AP
+                        {t('tab_ap')}
                     </button>
                 </div>
             </div>
@@ -147,14 +150,14 @@ const Community: React.FC<{ embedded?: boolean }> = () => {
                     className="grid grid-cols-3 gap-3 mb-2.5 pb-2 border-b text-center font-pixel font-bold text-xs"
                     style={{ borderColor: 'var(--ws-border-soft)', color: 'var(--ws-brass)' }}
                 >
-                    <div>Hạng</div>
-                    <div>Thành viên</div>
-                    <div>{activeTab === 'xp' ? 'Kinh nghiệm (XP)' : 'Điểm (AP)'}</div>
+                    <div>{t('col_rank')}</div>
+                    <div>{t('col_member')}</div>
+                    <div>{activeTab === 'xp' ? t('col_xp') : t('col_ap')}</div>
                 </div>
 
                 {loading ? (
                     <div className="py-8 text-center text-xs font-sans" style={{ color: 'var(--ws-ink-muted)' }}>
-                        Đang tải bảng xếp hạng...
+                        {t('loading')}
                     </div>
                 ) : error ? (
                     <div
@@ -200,7 +203,7 @@ const Community: React.FC<{ embedded?: boolean }> = () => {
 
                         {(activeTab === 'xp' ? xpLeaderboard : apLeaderboard).length === 0 && (
                             <div className="text-center py-6 text-xs font-sans" style={{ color: 'var(--ws-ink-muted)' }}>
-                                Không có dữ liệu xếp hạng.
+                                {t('empty')}
                             </div>
                         )}
                     </div>
@@ -220,10 +223,10 @@ const Community: React.FC<{ embedded?: boolean }> = () => {
                     onClick={() => handlePageChange(false)}
                     disabled={(activeTab === 'xp' ? xpPage : apPage) === 1}
                 >
-                    Trang trước
+                    {t('prev_page')}
                 </button>
                 <span className="font-mono text-xs font-bold" style={{ color: 'var(--ws-ink-muted)' }}>
-                    Trang {activeTab === 'xp' ? xpPage : apPage}
+                    {t('page_label', { page: activeTab === 'xp' ? xpPage : apPage })}
                 </span>
                 <button
                     type="button"
@@ -236,7 +239,7 @@ const Community: React.FC<{ embedded?: boolean }> = () => {
                     onClick={() => handlePageChange(true)}
                     disabled={(activeTab === 'xp' ? xpLeaderboard : apLeaderboard).length < pageSize}
                 >
-                    Trang sau
+                    {t('next_page')}
                 </button>
             </div>
         </div>

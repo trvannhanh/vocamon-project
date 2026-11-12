@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import i18n from "../../../i18n";
 import { fetchQuizOfSession, completeLearningSession, completeReviewSession, answerQuiz } from "../../../services/learningSession";
 import { getCurrentUser } from "../../../services/user";
 import { fetchPetById } from "../../../services/pet";
@@ -199,23 +200,23 @@ export const useQuizSession = (
         if (response.isVocabularyCompleted) {
           setLevelFeedback({
             message: mode === "review"
-              ? `🎉 Đã nhớ "${response.correctAnswer}"!`
-              : `🎉 Hoàn thành "${response.correctAnswer}"!`,
+              ? i18n.t("learning:quiz.remembered", { word: response.correctAnswer })
+              : i18n.t("learning:quiz.completed_word", { word: response.correctAnswer }),
             isCompleted: true,
           });
         } else {
           setLevelFeedback({
             message: question.phase === QuestionPhaseEnum.Feedback
-              ? "✅ Đã xem lại, tiếp tục kiểm tra"
-              : "✅ Chính xác, tiếp tục bước kế tiếp",
+              ? i18n.t("learning:quiz.reviewed_continue")
+              : i18n.t("learning:quiz.correct_next"),
           });
         }
       } else {
         setComboCount(0);
         setLevelFeedback({
           message: mode === "review"
-            ? `🔄 Chưa nhớ "${response.correctAnswer}" — chuyển sang củng cố`
-            : `🔄 Thử lại "${response.correctAnswer}"`,
+            ? i18n.t("learning:quiz.not_remembered", { word: response.correctAnswer })
+            : i18n.t("learning:quiz.try_again_word", { word: response.correctAnswer }),
         });
       }
 
@@ -225,7 +226,7 @@ export const useQuizSession = (
 
       return response.isCorrect;
     } catch (err) {
-      setError("Failed to process answer");
+      setError(i18n.t("learning:quiz.process_error"));
       console.error("Answer error:", err);
       onResult?.(false);
       return false;

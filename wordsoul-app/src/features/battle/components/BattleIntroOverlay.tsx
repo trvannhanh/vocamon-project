@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 export function BattleIntroOverlay({
     p1Avatar, p2Avatar, p2Name, onDone,
@@ -8,6 +9,7 @@ export function BattleIntroOverlay({
     p2Name?: string;
     onDone: () => void;
 }) {
+    const { t } = useTranslation('pvp');
     const [phase, setPhase] = useState<'vs' | 'out'>('vs');
 
     useEffect(() => {
@@ -24,9 +26,9 @@ export function BattleIntroOverlay({
                 {/* Left trainer */}
                 <div className="flex flex-col items-center gap-2 animate-[slideFromLeft_0.6s_ease-out]">
                     {p1Avatar
-                        ? <img src={p1Avatar} alt="Bạn" className="w-20 h-24 object-contain" style={{ imageRendering: 'pixelated' }} />
+                        ? <img src={p1Avatar} alt={t('components.you_alt')} className="w-20 h-24 object-contain" style={{ imageRendering: 'pixelated' }} />
                         : <div className="text-5xl">🧑</div>}
-                    <span className="font-press text-xs sm:text-sm" style={{ color: 'var(--ws-soul)' }}>BẠN</span>
+                    <span className="font-press text-xs sm:text-sm" style={{ color: 'var(--ws-soul)' }}>{t('components.you_upper')}</span>
                 </div>
 
                 {/* VS */}
@@ -42,10 +44,10 @@ export function BattleIntroOverlay({
                 {/* Right trainer */}
                 <div className="flex flex-col items-center gap-2 animate-[slideFromRight_0.6s_ease-out]">
                     {p2Avatar
-                        ? <img src={p2Avatar} alt="Đối thủ" className="w-20 h-24 object-contain scale-x-[-1]" style={{ imageRendering: 'pixelated' }} />
+                        ? <img src={p2Avatar} alt={t('components.opponent_alt')} className="w-20 h-24 object-contain scale-x-[-1]" style={{ imageRendering: 'pixelated' }} />
                         : <div className="text-5xl">🤖</div>}
                     <span className="font-press text-xs sm:text-sm text-center" style={{ color: 'var(--ws-crimson)' }}>
-                        {p2Name ?? 'ĐỐI THỦ'}
+                        {p2Name ?? t('components.opponent_upper')}
                     </span>
                 </div>
             </div>

@@ -1,4 +1,5 @@
 import { Bar } from 'react-chartjs-2';
+import { useTranslation } from 'react-i18next';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -18,6 +19,7 @@ interface StatsChartProps {
 }
 
 const StatsChart: React.FC<StatsChartProps> = ({ progress }) => {
+  const { t } = useTranslation('dashboard');
   const { isDarkMode } = useSettings();
   const inkColor = isDarkMode ? '#f3ead8' : '#1e232c';
   const gridColor = isDarkMode ? 'rgba(243, 234, 216, 0.14)' : 'rgba(30, 35, 44, 0.14)';
@@ -30,7 +32,7 @@ const StatsChart: React.FC<StatsChartProps> = ({ progress }) => {
         className="font-pixel text-sm sm:text-base font-bold mb-3 pb-2 border-b"
         style={{ color: 'var(--ws-brass)', borderColor: 'var(--ws-border-soft)' }}
       >
-        Thống kê cấp độ từ vựng
+        {t('stats_chart.title')}
       </h3>
       {progress && (
         <div className="h-52">
@@ -39,7 +41,7 @@ const StatsChart: React.FC<StatsChartProps> = ({ progress }) => {
               labels: progress.vocabularyStats.map((s) => `Lv ${s.level}`),
               datasets: [
                 {
-                  label: 'Số lượng từ',
+                  label: t('stats_chart.dataset_label'),
                   data: progress.vocabularyStats.map((s) => s.count),
                   backgroundColor: barBg,
                   borderColor: barBorder,

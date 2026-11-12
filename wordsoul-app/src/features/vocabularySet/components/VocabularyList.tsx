@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { fetchVocabularySetDetail, removeVocabFromSet, updateVocabularyInSet, addNewVocabToSet } from "../../../services/vocabularySet";
 import type { VocabularyPreviewDto, UpdateVocabularyInSetDto } from "../../../types/VocabularySetDto";
 import Bar from "./Bar";
@@ -40,6 +41,7 @@ const POS_OPTIONS = [
 ];
 
 const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, isOwner = false, vocabMemoryStates, onClickVocab }) => {
+  const { t } = useTranslation('vocabulary');
   const [vocabularies, setVocabularies] = useState<Vocabulary[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -91,8 +93,8 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
   // Search for vocabs to add — removed; using manual entry now
 
   const handleAddNewVocab = async () => {
-    if (!addWord.trim()) { setAddFormError('Từ vựng không được để trống'); return; }
-    if (!addMeaning.trim()) { setAddFormError('Nghĩa không được để trống'); return; }
+    if (!addWord.trim()) { setAddFormError(t('vocab_list.err_word_empty')); return; }
+    if (!addMeaning.trim()) { setAddFormError(t('vocab_list.err_meaning_empty')); return; }
     setAddFormError('');
     setAddSaving(true);
     try {
@@ -118,7 +120,7 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
     } catch (err: unknown) {
       const e = err as Record<string, unknown>;
       const data = (e?.response as Record<string, unknown> | undefined)?.data;
-      setAddFormError((typeof data === 'string' ? data : (data as Record<string, unknown> | undefined)?.message as string) || (e?.message as string) || 'Lỗi thêm từ vựng');
+      setAddFormError((typeof data === 'string' ? data : (data as Record<string, unknown> | undefined)?.message as string) || (e?.message as string) || t('vocab_list.err_add_vocab'));
     } finally {
       setAddSaving(false);
     }
@@ -191,9 +193,9 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
               color: 'var(--ws-ink)',
             }}
           >
-            <option value="all">Tất cả</option>
-            <option value="studied">Đã học</option>
-            <option value="new">Chưa học</option>
+            <option value="all">{t('vocab_list.filter_all')}</option>
+            <option value="studied">{t('vocab_list.filter_studied')}</option>
+            <option value="new">{t('vocab_list.filter_new')}</option>
           </select>
         ) : <span />}
         <div className="flex items-center gap-2 font-pixel text-xs">
@@ -207,7 +209,7 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
             ←
           </button>
           <span style={{ color: 'var(--ws-ink-muted)' }}>
-            Trang {page}/{totalPages} ({totalVocabularies} từ)
+            {t('vocab_list.page_info', { page, totalPages, total: totalVocabularies })}
           </span>
           <button
             type="button"
@@ -234,17 +236,17 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4"/>
               </svg>
-              Thêm từ mới vào bộ
+              {t('vocab_list.add_new_trigger')}
             </button>
           ) : (
             <div className="border p-3 flex flex-col gap-2" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
               <div className="text-sm font-semibold mb-1" style={{ color: 'var(--ws-ink)' }}>
-                Thêm từ mới — ảnh &amp; âm thanh sẽ được tạo tự động
+                {t('vocab_list.add_new_header')}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <label className="text-xs mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>
-                    Từ vựng <span style={{ color: 'var(--ws-crimson)' }}>*</span>
+                    {t('vocab_list.word_label')} <span style={{ color: 'var(--ws-crimson)' }}>*</span>
                   </label>
                   <input
                     type="text"
@@ -257,19 +259,19 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                 </div>
                 <div>
                   <label className="text-xs mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>
-                    Nghĩa tiếng Việt <span style={{ color: 'var(--ws-crimson)' }}>*</span>
+                    {t('vocab_list.meaning_label')} <span style={{ color: 'var(--ws-crimson)' }}>*</span>
                   </label>
                   <input
                     type="text"
                     value={addMeaning}
                     onChange={e => { setAddMeaning(e.target.value); setAddFormError(''); }}
-                    placeholder="e.g. sự tình cờ may mắn"
+                    placeholder={t('vocab_list.meaning_placeholder')}
                     className="w-full border px-2.5 py-1.5 text-sm focus:outline-none"
                     style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                   />
                 </div>
                 <div>
-                  <label className="text-xs mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>Phát âm</label>
+                  <label className="text-xs mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>{t('vocab_list.pronunciation_label')}</label>
                   <input
                     type="text"
                     value={addPronunciation}
@@ -280,7 +282,7 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                   />
                 </div>
                 <div>
-                  <label className="text-xs mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>Loại từ</label>
+                  <label className="text-xs mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>{t('vocab_list.pos_label')}</label>
                   <select
                     value={addPartOfSpeech}
                     onChange={e => setAddPartOfSpeech(e.target.value)}
@@ -292,7 +294,7 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                 </div>
               </div>
               <div>
-                <label className="text-xs mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>Câu ví dụ</label>
+                <label className="text-xs mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>{t('vocab_list.example_label')}</label>
                 <input
                   type="text"
                   value={addExample}
@@ -303,7 +305,7 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                 />
               </div>
               <div>
-                <label className="text-xs mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>Mô tả</label>
+                <label className="text-xs mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>{t('vocab_list.desc_label')}</label>
                 <input
                   type="text"
                   value={addDesc}
@@ -322,7 +324,7 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                   className="px-3 py-1 border font-pixel text-xs disabled:opacity-50"
                   style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                 >
-                  Hủy
+                  {t('set_detail.cancel')}
                 </button>
                 <button
                   type="button"
@@ -331,7 +333,7 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                   className="px-3 py-1 border font-pixel text-xs font-semibold disabled:opacity-50"
                   style={{ background: 'var(--ws-soul)', borderColor: 'var(--ws-border)', color: '#ffffff' }}
                 >
-                  {addSaving ? 'Đang tạo...' : 'Tạo từ vựng'}
+                  {addSaving ? t('vocab_list.creating') : t('vocab_list.create_vocab')}
                 </button>
               </div>
             </div>
@@ -341,9 +343,9 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
 
       {/* ── Vocabulary list ───────────────────────────────────────────────────── */}
       {loading ? (
-        <div className="text-center py-4 text-xs" style={{ color: 'var(--ws-ink-muted)' }}>Đang tải danh sách từ...</div>
+        <div className="text-center py-4 text-xs" style={{ color: 'var(--ws-ink-muted)' }}>{t('vocab_list.loading_list')}</div>
       ) : filteredVocabs.length === 0 ? (
-        <div className="text-center text-sm py-4" style={{ color: 'var(--ws-ink-muted)' }}>Không có từ nào</div>
+        <div className="text-center text-sm py-4" style={{ color: 'var(--ws-ink-muted)' }}>{t('vocab_list.empty_list')}</div>
       ) : (
         filteredVocabs.map((vocab) => (
           <div key={vocab.id}>
@@ -373,7 +375,7 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                   disabled={removingId === vocab.id}
                   className="flex-shrink-0 p-1 disabled:opacity-40 transition-colors"
                   style={{ color: 'var(--ws-crimson)' }}
-                  title="Gỡ khỏi bộ"
+                  title={t('vocab_list.remove_from_set')}
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/>
@@ -388,20 +390,20 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                 style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-amber)' }}
               >
                 <div className="text-xs font-semibold mb-0.5" style={{ color: 'var(--ws-amber)' }}>
-                  Chỉnh sửa trong bộ này — giữ nguyên dữ liệu gốc
+                  {t('vocab_list.override_header')}
                 </div>
                 {[
-                  { label: 'Nghĩa', value: editMeaning, set: setEditMeaning },
-                  { label: 'Phát âm', value: editPronunciation, set: setEditPronunciation },
-                  { label: 'Câu ví dụ', value: editExample, set: setEditExample },
-                  { label: 'Mô tả', value: editDesc, set: setEditDesc },
+                  { key: 'meaning', label: t('set_detail.fields.meaning'), value: editMeaning, set: setEditMeaning },
+                  { key: 'pronunciation', label: t('set_detail.fields.pronunciation'), value: editPronunciation, set: setEditPronunciation },
+                  { key: 'example', label: t('set_detail.fields.example'), value: editExample, set: setEditExample },
+                  { key: 'description', label: t('set_detail.fields.description'), value: editDesc, set: setEditDesc },
                 ].map(f => (
-                  <div key={f.label} className="flex items-center gap-2">
+                  <div key={f.key} className="flex items-center gap-2">
                     <label className="text-xs w-20 flex-shrink-0" style={{ color: 'var(--ws-ink-muted)' }}>{f.label}</label>
                     <input
                       value={f.value}
                       onChange={e => f.set(e.target.value)}
-                      placeholder="Để trống = dùng giá trị gốc"
+                      placeholder={t('vocab_list.override_placeholder')}
                       className="flex-1 border px-2 py-1 text-sm focus:outline-none"
                       style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                     />
@@ -415,7 +417,7 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                     className="px-2.5 py-1 border font-pixel text-xs disabled:opacity-50"
                     style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-crimson)', color: 'var(--ws-crimson)' }}
                   >
-                    Khôi phục gốc
+                    {t('vocab_list.reset_original')}
                   </button>
                   <div className="flex gap-2">
                     <button
@@ -425,7 +427,7 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                       className="px-2.5 py-1 border font-pixel text-xs disabled:opacity-50"
                       style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                     >
-                      Hủy
+                      {t('set_detail.cancel')}
                     </button>
                     <button
                       type="button"
@@ -434,7 +436,7 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                       className="px-3 py-1 border font-pixel text-xs font-bold disabled:opacity-50"
                       style={{ background: 'var(--ws-amber)', borderColor: 'var(--ws-border)', color: '#ffffff' }}
                     >
-                      {editSaving ? 'Lưu...' : 'Lưu'}
+                      {editSaving ? t('vocab_list.saving_short') : t('set_detail.save')}
                     </button>
                   </div>
                 </div>

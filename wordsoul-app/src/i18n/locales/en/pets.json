@@ -15,6 +15,11 @@
   "evolve": "Evolve",
   "stats": "Stats",
   "skills": "Skills",
+  "not_encountered": "Unseen",
+  "unknown_creature_alt": "Undiscovered creature",
+  "profile_btn": "Profile",
+  "level_short": "Level",
+  "active_hint": "Select a companion to gain experience together during each study session.",
   "rarity": {
     "Common": "Common",
     "Uncommon": "Uncommon",
@@ -41,5 +46,50 @@
     "Dark": "Dark",
     "Steel": "Steel",
     "Fairy": "Fairy"
+  },
+  "spread": {
+    "left_title": "Creature Directory",
+    "left_subtitle": "Search, filter traits, and manage your collection",
+    "right_title": "Creature Dossier",
+    "right_subtitle": "Feed berries to level up, evolve, and set companion",
+    "mobile_left": "Directory",
+    "mobile_right": "Dossier",
+    "select_prompt": "Select a creature on the left page to inspect its details.",
+    "favorite_add": "Favorite",
+    "favorite_remove": "Remove favorite",
+    "move_up": "Move up",
+    "move_down": "Move down"
+  },
+  "detail": {
+    "upgrade_success": "Companion upgraded successfully.",
+    "active_success": "Companion set as active.",
+    "loading": "Loading creature dossier...",
+    "select_prompt": "Select a creature on the left page to view details.",
+    "evolving_banner": "{{name}} is evolving",
+    "locked_alt": "Locked creature",
+    "level_label": "Level",
+    "level_value": "Lv.{{level}}",
+    "exp_label": "Experience",
+    "favorite_label": "Favorite:",
+    "yes": "Yes",
+    "no": "No",
+    "acquired_label": "Acquired:",
+    "required_level_label": "Required level:",
+    "required_level_value": "Level {{level}}",
+    "evolution_label": "Evolution:",
+    "has_next_form": "Next form available",
+    "feeding": "Feeding...",
+    "feed_berry": "Feed (Berry)",
+    "activating": "Setting...",
+    "currently_active": "Active Companion",
+    "set_active": "Bring Along",
+    "not_owned": "You have not acquired this creature in your Field Atlas yet."
+  },
+  "admin": {
+    "create_success": "Pet created successfully.",
+    "bulk_create_success": "Pets created in bulk successfully.",
+    "update_success": "Pet updated successfully.",
+    "delete_success": "Pet deleted successfully.",
+    "assign_success": "Pet assigned successfully."
   }
 }

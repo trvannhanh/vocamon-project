@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
     getMyPvpRating,
     getWaitingPvpRooms,
@@ -27,8 +28,18 @@ const TIER_ICONS: Record<string, string> = {
     Bronze: '🥉', Silver: '🥈', Gold: '🥇', Platinum: '💎', Diamond: '👑',
 };
 
+const TIER_LABEL_KEYS: Record<string, 'tiers.Bronze' | 'tiers.Silver' | 'tiers.Gold' | 'tiers.Platinum' | 'tiers.Diamond'> = {
+    Bronze: 'tiers.Bronze',
+    Silver: 'tiers.Silver',
+    Gold: 'tiers.Gold',
+    Platinum: 'tiers.Platinum',
+    Diamond: 'tiers.Diamond',
+};
+
 export default function PvpLobby() {
+    const { t, i18n } = useTranslation('pvp');
     const navigate = useNavigate();
+    const dateLocale = i18n.language?.startsWith('en') ? 'en-US' : 'vi-VN';
 
     const [joinCode, setJoinCode] = useState('');
     const [ratingInfo, setRatingInfo] = useState<PvpRatingDto | null>(null);
@@ -144,19 +155,26 @@ export default function PvpLobby() {
 
                     let multText = '';
                     if (round.typeMultiplier > 1) {
-                        multText = ' (Siêu hiệu quả)';
+                        multText = t('lobby.super_effective');
                     } else if (round.typeMultiplier < 1 && round.typeMultiplier > 0) {
-                        multText = ' (Ít hiệu quả)';
+                        multText = t('lobby.not_effective');
                     }
 
-                    dmgText = `${attackerName} gây ${round.damageDealt} sát thương lên ${activePet.displayName}${multText}. HP còn: ${activePet.currentHp}/${activePet.maxHp}`;
+                    dmgText = t('lobby.dmg_text', {
+                        attacker: attackerName,
+                        dmg: round.damageDealt,
+                        pet: activePet.displayName,
+                        mult: multText,
+                        hp: activePet.currentHp,
+                        maxHp: activePet.maxHp,
+                    });
 
                     if (isFainted) {
-                        faintText = `${activePet.displayName} của ${defenderName} đã ngất.`;
+                        faintText = t('lobby.faint_text', { pet: activePet.displayName, defender: defenderName });
                     }
                 }
             } else {
-                dmgText = 'Không ai chịu sát thương.';
+                dmgText = t('lobby.no_dmg');
             }
 
             const playersRound = [
@@ -175,7 +193,7 @@ export default function PvpLobby() {
                         style={{ borderColor: 'var(--ws-border-soft)' }}
                     >
                         <span className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-soul)' }}>
-                            LƯỢT {round.roundIndex + 1}
+                            {t('lobby.round_num', { num: round.roundIndex + 1 })}
                         </span>
                         <div className="text-right">
                             <span className="font-display-serif text-sm font-bold uppercase tracking-wide" style={{ color: 'var(--ws-ink)' }}>
@@ -202,13 +220,13 @@ export default function PvpLobby() {
                                         className="font-semibold"
                                         style={{ color: p.correct ? 'var(--ws-emerald)' : 'var(--ws-crimson)' }}
                                     >
-                                        {p.correct ? '✓' : '✗'} {p.answer || '[Không trả lời]'}
+                                        {p.correct ? '✓' : '✗'} {p.answer || t('lobby.no_answer')}
                                     </span>
                                     <span className="text-xs mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
-                                        Thời gian: {p.ms ? `${p.ms}ms` : '-'}
+                                        {t('lobby.time_label', { ms: p.ms ? `${p.ms}ms` : '-' })}
                                     </span>
                                     <span className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
-                                        Điểm lượt: +{p.score ?? 0}
+                                        {t('lobby.round_score_label', { score: p.score ?? 0 })}
                                     </span>
                                 </div>
                             </div>
@@ -248,15 +266,15 @@ export default function PvpLobby() {
                         </div>
                         <div>
                             <div className="font-pixel text-xs uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
-                                Hạng đấu trường
+                                {t('lobby.tier_label')}
                             </div>
                             <div className="font-display-serif text-lg font-bold" style={{ color: tierStyle.color }}>
-                                {ratingInfo.tier.toUpperCase()}
+                                {(TIER_LABEL_KEYS[ratingInfo.tier] ? t(TIER_LABEL_KEYS[ratingInfo.tier]) : ratingInfo.tier).toUpperCase()}
                             </div>
                         </div>
                         <div className="ml-auto text-right">
                             <div className="font-pixel text-xs uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
-                                Điểm ELO
+                                {t('lobby.elo_label')}
                             </div>
                             <div className="font-pixel text-lg font-bold" style={{ color: 'var(--ws-ink)' }}>
                                 {ratingInfo.pvpRating}
@@ -266,15 +284,15 @@ export default function PvpLobby() {
 
                     <div className="grid grid-cols-3 gap-2">
                         <div className="text-center py-1.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
-                            <div className="font-pixel text-xs" style={{ color: 'var(--ws-emerald)' }}>THẮNG</div>
+                            <div className="font-pixel text-xs" style={{ color: 'var(--ws-emerald)' }}>{t('lobby.wins_upper')}</div>
                             <div className="font-pixel text-base font-bold" style={{ color: 'var(--ws-ink)' }}>{ratingInfo.pvpWins}</div>
                         </div>
                         <div className="text-center py-1.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
-                            <div className="font-pixel text-xs" style={{ color: 'var(--ws-crimson)' }}>THUA</div>
+                            <div className="font-pixel text-xs" style={{ color: 'var(--ws-crimson)' }}>{t('lobby.losses_upper')}</div>
                             <div className="font-pixel text-base font-bold" style={{ color: 'var(--ws-ink)' }}>{ratingInfo.pvpLosses}</div>
                         </div>
                         <div className="text-center py-1.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
-                            <div className="font-pixel text-xs" style={{ color: 'var(--ws-soul)' }}>TỈ LỆ THẮNG</div>
+                            <div className="font-pixel text-xs" style={{ color: 'var(--ws-soul)' }}>{t('lobby.winrate_upper')}</div>
                             <div className="font-pixel text-base font-bold" style={{ color: 'var(--ws-ink)' }}>
                                 {winRate !== null ? `${winRate}%` : '-'}
                             </div>
@@ -291,10 +309,10 @@ export default function PvpLobby() {
                 <div className="flex items-center justify-between gap-3">
                     <div>
                         <h3 className="font-display-serif text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
-                            Tìm trận xếp hạng
+                            {t('lobby.ranked_title')}
                         </h3>
                         <p className="font-noto text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
-                            Ghép cặp tự động theo điểm ELO.
+                            {t('lobby.ranked_desc')}
                         </p>
                     </div>
                     <button
@@ -308,7 +326,7 @@ export default function PvpLobby() {
                             color: '#ffffff',
                         }}
                     >
-                        Bắt đầu đấu
+                        {t('lobby.start_battle')}
                     </button>
                 </div>
             </div>
@@ -318,10 +336,10 @@ export default function PvpLobby() {
                 <div className="ledger-box p-3 flex flex-col justify-between gap-2.5" style={{ background: 'var(--ws-paper-alt)' }}>
                     <div>
                         <h3 className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
-                            Tạo phòng chờ
+                            {t('lobby.create_room_title')}
                         </h3>
                         <p className="font-noto text-xs sm:text-sm mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
-                            Nhận mã phòng để mời bạn bè.
+                            {t('lobby.create_room_desc')}
                         </p>
                     </div>
                     <button
@@ -335,17 +353,17 @@ export default function PvpLobby() {
                             color: 'var(--ws-ink)',
                         }}
                     >
-                        Tạo phòng
+                        {t('lobby.create_room_btn')}
                     </button>
                 </div>
 
                 <div className="ledger-box p-3 flex flex-col gap-2" style={{ background: 'var(--ws-paper-alt)' }}>
                     <div>
                         <h3 className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
-                            Vào bằng mã
+                            {t('lobby.join_room_title')}
                         </h3>
                         <p className="font-noto text-xs sm:text-sm mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
-                            Nhập 6 ký tự từ đối thủ.
+                            {t('lobby.join_room_desc')}
                         </p>
                     </div>
                     <div className="flex gap-1.5">
@@ -354,7 +372,7 @@ export default function PvpLobby() {
                             type="text"
                             value={joinCode}
                             onChange={e => setJoinCode(e.target.value.toUpperCase())}
-                            placeholder="MÃ PHÒNG"
+                            placeholder={t('lobby.room_code_placeholder')}
                             maxLength={6}
                             className="flex-1 min-w-0 px-2.5 py-1.5 border font-pixel text-center text-xs uppercase tracking-widest focus:outline-none"
                             style={{
@@ -388,7 +406,7 @@ export default function PvpLobby() {
                                     }
                             }
                         >
-                            Vào
+                            {t('lobby.join_btn')}
                         </button>
                     </div>
                 </div>
@@ -398,7 +416,7 @@ export default function PvpLobby() {
             <div className="ledger-box p-3.5 space-y-2.5" style={{ background: 'var(--ws-paper-alt)' }}>
                 <div className="flex justify-between items-center">
                     <h3 className="font-display-serif text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
-                        Phòng chờ công khai
+                        {t('lobby.public_rooms_title')}
                     </h3>
                     <button
                         type="button"
@@ -411,7 +429,7 @@ export default function PvpLobby() {
                             color: 'var(--ws-ink)',
                         }}
                     >
-                        {lobbiesLoading ? 'Đang tải...' : '↻ Tải lại'}
+                        {lobbiesLoading ? t('lobby.loading') : t('lobby.refresh')}
                     </button>
                 </div>
 
@@ -422,7 +440,7 @@ export default function PvpLobby() {
                 {!lobbiesLoading && lobbies.length === 0 && (
                     <div className="text-center py-4 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
                         <p className="font-noto text-sm" style={{ color: 'var(--ws-ink-muted)' }}>
-                            Hiện chưa có phòng chờ nào đang mở.
+                            {t('lobby.no_rooms')}
                         </p>
                     </div>
                 )}
@@ -441,11 +459,11 @@ export default function PvpLobby() {
                                             {room.roomCode}
                                         </span>
                                         <span className="font-noto text-sm font-semibold truncate" style={{ color: 'var(--ws-ink)' }}>
-                                            Chủ phòng: {room.hostUsername}
+                                            {t('lobby.room_host', { host: room.hostUsername })}
                                         </span>
                                     </div>
                                     <div className="text-xs font-noto mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
-                                        ELO: {room.hostRating} · {new Date(room.createdAt).toLocaleTimeString('vi-VN')}
+                                        ELO: {room.hostRating} · {new Date(room.createdAt).toLocaleTimeString(dateLocale)}
                                     </div>
                                 </div>
                                 <button
@@ -458,7 +476,7 @@ export default function PvpLobby() {
                                         color: '#ffffff',
                                     }}
                                 >
-                                    Tham gia
+                                    {t('lobby.room_join')}
                                 </button>
                             </div>
                         ))}
@@ -469,7 +487,7 @@ export default function PvpLobby() {
             {/* Battle History List */}
             <div className="ledger-box p-3.5 space-y-2.5" style={{ background: 'var(--ws-paper-alt)' }}>
                 <h3 className="font-display-serif text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
-                    Lịch sử đấu PvP
+                    {t('lobby.history_title')}
                 </h3>
 
                 {historyLoading && (
@@ -483,7 +501,7 @@ export default function PvpLobby() {
                 {!historyLoading && historyList.length === 0 && (
                     <div className="text-center py-5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
                         <p className="font-noto text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
-                            Chưa có dữ liệu trận đấu nào.
+                            {t('lobby.history_empty')}
                         </p>
                     </div>
                 )}
@@ -495,7 +513,7 @@ export default function PvpLobby() {
                                 const isWin = match.currentUserWon;
                                 const isAbandoned = match.lifecycleState === 'ABANDONED';
 
-                                const resultText = isAbandoned ? 'BỎ CUỘC' : isWin ? 'THẮNG' : 'THUA';
+                                const resultText = isAbandoned ? t('lobby.history_abandoned') : isWin ? t('lobby.history_win') : t('lobby.history_loss');
                                 const resultColor = isAbandoned
                                     ? 'var(--ws-ink-muted)'
                                     : isWin
@@ -525,15 +543,15 @@ export default function PvpLobby() {
                                                 </span>
                                             </div>
                                             <div className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
-                                                Đúng: <span className="font-mono font-semibold" style={{ color: 'var(--ws-ink)' }}>
+                                                {t('lobby.history_correct')} <span className="font-mono font-semibold" style={{ color: 'var(--ws-ink)' }}>
                                                     {match.isCurrentUserP1 ? match.challengerCorrect : match.opponentCorrect}-{match.isCurrentUserP1 ? match.opponentCorrect : match.challengerCorrect}
                                                 </span>
                                                 <span className="mx-1.5">·</span>
-                                                Điểm: <span className="font-mono font-semibold" style={{ color: 'var(--ws-ink)' }}>
+                                                {t('lobby.history_score')} <span className="font-mono font-semibold" style={{ color: 'var(--ws-ink)' }}>
                                                     {match.isCurrentUserP1 ? match.challengerTotalScore : match.opponentTotalScore}-{match.isCurrentUserP1 ? match.opponentTotalScore : match.challengerTotalScore}
                                                 </span>
                                                 <span className="mx-1.5">·</span>
-                                                <span>{new Date(match.startedAt).toLocaleString('vi-VN')}</span>
+                                                <span>{new Date(match.startedAt).toLocaleString(dateLocale)}</span>
                                             </div>
                                         </div>
 
@@ -547,7 +565,7 @@ export default function PvpLobby() {
                                                 color: 'var(--ws-ink)',
                                             }}
                                         >
-                                            Chi tiết
+                                            {t('lobby.detail_btn')}
                                         </button>
                                     </div>
                                 );
@@ -566,10 +584,10 @@ export default function PvpLobby() {
                                     className="px-2.5 py-1 border disabled:opacity-40"
                                     style={{ borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                                 >
-                                    ◀ Trước
+                                    {t('lobby.prev_page')}
                                 </button>
                                 <span style={{ color: 'var(--ws-ink-muted)' }}>
-                                    Trang {historyPage} / {totalPages}
+                                    {t('lobby.page_of', { page: historyPage, total: totalPages })}
                                 </span>
                                 <button
                                     type="button"
@@ -578,7 +596,7 @@ export default function PvpLobby() {
                                     className="px-2.5 py-1 border disabled:opacity-40"
                                     style={{ borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                                 >
-                                    Sau ▶
+                                    {t('lobby.next_page')}
                                 </button>
                             </div>
                         )}
@@ -589,7 +607,7 @@ export default function PvpLobby() {
             {/* Compact PvP ELO Leaderboard */}
             <div className="ledger-box p-3.5 space-y-2.5" style={{ background: 'var(--ws-paper-alt)' }}>
                 <h3 className="font-display-serif text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
-                    Bảng xếp hạng ELO
+                    {t('lobby.leaderboard_title')}
                 </h3>
 
                 {leaderboardLoading && (
@@ -602,7 +620,7 @@ export default function PvpLobby() {
 
                 {!leaderboardLoading && leaderboard.length === 0 && (
                     <div className="text-center py-4 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
-                        <p className="font-noto text-xs" style={{ color: 'var(--ws-ink-muted)' }}>Chưa có dữ liệu xếp hạng.</p>
+                        <p className="font-noto text-xs" style={{ color: 'var(--ws-ink-muted)' }}>{t('lobby.leaderboard_empty')}</p>
                     </div>
                 )}
 
@@ -612,9 +630,9 @@ export default function PvpLobby() {
                             className="grid grid-cols-12 gap-1 px-3 py-1.5 font-pixel text-xs border-b"
                             style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink-muted)' }}
                         >
-                            <div className="col-span-2">HẠNG</div>
-                            <div className="col-span-7">NGƯỜI CHƠI</div>
-                            <div className="col-span-3 text-right">ELO</div>
+                            <div className="col-span-2">{t('lobby.col_rank')}</div>
+                            <div className="col-span-7">{t('lobby.col_player')}</div>
+                            <div className="col-span-3 text-right">{t('lobby.col_elo')}</div>
                         </div>
                         <div className="divide-y max-h-[220px] overflow-y-auto" style={{ borderColor: 'var(--ws-border-soft)' }}>
                             {leaderboard.slice(0, 20).map((player) => (
@@ -679,7 +697,7 @@ export default function PvpLobby() {
                                     style={{ borderColor: 'var(--ws-soul)', borderTopColor: 'transparent' }}
                                 />
                                 <p className="font-pixel text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
-                                    Đang tải nhật ký trận đấu...
+                                    {t('lobby.modal_loading')}
                                 </p>
                             </div>
                         )}
@@ -688,10 +706,10 @@ export default function PvpLobby() {
                             <div className="space-y-5">
                                 <div className="text-center border-b pb-3.5" style={{ borderColor: 'var(--ws-border-soft)' }}>
                                     <span className="font-pixel text-xs uppercase tracking-widest block mb-1" style={{ color: 'var(--ws-soul)' }}>
-                                        {detailData.matchMode === 'PVE_SOLO' ? 'Nhật ký đấu Hội Quán' : 'Nhật ký đấu PvP'}
+                                        {detailData.matchMode === 'PVE_SOLO' ? t('lobby.modal_tag_pve') : t('lobby.modal_tag_pvp')}
                                     </span>
                                     <h3 className="font-display-serif text-xl font-bold mb-2" style={{ color: 'var(--ws-ink)' }}>
-                                        Chi tiết trận đấu
+                                        {t('lobby.modal_title')}
                                     </h3>
 
                                     <div className="my-2 flex justify-center">
@@ -700,35 +718,35 @@ export default function PvpLobby() {
                                                 className="px-5 py-1 border font-pixel text-sm"
                                                 style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink-muted)' }}
                                             >
-                                                BỎ CUỘC
+                                                {t('lobby.res_abandoned')}
                                             </span>
                                         ) : detailData.currentUserWon ? (
                                             <span
                                                 className="px-5 py-1 border font-pixel text-sm font-bold"
                                                 style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-emerald)', color: 'var(--ws-emerald)' }}
                                             >
-                                                CHIẾN THẮNG
+                                                {t('lobby.res_win')}
                                             </span>
                                         ) : (
                                             <span
                                                 className="px-5 py-1 border font-pixel text-sm font-bold"
                                                 style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-crimson)', color: 'var(--ws-crimson)' }}
                                             >
-                                                THẤT BẠI
+                                                {t('lobby.res_loss')}
                                             </span>
                                         )}
                                     </div>
 
                                     <p className="text-xs font-noto mt-1" style={{ color: 'var(--ws-ink-muted)' }}>
-                                        Bắt đầu: {new Date(detailData.startedAt).toLocaleString('vi-VN')}
-                                        {detailData.completedAt && ` · Thời lượng: ${Math.round((new Date(detailData.completedAt).getTime() - new Date(detailData.startedAt).getTime()) / 1000)} giây`}
+                                        {t('lobby.started_at', { time: new Date(detailData.startedAt).toLocaleString(dateLocale) })}
+                                        {detailData.completedAt && ` ${t('lobby.duration_sec', { seconds: Math.round((new Date(detailData.completedAt).getTime() - new Date(detailData.startedAt).getTime()) / 1000) })}`}
                                     </p>
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                                     {[
-                                        { data: detailData.p1, roleLabel: 'NGƯỜI CHƠI 1', avatar: '👤' },
-                                        { data: detailData.p2, roleLabel: detailData.matchMode === 'PVE_SOLO' ? 'TRƯỞNG HỘI QUÁN' : 'NGƯỜI CHƠI 2', avatar: '⚔' },
+                                        { data: detailData.p1, roleLabel: t('lobby.role_p1'), avatar: '👤' },
+                                        { data: detailData.p2, roleLabel: detailData.matchMode === 'PVE_SOLO' ? t('lobby.role_leader') : t('lobby.role_p2'), avatar: '⚔' },
                                     ].map((side, sideIdx) => (
                                         <div
                                             key={sideIdx}
@@ -750,13 +768,13 @@ export default function PvpLobby() {
 
                                             <div className="mt-2.5 grid grid-cols-2 gap-2 w-full text-center">
                                                 <div className="p-1.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
-                                                    <div className="text-xs font-pixel" style={{ color: 'var(--ws-ink-muted)' }}>CÂU ĐÚNG</div>
+                                                    <div className="text-xs font-pixel" style={{ color: 'var(--ws-ink-muted)' }}>{t('lobby.box_correct')}</div>
                                                     <div className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-emerald)' }}>
                                                         {side.data.correctCount} / {detailData.rounds.length}
                                                     </div>
                                                 </div>
                                                 <div className="p-1.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
-                                                    <div className="text-xs font-pixel" style={{ color: 'var(--ws-ink-muted)' }}>TỔNG ĐIỂM</div>
+                                                    <div className="text-xs font-pixel" style={{ color: 'var(--ws-ink-muted)' }}>{t('lobby.box_total_score')}</div>
                                                     <div className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-amber)' }}>
                                                         {side.data.totalScore}
                                                     </div>
@@ -765,7 +783,7 @@ export default function PvpLobby() {
 
                                             <div className="mt-3 w-full">
                                                 <div className="text-xs font-pixel mb-1 text-left uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
-                                                    Đội hình đồng hành:
+                                                    {t('lobby.team_label')}
                                                 </div>
                                                 <div className="grid grid-cols-3 gap-1">
                                                     {side.data.selectedPets.map((pet, idx) => (
@@ -809,7 +827,7 @@ export default function PvpLobby() {
                                         className="font-display-serif text-base font-bold border-b pb-1.5"
                                         style={{ borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                                     >
-                                        Nhật ký từng lượt
+                                        {t('lobby.round_log_title')}
                                     </div>
                                     <div className="space-y-2.5">
                                         {renderRoundSummaryList(detailData)}

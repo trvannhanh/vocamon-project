@@ -16,6 +16,7 @@ import type {
     OpponentInfoDto
 } from '../types';
 import { ACCESS_TOKEN_KEY, getToken } from '../../../helpers/authHelpers';
+import rootI18n from '../../../i18n';
 
 type PvpPhase = 'connecting' | 'waiting' | 'battle' | 'roundResult' | 'ended' | 'error' | 'opponentLeft';
 
@@ -90,7 +91,7 @@ export function usePvpBattle(sessionId: number) {
         errorMsg: '',
         answered: false,
         opponent: null,
-        waitingMessage: 'Connecting to battle server...',
+        waitingMessage: rootI18n.t('pvp:arena.connecting_server'),
         isP1: false,
     });
 
@@ -204,7 +205,7 @@ export function usePvpBattle(sessionId: number) {
                     ...s,
                     phase: 'opponentLeft',
                     battleResult: adjusted,
-                    errorMsg: 'Opponent has disconnected.',
+                    errorMsg: rootI18n.t('pvp:arena.opponent_forfeited'),
                 }));
             },
 
@@ -214,15 +215,15 @@ export function usePvpBattle(sessionId: number) {
                     setState(s => ({
                         ...s,
                         phase: 'waiting',
-                        waitingMessage: 'Opponent disconnected. Waiting up to 5 minutes for reconnection...',
+                        waitingMessage: rootI18n.t('pvp:arena.opponent_paused'),
                     }));
                 } else if (data.lifecycleState === 'EXPIRED' || data.lifecycleState === 'ABANDONED') {
                     setState(s => ({
                         ...s,
                         phase: 'error',
                         errorMsg: data.lifecycleState === 'EXPIRED'
-                            ? 'The match expired before reconnection.'
-                            : 'The match was abandoned.',
+                            ? rootI18n.t('pvp:arena.match_expired')
+                            : rootI18n.t('pvp:arena.match_abandoned'),
                     }));
                 }
             },
@@ -248,7 +249,7 @@ export function usePvpBattle(sessionId: number) {
 
     const submitAnswer = useCallback((answer: string, elapsedMs: number) => {
         if (!connRef.current || !state.currentQuestion || state.answered) return;
-        setState(s => ({ ...s, answered: true, phase: 'waiting', waitingMessage: 'Waiting for opponent to answer...' }));
+        setState(s => ({ ...s, answered: true, phase: 'waiting', waitingMessage: rootI18n.t('pvp:arena.waiting_answer') }));
         sendSubmitPvpAnswer(connRef.current!, {
             battleSessionId: sessionId,
             roundIndex: state.currentQuestion!.roundIndex,

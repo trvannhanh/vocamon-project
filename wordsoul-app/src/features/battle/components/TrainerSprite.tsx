@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 export function TrainerSprite({
     avatarUrl,
     flipped = false,
@@ -7,6 +9,7 @@ export function TrainerSprite({
     flipped?: boolean;
     hidden?: boolean;
 }) {
+    const { t } = useTranslation('pvp');
     return (
         <div
             className={`
@@ -19,7 +22,7 @@ export function TrainerSprite({
             {avatarUrl ? (
                 <img
                     src={avatarUrl}
-                    alt="trainer"
+                    alt={t('components.trainer_alt')}
                     className="w-16 h-20 sm:w-20 sm:h-24 object-contain"
                     style={{ imageRendering: 'pixelated' }}
                 />

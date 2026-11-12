@@ -123,3 +123,8 @@ export const icons: Record<string, React.ReactNode> = {
     </svg>
   ),
 };
+
+icons.xp = icons['Tổng kinh nghiệm'];
+icons.ap = icons['Tổng điểm'];
+icons.pets = icons['Sinh vật'];
+icons.streak = icons['Chuỗi ngày học'];

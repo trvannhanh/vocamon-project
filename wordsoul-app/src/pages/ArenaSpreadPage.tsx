@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Swords, Trophy } from 'lucide-react';
 import { BOOK_CHAPTERS, BookSpread } from '../shared/components/book-shell';
 import GymMap from '../features/gymLeader/GymMap';
@@ -11,6 +12,7 @@ export interface ArenaSpreadPageProps {
 }
 
 const ArenaSpreadPage: React.FC<ArenaSpreadPageProps> = ({ initialRightPane }) => {
+  const { t } = useTranslation('common');
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -41,16 +43,16 @@ const ArenaSpreadPage: React.FC<ArenaSpreadPageProps> = ({ initialRightPane }) =
   return (
     <BookSpread
       chapter={BOOK_CHAPTERS[4]}
-      leftTitle="Đấu trường Gym & Huy hiệu"
-      leftSubtitle="16 Gym Leader và điều kiện mở khóa"
-      rightTitle={rightPane === 'pvp' ? 'Sảnh PvP' : 'Bảng xếp hạng'}
+      leftTitle={t('book.arena_spread.left_title')}
+      leftSubtitle={t('book.arena_spread.left_subtitle')}
+      rightTitle={rightPane === 'pvp' ? t('book.arena_spread.pvp_title') : t('book.arena_spread.community_title')}
       rightSubtitle={
         rightPane === 'pvp'
-          ? 'Ghép trận trực tuyến, phòng đấu và lịch sử'
-          : 'Thứ hạng kinh nghiệm XP và điểm đấu trường AP'
+          ? t('book.arena_spread.pvp_subtitle')
+          : t('book.arena_spread.community_subtitle')
       }
-      mobileLeftTabLabel="Gym Map"
-      mobileRightTabLabel={rightPane === 'pvp' ? 'Sảnh PvP' : 'Xếp hạng'}
+      mobileLeftTabLabel={t('book.arena_spread.mobile_left')}
+      mobileRightTabLabel={rightPane === 'pvp' ? t('book.arena_spread.pvp_title') : t('book.arena_spread.community_tab')}
       rightHeaderAction={
         <div
           className="inline-flex border p-0.5 gap-0.5"
@@ -70,7 +72,7 @@ const ArenaSpreadPage: React.FC<ArenaSpreadPageProps> = ({ initialRightPane }) =
             }
           >
             <Swords className="w-3.5 h-3.5" />
-            <span>Sảnh PvP</span>
+            <span>{t('book.arena_spread.pvp_title')}</span>
           </button>
           <button
             type="button"
@@ -83,7 +85,7 @@ const ArenaSpreadPage: React.FC<ArenaSpreadPageProps> = ({ initialRightPane }) =
             }
           >
             <Trophy className="w-3.5 h-3.5" />
-            <span>Xếp hạng</span>
+            <span>{t('book.arena_spread.community_tab')}</span>
           </button>
         </div>
       }

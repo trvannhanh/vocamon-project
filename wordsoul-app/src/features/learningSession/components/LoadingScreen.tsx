@@ -1,10 +1,12 @@
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 
 interface LoadingScreenProps {
   disableAudio?: boolean;
 }
 
 const LoadingScreen: React.FC<LoadingScreenProps> = ({ disableAudio = false }) => {
+  const { t } = useTranslation("learning");
   const audioRef = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
@@ -27,7 +29,7 @@ const LoadingScreen: React.FC<LoadingScreenProps> = ({ disableAudio = false }) =
         {/* Creature sprite */}
         <img
           src="https://res.cloudinary.com/dqpkxxzaf/image/upload/v1759229729/wooper-pokemon_xn87cu.gif"
-          alt="Đang tải phiên thực địa"
+          alt={t("loading.alt")}
           className="w-36 h-36 sm:w-44 sm:h-44 object-contain pixel-art mb-6"
         />
 
@@ -39,7 +41,7 @@ const LoadingScreen: React.FC<LoadingScreenProps> = ({ disableAudio = false }) =
 
         {/* Loading text */}
         <p className="text-base sm:text-lg tracking-wider" style={{ color: "var(--ws-ink)" }}>
-          Đang mở trang thực địa...
+          {t("loading.message")}
         </p>
       </div>
     </div>

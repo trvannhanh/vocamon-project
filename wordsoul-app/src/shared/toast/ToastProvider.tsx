@@ -13,6 +13,7 @@ import {
   type ToastVariant,
 } from './toast';
 import { ToastContext } from './ToastContext';
+import { useTranslation } from 'react-i18next';
 
 const MAX_VISIBLE_TOASTS = 4;
 const DEFAULT_DURATION = 4500;
@@ -24,15 +25,16 @@ const variantStyles: Record<ToastVariant, string> = {
   info: 'border-sky-400 bg-sky-950 text-sky-50',
 };
 
-const variantLabels: Record<ToastVariant, string> = {
-  success: 'Thành công',
-  error: 'Có lỗi xảy ra',
-  warning: 'Cảnh báo',
-  info: 'Thông tin',
-};
-
 export const ToastProvider = ({ children }: PropsWithChildren) => {
+  const { t } = useTranslation('common');
   const [items, setItems] = useState<ToastItem[]>([]);
+
+  const variantLabels: Record<ToastVariant, string> = {
+    success: t('status.success'),
+    error: t('status.error'),
+    warning: t('status.warning'),
+    info: t('status.info'),
+  };
 
   const dismiss = useCallback((id: string) => {
     setItems((current) => current.filter((item) => item.id !== id));
@@ -74,7 +76,7 @@ export const ToastProvider = ({ children }: PropsWithChildren) => {
       <div
         className="pointer-events-none fixed right-4 top-4 z-[9999] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-3"
         aria-live="polite"
-        aria-label="Thông báo ứng dụng"
+        aria-label={t('toast.region_aria')}
       >
         {items.map((item) => (
           <div
@@ -98,7 +100,7 @@ export const ToastProvider = ({ children }: PropsWithChildren) => {
                 type="button"
                 onClick={() => dismiss(item.id)}
                 className="rounded px-1 text-lg leading-none opacity-70 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-white"
-                aria-label="Đóng thông báo"
+                aria-label={t('toast.close_aria')}
               >
                 ×
               </button>

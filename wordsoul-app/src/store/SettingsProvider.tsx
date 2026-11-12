@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { SettingsContext } from './SettingsContext';
 import api from '../services/api';
+import i18n from '../i18n';
 
 function getInitialDarkMode(): boolean {
   if (typeof window === 'undefined') return false;
@@ -52,7 +53,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setSettings(map);
 
         const appName = map['WebAppName'] || 'WordSoul';
-        const appSubtitle = map['WebAppSubtitle'] || 'Học từ vựng cùng thú cưng';
+        const appSubtitle = map['WebAppSubtitle'] || i18n.t('common:app.default_subtitle');
         document.title = `${appName} - ${appSubtitle}`;
 
         const favicon = map['WebAppFavicon'];

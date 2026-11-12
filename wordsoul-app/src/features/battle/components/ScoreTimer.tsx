@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { getHpColor } from './battleColors';
 
 export function ScoreTimer({
@@ -8,6 +9,7 @@ export function ScoreTimer({
     onElapsed: (ms: number) => void;
     answered: boolean;
 }) {
+    const { t } = useTranslation('pvp');
     const [elapsed, setElapsed] = useState(0);
     const startRef = useRef(Date.now());
     const calledRef = useRef(false);
@@ -38,7 +40,7 @@ export function ScoreTimer({
     return (
         <div className="flex items-center gap-3">
             <span className="font-pixel text-xs font-bold shrink-0" style={{ color: 'var(--ws-ink-muted)' }}>
-                THỜI GIAN
+                {t('components.timer_label')}
             </span>
             <div
                 className="flex-1 h-2 rounded-sm border overflow-hidden"

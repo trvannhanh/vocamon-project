@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { UserVocabularySetDto } from '../../../types/UserDto';
 import type { VocabularySetProgressDto } from '../../../types/VocabularySetDto';
 
@@ -35,6 +36,7 @@ const VocabSetHeroSection: React.FC<VocabSetHeroSectionProps> = ({
   isOwner, unregistering, onUnregister, publishing, onPublish, onEdit,
   progress, showProgress, onToggleProgress,
 }) => {
+  const { t } = useTranslation('vocabulary');
   const n = progress?.totalCompletedSession ?? 0;
   const maxMilestone = SESSION_MILESTONES[SESSION_MILESTONES.length - 1];
   const barPct = Math.min((n / maxMilestone) * 100, 100);
@@ -56,13 +58,13 @@ const VocabSetHeroSection: React.FC<VocabSetHeroSectionProps> = ({
       <div className="relative z-10 w-full flex justify-end items-center gap-2 mb-2">
         {!isPublic && (
           <span className="text-xs font-pixel text-gray-200 px-2 py-0.5 border border-gray-400/60 bg-black/50">
-            🔒 Riêng tư
+            {t('hero.private_badge')}
           </span>
         )}
         {isLoggedIn && userSetInfo && progress && (
           <button
             type="button"
-            title={showProgress ? 'Ẩn tiến trình' : 'Hiện tiến trình'}
+            title={showProgress ? t('hero.hide_progress') : t('hero.show_progress')}
             onClick={onToggleProgress}
             className="w-8 h-8 flex items-center justify-center border border-white/30 bg-black/50 hover:bg-black/70 text-white transition"
           >
@@ -74,7 +76,7 @@ const VocabSetHeroSection: React.FC<VocabSetHeroSectionProps> = ({
         {isLoggedIn && userSetInfo && !isOwner && (
           <button
             type="button"
-            title={unregistering ? 'Đang hủy...' : 'Hủy đăng ký'}
+            title={unregistering ? t('hero.unregistering') : t('hero.unregister')}
             disabled={unregistering}
             onClick={onUnregister}
             className="w-8 h-8 flex items-center justify-center border border-red-400/50 bg-red-900/70 hover:bg-red-800 text-white transition disabled:opacity-50"
@@ -87,7 +89,7 @@ const VocabSetHeroSection: React.FC<VocabSetHeroSectionProps> = ({
         {isOwner && (
           <button
             type="button"
-            title="Chỉnh sửa bộ từ"
+            title={t('hero.edit_set')}
             onClick={onEdit}
             className="w-8 h-8 flex items-center justify-center border border-white/30 bg-black/50 hover:bg-black/70 text-white transition"
           >
@@ -99,7 +101,7 @@ const VocabSetHeroSection: React.FC<VocabSetHeroSectionProps> = ({
         {isOwner && !isPublic && (
           <button
             type="button"
-            title={publishing ? 'Đang xuất bản...' : 'Công khai bộ từ'}
+            title={publishing ? t('hero.publishing') : t('hero.publish_set')}
             disabled={publishing}
             onClick={onPublish}
             className="w-8 h-8 flex items-center justify-center border border-emerald-400/50 bg-emerald-800/80 hover:bg-emerald-700 text-white transition disabled:opacity-50"
@@ -127,7 +129,7 @@ const VocabSetHeroSection: React.FC<VocabSetHeroSectionProps> = ({
               className="flex items-center gap-2 px-5 py-2 border border-amber-300 text-xs font-bold transition disabled:opacity-60"
               style={{ background: 'var(--ws-amber)', color: '#ffffff' }}
             >
-              {isLoading ? 'Đang mở phiên...' : userSetInfo ? (userSetInfo.isCompleted ? 'Đã hoàn thành' : 'Vào phiên học') : 'Đăng ký & Học'}
+              {isLoading ? t('hero.opening_session') : userSetInfo ? (userSetInfo.isCompleted ? t('hero.completed') : t('hero.enter_session')) : t('hero.register_and_learn')}
             </button>
           ) : (
             <button
@@ -136,7 +138,7 @@ const VocabSetHeroSection: React.FC<VocabSetHeroSectionProps> = ({
               className="flex items-center gap-2 px-5 py-2 border border-amber-300 text-xs font-bold transition"
               style={{ background: 'var(--ws-amber)', color: '#ffffff' }}
             >
-              Đăng nhập để học
+              {t('hero.login_to_learn')}
             </button>
           )}
           {isLoggedIn && (
@@ -146,7 +148,7 @@ const VocabSetHeroSection: React.FC<VocabSetHeroSectionProps> = ({
               onClick={onShowPets}
               className="flex items-center gap-2 px-4 py-2 border border-white/40 bg-black/55 hover:bg-black/75 text-white text-xs font-bold transition disabled:opacity-60"
             >
-              {petsLoading ? 'Đang tải...' : 'Sinh vật trong vùng'}
+              {petsLoading ? t('hero.loading_short') : t('hero.creatures_in_region')}
             </button>
           )}
         </div>
@@ -157,7 +159,7 @@ const VocabSetHeroSection: React.FC<VocabSetHeroSectionProps> = ({
         <div className="relative z-10 w-full max-w-lg mt-4 px-3 py-2 bg-black/55 border border-white/15">
           <div className="flex items-center gap-3">
             <span className="text-xs font-pixel text-gray-200 shrink-0 whitespace-nowrap">
-              {n} phiên
+              {t('hero.sessions_count', { count: n })}
               {nextMilestone && <span className="text-amber-300"> / {nextMilestone}</span>}
             </span>
             <div className="relative flex-1 h-1.5 bg-gray-700 overflow-visible">
@@ -171,7 +173,7 @@ const VocabSetHeroSection: React.FC<VocabSetHeroSectionProps> = ({
                 return (
                   <div
                     key={m}
-                    title={`${m} phiên`}
+                    title={t('hero.sessions_count', { count: m })}
                     className={`absolute top-1/2 -translate-y-1/2 w-2 h-2 border ${done ? 'bg-amber-400 border-amber-200' : 'bg-gray-600 border-gray-500'}`}
                     style={{ left: `calc(${pos}% - 4px)` }}
                   />

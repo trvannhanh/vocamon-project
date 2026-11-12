@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useTranslation } from "react-i18next";
 import type { QuizQuestionDto } from "../../../types/LearningSessionDto";
 import { QuestionPhaseEnum, QuestionTypeEnum } from "../../../types/LearningSessionDto";
 
@@ -91,10 +92,12 @@ const MetaRow: React.FC<{ pronunciation?: string; partOfSpeech?: string }> = ({ 
 };
 
 const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => {
+  const { t } = useTranslation("learning");
+
   if (loading) {
     return (
       <div className="font-pixel text-sm animate-pulse" style={{ color: "var(--ws-ink-muted)" }}>
-        Đang tải câu hỏi...
+        {t("game.loading_question")}
       </div>
     );
   }
@@ -108,7 +111,7 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
   if (!question) {
     return (
       <div className="font-pixel text-sm" style={{ color: "var(--ws-ink)" }}>
-        Hoàn thành phiên học.
+        {t("answer.session_completed")}
       </div>
     );
   }
@@ -126,7 +129,7 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
         key={word + "mc"}
       >
         <TypeBadge
-          label={phase === QuestionPhaseEnum.Recognition ? "Nhận diện từ" : "Chọn từ đúng"}
+          label={phase === QuestionPhaseEnum.Recognition ? t("game.recognition_label") : t("game.choose_word_label")}
           variant="green"
         />
 
@@ -166,7 +169,7 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
         key={word + "fib"}
       >
         <TypeBadge
-          label={phase === QuestionPhaseEnum.InitialRecall ? "Kiểm tra trí nhớ" : "Điền từ vào chỗ trống"}
+          label={phase === QuestionPhaseEnum.InitialRecall ? t("game.initial_recall_label") : t("game.fill_blank_label")}
           variant="blue"
         />
 
@@ -208,7 +211,7 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
         key={word + "fc"}
       >
         <TypeBadge
-          label={phase === QuestionPhaseEnum.Feedback ? "Xem lại đáp án" : "Ghi nhớ từ mới"}
+          label={phase === QuestionPhaseEnum.Feedback ? t("game.feedback_label") : t("game.learn_new_label")}
           variant="gray"
         />
 
@@ -253,7 +256,7 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
       key={word + "ls"}
     >
       <TypeBadge
-        label={phase === QuestionPhaseEnum.CorrectiveRecall ? "Kiểm tra lại sau củng cố" : "Nghe và gõ lại từ"}
+        label={phase === QuestionPhaseEnum.CorrectiveRecall ? t("game.corrective_recall_label") : t("game.listening_label")}
         variant="purple"
       />
 
@@ -298,7 +301,7 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
       )}
 
       <p className="text-xs font-noto text-center" style={{ color: "var(--ws-ink-muted)" }}>
-        Nghe kỹ âm thanh và ghi lại từ tương ứng
+        {t("game.listening_instruction")}
       </p>
     </motion.div>
   );

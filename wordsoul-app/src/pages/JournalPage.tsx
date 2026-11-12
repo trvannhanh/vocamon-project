@@ -15,8 +15,7 @@ import AchievementGrid from '../shared/components/Achievement/AchievementGrid';
 import { SoulButton } from '../shared/components/soul-ui/SoulButton';
 
 const JournalPage: React.FC = () => {
-  const { t, i18n } = useTranslation(['dashboard', 'common']);
-  const isVi = i18n.language?.startsWith('vi');
+  const { t } = useTranslation(['dashboard', 'common']);
   const navigate = useNavigate();
 
   const [dashboard, setDashboard] = useState<UserProgressDto | null>(null);
@@ -69,8 +68,8 @@ const JournalPage: React.FC = () => {
       chapter={chapter}
       leftTitle={t('dashboard:tabs.srs')}
       leftSubtitle={t('dashboard:subtitle')}
-      mobileLeftTabLabel={isVi ? 'Tiến độ & Phát âm' : 'SRS & Speech'}
-      mobileRightTabLabel={isVi ? 'Từ & Nhiệm vụ' : 'Notes & Quests'}
+      mobileLeftTabLabel={t('dashboard:journal_spread.mobile_left')}
+      mobileRightTabLabel={t('dashboard:journal_spread.mobile_right')}
       leftHeaderAction={
         <SoulButton
           type="button"
@@ -85,18 +84,12 @@ const JournalPage: React.FC = () => {
       }
       rightTitle={
         rightPane === 'achievements'
-          ? isVi
-            ? 'Thành tựu ghi nhận'
-            : 'Recorded Achievements'
-          : isVi
-            ? 'Nhật ký từ & Nhiệm vụ'
-            : 'Word Notes & Daily Quests'
+          ? t('dashboard:journal_spread.achievements_title')
+          : t('dashboard:journal_spread.notes_title')
       }
       rightSubtitle={
         rightPane === 'achievements'
-          ? isVi
-            ? 'Các cột mốc đã hoàn thành và phần thưởng'
-            : 'Completed milestones and rewards'
+          ? t('dashboard:journal_spread.achievements_subtitle')
           : t('dashboard:struggle.subtitle')
       }
       rightHeaderAction={
@@ -108,7 +101,7 @@ const JournalPage: React.FC = () => {
             onClick={() => setRightPane('log')}
           >
             <BookOpenCheck className="w-3.5 h-3.5 mr-1" />
-            {isVi ? 'Nhật ký' : 'Notes'}
+            {t('dashboard:journal_spread.tab_notes')}
           </SoulButton>
           <SoulButton
             type="button"
@@ -117,7 +110,7 @@ const JournalPage: React.FC = () => {
             onClick={() => setRightPane('achievements')}
           >
             <Award className="w-3.5 h-3.5 mr-1" />
-            {isVi ? 'Thành tựu' : 'Achievements'}
+            {t('dashboard:journal_spread.tab_achievements')}
           </SoulButton>
         </div>
       }

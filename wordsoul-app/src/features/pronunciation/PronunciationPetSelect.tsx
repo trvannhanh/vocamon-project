@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { fetchPets } from '../../services/pet';
 import { AppendixPageFrame } from '../../shared/components/book-shell';
 
@@ -13,6 +14,7 @@ interface OwnedPet {
 }
 
 export default function PronunciationPetSelect() {
+  const { t } = useTranslation('learning');
   const navigate = useNavigate();
   const [pets, setPets] = useState<OwnedPet[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
@@ -45,9 +47,9 @@ export default function PronunciationPetSelect() {
 
   if (loading) {
     return (
-      <AppendixPageFrame title="Luyện phát âm" backPath="/journal">
+      <AppendixPageFrame title={t('pronunciation.title')} backPath="/journal">
         <div className="ledger-box p-8 text-center font-pixel text-xs animate-pulse" style={{ background: 'var(--ws-paper-alt)', color: 'var(--ws-ink-muted)' }}>
-          Đang tải danh sách sinh vật...
+          {t('pronunciation.loading_pets')}
         </div>
       </AppendixPageFrame>
     );
@@ -55,8 +57,8 @@ export default function PronunciationPetSelect() {
 
   return (
     <AppendixPageFrame
-      title="Luyện phát âm"
-      subtitle="Chọn sinh vật đồng hành để nhận thêm XP khi đọc chuẩn"
+      title={t('pronunciation.title')}
+      subtitle={t('pronunciation.select_subtitle')}
       backPath="/journal"
     >
       <div className="max-w-lg mx-auto flex flex-col items-center gap-5 font-noto">
@@ -64,19 +66,19 @@ export default function PronunciationPetSelect() {
         <div className="double-ink p-4 text-center w-full" style={{ background: 'var(--ws-paper-alt)' }}>
           <div className="text-3xl mb-1.5">🎙️</div>
           <h2 className="font-display-serif text-lg font-bold" style={{ color: 'var(--ws-ink)' }}>
-            Phòng thực hành phát âm
+            {t('pronunciation.room_title')}
           </h2>
           <p className="text-xs mt-1" style={{ color: 'var(--ws-ink-muted)' }}>
-            Mang theo một sinh vật đồng hành để cộng thưởng XP cho mỗi lượt luyện đọc.
+            {t('pronunciation.room_desc')}
           </p>
         </div>
 
         {/* Pet grid */}
         {pets.length === 0 ? (
           <div className="ledger-box w-full p-5 text-center" style={{ background: 'var(--ws-paper-alt)' }}>
-            <p className="text-sm font-semibold" style={{ color: 'var(--ws-ink)' }}>Bạn chưa có sinh vật nào.</p>
+            <p className="text-sm font-semibold" style={{ color: 'var(--ws-ink)' }}>{t('pronunciation.no_pets')}</p>
             <p className="font-pixel text-xs mt-1" style={{ color: 'var(--ws-ink-muted)' }}>
-              Bạn vẫn có thể bắt đầu phiên luyện phát âm ngay.
+              {t('pronunciation.can_practice_without_pet')}
             </p>
           </div>
         ) : (
@@ -112,7 +114,7 @@ export default function PronunciationPetSelect() {
                   <span className="font-display-serif text-sm font-bold text-center leading-tight" style={{ color: 'var(--ws-ink)' }}>
                     {pet.petName}
                   </span>
-                  <span className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>Cấp {pet.level}</span>
+                  <span className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>{t('pronunciation.pet_level', { level: pet.level })}</span>
                 </button>
               );
             })}
@@ -126,7 +128,7 @@ export default function PronunciationPetSelect() {
             style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-soul)' }}
           >
             <p className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-soul)' }}>
-              Sinh vật đồng hành sẽ cộng thêm XP cho mỗi từ phát âm đạt chuẩn.
+              {t('pronunciation.bonus_preview')}
             </p>
           </div>
         )}
@@ -139,7 +141,7 @@ export default function PronunciationPetSelect() {
             className="w-full py-3 border font-pixel text-xs font-bold text-white"
             style={{ background: 'var(--ws-soul)', borderColor: 'var(--ws-border)' }}
           >
-            🎙️ Bắt đầu luyện tập
+            {t('pronunciation.start_practice')}
           </button>
           <button
             type="button"
@@ -151,7 +153,7 @@ export default function PronunciationPetSelect() {
               color: 'var(--ws-ink-muted)',
             }}
           >
-            Bỏ qua, luyện tập không mang sinh vật
+            {t('pronunciation.skip_practice')}
           </button>
         </div>
       </div>

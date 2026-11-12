@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import type { UserAchievementDto } from '../../../types/AchievementDto';
 import { getMyAchievements } from '../../../services/achievement';
 import AchievementCard from './AchievementCard';
@@ -7,13 +8,13 @@ import AchievementModal from './AchievementModal';
 
 type FilterTab = 'all' | 'completed' | 'locked';
 
-const TABS: { key: FilterTab; label: string }[] = [
-    { key: 'all', label: 'Tất cả' },
-    { key: 'completed', label: 'Hoàn thành' },
-    { key: 'locked', label: 'Chưa đạt' },
-];
-
 const AchievementGrid: React.FC = () => {
+    const { t } = useTranslation('dashboard');
+    const tabs: { key: FilterTab; label: string }[] = [
+        { key: 'all', label: t('achievements.tabs.all') },
+        { key: 'completed', label: t('achievements.tabs.completed') },
+        { key: 'locked', label: t('achievements.tabs.locked') },
+    ];
     const [achievements, setAchievements] = useState<UserAchievementDto[]>([]);
     const [claimedIds, setClaimedIds] = useState<Set<number>>(new Set());
     const [loading, setLoading] = useState(true);
@@ -29,13 +30,13 @@ const AchievementGrid: React.FC = () => {
                 const data = await getMyAchievements();
                 setAchievements(data);
             } catch {
-                setError('Không thể tải danh sách thành tựu.');
+                setError(t('achievements.load_error'));
             } finally {
                 setLoading(false);
             }
         };
         fetchAchievements();
-    }, []);
+    }, [t]);
 
     const handleClaimed = useCallback((achievementId: number) => {
         setClaimedIds((prev) => new Set(prev).add(achievementId));
@@ -74,7 +75,7 @@ const AchievementGrid: React.FC = () => {
                     <div className="flex items-center gap-2">
                         <span className="text-lg" aria-hidden="true">🏆</span>
                         <h2 className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-brass)' }}>
-                            Thành tựu
+                            {t('achievements.title')}
                         </h2>
                     </div>
                     {!loading && totalCount > 0 && (
@@ -108,7 +109,7 @@ const AchievementGrid: React.FC = () => {
                 {/* Filter tabs */}
                 {!loading && totalCount > 0 && (
                     <div className="flex gap-1.5 mb-3 flex-wrap">
-                        {TABS.map((tab) => {
+                        {tabs.map((tab) => {
                             const isActive = activeTab === tab.key;
                             return (
                                 <button
@@ -157,7 +158,7 @@ const AchievementGrid: React.FC = () => {
                 {!loading && !error && filtered.length === 0 && (
                     <div className="text-center py-6">
                         <p className="font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
-                            {activeTab === 'all' ? 'Chưa có thành tựu nào.' : 'Không có thành tựu nào.'}
+                            {activeTab === 'all' ? t('achievements.empty_all') : t('achievements.empty_filtered')}
                         </p>
                     </div>
                 )}

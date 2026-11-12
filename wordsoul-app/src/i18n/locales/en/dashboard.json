@@ -1,6 +1,23 @@
 {
   "title": "Dashboard",
   "subtitle": "Field Study Record",
+  "station_spread": {
+    "left_title": "Sanctuary & Ledger",
+    "left_subtitle": "Active companion habitat and trainer ledger",
+    "mobile_left": "Sanctuary",
+    "mobile_right": "Review Desk",
+    "jump_journal_desc": "View SRS stats, pronunciation trend, confused words, and daily quests.",
+    "jump_atlas_desc": "Explore map regions and start a new vocabulary set."
+  },
+  "journal_spread": {
+    "mobile_left": "SRS & Speech",
+    "mobile_right": "Notes & Quests",
+    "achievements_title": "Recorded Achievements",
+    "achievements_subtitle": "Completed milestones and rewards",
+    "notes_title": "Word Notes & Daily Quests",
+    "tab_notes": "Notes",
+    "tab_achievements": "Achievements"
+  },
   "hero": {
     "status_ready": "Ready",
     "streak_days": "{{count}}-day streak",
@@ -43,5 +60,153 @@
     "practice_btn": "Review Confused Words"
   },
   "loading": "Loading data...",
-  "retry": "Retry"
+  "retry": "Retry",
+  "srs": {
+    "loading": "Loading study data...",
+    "title": "Learning Progress (SRS)",
+    "empty_title": "NO STUDY PROGRESS YET",
+    "empty_desc": "SM-2 spaced repetition records retention stability and recall speed after each study session.",
+    "open_codex": "Open Vocabulary Codex",
+    "total_words_label": "Words",
+    "tooltip_word_suffix": " words",
+    "retention_label": "Retention Rate",
+    "retention_good": "Memory retention is steady.",
+    "retention_need_review": "Complete due reviews on time to improve.",
+    "speed_label": "Recall Speed",
+    "seconds_unit": "sec",
+    "speed_desc": "Average time taken to submit an answer.",
+    "weekly_title": "Review Frequency (Past 7 Days)",
+    "weekly_dataset": "Words Reviewed",
+    "level_fallback": "Level {{level}}",
+    "states": {
+      "New": "New",
+      "Learning": "Learning",
+      "Review": "Reviewing",
+      "Mastered": "Mastered",
+      "Relearning": "Relearning"
+    },
+    "levels": {
+      "0": "New",
+      "1": "Familiar",
+      "2": "Remembered",
+      "3": "Proficient",
+      "4": "Mastered"
+    }
+  },
+  "pronunciation_widget": {
+    "title": "Pronunciation Practice",
+    "subtitle": "Speech Accuracy",
+    "total_attempts": "Attempts",
+    "perfect": "Exact",
+    "rate": "Rate",
+    "empty": "You haven't completed any pronunciation sessions yet. Start now to record your baseline score.",
+    "limited_sample": "Small sample ({{count}}/{{min}})",
+    "trend_aria": "30-day pronunciation trend in UTC",
+    "trend_window": "{{days}}-day trend · UTC",
+    "chart_aria": "Daily average pronunciation score",
+    "policy_split": "Split into {{segments}} policy periods; do not compare directly across policy shifts.",
+    "perfect_rate": "Accuracy Rate",
+    "continue_btn": "Continue Practice",
+    "start_btn": "Start Practice"
+  },
+  "radar": {
+    "title": "Preferred Themes",
+    "need_more": "Complete at least 2 different themes to render the preference radar chart.",
+    "subtitle": "Based on {{count}} completed study sessions",
+    "dataset_label": "Completed Sessions",
+    "tooltip_sessions": " {{count}} completed sessions"
+  },
+  "stats_chart": {
+    "title": "Vocabulary Level Breakdown",
+    "dataset_label": "Word Count"
+  },
+  "recommended": {
+    "title": "Recommended Sets",
+    "subtitle": "Based on themes you have practiced",
+    "add_error": "Could not add vocabulary set. Please try again.",
+    "added": "Added",
+    "add_btn": "Add to Library"
+  },
+  "achievements": {
+    "title": "Achievements",
+    "load_error": "Failed to load achievements.",
+    "empty_all": "No achievements yet.",
+    "empty_filtered": "No matching achievements.",
+    "tabs": {
+      "all": "All",
+      "completed": "Completed",
+      "locked": "Locked"
+    },
+    "claimed": "Claimed",
+    "ready": "Ready",
+    "progress": "Progress",
+    "claim_error": "Could not claim reward. Please try again.",
+    "claim_success": "Reward Claimed!",
+    "close_aria": "Close",
+    "remaining": "{{count}} remaining",
+    "reward_claimed_badge": "Reward Claimed",
+    "processing": "Processing...",
+    "claim_reward_btn": "Claim Reward",
+    "incomplete_btn": "Incomplete"
+  },
+  "quests": {
+    "title": "Daily Quests",
+    "load_error": "Failed to load daily quests.",
+    "reset_in": "Resets in",
+    "empty": "No quests available today.",
+    "reward_fallback": "Reward",
+    "claimed": "Claimed",
+    "claim_btn": "Claim"
+  },
+  "badge_case": {
+    "title": "Gym Badge Case",
+    "earned_count": "{{count}} / 16 badges earned",
+    "cta": "Gym Circuit"
+  },
+  "profile_page": {
+    "title_only": "Trainer Profile",
+    "login_required": "Please log in to view your profile.",
+    "subtitle": "Trainer Profile · Lv. {{level}}",
+    "edit_btn": "Edit Profile",
+    "researcher_level": "Field Researcher · Lv. {{level}}",
+    "tabs": {
+      "info": "Profile",
+      "stats": "Statistics",
+      "achievements": "Achievements"
+    },
+    "account_info_title": "Account Information",
+    "role": "Role",
+    "joined_at": "Joined",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Inactive",
+    "summary_stats_title": "Summary Stats",
+    "stat_xp": "Total EXP",
+    "stat_ap": "Total AP",
+    "stat_pets": "Companions",
+    "stat_streak": "Study Streak",
+    "leaderboard_link": "Leaderboard",
+    "vocadex_link": "Vocadex Registry",
+    "loading_progress": "Loading progress data...",
+    "radar_empty_title": "Preferred Themes",
+    "radar_empty_desc": "Complete study sessions to update your theme preference chart.",
+    "modal_title": "Edit Profile",
+    "display_name": "Display Name",
+    "display_name_placeholder": "Enter display name...",
+    "display_name_hint": "Shown on leaderboards and during PvP matches.",
+    "avatar_label": "Avatar",
+    "avatar_default": "Preset",
+    "avatar_upload": "Upload Image",
+    "avatar_pet": "Active Companion",
+    "choose_image": "Choose image file",
+    "image_preview": "Image preview",
+    "image_hint": "PNG, JPG, GIF (max 5MB)",
+    "pet_avatar_desc": "Your avatar will automatically match your active companion.",
+    "cancel": "Cancel",
+    "saving": "Saving...",
+    "save_changes": "Save Changes",
+    "err_image_size": "Image file size must not exceed 5MB.",
+    "err_empty_name": "Display name cannot be empty.",
+    "save_success": "Profile updated successfully."
+  }
 }

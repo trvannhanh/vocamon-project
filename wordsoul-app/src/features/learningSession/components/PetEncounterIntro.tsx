@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useTranslation } from "react-i18next";
 
 interface PokemonEncounterIntroProps {
     encounteredPet: { id: number; name: string; imageUrl: string } | null;
@@ -10,9 +11,12 @@ const PokemonEncounterIntro: React.FC<PokemonEncounterIntroProps> = ({
     encounteredPet,
     onComplete,
 }) => {
+    const { t } = useTranslation("learning");
     const [phase, setPhase] = useState<"enter" | "show" | "exit">("enter");
     const [displayedText, setDisplayedText] = useState("");
-    const fullText = `Một ${encounteredPet?.name ?? "sinh vật"} hoang dã vừa xuất hiện.`;
+    const fullText = t("encounter.wild_appeared", {
+        name: encounteredPet?.name ?? t("encounter.default_creature"),
+    });
 
     // Typewriter effect
     useEffect(() => {
@@ -66,7 +70,7 @@ const PokemonEncounterIntro: React.FC<PokemonEncounterIntroProps> = ({
                             animate={{ opacity: phase === "show" ? 1 : 0, y: 0 }}
                             transition={{ delay: 0.2, duration: 0.4 }}
                         >
-                            Khu vực thực địa
+                            {t("encounter.field_zone")}
                         </motion.p>
 
                         {/* Creature sprite on field habitat oval */}
@@ -145,7 +149,7 @@ const PokemonEncounterIntro: React.FC<PokemonEncounterIntroProps> = ({
                             animate={{ opacity: phase === "show" ? 1 : 0 }}
                             transition={{ delay: 0.8 }}
                         >
-                            Ghi nhớ chuẩn xác để tăng tỷ lệ thu phục sinh vật.
+                            {t("encounter.hint")}
                         </motion.p>
                     </div>
 

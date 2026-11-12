@@ -164,7 +164,11 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
                 ? t('common:book.controls.theme_midnight')
                 : t('common:book.controls.theme_daylight')
             }
-            aria-label="Toggle theme"
+            aria-label={
+              isDarkMode
+                ? t('common:book.controls.theme_midnight')
+                : t('common:book.controls.theme_daylight')
+            }
           >
             {isDarkMode ? (
               <Sun className="w-4 h-4" style={{ color: 'var(--ws-amber)' }} />
@@ -273,7 +277,7 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
                           className="px-2 py-0.5 text-xs font-mono font-bold"
                           style={{ backgroundColor: 'var(--ws-amber)', color: 'var(--ws-amber-ink)' }}
                         >
-                          NEW
+                          {t('header:notifications.new_badge')}
                         </span>
                       )}
                     </div>

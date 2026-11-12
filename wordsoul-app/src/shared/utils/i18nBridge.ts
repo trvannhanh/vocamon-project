@@ -21,3 +21,17 @@ export const translateDifficulty = (difficulty?: string | null): string => {
   const translated = dynamicT(key);
   return typeof translated === 'string' && translated !== key ? translated : difficulty;
 };
+
+export const translatePetRarity = (rarity?: string | null): string => {
+  if (!rarity) return '';
+  const key = `pets:rarity.${rarity}`;
+  const translated = dynamicT(key);
+  return typeof translated === 'string' && translated !== key ? translated : rarity;
+};
+
+export const translatePetType = (petType?: string | null): string => {
+  if (!petType) return '';
+  const key = `pets:type.${petType}`;
+  const translated = dynamicT(key);
+  return typeof translated === 'string' && translated !== key ? translated : petType;
+};

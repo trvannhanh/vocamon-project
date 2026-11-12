@@ -58,7 +58,7 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
             color: mobilePage === 'left' ? 'var(--ws-ink)' : 'var(--ws-ink-muted)',
           }}
         >
-          {mobileLeftTabLabel ?? (typeof leftTitle === 'string' ? leftTitle : `tr. ${chapter.folioLeft}`)}
+          {mobileLeftTabLabel ?? (typeof leftTitle === 'string' ? leftTitle : t('book.left_page'))}
         </button>
         <button
           type="button"
@@ -70,7 +70,7 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
             color: mobilePage === 'right' ? 'var(--ws-ink)' : 'var(--ws-ink-muted)',
           }}
         >
-          {mobileRightTabLabel ?? (typeof rightTitle === 'string' ? rightTitle : `tr. ${chapter.folioRight}`)}
+          {mobileRightTabLabel ?? (typeof rightTitle === 'string' ? rightTitle : t('book.right_page'))}
         </button>
       </div>
 
@@ -103,35 +103,21 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
             </header>
           )}
 
-          <div className="flex-1 min-h-0 overflow-y-auto book-scroll p-4 sm:p-6">
+          <div className="flex-1 min-h-0 overflow-y-auto book-scroll p-4 sm:p-6 pb-8">
             {leftContent}
           </div>
 
-          <footer
-            className="shrink-0 px-4 py-2 border-t flex items-center justify-between text-xs sm:text-sm font-mono relative"
-            style={{
-              borderColor: 'var(--ws-border-soft)',
-              color: 'var(--ws-ink-muted)',
-            }}
-          >
-            <div className="w-10">
-              {prevChapter && (
-                <button
-                  type="button"
-                  onClick={() => navigate(prevChapter.path)}
-                  className="hidden md:flex curl-corner-left absolute bottom-0 left-0 items-end justify-start p-1 cursor-pointer"
-                  title={`${t('book.prev_page')}: ${t(prevChapter.titleKey)}`}
-                  aria-label={t('book.prev_page')}
-                >
-                  <ChevronLeft className="w-4 h-4" style={{ color: 'var(--ws-ink)' }} />
-                </button>
-              )}
-            </div>
-            <span>
-              {t(chapter.shortKey)} · tr. {chapter.folioLeft}
-            </span>
-            <span className="w-10" />
-          </footer>
+          {prevChapter && (
+            <button
+              type="button"
+              onClick={() => navigate(prevChapter.path)}
+              className="hidden md:flex curl-corner-left absolute bottom-0 left-0 items-end justify-start p-1 cursor-pointer z-20"
+              title={`${t('book.prev_page')}: ${t(prevChapter.titleKey)}`}
+              aria-label={t('book.prev_page')}
+            >
+              <ChevronLeft className="w-4 h-4" style={{ color: 'var(--ws-ink)' }} />
+            </button>
+          )}
         </section>
 
         {/* RIGHT PAGE */}
@@ -161,35 +147,21 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
             </header>
           )}
 
-          <div className="flex-1 min-h-0 overflow-y-auto book-scroll p-4 sm:p-6">
+          <div className="flex-1 min-h-0 overflow-y-auto book-scroll p-4 sm:p-6 pb-8">
             {rightContent}
           </div>
 
-          <footer
-            className="shrink-0 px-4 py-2 border-t flex items-center justify-between text-xs sm:text-sm font-mono relative"
-            style={{
-              borderColor: 'var(--ws-border-soft)',
-              color: 'var(--ws-ink-muted)',
-            }}
-          >
-            <span className="w-10" />
-            <span>
-              {t(chapter.titleKey)} · tr. {chapter.folioRight}
-            </span>
-            <div className="w-10 flex justify-end">
-              {nextChapter && (
-                <button
-                  type="button"
-                  onClick={() => navigate(nextChapter.path)}
-                  className="hidden md:flex curl-corner-right absolute bottom-0 right-0 items-end justify-end p-1 cursor-pointer"
-                  title={`${t('book.next_page')}: ${t(nextChapter.titleKey)}`}
-                  aria-label={t('book.next_page')}
-                >
-                  <ChevronRight className="w-4 h-4" style={{ color: 'var(--ws-ink)' }} />
-                </button>
-              )}
-            </div>
-          </footer>
+          {nextChapter && (
+            <button
+              type="button"
+              onClick={() => navigate(nextChapter.path)}
+              className="hidden md:flex curl-corner-right absolute bottom-0 right-0 items-end justify-end p-1 cursor-pointer z-20"
+              title={`${t('book.next_page')}: ${t(nextChapter.titleKey)}`}
+              aria-label={t('book.next_page')}
+            >
+              <ChevronRight className="w-4 h-4" style={{ color: 'var(--ws-ink)' }} />
+            </button>
+          )}
         </section>
       </div>
     </div>

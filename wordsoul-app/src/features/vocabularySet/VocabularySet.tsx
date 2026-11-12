@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useDebounce } from 'use-debounce';
 import { useTranslation } from 'react-i18next';
+import rootI18n from '../../i18n';
 import { deleteVocabularySet, fetchGroupedVocabularySets, fetchUserVocabularySets, fetchVocabularySets } from '../../services/vocabularySet';
 import Card from '../../shared/components/Card';
 import Skeleton from '../../shared/components/Skeleton';
@@ -30,6 +31,7 @@ const CardSlider = ({ items, onDelete, prefixSlot, currentUserId }: {
     prefixSlot?: React.ReactNode;
     currentUserId?: number;
 }) => {
+    const { t } = useTranslation('vocabulary');
     return (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
             {prefixSlot}
@@ -37,7 +39,7 @@ const CardSlider = ({ items, onDelete, prefixSlot, currentUserId }: {
                 <div key={item.id} className="h-full">
                     <Card
                         title={item.title}
-                        description={item.description || 'Không có mô tả'}
+                        description={item.description || t('no_description')}
                         theme={item.theme}
                         difficultyLevel={item.difficultyLevel}
                         image={item.imageUrl || ''}
@@ -55,17 +57,6 @@ const CardSlider = ({ items, onDelete, prefixSlot, currentUserId }: {
             ))}
         </div>
     );
-};
-
-// Label map for themes
-const THEME_LABELS: Record<string, string> = {
-    DailyLife: 'Đời sống hằng ngày', Nature: 'Thiên Nhiên, cây cỏ, động vật', Food: 'Ẩm thực & Nấu ăn',
-    Weather: 'Thời tiết', Technology: 'Công nghệ, điện tử', Travel: 'Địa lý, du lịch',
-    Health: 'Sức khỏe, y tế', Sports: 'Thể thao', Business: 'Kinh doanh, công nghiệp, tài chính',
-    Science: 'Khoa học', Art: 'Nghệ thuật', Communication: 'Giao tiếp, mạng lưới xã hội',
-    Mystery: 'Bí ẩn, tâm linh, truyền thuyết', Dark: 'Góc tối xã hội', Academic: 'Học thuật, chuyên ngành',
-    Challenge: 'Luyện thi, từ vựng khó', TrapWords: 'Từ dễ gây nhầm lẫn', System: 'Hệ thống vĩ mô, chính trị, luật lệ cổ đại',
-    Custom: 'Khác',
 };
 
 const VocabularySetsPage = () => {
@@ -136,7 +127,7 @@ const VocabularySetsPage = () => {
                     setMySets([]);
                 }
             } catch (err) {
-                setError(err instanceof Error ? err.message : 'Lỗi tải dữ liệu');
+                setError(err instanceof Error ? err.message : rootI18n.t('vocabulary:spread.load_error'));
             } finally {
                 setIsSearching(false);
                 setLoading(false);
@@ -223,11 +214,15 @@ const VocabularySetsPage = () => {
                     }}
                 >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Tạo bộ từ</span>
+                    <span>{t('vocabulary:spread.create_btn_short')}</span>
                 </button>
             )}
         </div>
     );
+
+    const activeRegionLabel = activeSpot
+        ? t(`vocabulary:world_map.regions.${activeSpot.theme}`, { defaultValue: activeSpot.label })
+        : '';
 
     const renderLeftMapPage = () => (
         <div className="space-y-4">
@@ -245,10 +240,10 @@ const VocabularySetsPage = () => {
                         />
                         <div className="min-w-0">
                             <div className="font-pixel text-sm font-bold truncate" style={{ color: 'var(--ws-ink)' }}>
-                                {activeSpot.viLabel} · {activeSpot.label}
+                                {activeRegionLabel} · {activeSpot.label}
                             </div>
                             <p className="font-sans text-xs sm:text-sm truncate" style={{ color: 'var(--ws-ink-muted)' }}>
-                                Đang lọc bộ từ thuộc vùng {activeSpot.viLabel}
+                                {t('vocabulary:spread.filtering_region', { region: activeRegionLabel })}
                             </p>
                         </div>
                     </div>
@@ -262,13 +257,13 @@ const VocabularySetsPage = () => {
                             color: 'var(--ws-ink)',
                         }}
                     >
-                        Xem tất cả
+                        {t('vocabulary:spread.show_all')}
                     </button>
                 </div>
             ) : (
                 <div className="ledger-box p-3.5">
                     <p className="font-sans text-sm leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
-                        Chọn một vùng chủ đề trên bản đồ để lọc nhanh các bộ từ tương ứng ở trang bên cạnh.
+                        {t('vocabulary:spread.map_hint')}
                     </p>
                 </div>
             )}
@@ -316,7 +311,7 @@ const VocabularySetsPage = () => {
                         <div className="flex items-center gap-2 min-w-0">
                             <span className="inline-block w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: activeSpot.color }} />
                             <h3 className="font-pixel text-sm font-bold truncate" style={{ color: 'var(--ws-ink)' }}>
-                                {activeSpot.viLabel} ({themeSets.length})
+                                {activeRegionLabel} ({themeSets.length})
                             </h3>
                         </div>
                         <button
@@ -325,7 +320,7 @@ const VocabularySetsPage = () => {
                             className="text-xs font-pixel underline cursor-pointer shrink-0"
                             style={{ color: 'var(--ws-brass)' }}
                         >
-                            Bỏ lọc vùng
+                            {t('vocabulary:spread.clear_region_filter')}
                         </button>
                     </div>
 
@@ -333,7 +328,7 @@ const VocabularySetsPage = () => {
                         <Skeleton type="cards" />
                     ) : themeSets.length === 0 ? (
                         <div className="ledger-box p-5 text-center text-xs font-sans" style={{ color: 'var(--ws-ink-muted)' }}>
-                            Chưa có bộ từ vựng nào ở khu vực này.
+                            {t('vocabulary:spread.empty_region')}
                         </div>
                     ) : (
                         <CardSlider
@@ -367,7 +362,7 @@ const VocabularySetsPage = () => {
                     <section className="space-y-3">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
                             <h3 className="font-pixel text-base font-bold" style={{ color: 'var(--ws-brass)' }}>
-                                Bộ từ vựng của tôi
+                                {t('vocabulary:my_sets')}
                             </h3>
                             <div className="flex font-pixel border text-xs sm:text-sm" style={{ borderColor: 'var(--ws-border)' }}>
                                 <button
@@ -380,7 +375,7 @@ const VocabularySetsPage = () => {
                                         fontWeight: mySetFilter === 'all' ? 700 : 400,
                                     }}
                                 >
-                                    Tất cả
+                                    {t('vocabulary:all_sets')}
                                 </button>
                                 <button
                                     type="button"
@@ -392,7 +387,7 @@ const VocabularySetsPage = () => {
                                         fontWeight: mySetFilter === 'owned' ? 700 : 400,
                                     }}
                                 >
-                                    Do tôi tạo
+                                    {t('vocabulary:owned_by_me')}
                                 </button>
                             </div>
                         </div>
@@ -409,7 +404,7 @@ const VocabularySetsPage = () => {
                                 }}
                             >
                                 <Plus className="w-4 h-4" />
-                                <span>Tạo bộ từ vựng mới</span>
+                                <span>{t('vocabulary:create_new_set')}</span>
                             </button>
                         ) : (
                             <CardSlider
@@ -430,7 +425,7 @@ const VocabularySetsPage = () => {
                                 className="font-pixel text-base font-bold pb-1 border-b"
                                 style={{ color: 'var(--ws-ink)', borderColor: 'var(--ws-border-soft)' }}
                             >
-                                {THEME_LABELS[theme] ?? theme}
+                                {t(`vocabulary:themes.${theme}`, { defaultValue: theme })}
                             </h3>
                             <CardSlider
                                 items={sets}
@@ -447,12 +442,12 @@ const VocabularySetsPage = () => {
     return (
         <BookSpread
             chapter={chapter}
-            leftTitle="Bản đồ thực địa"
-            leftSubtitle="16 vùng chủ đề từ vựng trên bản đồ"
+            leftTitle={t('vocabulary:spread.left_title')}
+            leftSubtitle={t('vocabulary:spread.left_subtitle')}
             rightTitle={t('vocabulary:title')}
-            rightSubtitle="Bộ từ cá nhân, gợi ý và kho chủ đề"
-            mobileLeftTabLabel="Bản đồ"
-            mobileRightTabLabel="Cổ thư"
+            rightSubtitle={t('vocabulary:spread.right_subtitle')}
+            mobileLeftTabLabel={t('vocabulary:spread.mobile_left')}
+            mobileRightTabLabel={t('vocabulary:spread.mobile_right')}
             leftContent={renderLeftMapPage()}
             rightContent={renderRightCatalogPage()}
         />

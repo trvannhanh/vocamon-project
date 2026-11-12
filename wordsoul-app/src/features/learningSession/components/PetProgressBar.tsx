@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useTranslation } from "react-i18next";
 
 interface PokemonProgressBarProps {
     currentCorrectAnswered: number;
@@ -15,6 +16,7 @@ const PokemonProgressBar: React.FC<PokemonProgressBarProps> = ({
     catchRate,
     encounteredPet,
 }) => {
+    const { t } = useTranslation("learning");
     const progressPercent = Math.min(
         Math.max((currentCorrectAnswered / maxQuestions) * 100, 0),
         100
@@ -40,12 +42,12 @@ const PokemonProgressBar: React.FC<PokemonProgressBarProps> = ({
             {/* Header row: label + catch rate */}
             <div className="flex items-center justify-between mb-1.5">
                 <p className="font-pixel text-xs font-bold" style={{ color: "var(--ws-ink)" }}>
-                    Tiến độ: {currentCorrectAnswered} / {maxQuestions}
+                    {t("progress.label", { current: currentCorrectAnswered, max: maxQuestions })}
                 </p>
                 {encounteredPet && (
                     <div className="flex items-center gap-1.5">
                         <span className="font-pixel text-xs" style={{ color: "var(--ws-ink-muted)" }}>
-                            Tỷ lệ bắt:
+                            {t("progress.catch_rate")}
                         </span>
                         <motion.span
                             key={catchRatePercent}

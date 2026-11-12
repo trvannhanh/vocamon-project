@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import rootI18n from '../../i18n';
 import { useAudioRecorder } from '../../hooks/useAudioRecorder';
 import { extractApiError } from '../../shared/errors';
 import {
@@ -9,14 +11,15 @@ import {
 } from '../../services/pronunciation';
 import { ModelAudioPlayback, type ModelPlaybackRate } from './modelAudioPlayback';
 
-const recorderErrors = {
-  'permission-denied': 'Bạn đã từ chối quyền microphone. Hãy cấp quyền trong trình duyệt rồi thử lại.',
-  'permission-blocked': 'Microphone đang bị chặn hoặc đang được ứng dụng khác sử dụng.',
-  'missing-device': 'Không tìm thấy microphone trên thiết bị.',
-  'recording-failed': 'Không thể ghi âm. Vui lòng thử lại.',
+const RECORDER_ERROR_KEYS = {
+  'permission-denied': 'pronunciation.recorder_errors.permission-denied',
+  'permission-blocked': 'pronunciation.recorder_errors.permission-blocked',
+  'missing-device': 'pronunciation.recorder_errors.missing-device',
+  'recording-failed': 'pronunciation.recorder_errors.recording-failed',
 } as const;
 
 export default function PronunciationSession() {
+  const { t, i18n } = useTranslation('learning');
   const navigate = useNavigate();
   const [words, setWords] = useState<PronunciationWordDto[]>([]);
   const [index, setIndex] = useState(0);
@@ -86,7 +89,7 @@ export default function PronunciationSession() {
         setEmptyMessage(page.emptyMessage); setConsent(currentConsent.granted);
         setPolicyVersion(currentConsent.policyVersion);
       })
-      .catch(() => setTechnicalError('Không thể tải phiên luyện phát âm.'))
+      .catch(() => setTechnicalError(rootI18n.t('learning:pronunciation.errors.load_session')))
       .finally(() => setLoading(false));
   }, []);
 
@@ -119,7 +122,7 @@ export default function PronunciationSession() {
       attemptIdRef.current = id;
       const result = await assessPronunciation(
         recorder.audioBlob, word.vocabularyId, id, recorder.durationMs, targetAccent);
-      if (result.status !== 'Completed') setTechnicalError('Hệ thống chấm phát âm đang tạm thời không khả dụng. Vui lòng ghi lại để tạo lượt thử mới.');
+      if (result.status !== 'Completed') setTechnicalError(t('pronunciation.errors.service_unavailable'));
       else setAssessment(result);
     } catch (error) {
       const appError = extractApiError(error);
@@ -134,20 +137,20 @@ export default function PronunciationSession() {
       }
       if (appError.code === 'PRONUNCIATION_ACCENT_VARIANT_NOT_AVAILABLE') {
         setRetryNetwork(false);
-        setTechnicalError('Biến thể phát âm đã chọn không còn khả dụng. Hãy tải lại danh sách luyện.');
+        setTechnicalError(t('pronunciation.errors.variant_unavailable'));
         return;
       }
       const code = error instanceof Error ? error.message : '';
       const localAudioError = code.startsWith('AUDIO_') && code !== 'AUDIO_TOO_LARGE';
       setRetryNetwork(!localAudioError && code !== 'AUDIO_TOO_LARGE');
-      setTechnicalError(code === 'AUDIO_TOO_LARGE' ? 'Bản ghi vượt quá 2 MB. Vui lòng ghi lại ngắn hơn.'
-        : code === 'AUDIO_SILENT' ? 'Bản ghi quá nhỏ hoặc im lặng. Hãy nói gần microphone hơn.'
-        : code === 'AUDIO_CLIPPED' ? 'Âm thanh bị vỡ. Hãy giảm âm lượng và ghi lại.'
-        : code === 'AUDIO_NOISY' ? 'Môi trường quá nhiễu. Hãy chuyển đến nơi yên tĩnh hơn.'
-        : code === 'AUDIO_DECODE_FAILED' ? 'Bản ghi bị hỏng hoặc không đọc được. Hãy ghi lại.'
-        : 'Không thể gửi bản ghi. Bạn có thể thử lại mà không cần ghi âm lại.');
+      setTechnicalError(code === 'AUDIO_TOO_LARGE' ? t('pronunciation.errors.audio_too_large')
+        : code === 'AUDIO_SILENT' ? t('pronunciation.errors.audio_silent')
+        : code === 'AUDIO_CLIPPED' ? t('pronunciation.errors.audio_clipped')
+        : code === 'AUDIO_NOISY' ? t('pronunciation.errors.audio_noisy')
+        : code === 'AUDIO_DECODE_FAILED' ? t('pronunciation.errors.audio_decode_failed')
+        : t('pronunciation.errors.submit_failed'));
     } finally { setSubmitting(false); }
-  }, [consent, quotaLocked, recorder.audioBlob, recorder.durationMs, submitting, targetAccent, word]);
+  }, [consent, quotaLocked, recorder.audioBlob, recorder.durationMs, submitting, t, targetAccent, word]);
 
   const resetAttempt = () => { attemptIdRef.current = null; setAssessment(null); setTechnicalError(null); setRetryNetwork(false); setLoadMoreError(null); recorder.reset(); };
   const changeAccent = (accent: 'en-US' | 'en-GB') => {
@@ -168,7 +171,7 @@ export default function PronunciationSession() {
       setIndex(current => current + 1);
       setNextCursor(page.nextCursor); setHasMore(page.hasMore);
     } catch {
-      setLoadMoreError('Không thể tải trang tiếp theo. Hãy thử lại; nếu phiên đã hết hạn, hãy quay lại và mở phiên mới.');
+      setLoadMoreError(t('pronunciation.errors.load_more_failed'));
     } finally { setLoadingMore(false); }
   };
   const withdraw = async () => { recorder.stopAll(); await withdrawVoiceConsent(); setConsent(false); resetAttempt(); };
@@ -198,7 +201,7 @@ export default function PronunciationSession() {
     return (
       <main className="min-h-screen desk-bg grid place-items-center p-4">
         <div className="double-ink rounded-lg px-8 py-6 font-pixel text-base" style={{ color: 'var(--ws-ink)' }}>
-          Đang tải phiên luyện phát âm…
+          {t('pronunciation.loading')}
         </div>
       </main>
     );
@@ -208,16 +211,16 @@ export default function PronunciationSession() {
       <main className="min-h-screen desk-bg grid place-items-center p-4">
         <section className="double-ink rounded-lg p-7 sm:p-8 max-w-md w-full text-center space-y-4">
           <h1 className="font-pixel text-2xl font-bold" style={{ color: 'var(--ws-emerald)' }}>
-            Hoàn thành phiên luyện.
+            {t('pronunciation.session_complete')}
           </h1>
           <p className="font-noto text-sm" style={{ color: 'var(--ws-ink-muted)' }}>
-            {emptyMessage ?? 'Bạn đã hoàn thành danh sách luyện phát âm hiện tại.'}
+            {emptyMessage ?? t('pronunciation.complete_desc')}
           </p>
           <button
             className="desk-tool px-5 py-2 rounded font-pixel text-sm font-bold cursor-pointer"
             onClick={() => navigate(-1)}
           >
-            ← Quay lại
+            {t('pronunciation.back')}
           </button>
         </section>
       </main>
@@ -228,13 +231,13 @@ export default function PronunciationSession() {
       <main className="min-h-screen desk-bg grid place-items-center p-4">
         <div className="double-ink rounded-lg p-7 max-w-md w-full text-center space-y-4">
           <p className="font-noto text-sm" style={{ color: 'var(--ws-ink)' }}>
-            {emptyMessage ?? 'Chưa có từ đủ điều kiện để luyện.'}
+            {emptyMessage ?? t('pronunciation.empty_desc')}
           </p>
           <button
             className="desk-tool px-5 py-2 rounded font-pixel text-sm font-bold cursor-pointer"
             onClick={() => navigate(-1)}
           >
-            ← Quay lại
+            {t('pronunciation.back')}
           </button>
         </div>
       </main>
@@ -252,13 +255,13 @@ export default function PronunciationSession() {
             onClick={() => navigate(-1)}
             className="desk-tool px-3.5 py-1.5 rounded font-pixel text-sm font-bold cursor-pointer"
           >
-            ← Thoát
+            {t('pronunciation.exit')}
           </button>
           <span
             className="font-pixel text-sm font-bold uppercase tracking-widest"
             style={{ color: 'var(--ws-soul)' }}
           >
-            Luyện phát âm
+            {t('pronunciation.title')}
           </span>
           <span className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink-muted)' }}>
             {index + 1} / {words.length}
@@ -282,7 +285,7 @@ export default function PronunciationSession() {
             </div>
           )}
           {accentVariants.length > 1 && (
-            <div className="flex justify-center gap-2" role="group" aria-label="Giọng phát âm">
+            <div className="flex justify-center gap-2" role="group" aria-label={t('pronunciation.accent_group_aria')}>
               {accentVariants.map(variant => {
                 const isSelected = variant.accentCode === targetAccent;
                 return (
@@ -306,7 +309,7 @@ export default function PronunciationSession() {
                     }
                     onClick={() => changeAccent(variant.accentCode)}
                   >
-                    {variant.accentCode === 'en-GB' ? 'Anh-Anh' : 'Anh-Mỹ'}
+                    {variant.accentCode === 'en-GB' ? t('pronunciation.accent_uk') : t('pronunciation.accent_us')}
                   </button>
                 );
               })}
@@ -319,7 +322,7 @@ export default function PronunciationSession() {
               className="desk-tool rounded py-2.5 px-3 font-pixel text-sm font-bold disabled:opacity-40 cursor-pointer"
               onClick={() => void playModel(1)}
             >
-              {modelPlaybackState === 'playing' && modelPlaybackRate === 1 ? 'Đang phát…' : '▶ Nghe mẫu'}
+              {modelPlaybackState === 'playing' && modelPlaybackRate === 1 ? t('pronunciation.playing_model') : t('pronunciation.play_model')}
             </button>
             <button
               type="button"
@@ -327,25 +330,25 @@ export default function PronunciationSession() {
               className="desk-tool rounded py-2.5 px-3 font-pixel text-sm font-bold disabled:opacity-40 cursor-pointer"
               onClick={() => void playModel(.75)}
             >
-              {modelPlaybackState === 'playing' && modelPlaybackRate === .75 ? 'Đang phát chậm…' : '0.75x Nghe chậm'}
+              {modelPlaybackState === 'playing' && modelPlaybackRate === .75 ? t('pronunciation.playing_slow') : t('pronunciation.play_slow')}
             </button>
           </div>
           {modelPlaybackState === 'loading' && (
             <p className="text-xs font-noto" style={{ color: 'var(--ws-ink-muted)' }}>
-              Đang tải trước audio mẫu…
+              {t('pronunciation.preloading_model')}
             </p>
           )}
           {modelPlaybackState === 'error' && (
             <p className="text-sm font-noto" style={{ color: 'var(--ws-brass)' }}>
-              Không tải được audio mẫu. Kiểm tra kết nối rồi bấm lại để thử lại.
+              {t('pronunciation.model_error')}
             </p>
           )}
           <p className="text-xs font-noto" style={{ color: 'var(--ws-ink-muted)' }}>
-            Nghe lại không giới hạn và không ảnh hưởng điểm hoặc lượt chấm.
+            {t('pronunciation.replay_note')}
           </p>
           {(selectedVariant?.provenance ?? word.audioAttribution) && (
             <p className="text-xs font-noto" style={{ color: 'var(--ws-ink-muted)' }}>
-              Audio:{' '}
+              {t('pronunciation.audio_credit')}{' '}
               <a
                 className="underline"
                 href={selectedVariant?.provenance.sourceUrl ?? word.audioAttribution?.sourceUrl}
@@ -370,10 +373,10 @@ export default function PronunciationSession() {
         {!consent ? (
           <section className="ledger-box rounded p-6 space-y-4 border-2" style={{ borderColor: 'var(--ws-soul)' }}>
             <h1 className="font-pixel text-xl font-bold" style={{ color: 'var(--ws-ink)' }}>
-              Cho phép xử lý giọng nói
+              {t('pronunciation.consent_title')}
             </h1>
             <p className="font-noto text-sm leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
-              WordSoul sẽ gửi bản ghi ngắn để chấm phát âm theo chính sách {policyVersion}. Bản ghi thô không được lưu. Bạn có thể rút lại đồng ý bất cứ lúc nào.
+              {t('pronunciation.consent_desc', { policyVersion })}
             </p>
             <button
               className="w-full rounded py-3 font-pixel font-bold text-sm border-2 cursor-pointer transition-opacity hover:opacity-90"
@@ -387,7 +390,7 @@ export default function PronunciationSession() {
                 setConsent(result.granted);
               }}
             >
-              Đồng ý và tiếp tục
+              {t('pronunciation.consent_accept')}
             </button>
           </section>
         ) : (
@@ -406,7 +409,7 @@ export default function PronunciationSession() {
               </p>
               {(selectedVariant?.provenance ?? word.audioAttribution) && (
                 <p className="mt-3 text-xs font-noto" style={{ color: 'var(--ws-ink-muted)' }}>
-                  Audio:{' '}
+                  {t('pronunciation.audio_credit')}{' '}
                   <a
                     className="underline"
                     href={selectedVariant?.provenance.sourceUrl ?? word.audioAttribution?.sourceUrl}
@@ -434,7 +437,7 @@ export default function PronunciationSession() {
                 style={{ borderColor: 'var(--ws-emerald)' }}
               >
                 <p className="text-xs font-pixel font-bold uppercase tracking-wider" style={{ color: 'var(--ws-emerald)' }}>
-                  Đã chấm theo {assessment.targetAccent}
+                  {t('pronunciation.scored_accent', { accent: assessment.targetAccent })}
                 </p>
                 <div
                   className="text-5xl font-pixel font-bold"
@@ -453,30 +456,30 @@ export default function PronunciationSession() {
                   )}
                   {assessment.consecutiveMasteredCount !== null && assessment.consecutiveMasteredCount > 0 && (
                     <p className="mt-2 text-xs font-pixel font-bold" style={{ color: 'var(--ws-brass)' }}>
-                      Chuỗi ĐẠT CHUẨN liên tiếp: {assessment.consecutiveMasteredCount}
+                      {t('pronunciation.mastered_streak', { count: assessment.consecutiveMasteredCount })}
                     </p>
                   )}
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-xs font-pixel">
                   <div className="rounded border py-2 px-1" style={{ backgroundColor: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}>
-                    Chính xác {Math.round(assessment.accuracyScore ?? 0)}
+                    {t('pronunciation.score_accuracy', { score: Math.round(assessment.accuracyScore ?? 0) })}
                   </div>
                   <div className="rounded border py-2 px-1" style={{ backgroundColor: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}>
-                    Lưu loát {Math.round(assessment.fluencyScore ?? 0)}
+                    {t('pronunciation.score_fluency', { score: Math.round(assessment.fluencyScore ?? 0) })}
                   </div>
                   <div className="rounded border py-2 px-1" style={{ backgroundColor: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}>
-                    Đầy đủ {Math.round(assessment.completenessScore ?? 0)}
+                    {t('pronunciation.score_completeness', { score: Math.round(assessment.completenessScore ?? 0) })}
                   </div>
                 </div>
                 {assessment.scoreCapReason && (
                   <p className="text-xs font-noto" style={{ color: 'var(--ws-brass)' }}>
-                    Kết quả ưu tiên độ chính xác và độ đầy đủ thay vì chỉ dựa vào độ lưu loát.
+                    {t('pronunciation.score_cap_note')}
                   </p>
                 )}
                 {!!assessment.priorityPhonemeFeedback?.priorityWeakPhonemes.length && (
                   <div className="space-y-2 text-left">
                     <h3 className="text-sm font-pixel font-bold" style={{ color: 'var(--ws-ink)' }}>
-                      Hai âm nên luyện trước
+                      {t('pronunciation.priority_phonemes')}
                     </h3>
                     {assessment.priorityPhonemeFeedback.priorityWeakPhonemes.map(phoneme => (
                       <div
@@ -512,7 +515,7 @@ export default function PronunciationSession() {
                       }
                       onClick={() => runSuggestedAction(action)}
                     >
-                      {action.actionType === 'NEXT_WORD' && loadingMore ? 'Đang tải…' : action.buttonLabel}
+                      {action.actionType === 'NEXT_WORD' && loadingMore ? t('pronunciation.loading_more') : action.buttonLabel}
                     </button>
                   ))}
                 </div>
@@ -529,8 +532,8 @@ export default function PronunciationSession() {
                     className="ledger-box rounded border p-3 text-sm font-noto"
                     style={{ borderColor: 'var(--ws-soul)', color: 'var(--ws-ink)' }}
                   >
-                    {quotaScope === 'VOCABULARY_DAILY' ? 'Đã hết lượt chấm điểm cho từ này.' : 'Đã hết lượt chấm điểm hôm nay.'}
-                    {' '}Bạn vẫn có thể nghe và tự luyện; hạn mức mở lại lúc {new Date(quotaRetryAt).toLocaleString()}.
+                    {quotaScope === 'VOCABULARY_DAILY' ? t('pronunciation.quota_word_daily') : t('pronunciation.quota_user_daily')}
+                    {' '}{t('pronunciation.quota_reopen_note', { time: new Date(quotaRetryAt).toLocaleString(i18n.language?.startsWith('en') ? 'en-US' : 'vi-VN') })}
                   </div>
                 )}
                 {technicalError && (
@@ -543,12 +546,12 @@ export default function PronunciationSession() {
                 )}
                 {recorder.error && (
                   <p className="text-sm font-noto" style={{ color: 'var(--ws-crimson)' }}>
-                    {recorderErrors[recorder.error]}
+                    {t(RECORDER_ERROR_KEYS[recorder.error])}
                   </p>
                 )}
                 {!selectedVariant && (
                   <p className="text-sm font-noto" style={{ color: 'var(--ws-brass)' }}>
-                    Từ này chưa có biến thể phát âm đã được xác minh để chấm điểm.
+                    {t('pronunciation.no_verified_variant')}
                   </p>
                 )}
                 <button
@@ -564,7 +567,7 @@ export default function PronunciationSession() {
                   {submitting ? '…' : recorder.state === 'recording' ? '■' : '🎙️'}
                 </button>
                 <p className="text-xs font-noto" style={{ color: 'var(--ws-ink-muted)' }}>
-                  Tự dừng sau 6 giây · tối đa 2 MB
+                  {t('pronunciation.record_limits')}
                 </p>
                 {recorder.state === 'done' && recorder.audioBlob && !technicalError && (
                   <div className="space-y-3">
@@ -574,7 +577,7 @@ export default function PronunciationSession() {
                         className="desk-tool rounded px-5 py-2 font-pixel text-sm font-bold cursor-pointer"
                         onClick={resetAttempt}
                       >
-                        Ghi lại
+                        {t('pronunciation.re_record')}
                       </button>
                       <button
                         disabled={quotaLocked}
@@ -586,7 +589,7 @@ export default function PronunciationSession() {
                         }}
                         onClick={() => void submit()}
                       >
-                        {quotaLocked ? 'Chưa thể chấm điểm' : 'Gửi chấm điểm'}
+                        {quotaLocked ? t('pronunciation.quota_locked_btn') : t('pronunciation.submit_score')}
                       </button>
                     </div>
                   </div>
@@ -597,14 +600,14 @@ export default function PronunciationSession() {
                       className="desk-tool rounded px-5 py-2 font-pixel text-sm font-bold cursor-pointer"
                       onClick={() => void submit()}
                     >
-                      Thử gửi lại
+                      {t('pronunciation.retry_submit')}
                     </button>
                   ) : (
                     <button
                       className="desk-tool rounded px-5 py-2 font-pixel text-sm font-bold cursor-pointer"
                       onClick={resetAttempt}
                     >
-                      Ghi lại
+                      {t('pronunciation.re_record')}
                     </button>
                   ))}
                 {quotaLocked && quotaScope === 'VOCABULARY_DAILY' && words.length > 1 && (
@@ -612,7 +615,7 @@ export default function PronunciationSession() {
                     className="desk-tool rounded px-5 py-2 font-pixel text-sm font-bold cursor-pointer"
                     onClick={() => void next()}
                   >
-                    Chuyển sang từ tiếp theo
+                    {t('pronunciation.next_word')}
                   </button>
                 )}
               </section>
@@ -622,7 +625,7 @@ export default function PronunciationSession() {
               style={{ color: 'var(--ws-ink-muted)' }}
               onClick={() => void withdraw()}
             >
-              Rút lại đồng ý xử lý giọng nói
+              {t('pronunciation.withdraw_consent')}
             </button>
           </>
         )}

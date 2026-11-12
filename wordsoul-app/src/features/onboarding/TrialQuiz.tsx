@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
@@ -8,7 +8,7 @@ import AnswerScreen from '../learningSession/components/AnswerScreen';
 import PokemonProgressBar from '../learningSession/components/PetProgressBar';
 
 // Static field approach cards (no API required)
-const TRIAL_QUESTIONS: QuizQuestionDto[] = [
+const getTrialQuestions = (isEn: boolean): QuizQuestionDto[] => [
   {
     vocabularyId: -1,
     questionType: QuestionTypeEnum.Flashcard,
@@ -16,10 +16,12 @@ const TRIAL_QUESTIONS: QuizQuestionDto[] = [
     revealsAnswer: true,
     countsAsRecall: false,
     word: 'Apple',
-    meaning: 'Quả táo',
+    meaning: isEn ? 'A crisp red fruit' : 'Quả táo',
     pronunciation: '/ˈæp.əl/',
     partOfSpeech: 'Noun',
-    options: ['Quả táo', 'Con mèo', 'Mặt trời', 'Nước'],
+    options: isEn
+      ? ['A crisp red fruit', 'A house cat', 'The bright sun', 'Fresh water']
+      : ['Quả táo', 'Con mèo', 'Mặt trời', 'Nước'],
     imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Red_Apple.jpg/320px-Red_Apple.jpg',
   },
   {
@@ -29,10 +31,12 @@ const TRIAL_QUESTIONS: QuizQuestionDto[] = [
     revealsAnswer: true,
     countsAsRecall: true,
     word: 'Sun',
-    meaning: 'Mặt trời',
+    meaning: isEn ? 'The star at the center of our sky' : 'Mặt trời',
     pronunciation: '/sʌn/',
     partOfSpeech: 'Noun',
-    options: ['Cá', 'Mặt trời', 'Trái đất', 'Ngôi sao'],
+    options: isEn
+      ? ['Ocean fish', 'The star at the center of our sky', 'Planet Earth', 'Night star']
+      : ['Cá', 'Mặt trời', 'Trái đất', 'Ngôi sao'],
   },
   {
     vocabularyId: -3,
@@ -41,10 +45,12 @@ const TRIAL_QUESTIONS: QuizQuestionDto[] = [
     revealsAnswer: true,
     countsAsRecall: true,
     word: 'Water',
-    meaning: 'Nước',
+    meaning: isEn ? 'Clear liquid essential for life' : 'Nước',
     pronunciation: '/ˈwɔː.tər/',
     partOfSpeech: 'Noun',
-    options: ['Lửa', 'Gió', 'Nước', 'Đất'],
+    options: isEn
+      ? ['Hot flame', 'Moving air', 'Clear liquid essential for life', 'Dry soil']
+      : ['Lửa', 'Gió', 'Nước', 'Đất'],
   },
 ];
 
@@ -54,15 +60,17 @@ interface TrialQuizProps {
 }
 
 const TrialQuiz: React.FC<TrialQuizProps> = ({ onComplete, onExit }) => {
-  const { t } = useTranslation('common');
+  const { t, i18n } = useTranslation('common');
+  const isEn = i18n.language?.startsWith('en');
+  const trialQuestions = useMemo(() => getTrialQuestions(isEn), [isEn]);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [correctAnswered, setCorrectAnswered] = useState(0);
   const [showPopup, setShowPopup] = useState(false);
   const [answeredQuestion, setAnsweredQuestion] = useState<QuizQuestionDto | null>(null);
 
-  const currentQuestion = TRIAL_QUESTIONS[questionIndex] ?? null;
-  const isFinished = questionIndex >= TRIAL_QUESTIONS.length;
-  const stepNum = Math.min(questionIndex + 1, TRIAL_QUESTIONS.length);
+  const currentQuestion = trialQuestions[questionIndex] ?? null;
+  const isFinished = questionIndex >= trialQuestions.length;
+  const stepNum = Math.min(questionIndex + 1, trialQuestions.length);
 
   const handleAnswer = useCallback(
     async (
@@ -85,12 +93,12 @@ const TrialQuiz: React.FC<TrialQuizProps> = ({ onComplete, onExit }) => {
   const loadNextQuestion = useCallback(() => {
     setQuestionIndex((i) => {
       const next = i + 1;
-      if (next >= TRIAL_QUESTIONS.length) {
+      if (next >= trialQuestions.length) {
         setTimeout(onComplete, 400);
       }
       return next;
     });
-  }, [onComplete]);
+  }, [onComplete, trialQuestions.length]);
 
   const handleShowPopup = useCallback(
     (q: QuizQuestionDto) => {
@@ -117,7 +125,7 @@ const TrialQuiz: React.FC<TrialQuizProps> = ({ onComplete, onExit }) => {
             color: 'var(--ws-brass)',
           }}
         >
-          {t('onboarding.step_field', { current: stepNum, total: TRIAL_QUESTIONS.length })}
+          {t('onboarding.step_field', { current: stepNum, total: trialQuestions.length })}
         </div>
 
         <button
@@ -135,7 +143,7 @@ const TrialQuiz: React.FC<TrialQuizProps> = ({ onComplete, onExit }) => {
         <div className="flex-1 min-h-0 bg-slate-900 border-2 border-[var(--ws-border)] flex flex-col overflow-hidden">
           <PokemonProgressBar
             currentCorrectAnswered={correctAnswered}
-            maxQuestions={TRIAL_QUESTIONS.length}
+            maxQuestions={trialQuestions.length}
             catchRate={50 + correctAnswered * 15}
             encounteredPet={null}
           />

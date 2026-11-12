@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import rootI18n from "../../i18n";
 import VocabSetHeroSection from "./components/VocabSetHeroSection";
 import { fetchVocabularySetDetail, updateVocabularySet, publishVocabularySet, fetchMySetProgress, unregisterVocabularySet, updateVocabCore } from "../../services/vocabularySet";
 import { createLearningSession } from "../../services/learningSession";
@@ -27,6 +29,7 @@ interface VocabularySetMeta {
 }
 
 const VocabularySetDetail: React.FC = () => {
+  const { t } = useTranslation('vocabulary');
   const { id } = useParams<{ id: string }>();
   const [meta, setMeta] = useState<VocabularySetMeta | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -126,7 +129,7 @@ const VocabularySetDetail: React.FC = () => {
       const data = await fetchPets(filters);
       setPets(data);
     } catch {
-      setPetsError("Lỗi tải danh sách pet");
+      setPetsError(t('set_detail.pets_load_error'));
     } finally {
       setPetsLoading(false);
     }
@@ -134,7 +137,7 @@ const VocabularySetDetail: React.FC = () => {
 
   // ── Unregister handler ────────────────────────────────────────────────────
   const handleUnregister = async () => {
-    if (!window.confirm('Bạn có chắc muốn hủy đăng ký bộ từ vựng này?')) return;
+    if (!window.confirm(t('set_detail.unregister_confirm'))) return;
     setUnregistering(true);
     try {
       await unregisterVocabularySet(Number(id));
@@ -158,8 +161,8 @@ const VocabularySetDetail: React.FC = () => {
 
   const handleSaveEdit = async () => {
     if (!meta) return;
-    if (!editTitle.trim()) { setEditError('Tiêu đề không được để trống'); return; }
-    if (editDescription.length > 300) { setEditError('Mô tả tối đa 300 ký tự'); return; }
+    if (!editTitle.trim()) { setEditError(t('set_detail.err_title_empty')); return; }
+    if (editDescription.length > 300) { setEditError(t('set_detail.err_desc_max')); return; }
     setEditError('');
     setEditSaving(true);
     try {
@@ -211,7 +214,7 @@ const VocabularySetDetail: React.FC = () => {
 
   const handleSaveCoreEdit = async () => {
     if (!detailVocab || !meta) return;
-    if (!editCoreWord.trim()) { setEditCoreError('Từ vựng không được để trống.'); return; }
+    if (!editCoreWord.trim()) { setEditCoreError(t('set_detail.err_word_empty')); return; }
     setEditCoreSaving(true);
     setEditCoreError('');
     try {
@@ -240,7 +243,7 @@ const VocabularySetDetail: React.FC = () => {
     } catch (err: unknown) {
       const e = err as Record<string, unknown>;
       const data = (e?.response as Record<string, unknown> | undefined)?.data;
-      setEditCoreError((typeof data === 'string' ? data : (data as Record<string, unknown> | undefined)?.message as string) || (e?.message as string) || 'Lỗi lưu thay đổi');
+      setEditCoreError((typeof data === 'string' ? data : (data as Record<string, unknown> | undefined)?.message as string) || (e?.message as string) || t('set_detail.err_save'));
     } finally {
       setEditCoreSaving(false);
     }
@@ -288,7 +291,7 @@ const VocabularySetDetail: React.FC = () => {
           createdById: data.createdById,
         });
       } catch {
-        setError("Failed to load set metadata");
+        setError(rootI18n.t('vocabulary:set_detail.err_load_meta'));
       } finally {
         setLoading(false);
       }
@@ -316,16 +319,16 @@ const VocabularySetDetail: React.FC = () => {
 
   if (loading) {
     return (
-      <AppendixPageFrame title="Bộ từ vựng" backPath="/vocabularySet">
+      <AppendixPageFrame title={t('title')} backPath="/vocabularySet">
         <div className="ledger-box p-8 text-center font-pixel text-xs" style={{ background: 'var(--ws-paper-alt)', color: 'var(--ws-ink-muted)' }}>
-          Đang tải thông tin bộ từ vựng...
+          {t('set_detail.loading_meta')}
         </div>
       </AppendixPageFrame>
     );
   }
   if (error) {
     return (
-      <AppendixPageFrame title="Bộ từ vựng" backPath="/vocabularySet">
+      <AppendixPageFrame title={t('title')} backPath="/vocabularySet">
         <div className="ledger-box p-8 text-center font-pixel text-xs" style={{ background: 'var(--ws-paper-alt)', color: 'var(--ws-crimson)' }}>
           {error}
         </div>
@@ -334,9 +337,9 @@ const VocabularySetDetail: React.FC = () => {
   }
   if (!meta) {
     return (
-      <AppendixPageFrame title="Bộ từ vựng" backPath="/vocabularySet">
+      <AppendixPageFrame title={t('title')} backPath="/vocabularySet">
         <div className="ledger-box p-8 text-center font-pixel text-xs" style={{ background: 'var(--ws-paper-alt)', color: 'var(--ws-ink-muted)' }}>
-          Không tìm thấy dữ liệu bộ từ vựng.
+          {t('set_detail.not_found')}
         </div>
       </AppendixPageFrame>
     );
@@ -348,7 +351,7 @@ const VocabularySetDetail: React.FC = () => {
   return (
     <AppendixPageFrame
       title={meta.title}
-      subtitle={`${meta.theme} · ${meta.difficultyLevel}`}
+      subtitle={`${t(`themes.${meta.theme}`, { defaultValue: meta.theme })} · ${t(`difficulties.${meta.difficultyLevel}`, { defaultValue: meta.difficultyLevel })}`}
       backPath="/vocabularySet"
     >
       <div className="max-w-[1600px] mx-auto flex flex-col gap-5 font-noto">
@@ -379,10 +382,10 @@ const VocabularySetDetail: React.FC = () => {
           <div className="ledger-box p-4 flex flex-col gap-4" style={{ background: 'var(--ws-paper-alt)' }}>
             <div className="flex items-center justify-between border-b pb-2" style={{ borderColor: 'var(--ws-border-soft)' }}>
               <span className="font-display-serif text-base font-bold" style={{ color: 'var(--ws-ink)' }}>
-                Tiến trình học
+                {t('set_detail.progress_title')}
               </span>
               <span className="font-pixel text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
-                {progress.totalVocabularies} từ vựng
+                {t('set_detail.vocab_count', { count: progress.totalVocabularies })}
               </span>
             </div>
 
@@ -414,7 +417,7 @@ const VocabularySetDetail: React.FC = () => {
                         strokeDashoffset={a.offset} transform="rotate(-90 50 50)" />
                     ))}
                     <text x="50" y="47" textAnchor="middle" fill="var(--ws-ink)" fontSize="14" fontWeight="bold">{masteredPct}%</text>
-                    <text x="50" y="60" textAnchor="middle" fill="var(--ws-ink-muted)" fontSize="8">thành thạo</text>
+                    <text x="50" y="60" textAnchor="middle" fill="var(--ws-ink-muted)" fontSize="8">{t('set_detail.mastered_suffix')}</text>
                   </svg>
                 );
               })()}
@@ -422,12 +425,12 @@ const VocabularySetDetail: React.FC = () => {
               {/* Breakdown bars */}
               <div className="flex-1 flex flex-col gap-2 w-full">
                 {[
-                  { label: 'Đã thuộc',  count: progress.masteredCount, color: 'var(--ws-emerald)' },
-                  { label: 'Cần ôn',    count: progress.reviewCount,   color: 'var(--ws-amber)' },
-                  { label: 'Đang học',  count: progress.learningCount, color: 'var(--ws-soul)' },
-                  { label: 'Chưa học',  count: actualNewCount,         color: 'var(--ws-ink-muted)' },
+                  { key: 'mastered', label: t('set_detail.states.mastered'), count: progress.masteredCount, color: 'var(--ws-emerald)' },
+                  { key: 'review',   label: t('set_detail.states.review'),   count: progress.reviewCount,   color: 'var(--ws-amber)' },
+                  { key: 'learning', label: t('set_detail.states.learning'), count: progress.learningCount, color: 'var(--ws-soul)' },
+                  { key: 'new',      label: t('set_detail.states.new'),      count: actualNewCount,         color: 'var(--ws-ink-muted)' },
                 ].map(s => (
-                  <div key={s.label} className="flex items-center gap-2 text-xs">
+                  <div key={s.key} className="flex items-center gap-2 text-xs">
                     <span className="w-16 font-semibold" style={{ color: s.color }}>{s.label}</span>
                     <div className="flex-1 h-2 border overflow-hidden" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
                       <div
@@ -443,8 +446,8 @@ const VocabularySetDetail: React.FC = () => {
                 ))}
 
                 <div className="flex gap-4 mt-1 flex-wrap text-xs">
-                  <span style={{ color: 'var(--ws-soul)' }}>Độ chính xác: <b>{progress.correctRate.toFixed(1)}%</b></span>
-                  <span style={{ color: 'var(--ws-emerald)' }}>Điểm ghi nhớ: <b>{progress.overallRetentionScore.toFixed(1)}</b></span>
+                  <span style={{ color: 'var(--ws-soul)' }}>{t('set_detail.accuracy')} <b>{progress.correctRate.toFixed(1)}%</b></span>
+                  <span style={{ color: 'var(--ws-emerald)' }}>{t('set_detail.retention')} <b>{progress.overallRetentionScore.toFixed(1)}</b></span>
                 </div>
               </div>
             </div>
@@ -452,7 +455,7 @@ const VocabularySetDetail: React.FC = () => {
             <div className="flex flex-col sm:flex-row gap-4 pt-2 border-t" style={{ borderColor: 'var(--ws-border-soft)' }}>
               {progress.activityHeatmap.length > 0 && (
                 <div className="flex-1">
-                  <div className="text-xs mb-1.5" style={{ color: 'var(--ws-ink-muted)' }}>Hoạt động 30 ngày</div>
+                  <div className="text-xs mb-1.5" style={{ color: 'var(--ws-ink-muted)' }}>{t('set_detail.activity_30d')}</div>
                   <div className="flex flex-wrap gap-0.5">
                     {progress.activityHeatmap.map((day) => {
                       const intensity = Math.min(day.reviewCount / 10, 1);
@@ -471,7 +474,7 @@ const VocabularySetDetail: React.FC = () => {
               )}
               {progress.weakVocabularies.length > 0 && (
                 <div className="min-w-[180px]">
-                  <div className="text-xs mb-1.5" style={{ color: 'var(--ws-ink-muted)' }}>Từ cần chú ý</div>
+                  <div className="text-xs mb-1.5" style={{ color: 'var(--ws-ink-muted)' }}>{t('set_detail.weak_words')}</div>
                   {progress.weakVocabularies.map(w => (
                     <div
                       key={w.id}
@@ -504,7 +507,7 @@ const VocabularySetDetail: React.FC = () => {
         <div className="fixed inset-0 bg-black/75 flex justify-center items-center z-50 p-4 font-noto">
           <div className="double-ink p-5 w-full max-w-4xl max-h-[82vh] overflow-auto" style={{ background: 'var(--ws-paper)', color: 'var(--ws-ink)' }}>
             <div className="flex justify-between items-center mb-4 border-b pb-2.5" style={{ borderColor: 'var(--ws-border-soft)' }}>
-              <h2 className="font-display-serif text-lg font-bold" style={{ color: 'var(--ws-ink)' }}>Sinh vật trong vùng</h2>
+              <h2 className="font-display-serif text-lg font-bold" style={{ color: 'var(--ws-ink)' }}>{t('set_detail.pets_modal_title')}</h2>
               <button
                 type="button"
                 className="px-2 py-0.5 border font-pixel text-sm"
@@ -516,13 +519,13 @@ const VocabularySetDetail: React.FC = () => {
             </div>
             {petsError && <div className="mb-3 text-sm" style={{ color: 'var(--ws-crimson)' }}>{petsError}</div>}
             {pets.length === 0 && !petsLoading && !petsError && (
-              <div className="text-center py-6 text-sm" style={{ color: 'var(--ws-ink-muted)' }}>Không có sinh vật nào.</div>
+              <div className="text-center py-6 text-sm" style={{ color: 'var(--ws-ink-muted)' }}>{t('set_detail.pets_empty')}</div>
             )}
             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3">
               {pets.map(pet => <PetCard key={pet.id} pet={pet} />)}
             </div>
             {petsLoading && (
-              <div className="text-center py-6 font-pixel text-xs" style={{ color: 'var(--ws-ink-muted)' }}>Đang tải danh sách...</div>
+              <div className="text-center py-6 font-pixel text-xs" style={{ color: 'var(--ws-ink-muted)' }}>{t('set_detail.pets_loading')}</div>
             )}
           </div>
         </div>
@@ -532,10 +535,10 @@ const VocabularySetDetail: React.FC = () => {
       {showEditModal && (
         <div className="fixed inset-0 bg-black/75 flex justify-center items-center z-50 p-4 font-noto">
           <div className="double-ink p-5 w-full max-w-md" style={{ background: 'var(--ws-paper)', color: 'var(--ws-ink)' }}>
-            <h2 className="font-display-serif text-lg font-bold mb-4" style={{ color: 'var(--ws-ink)' }}>Chỉnh sửa bộ từ vựng</h2>
+            <h2 className="font-display-serif text-lg font-bold mb-4" style={{ color: 'var(--ws-ink)' }}>{t('set_detail.edit_set_modal_title')}</h2>
             <div className="flex flex-col gap-3">
               <div>
-                <label className="text-xs font-semibold mb-1 block" style={{ color: 'var(--ws-ink-muted)' }}>Tiêu đề</label>
+                <label className="text-xs font-semibold mb-1 block" style={{ color: 'var(--ws-ink-muted)' }}>{t('set_detail.field_title')}</label>
                 <input
                   value={editTitle}
                   onChange={e => { setEditTitle(e.target.value); if (e.target.value.trim()) setEditError(''); }}
@@ -550,7 +553,7 @@ const VocabularySetDetail: React.FC = () => {
               </div>
               <div>
                 <label className="text-xs font-semibold mb-1 block" style={{ color: 'var(--ws-ink-muted)' }}>
-                  Mô tả <span>({editDescription.length}/300)</span>
+                  {t('set_detail.field_desc')} <span>({editDescription.length}/300)</span>
                 </label>
                 <textarea
                   value={editDescription}
@@ -569,7 +572,7 @@ const VocabularySetDetail: React.FC = () => {
                 className="px-4 py-1.5 border font-pixel text-xs"
                 style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
               >
-                Huỷ
+                {t('set_detail.cancel')}
               </button>
               <button
                 type="button"
@@ -578,7 +581,7 @@ const VocabularySetDetail: React.FC = () => {
                 className="px-4 py-1.5 border font-pixel text-xs font-bold disabled:opacity-50"
                 style={{ background: 'var(--ws-amber)', borderColor: 'var(--ws-border)', color: '#ffffff' }}
               >
-                {editSaving ? 'Đang lưu...' : 'Lưu'}
+                {editSaving ? t('set_detail.saving') : t('set_detail.save')}
               </button>
             </div>
           </div>
@@ -609,7 +612,7 @@ const VocabularySetDetail: React.FC = () => {
                       disabled={isPlayingAudio}
                       className="disabled:opacity-50 transition-colors"
                       style={{ color: 'var(--ws-soul)' }}
-                      title="Phát âm từ"
+                      title={t('set_detail.play_word')}
                     >
                       <svg className={`w-5 h-5 ${isPlayingAudio ? 'animate-pulse' : ''}`} fill="currentColor" viewBox="0 0 20 20">
                         <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.617.784L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.797-3.784a1 1 0 011 .076z" clipRule="evenodd" />
@@ -623,7 +626,7 @@ const VocabularySetDetail: React.FC = () => {
                         onClick={() => openDetailEdit(detailVocab)}
                         className="transition-colors"
                         style={{ color: 'var(--ws-amber)' }}
-                        title="Chỉnh sửa từ vựng"
+                        title={t('set_detail.edit_vocab')}
                       >
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536M9 13l6.293-6.293a1 1 0 011.414 0l1.586 1.586a1 1 0 010 1.414L12 16H9v-3z"/>
@@ -656,7 +659,7 @@ const VocabularySetDetail: React.FC = () => {
                       className="ml-2 text-xs font-pixel px-1.5 py-0.5 border"
                       style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-amber)', color: 'var(--ws-amber)' }}
                     >
-                      Đã sửa
+                      {t('set_detail.edited_badge')}
                     </span>
                   )}
                 </div>
@@ -695,7 +698,7 @@ const VocabularySetDetail: React.FC = () => {
                       disabled={isPlayingExample}
                       className="disabled:opacity-50 flex-shrink-0 mt-0.5 transition-colors"
                       style={{ color: 'var(--ws-emerald)' }}
-                      title="Phát câu ví dụ"
+                      title={t('set_detail.play_example')}
                     >
                       <svg className={`w-4 h-4 ${isPlayingExample ? 'animate-pulse' : ''}`} fill="currentColor" viewBox="0 0 20 20">
                         <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.617.784L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.797-3.784a1 1 0 011 .076z" clipRule="evenodd" />
@@ -720,13 +723,13 @@ const VocabularySetDetail: React.FC = () => {
                   className="mt-4 w-full py-2 border font-pixel text-xs"
                   style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                 >
-                  Đóng
+                  {t('set_detail.close')}
                 </button>
               </>
             ) : (
               <>
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="font-display-serif text-base font-bold" style={{ color: 'var(--ws-ink)' }}>Chỉnh sửa từ vựng</h3>
+                  <h3 className="font-display-serif text-base font-bold" style={{ color: 'var(--ws-ink)' }}>{t('set_detail.edit_vocab_title')}</h3>
                   <button
                     type="button"
                     onClick={() => setIsEditingDetail(false)}
@@ -739,13 +742,13 @@ const VocabularySetDetail: React.FC = () => {
 
                 <div className="flex flex-col gap-2">
                   {[
-                    { label: 'Từ vựng', value: editCoreWord, set: setEditCoreWord, required: true },
-                    { label: 'Nghĩa', value: editCoreMeaning, set: setEditCoreMeaning },
-                    { label: 'Phát âm', value: editCorePronunciation, set: setEditCorePronunciation },
-                    { label: 'Câu ví dụ', value: editCoreExample, set: setEditCoreExample },
-                    { label: 'Mô tả', value: editCoreDesc, set: setEditCoreDesc },
+                    { key: 'word', label: t('set_detail.fields.word'), value: editCoreWord, set: setEditCoreWord, required: true },
+                    { key: 'meaning', label: t('set_detail.fields.meaning'), value: editCoreMeaning, set: setEditCoreMeaning },
+                    { key: 'pronunciation', label: t('set_detail.fields.pronunciation'), value: editCorePronunciation, set: setEditCorePronunciation },
+                    { key: 'example', label: t('set_detail.fields.example'), value: editCoreExample, set: setEditCoreExample },
+                    { key: 'description', label: t('set_detail.fields.description'), value: editCoreDesc, set: setEditCoreDesc },
                   ].map(f => (
-                    <div key={f.label}>
+                    <div key={f.key}>
                       <label className="text-xs mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>
                         {f.label}{f.required && <span style={{ color: 'var(--ws-crimson)' }} className="ml-0.5">*</span>}
                       </label>
@@ -760,7 +763,7 @@ const VocabularySetDetail: React.FC = () => {
                 </div>
 
                 <div className="mt-3">
-                  <label className="text-xs mb-1 block" style={{ color: 'var(--ws-ink-muted)' }}>Ảnh minh họa</label>
+                  <label className="text-xs mb-1 block" style={{ color: 'var(--ws-ink-muted)' }}>{t('set_detail.image_label')}</label>
                   <div className="flex items-center gap-3">
                     {(editCoreImagePreview || detailVocab.imageUrl) && (
                       <img
@@ -774,7 +777,7 @@ const VocabularySetDetail: React.FC = () => {
                       className="cursor-pointer font-pixel text-xs px-3 py-1.5 border flex items-center gap-1.5"
                       style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                     >
-                      {editCoreImageFile ? editCoreImageFile.name : 'Chọn ảnh mới...'}
+                      {editCoreImageFile ? editCoreImageFile.name : t('set_detail.choose_image')}
                       <input
                         type="file"
                         accept="image/*"
@@ -793,7 +796,7 @@ const VocabularySetDetail: React.FC = () => {
                         className="text-xs font-pixel"
                         style={{ color: 'var(--ws-crimson)' }}
                       >
-                        Xóa
+                        {t('set_detail.clear_image')}
                       </button>
                     )}
                   </div>
@@ -809,7 +812,7 @@ const VocabularySetDetail: React.FC = () => {
                     className="px-3 py-1.5 border font-pixel text-xs disabled:opacity-50"
                     style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                   >
-                    Hủy
+                    {t('set_detail.cancel')}
                   </button>
                   <button
                     type="button"
@@ -818,7 +821,7 @@ const VocabularySetDetail: React.FC = () => {
                     className="px-4 py-1.5 border font-pixel text-xs font-bold disabled:opacity-50"
                     style={{ background: 'var(--ws-amber)', borderColor: 'var(--ws-border)', color: '#ffffff' }}
                   >
-                    {editCoreSaving ? 'Đang lưu...' : 'Lưu'}
+                    {editCoreSaving ? t('set_detail.saving') : t('set_detail.save')}
                   </button>
                 </div>
               </>

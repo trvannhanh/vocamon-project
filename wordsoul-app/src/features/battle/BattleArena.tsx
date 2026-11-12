@@ -1,6 +1,7 @@
 // BattleArena.tsx — HG/SS Retro Pokemon Style
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useBattleArena } from './hooks/useBattleArena';
 import { useAuth } from '../../hooks/Auth/useAuth';
 import type { PetStateDto } from './types';
@@ -21,6 +22,7 @@ import type { SpriteState } from './components';
 // ─── Main BattleArena ──────────────────────────────────────────────────────────
 
 export default function BattleArena() {
+    const { t } = useTranslation('gym');
     const { sessionId: sessionIdStr } = useParams<{ sessionId: string }>();
     const navigate = useNavigate();
     const sessionId = Number(sessionIdStr);
@@ -89,7 +91,7 @@ export default function BattleArena() {
                 <div className="double-ink rounded-lg px-8 py-7 text-center max-w-sm w-full">
                     <div className="text-4xl mb-4 animate-[vsFlash_1s_ease-in-out_infinite]">⚔️</div>
                     <p className="font-press text-xs animate-pulse" style={{ color: 'var(--ws-ink)' }}>
-                        ĐANG KẾT NỐI ĐẤU TRƯỜNG...
+                        {t('arena.connecting')}
                     </p>
                 </div>
             </div>
@@ -107,7 +109,7 @@ export default function BattleArena() {
                         onClick={() => navigate('/gym')}
                         className="desk-tool font-pixel text-xs font-bold rounded px-4 py-2 cursor-pointer"
                     >
-                        ← Quay lại Hội quán
+                        {t('result.back_to_gym')}
                     </button>
                 </div>
             </div>
@@ -219,7 +221,7 @@ export default function BattleArena() {
                                         }
                                 }
                             >
-                                {(q.roundIndex ?? 0) >= 9 ? 'LƯỢT QUYẾT ĐỊNH' : `Vòng ${(q.roundIndex ?? 0) + 1}`}
+                                {(q.roundIndex ?? 0) >= 9 ? t('arena.final_round') : t('arena.round_num', { num: (q.roundIndex ?? 0) + 1 })}
                             </div>
                             {/* Total scores */}
                             <div className="shrink-0 flex items-center gap-1.5">
@@ -248,7 +250,7 @@ export default function BattleArena() {
                                         className="font-pixel text-xs uppercase tracking-widest mb-1.5"
                                         style={{ color: 'var(--ws-ink-muted)' }}
                                     >
-                                        Chọn nghĩa đúng của từ:
+                                        {t('arena.prompt_mc')}
                                     </p>
                                     <p className="font-press text-lg sm:text-2xl mb-1" style={{ color: 'var(--ws-brass)' }}>
                                         {q.word}
@@ -265,7 +267,7 @@ export default function BattleArena() {
                                         className="font-pixel text-xs uppercase tracking-widest mb-1.5"
                                         style={{ color: 'var(--ws-ink-muted)' }}
                                     >
-                                        Điền từ còn thiếu:
+                                        {t('arena.prompt_fib')}
                                     </p>
                                     <p
                                         className="font-noto font-medium text-sm sm:text-base text-center leading-relaxed"
@@ -283,7 +285,7 @@ export default function BattleArena() {
                             style={{ borderColor: 'var(--ws-border-soft)' }}
                         >
                             <span className="font-pixel text-xs animate-pulse" style={{ color: 'var(--ws-ink-muted)' }}>
-                                Đang chuẩn bị vòng tiếp theo...
+                                {t('arena.preparing_next')}
                             </span>
                         </div>
                     )}

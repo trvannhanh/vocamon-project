@@ -12,6 +12,7 @@ import viGym from './locales/vi/gym.json';
 import viPvp from './locales/vi/pvp.json';
 import viCommunity from './locales/vi/community.json';
 import viDashboard from './locales/vi/dashboard.json';
+import viLearning from './locales/vi/learning.json';
 
 // Import English translation resources
 import enCommon from './locales/en/common.json';
@@ -23,6 +24,7 @@ import enGym from './locales/en/gym.json';
 import enPvp from './locales/en/pvp.json';
 import enCommunity from './locales/en/community.json';
 import enDashboard from './locales/en/dashboard.json';
+import enLearning from './locales/en/learning.json';
 
 export const resources = {
   vi: {
@@ -35,6 +37,7 @@ export const resources = {
     pvp: viPvp,
     community: viCommunity,
     dashboard: viDashboard,
+    learning: viLearning,
   },
   en: {
     common: enCommon,
@@ -46,6 +49,7 @@ export const resources = {
     pvp: enPvp,
     community: enCommunity,
     dashboard: enDashboard,
+    learning: enLearning,
   },
 } as const;
 

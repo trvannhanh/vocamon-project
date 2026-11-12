@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { assignPetToUser, createPet, createPetsBulk, deletePet, getAllPets, updatePet } from '../../../services/pet';
 import { getAllUsers } from '../../../services/user';
@@ -9,6 +10,7 @@ import { toast } from '../../../shared/toast';
 
 
 const PetList = () => {
+  const { t } = useTranslation(['common', 'pets']);
   const [pets, setPets] = useState<PetDto[]>([]);
   const [selectedPet, setSelectedPet] = useState<PetDto | null>(null);
   const [formData, setFormData] = useState({ name: '', description: '', imageFile: null as File | null, rarity: '', type: '', baseFormId: null, nextEvolutionId: null, requiredLevel: null });
@@ -59,7 +61,7 @@ const PetList = () => {
       const newPet = await createPet(fd);
       setPets([...pets, newPet]);
       setFormData({ name: '', description: '', imageFile: null, rarity: '', type: '', baseFormId: null, nextEvolutionId: null, requiredLevel: null }); // Reset form
-      toast.success('Tạo thú cưng thành công.');
+      toast.success(t('pets:admin.create_success'));
     } catch (error) {
       toast.error(extractApiError(error).message);
     }
@@ -75,7 +77,7 @@ const PetList = () => {
       const newPets = await createPetsBulk(data);
       setPets([...pets, ...newPets]);
       setBulkPets([]); // Reset
-      toast.success('Tạo danh sách thú cưng thành công.');
+      toast.success(t('pets:admin.bulk_create_success'));
     } catch (error) {
       toast.error(extractApiError(error).message);
     }
@@ -104,7 +106,7 @@ const PetList = () => {
         const updatedPet = await updatePet(selectedPet.id, fd);
         setPets(pets.map(p => p.id === updatedPet.id ? updatedPet : p));
         setSelectedPet(updatedPet);
-        toast.success('Cập nhật thú cưng thành công.');
+        toast.success(t('pets:admin.update_success'));
       } catch (error) {
         toast.error(extractApiError(error).message);
       }
@@ -117,7 +119,7 @@ const PetList = () => {
       setPets(pets.filter((pet) => pet.id !== id));
       setSelectedPet(null);
       setIsModalOpen(false);
-      toast.success('Xoá thú cưng thành công.');
+      toast.success(t('pets:admin.delete_success'));
     } catch (error) {
       toast.error(extractApiError(error).message);
     }
@@ -127,7 +129,7 @@ const PetList = () => {
     if (selectedPet) {
       try {
         await assignPetToUser(assignForm.userId, selectedPet.id, { initialLevel: assignForm.initialLevel, initialExperience: assignForm.initialExperience });
-        toast.success('Gán thú cưng thành công.');
+        toast.success(t('pets:admin.assign_success'));
       } catch (error) {
         toast.error(extractApiError(error).message);
       }
@@ -152,22 +154,22 @@ const PetList = () => {
   //   }
   // };
 
-  if (loading) return <div>Loading...</div>;
+  if (loading) return <div>{t('buttons.loading')}</div>;
 
   return (
     <div className="bg-white p-6 rounded-lg shadow">
-      <h2 className="text-2xl font-semibold mb-6">Pets</h2>
+      <h2 className="text-2xl font-semibold mb-6">{t('admin.pets_title')}</h2>
       {/* Form create pet */}
       <div className="mb-6">
-        <input placeholder="Name" onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="border p-2 mr-2" />
-        <input placeholder="Description" onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="border p-2 mr-2" />
+        <input placeholder={t('admin.name_placeholder')} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="border p-2 mr-2" />
+        <input placeholder={t('admin.description_placeholder')} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="border p-2 mr-2" />
         <input type="file" onChange={(e) => setFormData({ ...formData, imageFile: e.target.files?.[0] || null })} />
-        <button onClick={handleCreatePet} className="bg-blue-500 text-white p-2 rounded ml-2">Create Pet</button>
+        <button onClick={handleCreatePet} className="bg-blue-500 text-white p-2 rounded ml-2">{t('admin.create_pet')}</button>
       </div>
       {/* Bulk create */}
       <div className="mb-6">
         <input type="file" multiple onChange={(e) => setBulkPets(Array.from(e.target.files || []))} />
-        <button onClick={handleCreateBulkPets} className="bg-purple-500 text-white p-2 rounded ml-2">Create Bulk Pets</button>
+        <button onClick={handleCreateBulkPets} className="bg-purple-500 text-white p-2 rounded ml-2">{t('admin.create_bulk_pets')}</button>
       </div>
       <table className="min-w-full divide-y divide-gray-200">
         <tbody>
@@ -175,7 +177,7 @@ const PetList = () => {
             <tr key={pet.id}>
               <td>{pet.name}</td>
               <td>
-                <button onClick={() => handleSelectPet(pet.id)} className="text-blue-500">View Details</button>
+                <button onClick={() => handleSelectPet(pet.id)} className="text-blue-500">{t('admin.view_details')}</button>
               </td>
             </tr>
           ))}
@@ -184,35 +186,35 @@ const PetList = () => {
 
       {selectedPet && (
         <div className="mt-6">
-          <h3 className="text-xl font-semibold mb-4">Details for {selectedPet.name}</h3>
+          <h3 className="text-xl font-semibold mb-4">{t('admin.details_for', { name: selectedPet.name })}</h3>
           {/* Form assign pet */}
           <div className="mb-4">
             <select onChange={(e) => setAssignForm({ ...assignForm, userId: Number(e.target.value) })} className="border p-2 mr-2">
-              <option>Select User</option>
+              <option>{t('admin.select_user')}</option>
               {users.map((user) => (
                 <option key={user.id} value={user.id}>
                   {user.username}
                 </option>
               ))}
             </select>
-            <input placeholder="Initial Level" onChange={(e) => setAssignForm({ ...assignForm, initialLevel: Number(e.target.value) })} className="border p-2 mr-2" />
-            <input placeholder="Initial Experience" onChange={(e) => setAssignForm({ ...assignForm, initialExperience: Number(e.target.value) })} className="border p-2 mr-2" />
-            <button onClick={handleAssignPet} className="bg-green-500 text-white p-2 rounded ml-2">Assign Pet</button>
+            <input placeholder={t('admin.initial_level_placeholder')} onChange={(e) => setAssignForm({ ...assignForm, initialLevel: Number(e.target.value) })} className="border p-2 mr-2" />
+            <input placeholder={t('admin.initial_exp_placeholder')} onChange={(e) => setAssignForm({ ...assignForm, initialExperience: Number(e.target.value) })} className="border p-2 mr-2" />
+            <button onClick={handleAssignPet} className="bg-green-500 text-white p-2 rounded ml-2">{t('admin.assign_pet')}</button>
           </div>
           {/* Form evolve pet */}
           <div className="mb-4">
             <select onChange={(e) => setEvolveForm({ ...evolveForm, userId: Number(e.target.value) })} className="border p-2 mr-2">
-              <option>Select User</option>
+              <option>{t('admin.select_user')}</option>
               {users.map((user) => (
                 <option key={user.id} value={user.id}>
                   {user.username}
                 </option>
               ))}
             </select>
-            <input placeholder="Experience to Add" onChange={(e) => setEvolveForm({ ...evolveForm, experienceToAdd: Number(e.target.value) })} className="border p-2 mr-2" />
+            <input placeholder={t('admin.exp_to_add_placeholder')} onChange={(e) => setEvolveForm({ ...evolveForm, experienceToAdd: Number(e.target.value) })} className="border p-2 mr-2" />
             {/* <button onClick={handleEvolvePet} className="bg-yellow-500 text-white p-2 rounded ml-2">Evolve Pet</button> */}
           </div>
-          <button onClick={handleUpdatePet} className="bg-blue-500 text-white p-2 rounded">Update Pet</button>
+          <button onClick={handleUpdatePet} className="bg-blue-500 text-white p-2 rounded">{t('admin.update_pet')}</button>
           <button
             onClick={() => {
               setPetToDelete(selectedPet.id);
@@ -220,7 +222,7 @@ const PetList = () => {
             }}
             className="bg-red-500 text-white p-2 rounded ml-2"
           >
-            Delete Pet
+            {t('admin.delete_pet')}
           </button>
         </div>
       )}
@@ -229,20 +231,20 @@ const PetList = () => {
       {isModalOpen && petToDelete && (
         <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white p-6 rounded-lg shadow-lg">
-            <h3 className="text-lg font-semibold mb-4">Confirm Delete</h3>
-            <p>Are you sure you want to delete this pet?</p>
+            <h3 className="text-lg font-semibold mb-4">{t('admin.confirm_delete_title')}</h3>
+            <p>{t('admin.confirm_delete_pet')}</p>
             <div className="mt-4 flex justify-end gap-2">
               <button
                 onClick={() => setIsModalOpen(false)}
                 className="bg-gray-500 text-white p-2 rounded-md hover:bg-gray-600"
               >
-                Cancel
+                {t('buttons.cancel')}
               </button>
               <button
                 onClick={() => handleDeletePet(petToDelete)}
                 className="bg-red-500 text-white p-2 rounded-md hover:bg-red-600"
               >
-                Delete
+                {t('buttons.delete')}
               </button>
             </div>
           </div>

@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { fetchPronunciationStats, fetchPronunciationTrend } from '../../../services/pronunciation';
 import type { PronunciationStatsDto, PronunciationTrendDto } from '../../../services/pronunciation';
 
 const ACCENT = 'var(--ws-soul)';
 
 export default function PronunciationWidget() {
+  const { t } = useTranslation('dashboard');
   const navigate = useNavigate();
   const [stats, setStats] = useState<PronunciationStatsDto | null>(null);
   const [trend, setTrend] = useState<PronunciationTrendDto | null>(null);
@@ -44,10 +46,10 @@ export default function PronunciationWidget() {
           </div>
           <div>
             <h3 className="font-pixel text-base font-bold" style={{ color: 'var(--ws-soul)' }}>
-              Luyện phát âm
+              {t('pronunciation_widget.title')}
             </h3>
             <p className="font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
-              Pronunciation Practice
+              {t('pronunciation_widget.subtitle')}
             </p>
           </div>
         </div>
@@ -57,9 +59,9 @@ export default function PronunciationWidget() {
       {cohort ? (
         <div className="grid grid-cols-3 gap-2">
           {[
-            { label: 'Tổng lần', val: cohort.totalAttempts.toString() },
-            { label: 'Chuẩn', val: cohort.perfectCount.toString() },
-            { label: 'Tỉ lệ', val: `${cohort.perfectRate.toFixed(0)}%` },
+            { label: t('pronunciation_widget.total_attempts'), val: cohort.totalAttempts.toString() },
+            { label: t('pronunciation_widget.perfect'), val: cohort.perfectCount.toString() },
+            { label: t('pronunciation_widget.rate'), val: `${cohort.perfectRate.toFixed(0)}%` },
           ].map(({ label, val }) => (
             <div
               key={label}
@@ -76,7 +78,7 @@ export default function PronunciationWidget() {
         </div>
       ) : (
         <p className="font-sans text-sm" style={{ color: 'var(--ws-ink-muted)' }}>
-          Bạn chưa thực hiện lượt luyện phát âm nào. Bắt đầu ngay để hệ thống ghi nhận điểm chuẩn.
+          {t('pronunciation_widget.empty')}
         </p>
       )}
 
@@ -84,17 +86,17 @@ export default function PronunciationWidget() {
         <p className="font-sans text-xs sm:text-sm" style={{ color: 'var(--ws-ink-muted)' }}>
           {cohort.targetAccent} · {cohort.policyVersion}
           {cohort.sampleState === 'Limited' &&
-            ` · Mẫu còn ít (${cohort.totalAttempts}/${cohort.minimumReliableSampleSize})`}
+            ` · ${t('pronunciation_widget.limited_sample', { count: cohort.totalAttempts, min: cohort.minimumReliableSampleSize })}`}
         </p>
       )}
 
       {latestTrendSegment && latestTrendSegment.points.length > 0 && (
-        <div className="space-y-2" aria-label="Xu hướng phát âm 30 ngày theo UTC">
+        <div className="space-y-2" aria-label={t('pronunciation_widget.trend_aria')}>
           <div className="flex justify-between font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
-            <span>Xu hướng {trend?.windowDays} ngày · UTC</span>
+            <span>{t('pronunciation_widget.trend_window', { days: trend?.windowDays })}</span>
             <span>{latestTrendSegment.targetAccent} · {latestTrendSegment.policyVersion}</span>
           </div>
-          <div className="h-12 flex items-end gap-1" role="img" aria-label="Điểm phát âm trung bình theo ngày">
+          <div className="h-12 flex items-end gap-1" role="img" aria-label={t('pronunciation_widget.chart_aria')}>
             {latestTrendSegment.points.slice(-7).map(point => (
               <div
                 key={point.dateUtc}
@@ -110,7 +112,7 @@ export default function PronunciationWidget() {
           </div>
           {trend && trend.boundaries.length > 0 && (
             <p className="font-sans text-xs" style={{ color: 'var(--ws-brass)' }}>
-              Đã tách {trend.segments.length} giai đoạn chính sách; không so sánh trực tiếp qua mốc đổi.
+              {t('pronunciation_widget.policy_split', { segments: trend.segments.length })}
             </p>
           )}
         </div>
@@ -120,7 +122,7 @@ export default function PronunciationWidget() {
       {cohort && (
         <div>
           <div className="flex justify-between font-pixel text-xs mb-1.5" style={{ color: 'var(--ws-ink-muted)' }}>
-            <span>Tỉ lệ chuẩn</span>
+            <span>{t('pronunciation_widget.perfect_rate')}</span>
             <span className="font-mono font-bold" style={{ color: ACCENT }}>{cohort.perfectRate.toFixed(1)}%</span>
           </div>
           <div
@@ -152,7 +154,7 @@ export default function PronunciationWidget() {
           color: '#ffffff',
         }}
       >
-        {cohort ? 'Luyện tiếp' : 'Bắt đầu luyện tập'}
+        {cohort ? t('pronunciation_widget.continue_btn') : t('pronunciation_widget.start_btn')}
       </button>
     </div>
   );

@@ -1,0 +1,206 @@
+{
+  "music": {
+    "mute": "🔇 Tắt nhạc",
+    "unmute": "🔊 Bật nhạc"
+  },
+  "loading": {
+    "alt": "Đang tải phiên thực địa",
+    "message": "Đang mở trang thực địa..."
+  },
+  "progress": {
+    "label": "Tiến độ: {{current}} / {{max}}",
+    "catch_rate": "Tỷ lệ bắt:"
+  },
+  "buff": {
+    "default_name": "Phụ trợ",
+    "default_pet_name": "Phụ trợ đồng hành",
+    "free_hint": "1 Gợi ý miễn phí",
+    "reduce_penalty": "Giảm phạt khi sai",
+    "catch_bonus": "+{{percent}}% Bắt"
+  },
+  "encounter": {
+    "default_creature": "sinh vật",
+    "wild_appeared": "Một {{name}} hoang dã vừa xuất hiện.",
+    "field_zone": "Khu vực thực địa",
+    "hint": "Ghi nhớ chuẩn xác để tăng tỷ lệ thu phục sinh vật."
+  },
+  "milestone": {
+    "25": {
+      "tag": "Chặng I",
+      "text": "Khởi đầu vững vàng",
+      "sub_text": "Đã hoàn thành 1/4 lộ trình ghi chép."
+    },
+    "50": {
+      "tag": "Chặng II",
+      "text": "Đi qua nửa chặng",
+      "sub_text": "Nhịp độ ổn định, tiếp tục giữ vững."
+    },
+    "75": {
+      "tag": "Chặng III",
+      "text": "Sắp hoàn tất phiên học",
+      "sub_text": "Chỉ còn vài mục nữa để khép lại trang này."
+    }
+  },
+  "game": {
+    "loading_question": "Đang tải câu hỏi...",
+    "recognition_label": "Nhận diện từ",
+    "choose_word_label": "Chọn từ đúng",
+    "initial_recall_label": "Kiểm tra trí nhớ",
+    "fill_blank_label": "Điền từ vào chỗ trống",
+    "feedback_label": "Xem lại đáp án",
+    "learn_new_label": "Ghi nhớ từ mới",
+    "corrective_recall_label": "Kiểm tra lại sau củng cố",
+    "listening_label": "Nghe và gõ lại từ",
+    "listening_instruction": "Nghe kỹ âm thanh và ghi lại từ tương ứng"
+  },
+  "answer": {
+    "session_completed": "Hoàn thành phiên học.",
+    "correct": "✓ Chính xác",
+    "incorrect": "✗ Chưa đúng",
+    "combo": "Chuỗi ×{{count}}",
+    "memorized": "Đã ghi nhớ",
+    "hint_fill_fallback": "Hãy dựa vào nghĩa và ngữ cảnh của từ.",
+    "type_word_placeholder": "Gõ từ vựng...",
+    "submit": "Xác nhận",
+    "playing_audio": "⏸ Đang phát...",
+    "play_audio": "▶ Nghe phát âm",
+    "hint_listen_fallback": "Nghe lại chậm và chú ý từng âm tiết.",
+    "type_heard_placeholder": "Gõ từ bạn nghe được...",
+    "invalid_question_type": "Lỗi loại câu hỏi",
+    "hint_btn": "Gợi ý",
+    "select_option_prompt": "Chọn một đáp án",
+    "press_enter_prompt": "Nhấn Enter để xác nhận"
+  },
+  "quiz": {
+    "remembered": "🎉 Đã nhớ \"{{word}}\"!",
+    "completed_word": "🎉 Hoàn thành \"{{word}}\"!",
+    "reviewed_continue": "✅ Đã xem lại, tiếp tục kiểm tra",
+    "correct_next": "✅ Chính xác, tiếp tục bước kế tiếp",
+    "not_remembered": "🔄 Chưa nhớ \"{{word}}\" — chuyển sang củng cố",
+    "try_again_word": "🔄 Thử lại \"{{word}}\"",
+    "process_error": "Không thể xử lý câu trả lời"
+  },
+  "review": {
+    "mood": {
+      "idle": "chờ",
+      "happy": "vui",
+      "sad": "cần ôn",
+      "excited": "hứng khởi",
+      "eating": "đang ăn"
+    },
+    "reactions": {
+      "idle": ["Đang chờ...", "Cùng ôn tập.", "Sẵn sàng."],
+      "happy": ["Chính xác", "Ghi nhớ tốt", "Tuyệt vời", "Rất chuẩn xác"],
+      "sad": ["Cần xem lại", "Thử lại nhé", "Bình tĩnh nào"],
+      "excited": ["Chuỗi liên tiếp", "Phong độ ổn định", "Ghi nhận nhanh"],
+      "eating": ["Hương vị tươi", "Thêm trái mọng", "Bổ sung năng lượng", "Rất ngon"]
+    },
+    "initial_reaction": "Cùng ôn tập.",
+    "streak": "Chuỗi ×{{count}}",
+    "no_companion": "Chưa chọn đồng hành",
+    "berry": "trái mọng"
+  },
+  "pet_screen": {
+    "already_owned": "Bạn đã sở hữu sinh vật này.",
+    "captured": "Đã thu phục thành công {{name}}.",
+    "fled": "{{name}} đã rời khỏi vùng thực địa.",
+    "default_complete": "Hoàn thành phiên học.",
+    "capturing_alt": "Linh cầu thu phục",
+    "sealing": "Đang ghi ấn {{name}}...",
+    "creature_fallback": "Sinh vật",
+    "left_area": "{{name}} đã rời đi.",
+    "full_pet": "{{name}} đã no nê.",
+    "full_generic": "Sinh vật đã no nê.",
+    "not_captured_fallback": "Chưa thu phục thêm sinh vật mới",
+    "review_done_title": "Hoàn tất đồng hành và bổ sung năng lượng",
+    "type_label": "Hệ:",
+    "rarity_label": "Độ hiếm:",
+    "xp_earned": "Kinh nghiệm: +{{xp}}",
+    "ap_earned": "Điểm nâng cấp: +{{ap}}",
+    "finish_btn": "Kết thúc"
+  },
+  "session": {
+    "exit": "← Thoát phiên",
+    "mode_learning": "Ghi chép thực địa",
+    "mode_review": "Ôn tập đồng hành",
+    "play_word_title": "Phát âm từ",
+    "meaning_label": "Nghĩa: {{meaning}}",
+    "word_image_fallback": "Minh họa từ vựng",
+    "definition_heading": "Định nghĩa",
+    "example_heading": "Ví dụ",
+    "play_example_title": "Phát câu ví dụ",
+    "next_btn": "Tiếp theo ▶",
+    "review_done_generic": "Phiên ôn tập hoàn thành.",
+    "close_btn": "Đóng"
+  },
+  "pronunciation": {
+    "title": "Luyện phát âm",
+    "select_subtitle": "Chọn sinh vật đồng hành để nhận thêm XP khi đọc chuẩn",
+    "loading_pets": "Đang tải danh sách sinh vật...",
+    "room_title": "Phòng thực hành phát âm",
+    "room_desc": "Mang theo một sinh vật đồng hành để cộng thưởng XP cho mỗi lượt luyện đọc.",
+    "no_pets": "Bạn chưa có sinh vật nào.",
+    "can_practice_without_pet": "Bạn vẫn có thể bắt đầu phiên luyện phát âm ngay.",
+    "pet_level": "Cấp {{level}}",
+    "bonus_preview": "Sinh vật đồng hành sẽ cộng thêm XP cho mỗi từ phát âm đạt chuẩn.",
+    "start_practice": "🎙️ Bắt đầu luyện tập",
+    "skip_practice": "Bỏ qua, luyện tập không mang sinh vật",
+    "recorder_errors": {
+      "permission-denied": "Bạn đã từ chối quyền microphone. Hãy cấp quyền trong trình duyệt rồi thử lại.",
+      "permission-blocked": "Microphone đang bị chặn hoặc đang được ứng dụng khác sử dụng.",
+      "missing-device": "Không tìm thấy microphone trên thiết bị.",
+      "recording-failed": "Không thể ghi âm. Vui lòng thử lại."
+    },
+    "errors": {
+      "load_session": "Không thể tải phiên luyện phát âm.",
+      "service_unavailable": "Hệ thống chấm phát âm đang tạm thời không khả dụng. Vui lòng ghi lại để tạo lượt thử mới.",
+      "variant_unavailable": "Biến thể phát âm đã chọn không còn khả dụng. Hãy tải lại danh sách luyện.",
+      "audio_too_large": "Bản ghi vượt quá 2 MB. Vui lòng ghi lại ngắn hơn.",
+      "audio_silent": "Bản ghi quá nhỏ hoặc im lặng. Hãy nói gần microphone hơn.",
+      "audio_clipped": "Âm thanh bị vỡ. Hãy giảm âm lượng và ghi lại.",
+      "audio_noisy": "Môi trường quá nhiễu. Hãy chuyển đến nơi yên tĩnh hơn.",
+      "audio_decode_failed": "Bản ghi bị hỏng hoặc không đọc được. Hãy ghi lại.",
+      "submit_failed": "Không thể gửi bản ghi. Bạn có thể thử lại mà không cần ghi âm lại.",
+      "load_more_failed": "Không thể tải trang tiếp theo. Hãy thử lại; nếu phiên đã hết hạn, hãy quay lại và mở phiên mới."
+    },
+    "loading": "Đang tải phiên luyện phát âm…",
+    "session_complete": "Hoàn thành phiên luyện.",
+    "complete_desc": "Bạn đã hoàn thành danh sách luyện phát âm hiện tại.",
+    "back": "← Quay lại",
+    "empty_desc": "Chưa có từ đủ điều kiện để luyện.",
+    "exit": "← Thoát",
+    "accent_group_aria": "Giọng phát âm",
+    "accent_uk": "Anh-Anh",
+    "accent_us": "Anh-Mỹ",
+    "playing_model": "Đang phát…",
+    "play_model": "▶ Nghe mẫu",
+    "playing_slow": "Đang phát chậm…",
+    "play_slow": "0.75x Nghe chậm",
+    "preloading_model": "Đang tải trước audio mẫu…",
+    "model_error": "Không tải được audio mẫu. Kiểm tra kết nối rồi bấm lại để thử lại.",
+    "replay_note": "Nghe lại không giới hạn và không ảnh hưởng điểm hoặc lượt chấm.",
+    "audio_credit": "Audio:",
+    "consent_title": "Cho phép xử lý giọng nói",
+    "consent_desc": "WordSoul sẽ gửi bản ghi ngắn để chấm phát âm theo chính sách {{policyVersion}}. Bản ghi thô không được lưu. Bạn có thể rút lại đồng ý bất cứ lúc nào.",
+    "consent_accept": "Đồng ý và tiếp tục",
+    "scored_accent": "Đã chấm theo {{accent}}",
+    "mastered_streak": "Chuỗi ĐẠT CHUẨN liên tiếp: {{count}}",
+    "score_accuracy": "Chính xác {{score}}",
+    "score_fluency": "Lưu loát {{score}}",
+    "score_completeness": "Đầy đủ {{score}}",
+    "score_cap_note": "Kết quả ưu tiên độ chính xác và độ đầy đủ thay vì chỉ dựa vào độ lưu loát.",
+    "priority_phonemes": "Hai âm nên luyện trước",
+    "loading_more": "Đang tải…",
+    "quota_word_daily": "Đã hết lượt chấm điểm cho từ này.",
+    "quota_user_daily": "Đã hết lượt chấm điểm hôm nay.",
+    "quota_reopen_note": "Bạn vẫn có thể nghe và tự luyện; hạn mức mở lại lúc {{time}}.",
+    "no_verified_variant": "Từ này chưa có biến thể phát âm đã được xác minh để chấm điểm.",
+    "record_limits": "Tự dừng sau 6 giây · tối đa 2 MB",
+    "re_record": "Ghi lại",
+    "quota_locked_btn": "Chưa thể chấm điểm",
+    "submit_score": "Gửi chấm điểm",
+    "retry_submit": "Thử gửi lại",
+    "next_word": "Chuyển sang từ tiếp theo",
+    "withdraw_consent": "Rút lại đồng ý xử lý giọng nói"
+  }
+}

@@ -4,5 +4,17 @@
   "post_placeholder": "Share your vocabulary learning experience...",
   "comments": "Comments",
   "like": "Like",
-  "share": "Share"
+  "share": "Share",
+  "error_load": "Unable to load the leaderboard.",
+  "tab_xp": "XP Board",
+  "tab_ap": "AP Board",
+  "col_rank": "Rank",
+  "col_member": "Member",
+  "col_xp": "Experience (XP)",
+  "col_ap": "Points (AP)",
+  "loading": "Loading leaderboard...",
+  "empty": "No leaderboard data available.",
+  "prev_page": "Previous",
+  "next_page": "Next",
+  "page_label": "Page {{page}}"
 }

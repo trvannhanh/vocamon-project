@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { fetchGyms } from '../../../services/gym';
 import type { GymLeaderDto } from '../../../types/GymTypes';
 import { GymStatus } from '../../../types/GymTypes';
@@ -12,6 +13,7 @@ const BADGE_ICONS: Record<number, string> = {
 };
 
 export default function BadgeCaseWidget() {
+  const { t } = useTranslation('dashboard');
   const [gyms, setGyms] = useState<GymLeaderDto[]>([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
@@ -38,14 +40,14 @@ export default function BadgeCaseWidget() {
       
       <div className="flex justify-between items-center mb-4 relative z-10">
         <div>
-          <h2 className="font-press text-yellow-500 text-base drop-shadow-md">JOHTO & KANTO BADGE CASE</h2>
-          <p className="font-pixel text-xs text-gray-400 mt-1">{defeatedCount} / 16 BADGES EARNED</p>
+          <h2 className="font-press text-yellow-500 text-base drop-shadow-md">{t('badge_case.title')}</h2>
+          <p className="font-pixel text-xs text-gray-400 mt-1">{t('badge_case.earned_count', { count: defeatedCount })}</p>
         </div>
         <button 
           onClick={() => navigate('/gym')}
           className="bg-yellow-500 hover:bg-yellow-400 text-black px-3 py-1.5 rounded font-pixel text-xs transition-transform hover:scale-105"
         >
-          GYM CIRCUIT ➝
+          {t('badge_case.cta')} ➝
         </button>
       </div>
 

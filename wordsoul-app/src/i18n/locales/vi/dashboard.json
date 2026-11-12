@@ -1,6 +1,23 @@
 {
   "title": "Tổng quan",
   "subtitle": "Ghi chép học tập",
+  "station_spread": {
+    "left_title": "Khu bảo tồn & Hồ sơ",
+    "left_subtitle": "Bạn đồng hành đang đi cùng và chỉ số tài khoản",
+    "mobile_left": "Bảo tồn & Hồ sơ",
+    "mobile_right": "Ôn tập hôm nay",
+    "jump_journal_desc": "Xem biểu đồ SRS, phát âm, từ dễ nhầm và nhiệm vụ ngày.",
+    "jump_atlas_desc": "Chọn vùng bản đồ chủ đề và mở bộ từ vựng mới."
+  },
+  "journal_spread": {
+    "mobile_left": "Tiến độ & Phát âm",
+    "mobile_right": "Từ & Nhiệm vụ",
+    "achievements_title": "Thành tựu ghi nhận",
+    "achievements_subtitle": "Các cột mốc đã hoàn thành và phần thưởng",
+    "notes_title": "Nhật ký từ & Nhiệm vụ",
+    "tab_notes": "Nhật ký",
+    "tab_achievements": "Thành tựu"
+  },
   "hero": {
     "status_ready": "Sẵn sàng",
     "streak_days": "Chuỗi {{count}} ngày",
@@ -43,5 +60,153 @@
     "practice_btn": "Ôn từ dễ nhầm"
   },
   "loading": "Đang tải dữ liệu...",
-  "retry": "Thử lại"
+  "retry": "Thử lại",
+  "srs": {
+    "loading": "Đang tải dữ liệu học...",
+    "title": "Tiến trình học tập (SRS)",
+    "empty_title": "CHƯA CÓ TIẾN TRÌNH HỌC TẬP",
+    "empty_desc": "Hệ thống lặp lại ngắt quãng SM-2 ghi nhận độ ổn định từng từ và tốc độ phản xạ sau mỗi phiên học.",
+    "open_codex": "Mở Cổ thư từ vựng",
+    "total_words_label": "Từ học",
+    "tooltip_word_suffix": " từ",
+    "retention_label": "Tỉ lệ ghi nhớ",
+    "retention_good": "Độ giữ chân từ ổn định.",
+    "retention_need_review": "Cần ôn tập đúng hạn để cải thiện.",
+    "speed_label": "Tốc độ phản xạ",
+    "seconds_unit": "giây",
+    "speed_desc": "Thời gian trung bình để đưa ra đáp án.",
+    "weekly_title": "Tần suất ôn tập (7 ngày qua)",
+    "weekly_dataset": "Số từ đã ôn",
+    "level_fallback": "Cấp độ {{level}}",
+    "states": {
+      "New": "Mới học",
+      "Learning": "Làm quen",
+      "Review": "Ghi nhớ",
+      "Mastered": "Khắc sâu",
+      "Relearning": "Cần ôn lại"
+    },
+    "levels": {
+      "0": "Mới học",
+      "1": "Làm quen",
+      "2": "Ghi nhớ",
+      "3": "Thành thạo",
+      "4": "Khắc sâu"
+    }
+  },
+  "pronunciation_widget": {
+    "title": "Luyện phát âm",
+    "subtitle": "Phát âm tiếng Anh",
+    "total_attempts": "Tổng lần",
+    "perfect": "Chuẩn",
+    "rate": "Tỉ lệ",
+    "empty": "Bạn chưa thực hiện lượt luyện phát âm nào. Bắt đầu ngay để hệ thống ghi nhận điểm chuẩn.",
+    "limited_sample": "Mẫu còn ít ({{count}}/{{min}})",
+    "trend_aria": "Xu hướng phát âm 30 ngày theo UTC",
+    "trend_window": "Xu hướng {{days}} ngày · UTC",
+    "chart_aria": "Điểm phát âm trung bình theo ngày",
+    "policy_split": "Đã tách {{segments}} giai đoạn chính sách; không so sánh trực tiếp qua mốc đổi.",
+    "perfect_rate": "Tỉ lệ chuẩn",
+    "continue_btn": "Luyện tiếp",
+    "start_btn": "Bắt đầu luyện tập"
+  },
+  "radar": {
+    "title": "Chủ đề ưu tiên",
+    "need_more": "Hoàn thành thêm ít nhất 2 chủ đề khác nhau để hiển thị biểu đồ phân bố.",
+    "subtitle": "Dựa trên {{count}} phiên học đã hoàn thành",
+    "dataset_label": "Phiên đã hoàn thành",
+    "tooltip_sessions": " {{count}} phiên hoàn thành"
+  },
+  "stats_chart": {
+    "title": "Thống kê cấp độ từ vựng",
+    "dataset_label": "Số lượng từ"
+  },
+  "recommended": {
+    "title": "Gợi ý cho bạn",
+    "subtitle": "Dựa trên các chủ đề bạn đã thực hành",
+    "add_error": "Không thể thêm bộ từ, hãy thử lại.",
+    "added": "Đã thêm",
+    "add_btn": "Thêm vào thư viện"
+  },
+  "achievements": {
+    "title": "Thành tựu",
+    "load_error": "Không thể tải danh sách thành tựu.",
+    "empty_all": "Chưa có thành tựu nào.",
+    "empty_filtered": "Không có thành tựu nào.",
+    "tabs": {
+      "all": "Tất cả",
+      "completed": "Hoàn thành",
+      "locked": "Chưa đạt"
+    },
+    "claimed": "Đã nhận",
+    "ready": "Sẵn sàng",
+    "progress": "Tiến trình",
+    "claim_error": "Không thể nhận phần thưởng. Vui lòng thử lại.",
+    "claim_success": "Nhận thành công!",
+    "close_aria": "Đóng",
+    "remaining": "Còn {{count}} nữa",
+    "reward_claimed_badge": "Đã nhận phần thưởng",
+    "processing": "Đang xử lý...",
+    "claim_reward_btn": "Nhận phần thưởng",
+    "incomplete_btn": "Chưa hoàn thành"
+  },
+  "quests": {
+    "title": "Nhiệm vụ hằng ngày",
+    "load_error": "Không thể tải nhiệm vụ hằng ngày.",
+    "reset_in": "Làm mới sau",
+    "empty": "Không có nhiệm vụ hôm nay.",
+    "reward_fallback": "Quà",
+    "claimed": "Đã nhận",
+    "claim_btn": "Nhận"
+  },
+  "badge_case": {
+    "title": "Hộp Huy Hiệu Hội Quán",
+    "earned_count": "{{count}} / 16 huy hiệu đã đạt",
+    "cta": "Bản đồ Hội Quán"
+  },
+  "profile_page": {
+    "title_only": "Hồ sơ cá nhân",
+    "login_required": "Vui lòng đăng nhập để xem hồ sơ.",
+    "subtitle": "Hồ sơ cá nhân · Cấp {{level}}",
+    "edit_btn": "Chỉnh sửa hồ sơ",
+    "researcher_level": "Nhà nghiên cứu thực địa · Cấp {{level}}",
+    "tabs": {
+      "info": "Hồ sơ",
+      "stats": "Thống kê",
+      "achievements": "Thành tựu"
+    },
+    "account_info_title": "Thông tin tài khoản",
+    "role": "Vai trò",
+    "joined_at": "Ngày tham gia",
+    "status": "Trạng thái",
+    "active": "Đang hoạt động",
+    "inactive": "Vô hiệu hóa",
+    "summary_stats_title": "Chỉ số tổng hợp",
+    "stat_xp": "Tổng kinh nghiệm",
+    "stat_ap": "Tổng điểm",
+    "stat_pets": "Sinh vật",
+    "stat_streak": "Chuỗi ngày học",
+    "leaderboard_link": "Bảng xếp hạng",
+    "vocadex_link": "Sổ tay sinh vật",
+    "loading_progress": "Đang tải dữ liệu tiến trình...",
+    "radar_empty_title": "Chủ đề yêu thích",
+    "radar_empty_desc": "Hoàn thành các phiên học để cập nhật biểu đồ sở thích chủ đề.",
+    "modal_title": "Chỉnh sửa hồ sơ",
+    "display_name": "Tên hiển thị",
+    "display_name_placeholder": "Nhập tên hiển thị...",
+    "display_name_hint": "Tên này hiển thị trên bảng xếp hạng và trong các trận đấu PvP.",
+    "avatar_label": "Ảnh đại diện",
+    "avatar_default": "Mặc định",
+    "avatar_upload": "Tải ảnh lên",
+    "avatar_pet": "Sinh vật đồng hành",
+    "choose_image": "Chọn ảnh từ máy",
+    "image_preview": "Ảnh xem trước",
+    "image_hint": "PNG, JPG, GIF (tối đa 5MB)",
+    "pet_avatar_desc": "Ảnh đại diện sẽ đồng bộ theo sinh vật bạn đang đồng hành.",
+    "cancel": "Hủy",
+    "saving": "Đang lưu...",
+    "save_changes": "Lưu thay đổi",
+    "err_image_size": "Kích thước ảnh không được vượt quá 5MB.",
+    "err_empty_name": "Tên hiển thị không được để trống.",
+    "save_success": "Cập nhật hồ sơ thành công."
+  }
 }

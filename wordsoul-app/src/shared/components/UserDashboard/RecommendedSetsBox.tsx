@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { registerVocabularySet } from '../../../services/user';
 import type { RecommendedSetDto } from '../../../types/UserDto';
+import { translateDifficulty, translateTheme } from '../../utils/i18nBridge';
 
 const themeEmoji: Record<string, string> = {
   DailyLife: '🏠', Nature: '🌿', Weather: '❄️', Food: '🍜',
@@ -24,6 +26,7 @@ interface RecommendedSetsBoxProps {
 }
 
 const RecommendedSetsBox: React.FC<RecommendedSetsBoxProps> = ({ recommendedSets, onAdded }) => {
+  const { t } = useTranslation('dashboard');
   const [addingId, setAddingId] = useState<number | null>(null);
   const [addedIds, setAddedIds] = useState<Set<number>>(new Set());
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +42,7 @@ const RecommendedSetsBox: React.FC<RecommendedSetsBoxProps> = ({ recommendedSets
       setAddedIds((prev) => new Set([...prev, setId]));
       onAdded?.();
     } catch {
-      setError('Không thể thêm bộ từ, hãy thử lại.');
+      setError(t('recommended.add_error'));
     } finally {
       setAddingId(null);
     }
@@ -49,10 +52,10 @@ const RecommendedSetsBox: React.FC<RecommendedSetsBoxProps> = ({ recommendedSets
     <div className="ledger-box p-4 space-y-3">
       <div>
         <h3 className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-brass)' }}>
-          Gợi ý cho bạn
+          {t('recommended.title')}
         </h3>
         <p className="font-sans text-xs mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
-          Dựa trên các chủ đề bạn đã thực hành
+          {t('recommended.subtitle')}
         </p>
       </div>
 
@@ -114,14 +117,14 @@ const RecommendedSetsBox: React.FC<RecommendedSetsBoxProps> = ({ recommendedSets
                       {set.title}
                     </p>
                     <p className="font-sans text-xs mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
-                      {emoji} {set.theme}
+                      {emoji} {translateTheme(set.theme)}
                     </p>
                   </div>
                   <span
                     className="font-pixel text-xs border px-2 py-0.5 shrink-0"
                     style={diffStyle}
                   >
-                    {set.difficultyLevel}
+                    {translateDifficulty(set.difficultyLevel)}
                   </span>
                 </div>
 
@@ -156,7 +159,7 @@ const RecommendedSetsBox: React.FC<RecommendedSetsBoxProps> = ({ recommendedSets
                         }
                   }
                 >
-                  {isAdding ? '...' : isAdded ? 'Đã thêm' : 'Thêm vào thư viện'}
+                  {isAdding ? '...' : isAdded ? t('recommended.added') : t('recommended.add_btn')}
                 </button>
               </motion.div>
             );

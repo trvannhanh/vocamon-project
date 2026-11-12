@@ -288,7 +288,7 @@ const Pets: React.FC = () => {
                     <button
                       type="button"
                       disabled={isCollectionSaving}
-                      aria-label={pet.isFavorite ? 'Bỏ yêu thích' : 'Yêu thích'}
+                      aria-label={pet.isFavorite ? t('spread.favorite_remove') : t('spread.favorite_add')}
                       onClick={() => void mutateFavorite(pet)}
                       className="px-2 py-0.5 text-xs border cursor-pointer disabled:opacity-50"
                       style={{
@@ -302,7 +302,7 @@ const Pets: React.FC = () => {
                     <button
                       type="button"
                       disabled={index === 0 || isCollectionSaving}
-                      aria-label="Di chuyển lên"
+                      aria-label={t('spread.move_up')}
                       onClick={() => void movePet(index, -1)}
                       className="px-2 py-0.5 text-xs border cursor-pointer disabled:opacity-30"
                       style={{
@@ -316,7 +316,7 @@ const Pets: React.FC = () => {
                     <button
                       type="button"
                       disabled={index === pets.length - 1 || isCollectionSaving}
-                      aria-label="Di chuyển xuống"
+                      aria-label={t('spread.move_down')}
                       onClick={() => void movePet(index, 1)}
                       className="px-2 py-0.5 text-xs border cursor-pointer disabled:opacity-30"
                       style={{
@@ -358,19 +358,19 @@ const Pets: React.FC = () => {
   return (
     <BookSpread
       chapter={chapter}
-      leftTitle="Danh mục sinh vật"
-      leftSubtitle="Tìm kiếm, lọc thuộc tính và quản lý bộ sưu tập"
-      rightTitle="Hồ sơ sinh vật"
-      rightSubtitle="Cho ăn tăng cấp, tiến hóa và chọn bạn đồng hành"
-      mobileLeftTabLabel="Danh mục"
-      mobileRightTabLabel="Hồ sơ"
+      leftTitle={t('spread.left_title')}
+      leftSubtitle={t('spread.left_subtitle')}
+      rightTitle={t('spread.right_title')}
+      rightSubtitle={t('spread.right_subtitle')}
+      mobileLeftTabLabel={t('spread.mobile_left')}
+      mobileRightTabLabel={t('spread.mobile_right')}
       leftContent={renderLeftList()}
       rightContent={
         resolvedSelectedId ? (
           <PetDetailPanel embedded petId={resolvedSelectedId} />
         ) : (
           <div className="ledger-box p-6 text-center text-xs font-sans" style={{ color: 'var(--ws-ink-muted)' }}>
-            Chọn một sinh vật ở trang bên trái để xem hồ sơ chi tiết.
+            {t('spread.select_prompt')}
           </div>
         )
       }

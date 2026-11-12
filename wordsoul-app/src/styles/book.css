@@ -129,8 +129,8 @@
 
 /* Tactile Bottom Page Curl Corners */
 .curl-corner-right {
-  width: 44px;
-  height: 44px;
+  width: 34px;
+  height: 34px;
   background: linear-gradient(315deg, var(--ws-paper-back) 48%, var(--ws-border) 49%, var(--ws-paper) 53%);
   border-top: 1.5px solid var(--ws-border-soft);
   border-left: 1.5px solid var(--ws-border-soft);
@@ -138,13 +138,13 @@
 }
 
 .curl-corner-right:hover:not(:disabled) {
-  width: 56px;
-  height: 56px;
+  width: 44px;
+  height: 44px;
 }
 
 .curl-corner-left {
-  width: 44px;
-  height: 44px;
+  width: 34px;
+  height: 34px;
   background: linear-gradient(45deg, var(--ws-paper-back) 48%, var(--ws-border) 49%, var(--ws-paper) 53%);
   border-top: 1.5px solid var(--ws-border-soft);
   border-right: 1.5px solid var(--ws-border-soft);
@@ -152,8 +152,8 @@
 }
 
 .curl-corner-left:hover:not(:disabled) {
-  width: 56px;
-  height: 56px;
+  width: 44px;
+  height: 44px;
 }
 
 /* Non-blocking Two-Sided 3D Book Leaf Flip */

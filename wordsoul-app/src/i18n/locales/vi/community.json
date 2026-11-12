@@ -4,5 +4,17 @@
   "post_placeholder": "Chia sẻ trải nghiệm học từ vựng của bạn...",
   "comments": "Bình luận",
   "like": "Thích",
-  "share": "Chia sẻ"
+  "share": "Chia sẻ",
+  "error_load": "Không thể tải bảng xếp hạng.",
+  "tab_xp": "Bảng XP",
+  "tab_ap": "Bảng AP",
+  "col_rank": "Hạng",
+  "col_member": "Thành viên",
+  "col_xp": "Kinh nghiệm (XP)",
+  "col_ap": "Điểm (AP)",
+  "loading": "Đang tải bảng xếp hạng...",
+  "empty": "Không có dữ liệu xếp hạng.",
+  "prev_page": "Trang trước",
+  "next_page": "Trang sau",
+  "page_label": "Trang {{page}}"
 }

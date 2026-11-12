@@ -1,0 +1,206 @@
+{
+  "music": {
+    "mute": "🔇 Mute Audio",
+    "unmute": "🔊 Enable Audio"
+  },
+  "loading": {
+    "alt": "Loading field session",
+    "message": "Opening field journal..."
+  },
+  "progress": {
+    "label": "Progress: {{current}} / {{max}}",
+    "catch_rate": "Catch rate:"
+  },
+  "buff": {
+    "default_name": "Buff",
+    "default_pet_name": "Companion Buff",
+    "free_hint": "1 Free Hint",
+    "reduce_penalty": "Reduced Wrong Penalty",
+    "catch_bonus": "+{{percent}}% Catch"
+  },
+  "encounter": {
+    "default_creature": "creature",
+    "wild_appeared": "A wild {{name}} just appeared.",
+    "field_zone": "Field Zone",
+    "hint": "Recall accurately to raise your creature capture rate."
+  },
+  "milestone": {
+    "25": {
+      "tag": "Stage I",
+      "text": "Steady Start",
+      "sub_text": "One quarter of your field notes recorded."
+    },
+    "50": {
+      "tag": "Stage II",
+      "text": "Halfway Mark",
+      "sub_text": "Steady pace—keep your streak going."
+    },
+    "75": {
+      "tag": "Stage III",
+      "text": "Almost Finished",
+      "sub_text": "Only a few entries left to complete this page."
+    }
+  },
+  "game": {
+    "loading_question": "Loading prompt...",
+    "recognition_label": "Word Recognition",
+    "choose_word_label": "Choose Matching Word",
+    "initial_recall_label": "Memory Check",
+    "fill_blank_label": "Fill in the Blank",
+    "feedback_label": "Answer Review",
+    "learn_new_label": "Study New Word",
+    "corrective_recall_label": "Reinforcement Check",
+    "listening_label": "Listen & Type",
+    "listening_instruction": "Listen closely to the audio and type the matching word"
+  },
+  "answer": {
+    "session_completed": "Study session complete.",
+    "correct": "✓ Correct",
+    "incorrect": "✗ Incorrect",
+    "combo": "Streak ×{{count}}",
+    "memorized": "Mastered",
+    "hint_fill_fallback": "Use the word meaning and sentence context as clues.",
+    "type_word_placeholder": "Type the word...",
+    "submit": "Confirm",
+    "playing_audio": "⏸ Playing...",
+    "play_audio": "▶ Play Audio",
+    "hint_listen_fallback": "Listen again at a slower pace and focus on each syllable.",
+    "type_heard_placeholder": "Type the word you heard...",
+    "invalid_question_type": "Unsupported question type",
+    "hint_btn": "Hint",
+    "select_option_prompt": "Choose an answer",
+    "press_enter_prompt": "Press Enter to submit"
+  },
+  "quiz": {
+    "remembered": "🎉 Remembered \"{{word}}\"!",
+    "completed_word": "🎉 Completed \"{{word}}\"!",
+    "reviewed_continue": "✅ Reviewed, continuing check",
+    "correct_next": "✅ Correct, moving to next step",
+    "not_remembered": "🔄 Missed \"{{word}}\" — switching to reinforcement",
+    "try_again_word": "🔄 Try \"{{word}}\" again",
+    "process_error": "Failed to process answer"
+  },
+  "review": {
+    "mood": {
+      "idle": "idle",
+      "happy": "happy",
+      "sad": "review",
+      "excited": "excited",
+      "eating": "eating"
+    },
+    "reactions": {
+      "idle": ["Waiting...", "Let's review.", "Ready."],
+      "happy": ["Spot on", "Great recall", "Well done", "Very accurate"],
+      "sad": ["Needs review", "Try again", "Stay calm"],
+      "excited": ["Combo streak", "Consistent form", "Quick recall"],
+      "eating": ["Fresh flavor", "More berries", "Energy restored", "Delicious"]
+    },
+    "initial_reaction": "Let's review together.",
+    "streak": "Streak ×{{count}}",
+    "no_companion": "No companion selected",
+    "berry": "berry"
+  },
+  "pet_screen": {
+    "already_owned": "You already own this creature.",
+    "captured": "Successfully befriended {{name}}.",
+    "fled": "{{name}} left the field zone.",
+    "default_complete": "Study session complete.",
+    "capturing_alt": "Soul Orb",
+    "sealing": "Recording entry for {{name}}...",
+    "creature_fallback": "Creature",
+    "left_area": "{{name}} departed.",
+    "full_pet": "{{name}} is happily full.",
+    "full_generic": "Companion is happily full.",
+    "not_captured_fallback": "No new creature befriended yet",
+    "review_done_title": "Companion bonding & energy restored",
+    "type_label": "Type:",
+    "rarity_label": "Rarity:",
+    "xp_earned": "Experience: +{{xp}}",
+    "ap_earned": "Arena Points: +{{ap}}",
+    "finish_btn": "Finish"
+  },
+  "session": {
+    "exit": "← Exit Session",
+    "mode_learning": "Field Recording",
+    "mode_review": "Companion Review",
+    "play_word_title": "Pronounce word",
+    "meaning_label": "Meaning: {{meaning}}",
+    "word_image_fallback": "Vocabulary illustration",
+    "definition_heading": "Definition",
+    "example_heading": "Example",
+    "play_example_title": "Play example sentence",
+    "next_btn": "Next ▶",
+    "review_done_generic": "Review session complete.",
+    "close_btn": "Close"
+  },
+  "pronunciation": {
+    "title": "Pronunciation Practice",
+    "select_subtitle": "Choose a companion to earn bonus XP on accurate readings",
+    "loading_pets": "Loading creatures...",
+    "room_title": "Pronunciation Studio",
+    "room_desc": "Bring a companion along to earn bonus XP on each reading attempt.",
+    "no_pets": "You don't have any creatures yet.",
+    "can_practice_without_pet": "You can still start pronunciation practice right now.",
+    "pet_level": "Level {{level}}",
+    "bonus_preview": "Your companion grants bonus XP for every word pronounced accurately.",
+    "start_practice": "🎙️ Start Practice",
+    "skip_practice": "Skip & practice without a creature",
+    "recorder_errors": {
+      "permission-denied": "Microphone permission was denied. Please enable it in your browser settings and try again.",
+      "permission-blocked": "Microphone is blocked or in use by another application.",
+      "missing-device": "No microphone device found.",
+      "recording-failed": "Could not record audio. Please try again."
+    },
+    "errors": {
+      "load_session": "Could not load pronunciation practice session.",
+      "service_unavailable": "Pronunciation scoring is temporarily unavailable. Please re-record for a new attempt.",
+      "variant_unavailable": "The selected pronunciation variant is no longer available. Please reload the practice list.",
+      "audio_too_large": "Recording exceeds 2 MB. Please record a shorter clip.",
+      "audio_silent": "Recording is too quiet or silent. Please speak closer to the microphone.",
+      "audio_clipped": "Audio is clipped or distorted. Please lower input volume and re-record.",
+      "audio_noisy": "Background noise is too high. Please move to a quieter space.",
+      "audio_decode_failed": "Recording is corrupted or unreadable. Please try recording again.",
+      "submit_failed": "Failed to submit recording. You can retry without re-recording.",
+      "load_more_failed": "Failed to load the next page. Please retry; if the session expired, go back and start a new one."
+    },
+    "loading": "Loading pronunciation session…",
+    "session_complete": "Practice session complete.",
+    "complete_desc": "You have finished the current pronunciation list.",
+    "back": "← Back",
+    "empty_desc": "No eligible words available to practice yet.",
+    "exit": "← Exit",
+    "accent_group_aria": "Pronunciation accent",
+    "accent_uk": "British English",
+    "accent_us": "American English",
+    "playing_model": "Playing…",
+    "play_model": "▶ Listen to Model",
+    "playing_slow": "Playing slowly…",
+    "play_slow": "0.75x Slow",
+    "preloading_model": "Preloading model audio…",
+    "model_error": "Failed to load model audio. Check your connection and click again to retry.",
+    "replay_note": "Unlimited replays—does not affect scores or attempt quota.",
+    "audio_credit": "Audio:",
+    "consent_title": "Voice Processing Consent",
+    "consent_desc": "WordSoul sends short clips for pronunciation assessment under policy {{policyVersion}}. Raw audio is not stored. You may withdraw consent at any time.",
+    "consent_accept": "Agree & Continue",
+    "scored_accent": "Scored against {{accent}}",
+    "mastered_streak": "MASTERED streak: {{count}}",
+    "score_accuracy": "Accuracy {{score}}",
+    "score_fluency": "Fluency {{score}}",
+    "score_completeness": "Completeness {{score}}",
+    "score_cap_note": "Score prioritizes accuracy and completeness over fluency alone.",
+    "priority_phonemes": "Priority phonemes to practice",
+    "loading_more": "Loading…",
+    "quota_word_daily": "Daily scoring quota reached for this word.",
+    "quota_user_daily": "Daily scoring quota reached for today.",
+    "quota_reopen_note": "You can still listen and self-practice; quota resets at {{time}}.",
+    "no_verified_variant": "This word does not have a verified pronunciation variant for scoring yet.",
+    "record_limits": "Auto-stops after 6s · max 2 MB",
+    "re_record": "Re-record",
+    "quota_locked_btn": "Scoring Unavailable",
+    "submit_score": "Submit for Scoring",
+    "retry_submit": "Retry Submit",
+    "next_word": "Next Word",
+    "withdraw_consent": "Withdraw voice processing consent"
+  }
+}

@@ -129,7 +129,7 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
         <div className="flex flex-col items-center p-3 bg-[var(--ws-bg-elevated)] border border-[var(--ws-border-color)] mb-4 text-center">
           <img
             src="https://res.cloudinary.com/dqpkxxzaf/image/upload/v1756453095/boy_c1k3lt.gif"
-            alt="Trainer"
+            alt={t('common:fallbacks.trainer')}
             className="w-12 h-12 object-cover pixel-art mb-1.5"
           />
           <p className="font-sans text-sm text-[var(--ws-text-secondary)] mb-2.5">

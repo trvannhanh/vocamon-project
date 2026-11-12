@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { extractApiError } from '../../shared/errors';
 import StatCard from '../../shared/components/UserProfile/StatCard';
 import SrsStatsDashboard from '../../shared/components/UserDashboard/SrsStatsDashboard';
@@ -27,6 +28,7 @@ const DEFAULT_AVATARS = [
 ];
 
 const ProfilePage: React.FC = () => {
+  const { t, i18n } = useTranslation('dashboard');
   const { user, setUser } = useAuth();
   const [activeTab, setActiveTab] = useState<ProfileTab>('info');
   const [progress, setProgress] = useState<UserProgressDto | null>(null);
@@ -87,7 +89,7 @@ const ProfilePage: React.FC = () => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       if (file.size > 5 * 1024 * 1024) {
-        setErrorMsg('Kích thước ảnh không được vượt quá 5MB.');
+        setErrorMsg(t('profile_page.err_image_size'));
         return;
       }
       setUploadFile(file);
@@ -101,7 +103,7 @@ const ProfilePage: React.FC = () => {
     if (!user) return;
 
     if (!newUsername.trim()) {
-      setErrorMsg('Tên hiển thị không được để trống.');
+      setErrorMsg(t('profile_page.err_empty_name'));
       return;
     }
 
@@ -134,7 +136,7 @@ const ProfilePage: React.FC = () => {
 
       // Update auth context state
       setUser(updatedUser as UserDto);
-      setSuccessMsg('Cập nhật hồ sơ thành công.');
+      setSuccessMsg(t('profile_page.save_success'));
       setTimeout(() => {
         setIsEditModalOpen(false);
         setSuccessMsg(null);
@@ -148,12 +150,12 @@ const ProfilePage: React.FC = () => {
 
   if (!user) {
     return (
-      <AppendixPageFrame title="Hồ sơ cá nhân" backPath="/home">
+      <AppendixPageFrame title={t('profile_page.title_only')} backPath="/home">
         <div
           className="ledger-box p-6 max-w-md mx-auto text-center text-sm font-noto"
           style={{ background: 'var(--ws-paper-alt)', color: 'var(--ws-crimson)' }}
         >
-          Vui lòng đăng nhập để xem hồ sơ.
+          {t('profile_page.login_required')}
         </div>
       </AppendixPageFrame>
     );
@@ -162,7 +164,7 @@ const ProfilePage: React.FC = () => {
   return (
     <AppendixPageFrame
       title={user.username}
-      subtitle={`Hồ sơ cá nhân · Cấp ${user.level}`}
+      subtitle={t('profile_page.subtitle', { level: user.level })}
       backPath="/home"
       headerActions={
         <button
@@ -180,7 +182,7 @@ const ProfilePage: React.FC = () => {
             color: '#ffffff',
           }}
         >
-          Chỉnh sửa hồ sơ
+          {t('profile_page.edit_btn')}
         </button>
       }
     >
@@ -202,7 +204,7 @@ const ProfilePage: React.FC = () => {
               {user.username}
             </h2>
             <p className="font-pixel text-xs mt-0.5" style={{ color: 'var(--ws-amber)' }}>
-              Nhà nghiên cứu thực địa · Cấp {user.level}
+              {t('profile_page.researcher_level', { level: user.level })}
             </p>
             <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--ws-ink-muted)' }}>
               {user.email}
@@ -213,9 +215,9 @@ const ProfilePage: React.FC = () => {
         {/* Parchment Tab Selector */}
         <div className="flex gap-2 border-b pb-3 flex-wrap" style={{ borderColor: 'var(--ws-border-soft)' }}>
           {[
-            { id: 'info' as ProfileTab, label: 'Hồ sơ' },
-            { id: 'stats' as ProfileTab, label: 'Thống kê' },
-            { id: 'achievements' as ProfileTab, label: 'Thành tựu' },
+            { id: 'info' as ProfileTab, label: t('profile_page.tabs.info') },
+            { id: 'stats' as ProfileTab, label: t('profile_page.tabs.stats') },
+            { id: 'achievements' as ProfileTab, label: t('profile_page.tabs.achievements') },
           ].map((tab) => {
             const active = activeTab === tab.id;
             return (
@@ -250,21 +252,21 @@ const ProfilePage: React.FC = () => {
                     className="font-display-serif text-base font-bold mb-3 border-b pb-1.5"
                     style={{ borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                   >
-                    Thông tin tài khoản
+                    {t('profile_page.account_info_title')}
                   </h3>
                   <div className="text-xs space-y-2 leading-relaxed" style={{ color: 'var(--ws-ink)' }}>
                     <p>
-                      <span className="font-semibold" style={{ color: 'var(--ws-ink-muted)' }}>Vai trò:</span>{' '}
+                      <span className="font-semibold" style={{ color: 'var(--ws-ink-muted)' }}>{t('profile_page.role')}:</span>{' '}
                       {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
                     </p>
                     <p>
-                      <span className="font-semibold" style={{ color: 'var(--ws-ink-muted)' }}>Ngày tham gia:</span>{' '}
-                      {new Date(user.createdAt).toLocaleDateString('vi-VN')}
+                      <span className="font-semibold" style={{ color: 'var(--ws-ink-muted)' }}>{t('profile_page.joined_at')}:</span>{' '}
+                      {new Date(user.createdAt).toLocaleDateString(i18n.language?.startsWith('en') ? 'en-US' : 'vi-VN')}
                     </p>
                     <p>
-                      <span className="font-semibold" style={{ color: 'var(--ws-ink-muted)' }}>Trạng thái:</span>{' '}
+                      <span className="font-semibold" style={{ color: 'var(--ws-ink-muted)' }}>{t('profile_page.status')}:</span>{' '}
                       <span className="font-semibold" style={{ color: user.isActive ? 'var(--ws-emerald)' : 'var(--ws-crimson)' }}>
-                        {user.isActive ? 'Đang hoạt động' : 'Vô hiệu hóa'}
+                        {user.isActive ? t('profile_page.active') : t('profile_page.inactive')}
                       </span>
                     </p>
                   </div>
@@ -275,13 +277,13 @@ const ProfilePage: React.FC = () => {
                     className="font-display-serif text-base font-bold mb-3 border-b pb-1.5"
                     style={{ borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                   >
-                    Chỉ số tổng hợp
+                    {t('profile_page.summary_stats_title')}
                   </h3>
                   <div className="grid grid-cols-2 gap-2">
-                    <StatCard label="Tổng kinh nghiệm" value={user.totalXP} />
-                    <StatCard label="Tổng điểm" value={user.totalAP} />
-                    <StatCard label="Sinh vật" value={user.petCount ?? 0} />
-                    <StatCard label="Chuỗi ngày học" value={user.streakDays} />
+                    <StatCard iconKey="xp" label={t('profile_page.stat_xp')} value={user.totalXP} />
+                    <StatCard iconKey="ap" label={t('profile_page.stat_ap')} value={user.totalAP} />
+                    <StatCard iconKey="pets" label={t('profile_page.stat_pets')} value={user.petCount ?? 0} />
+                    <StatCard iconKey="streak" label={t('profile_page.stat_streak')} value={user.streakDays} />
                   </div>
                 </div>
               </div>
@@ -297,7 +299,7 @@ const ProfilePage: React.FC = () => {
                     color: '#ffffff',
                   }}
                 >
-                  Bảng xếp hạng
+                  {t('profile_page.leaderboard_link')}
                 </Link>
                 <Link
                   to="/pets"
@@ -308,7 +310,7 @@ const ProfilePage: React.FC = () => {
                     color: '#ffffff',
                   }}
                 >
-                  Sổ tay sinh vật
+                  {t('profile_page.vocadex_link')}
                 </Link>
               </div>
             </motion.div>
@@ -322,7 +324,7 @@ const ProfilePage: React.FC = () => {
             >
               {loadingProgress ? (
                 <div className="text-center py-10 font-pixel text-xs animate-pulse" style={{ color: 'var(--ws-ink-muted)' }}>
-                  Đang tải dữ liệu tiến trình...
+                  {t('profile_page.loading_progress')}
                 </div>
               ) : (
                 <div className="space-y-5">
@@ -332,10 +334,10 @@ const ProfilePage: React.FC = () => {
                   ) : (
                     <div className="ledger-box p-5" style={{ background: 'var(--ws-paper-alt)' }}>
                       <h3 className="font-display-serif text-base font-bold mb-2" style={{ color: 'var(--ws-ink)' }}>
-                        Chủ đề yêu thích
+                        {t('profile_page.radar_empty_title')}
                       </h3>
                       <p className="font-noto text-xs text-center py-4" style={{ color: 'var(--ws-ink-muted)' }}>
-                        Hoàn thành các phiên học để cập nhật biểu đồ sở thích chủ đề.
+                        {t('profile_page.radar_empty_desc')}
                       </p>
                     </div>
                   )}
@@ -368,7 +370,7 @@ const ProfilePage: React.FC = () => {
             >
               <div className="text-center mb-5 border-b pb-3" style={{ borderColor: 'var(--ws-border-soft)' }}>
                 <h2 className="font-display-serif text-lg font-bold" style={{ color: 'var(--ws-ink)' }}>
-                  Chỉnh sửa hồ sơ
+                  {t('profile_page.modal_title')}
                 </h2>
               </div>
 
@@ -392,7 +394,7 @@ const ProfilePage: React.FC = () => {
 
                 <div className="space-y-1">
                   <label className="font-pixel text-xs font-bold block" style={{ color: 'var(--ws-ink)' }}>
-                    Tên hiển thị
+                    {t('profile_page.display_name')}
                   </label>
                   <input
                     type="text"
@@ -405,24 +407,24 @@ const ProfilePage: React.FC = () => {
                       borderColor: 'var(--ws-border-soft)',
                       color: 'var(--ws-ink)',
                     }}
-                    placeholder="Nhập tên hiển thị..."
+                    placeholder={t('profile_page.display_name_placeholder')}
                     disabled={isSaving}
                   />
                   <p className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
-                    Tên này hiển thị trên bảng xếp hạng và trong các trận đấu PvP.
+                    {t('profile_page.display_name_hint')}
                   </p>
                 </div>
 
                 <div className="space-y-2">
                   <label className="font-pixel text-xs font-bold block" style={{ color: 'var(--ws-ink)' }}>
-                    Ảnh đại diện
+                    {t('profile_page.avatar_label')}
                   </label>
 
                   <div className="flex gap-1 p-1 border" style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)' }}>
                     {[
-                      { id: 'default' as AvatarType, label: 'Mặc định' },
-                      { id: 'upload' as AvatarType, label: 'Tải ảnh lên' },
-                      { id: 'pet' as AvatarType, label: 'Sinh vật đồng hành' },
+                      { id: 'default' as AvatarType, label: t('profile_page.avatar_default') },
+                      { id: 'upload' as AvatarType, label: t('profile_page.avatar_upload') },
+                      { id: 'pet' as AvatarType, label: t('profile_page.avatar_pet') },
                     ].map((opt) => (
                       <button
                         key={opt.id}
@@ -492,15 +494,15 @@ const ProfilePage: React.FC = () => {
                           color: '#ffffff',
                         }}
                       >
-                        Chọn ảnh từ máy
+                        {t('profile_page.choose_image')}
                       </label>
                       {uploadPreview ? (
                         <div className="text-center">
                           <img src={uploadPreview} alt="Preview" className="w-16 h-16 object-cover border-2 pixelated mx-auto" style={{ borderColor: 'var(--ws-amber)' }} />
-                          <p className="text-xs mt-1" style={{ color: 'var(--ws-ink-muted)' }}>Ảnh xem trước</p>
+                          <p className="text-xs mt-1" style={{ color: 'var(--ws-ink-muted)' }}>{t('profile_page.image_preview')}</p>
                         </div>
                       ) : (
-                        <p className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>PNG, JPG, GIF (tối đa 5MB)</p>
+                        <p className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>{t('profile_page.image_hint')}</p>
                       )}
                     </div>
                   )}
@@ -512,7 +514,7 @@ const ProfilePage: React.FC = () => {
                     >
                       <span className="text-xl">🐾</span>
                       <p className="text-xs leading-normal max-w-xs mx-auto" style={{ color: 'var(--ws-ink-muted)' }}>
-                        Ảnh đại diện sẽ đồng bộ theo sinh vật bạn đang đồng hành.
+                        {t('profile_page.pet_avatar_desc')}
                       </p>
                     </div>
                   )}
@@ -532,7 +534,7 @@ const ProfilePage: React.FC = () => {
                     }}
                     disabled={isSaving}
                   >
-                    Hủy
+                    {t('profile_page.cancel')}
                   </button>
                   <button
                     type="submit"
@@ -544,7 +546,7 @@ const ProfilePage: React.FC = () => {
                     }}
                     disabled={isSaving}
                   >
-                    {isSaving ? 'Đang lưu...' : 'Lưu thay đổi'}
+                    {isSaving ? t('profile_page.saving') : t('profile_page.save_changes')}
                   </button>
                 </div>
               </form>

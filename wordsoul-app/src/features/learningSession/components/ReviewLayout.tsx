@@ -1,6 +1,8 @@
 import React, { useState, useCallback, useRef, useEffect, useImperativeHandle, forwardRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { Variants } from "framer-motion";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import GameScreen from "./GameScreen";
 import AnswerScreen from "./AnswerScreen";
 import type { QuizQuestionDto } from "../../../types/LearningSessionDto";
@@ -36,6 +38,12 @@ const BERRY_SRCS: Record<BerryType, string> = {
     sitrus: "https://res.cloudinary.com/dqpkxxzaf/image/upload/v1773418324/Grid_Sitrus_Berry_hu699y.png",
     pecha: "https://res.cloudinary.com/dqpkxxzaf/image/upload/v1773418354/Grid_Occa_Berry_drgsnw.png",
 };
+
+const BERRY_TYPES: BerryType[] = ["oran", "sitrus", "pecha"];
+
+function randomBerry(): BerryType {
+    return BERRY_TYPES[Math.floor(Math.random() * BERRY_TYPES.length)];
+}
 
 const BerrySvg: React.FC<{ type: BerryType; size?: number }> = ({ type, size = 28 }) => {
     const cfg: Record<BerryType, { body: string; shine: string; leaf: string }> = {
@@ -91,21 +99,20 @@ interface ReviewLayoutProps {
 // ─────────────────────────────────────────────────────────────────────────────
 // Reaction messages
 // ─────────────────────────────────────────────────────────────────────────────
-const REACTION: Record<PetMood, string[]> = {
-    idle: ["Đang chờ...", "Cùng ôn tập.", "Sẵn sàng."],
-    happy: ["Chính xác", "Ghi nhớ tốt", "Tuyệt vời", "Rất chuẩn xác"],
-    sad: ["Cần xem lại", "Thử lại nhé", "Bình tĩnh nào"],
-    excited: ["Chuỗi liên tiếp", "Phong độ ổn định", "Ghi nhận nhanh"],
-    eating: ["Hương vị tươi", "Thêm trái mọng", "Bổ sung năng lượng", "Rất ngon"],
-};
+const REACTION_KEYS = {
+    idle: "review.reactions.idle",
+    happy: "review.reactions.happy",
+    sad: "review.reactions.sad",
+    excited: "review.reactions.excited",
+    eating: "review.reactions.eating",
+} as const;
 
-const BERRY_TYPES: BerryType[] = ["oran", "sitrus", "pecha"];
-function randomBerry(): BerryType {
-    return BERRY_TYPES[Math.floor(Math.random() * BERRY_TYPES.length)];
-}
-function pickMsg(mood: PetMood): string {
-    const arr = REACTION[mood];
-    return arr[Math.floor(Math.random() * arr.length)];
+function pickMsg(t: TFunction<"learning">, mood: PetMood): string {
+    const arr = t(REACTION_KEYS[mood], { returnObjects: true });
+    if (Array.isArray(arr) && arr.length > 0) {
+        return String(arr[Math.floor(Math.random() * arr.length)]);
+    }
+    return String(t("review.initial_reaction"));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -173,14 +180,16 @@ const EatBurst: React.FC<{ active: boolean }> = ({ active }) => (
 // PetMoodPill
 // ─────────────────────────────────────────────────────────────────────────────
 const PetMoodPill: React.FC<{ mood: PetMood }> = ({ mood }) => {
-    const cfg: Record<PetMood, { accent: string; label: string }> = {
-        idle: { accent: "var(--ws-ink-muted)", label: "chờ" },
-        happy: { accent: "var(--ws-emerald)", label: "vui" },
-        sad: { accent: "var(--ws-crimson)", label: "cần ôn" },
-        excited: { accent: "var(--ws-brass)", label: "hứng khởi" },
-        eating: { accent: "var(--ws-soul)", label: "đang ăn" },
+    const { t } = useTranslation("learning");
+    const accentCfg: Record<PetMood, string> = {
+        idle: "var(--ws-ink-muted)",
+        happy: "var(--ws-emerald)",
+        sad: "var(--ws-crimson)",
+        excited: "var(--ws-brass)",
+        eating: "var(--ws-soul)",
     };
-    const { accent, label } = cfg[mood];
+    const accent = accentCfg[mood];
+    const label = t(`review.mood.${mood}`);
     return (
         <div
             className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border font-pixel"
@@ -283,8 +292,9 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
     userPet,
     comboCount = 0,
 }, ref) => {
+    const { t } = useTranslation("learning");
     const [petMood, setPetMood] = useState<PetMood>("idle");
-    const [reactionText, setReactionText] = useState("Cùng ôn tập.");
+    const [reactionText, setReactionText] = useState(() => t("review.initial_reaction"));
     const [streak, setStreak] = useState(0);
     const [, setTotal] = useState(0);
     const [berries, setBerries] = useState<BerryParticle[]>([]);
@@ -329,26 +339,27 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
             setStreak(ns);
             const mood: PetMood = ns >= 3 ? "excited" : "happy";
             setPetMood(mood);
-            setReactionText(pickMsg(mood));
+            setReactionText(pickMsg(t, mood));
             // Save the number of berries to drop later when user clicks "Next"
             pendingBerriesRef.current = ns >= 5 ? 3 : ns >= 3 ? 2 : 1;
         } else {
             setStreak(0);
             setPetMood("sad");
-            setReactionText(pickMsg("sad"));
+            setReactionText(pickMsg(t, "sad"));
             pendingBerriesRef.current = null;
 
             // Back to idle after 2.7s for incorrect answer
             petActionTimeoutRef.current = setTimeout(() => {
                 setPetMood("idle");
                 setIdleIdx((i) => {
-                    const msgs = REACTION["idle"];
+                    const raw = t("review.reactions.idle", { returnObjects: true });
+                    const msgs = Array.isArray(raw) && raw.length > 0 ? raw.map(String) : [t("review.initial_reaction")];
                     setReactionText(msgs[i % msgs.length]);
                     return i + 1;
                 });
             }, 2700);
         }
-    }, [streak]);
+    }, [streak, t]);
 
     const handleConfirmAndNext = useCallback(() => {
         if (pendingBerriesRef.current !== null) {
@@ -363,7 +374,7 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
             // After berries land (920ms) -> eating animation
             petActionTimeoutRef.current = setTimeout(() => {
                 setPetMood("eating");
-                setReactionText(pickMsg("eating"));
+                setReactionText(pickMsg(t, "eating"));
                 setEatBurst(true);
                 
                 setTimeout(() => setEatBurst(false), 560);
@@ -372,7 +383,8 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
                 petActionTimeoutRef.current = setTimeout(() => {
                     setPetMood("idle");
                     setIdleIdx((i) => {
-                        const msgs = REACTION["idle"];
+                        const raw = t("review.reactions.idle", { returnObjects: true });
+                        const msgs = Array.isArray(raw) && raw.length > 0 ? raw.map(String) : [t("review.initial_reaction")];
                         setReactionText(msgs[i % msgs.length]);
                         return i + 1;
                     });
@@ -382,7 +394,7 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
 
         // Call parent confirmAndNext
         confirmAndNext();
-    }, [confirmAndNext, dropBerries]);
+    }, [confirmAndNext, dropBerries, t]);
 
     useImperativeHandle(ref, () => ({
         triggerBerryDrop: () => {
@@ -398,7 +410,7 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
                 // After berries land (920ms) -> eating animation
                 petActionTimeoutRef.current = setTimeout(() => {
                     setPetMood("eating");
-                    setReactionText(pickMsg("eating"));
+                    setReactionText(pickMsg(t, "eating"));
                     setEatBurst(true);
                     
                     setTimeout(() => setEatBurst(false), 560);
@@ -407,7 +419,8 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
                     petActionTimeoutRef.current = setTimeout(() => {
                         setPetMood("idle");
                         setIdleIdx((i) => {
-                            const msgs = REACTION["idle"];
+                            const raw = t("review.reactions.idle", { returnObjects: true });
+                            const msgs = Array.isArray(raw) && raw.length > 0 ? raw.map(String) : [t("review.initial_reaction")];
                             setReactionText(msgs[i % msgs.length]);
                             return i + 1;
                         });
@@ -415,7 +428,7 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
                 }, 920);
             }
         }
-    }), [dropBerries]);
+    }), [dropBerries, t]);
 
     // Mood → style tokens
     const moodAccent: Record<PetMood, string> = {
@@ -470,7 +483,7 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
                                 animate={{ scale: 1, opacity: 1 }}
                                 exit={{ scale: 0, opacity: 0 }}
                             >
-                                Chuỗi ×{streak}
+                                {t("review.streak", { count: streak })}
                             </motion.div>
                         )}
                     </AnimatePresence>
@@ -534,7 +547,7 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
                                 color: "var(--ws-ink-muted)",
                             }}
                         >
-                            <span className="font-pixel text-xs">Chưa chọn đồng hành</span>
+                            <span className="font-pixel text-xs">{t("review.no_companion")}</span>
                         </div>
                     )}
                 </div>
@@ -562,7 +575,7 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
                                         color: "var(--ws-brass)",
                                     }}
                                 >
-                                    Chuỗi ×{streak}
+                                    {t("review.streak", { count: streak })}
                                 </span>
                             )}
                         </div>
@@ -598,7 +611,7 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
                                 exit={{ opacity: 0 }}
                             >
                                 <BerrySvg type="pecha" size={11} />
-                                <span>trái mọng</span>
+                                <span>{t("review.berry")}</span>
                             </motion.div>
                         )}
                     </AnimatePresence>

@@ -13,8 +13,7 @@ import { BOOK_CHAPTERS, BookSpread } from '../shared/components/book-shell';
 import { SoulButton } from '../shared/components/soul-ui/SoulButton';
 
 const UserDashboard: React.FC = () => {
-  const { t, i18n } = useTranslation(['dashboard', 'common']);
-  const isVi = i18n.language?.startsWith('vi');
+  const { t } = useTranslation(['dashboard', 'common']);
   const [dashboard, setDashboard] = useState<UserProgressDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -62,14 +61,10 @@ const UserDashboard: React.FC = () => {
   return (
     <BookSpread
       chapter={chapter}
-      leftTitle={isVi ? 'Khu bảo tồn & Hồ sơ' : 'Sanctuary & Ledger'}
-      leftSubtitle={
-        isVi
-          ? 'Bạn đồng hành đang đi cùng và chỉ số tài khoản'
-          : 'Active companion habitat and trainer ledger'
-      }
-      mobileLeftTabLabel={isVi ? 'Bảo tồn & Hồ sơ' : 'Sanctuary'}
-      mobileRightTabLabel={isVi ? 'Ôn tập hôm nay' : 'Review Desk'}
+      leftTitle={t('dashboard:station_spread.left_title')}
+      leftSubtitle={t('dashboard:station_spread.left_subtitle')}
+      mobileLeftTabLabel={t('dashboard:station_spread.mobile_left')}
+      mobileRightTabLabel={t('dashboard:station_spread.mobile_right')}
       leftContent={
         <div className="space-y-4">
           <ActivePetWidget />
@@ -137,9 +132,7 @@ const UserDashboard: React.FC = () => {
                   {t('common:book.chapters.journal.short')}
                 </div>
                 <p className="text-xs font-sans mt-0.5 line-clamp-2" style={{ color: 'var(--ws-ink-muted)' }}>
-                  {isVi
-                    ? 'Xem biểu đồ SRS, phát âm, từ dễ nhầm và nhiệm vụ ngày.'
-                    : 'View SRS stats, pronunciation trend, struggle words and quests.'}
+                  {t('dashboard:station_spread.jump_journal_desc')}
                 </p>
               </div>
             </Link>
@@ -157,9 +150,7 @@ const UserDashboard: React.FC = () => {
                   {t('common:book.chapters.atlas.short')}
                 </div>
                 <p className="text-xs font-sans mt-0.5 line-clamp-2" style={{ color: 'var(--ws-ink-muted)' }}>
-                  {isVi
-                    ? 'Chọn vùng bản đồ chủ đề và mở bộ từ vựng mới.'
-                    : 'Explore map regions and start a new vocabulary set.'}
+                  {t('dashboard:station_spread.jump_atlas_desc')}
                 </p>
               </div>
             </Link>

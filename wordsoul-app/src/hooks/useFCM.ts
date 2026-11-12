@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { messaging, getToken, onMessage } from '../config/firebase';
 import { authApi } from '../services/api';
 import { toast } from '../shared/toast';
+import i18n from '../i18n';
 
 export const useFCM = (isAuthenticated: boolean) => {
   const [fcmToken, setFcmToken] = useState<string | null>(null);
@@ -33,7 +34,7 @@ export const useFCM = (isAuthenticated: boolean) => {
     // Lắng nghe thông báo khi ứng dụng đang mở (Foreground)
     const unsubscribe = onMessage(messaging, (payload) => {
       toast.info(
-        payload.notification?.body ?? 'Bạn có một thông báo mới.',
+        payload.notification?.body ?? i18n.t('common:notifications.new_message'),
         {
           id: payload.messageId,
           description: payload.notification?.title,

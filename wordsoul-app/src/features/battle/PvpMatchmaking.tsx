@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import rootI18n from '../../i18n';
 import { connectMatchmakingHub, disconnectBattleHub } from './services/battleHub';
 import { joinMatchmakingQueue, leaveMatchmakingQueue } from '../../services/pvp';
 import { ACCESS_TOKEN_KEY, getToken } from '../../helpers/authHelpers';
@@ -8,6 +10,7 @@ import { AppendixPageFrame } from '../../shared/components/book-shell';
 type MatchState = 'connecting' | 'searching' | 'found' | 'error' | 'timeout' | 'cancelled';
 
 export default function PvpMatchmaking() {
+    const { t } = useTranslation('pvp');
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -77,7 +80,7 @@ export default function PvpMatchmaking() {
                         const cur = matchStateRef.current;
                         if (cur !== 'found' && cur !== 'cancelled') {
                             setMatchStateSynced('error');
-                            setErrorMsg('Connection lost. Please try again.');
+                            setErrorMsg(rootI18n.t('pvp:matchmaking.connection_lost'));
                         }
                     }
                 );
@@ -107,7 +110,7 @@ export default function PvpMatchmaking() {
 
             } catch (err: unknown) {
                 if (!mounted) return;
-                const msg = err instanceof Error ? err.message : 'Failed to connect.';
+                const msg = err instanceof Error ? err.message : rootI18n.t('pvp:matchmaking.connect_failed');
                 setMatchStateSynced('error');
                 setErrorMsg(msg);
             }
@@ -128,7 +131,7 @@ export default function PvpMatchmaking() {
     // ── Searching UI ──────────────────────────────────────────────────────────
     if (matchState === 'searching') {
         return (
-            <AppendixPageFrame title="Tìm đối thủ xếp hạng" subtitle="Đang ghép cặp theo điểm ELO" backPath="/pvp">
+            <AppendixPageFrame title={t('matchmaking.title')} subtitle={t('matchmaking.subtitle')} backPath="/pvp">
                 <div className="max-w-md mx-auto py-8 flex flex-col items-center gap-6 font-noto">
                     {/* Animated radar rings */}
                     <div className="relative w-36 h-36 flex items-center justify-center">
@@ -155,10 +158,10 @@ export default function PvpMatchmaking() {
 
                     <div className="text-center">
                         <h2 className="font-display-serif text-xl font-bold mb-1" style={{ color: 'var(--ws-ink)' }}>
-                            Đang tìm đối thủ
+                            {t('matchmaking.searching_title')}
                         </h2>
                         <p className="text-xs animate-pulse" style={{ color: 'var(--ws-ink-muted)' }}>
-                            Tìm người chơi có điểm ELO tương đồng...
+                            {t('matchmaking.searching_desc')}
                         </p>
                     </div>
 
@@ -168,14 +171,14 @@ export default function PvpMatchmaking() {
 
                     <div className="ledger-box px-6 py-3 text-center w-full" style={{ background: 'var(--ws-paper-alt)' }}>
                         <p className="font-pixel text-xs uppercase mb-1" style={{ color: 'var(--ws-ink-muted)' }}>
-                            Biên độ ELO
+                            {t('matchmaking.elo_range')}
                         </p>
                         <p className="font-pixel text-base font-bold" style={{ color: 'var(--ws-amber)' }}>
                             ±{200 + Math.floor(elapsedSeconds / 10) * 50}
                         </p>
                         {elapsedSeconds >= 10 && (
                             <p className="text-xs mt-1" style={{ color: 'var(--ws-ink-muted)' }}>
-                                Phạm vi ghép cặp tự mở rộng mỗi 10 giây
+                                {t('matchmaking.elo_expand_note')}
                             </p>
                         )}
                     </div>
@@ -203,7 +206,7 @@ export default function PvpMatchmaking() {
                             color: 'var(--ws-crimson)',
                         }}
                     >
-                        Hủy tìm trận
+                        {t('matchmaking.cancel_btn')}
                     </button>
                 </div>
             </AppendixPageFrame>
@@ -213,14 +216,14 @@ export default function PvpMatchmaking() {
     // ── Match Found ───────────────────────────────────────────────────────────
     if (matchState === 'found') {
         return (
-            <AppendixPageFrame title="Tìm đối thủ xếp hạng" backPath="/pvp">
+            <AppendixPageFrame title={t('matchmaking.title')} backPath="/pvp">
                 <div className="max-w-md mx-auto py-16 flex flex-col items-center gap-4 text-center font-noto">
                     <div className="text-5xl animate-bounce">⚔</div>
                     <h2 className="font-display-serif text-2xl font-bold" style={{ color: 'var(--ws-emerald)' }}>
-                        Đã tìm thấy đối thủ
+                        {t('matchmaking.found_title')}
                     </h2>
                     <p className="font-pixel text-xs animate-pulse" style={{ color: 'var(--ws-ink-muted)' }}>
-                        Đang bước vào đấu trường...
+                        {t('matchmaking.found_desc')}
                     </p>
                 </div>
             </AppendixPageFrame>
@@ -230,14 +233,14 @@ export default function PvpMatchmaking() {
     // ── Connecting ────────────────────────────────────────────────────────────
     if (matchState === 'connecting') {
         return (
-            <AppendixPageFrame title="Tìm đối thủ xếp hạng" backPath="/pvp">
+            <AppendixPageFrame title={t('matchmaking.title')} backPath="/pvp">
                 <div className="max-w-md mx-auto py-16 flex flex-col items-center gap-4 font-noto">
                     <div
                         className="w-10 h-10 rounded-full border-4 border-t-transparent animate-spin"
                         style={{ borderColor: 'var(--ws-soul)', borderTopColor: 'transparent' }}
                     />
                     <p className="font-pixel text-xs animate-pulse" style={{ color: 'var(--ws-ink-muted)' }}>
-                        Đang kết nối đấu trường...
+                        {t('matchmaking.connecting_desc')}
                     </p>
                 </div>
             </AppendixPageFrame>
@@ -247,15 +250,15 @@ export default function PvpMatchmaking() {
     // ── Timeout ───────────────────────────────────────────────────────────────
     if (matchState === 'timeout') {
         return (
-            <AppendixPageFrame title="Hết thời gian chờ" backPath="/pvp">
+            <AppendixPageFrame title={t('matchmaking.timeout_frame_title')} backPath="/pvp">
                 <div className="max-w-sm mx-auto py-10 flex flex-col items-center gap-5 text-center font-noto">
                     <div className="double-ink p-6 w-full space-y-3" style={{ background: 'var(--ws-paper-alt)' }}>
                         <div className="text-4xl">⏳</div>
                         <h2 className="font-display-serif text-lg font-bold" style={{ color: 'var(--ws-amber)' }}>
-                            Chưa tìm thấy đối thủ
+                            {t('matchmaking.timeout_title')}
                         </h2>
                         <p className="text-xs leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
-                            Không có đối thủ phù hợp trong 60 giây. Bạn có thể thử tìm lại hoặc tạo phòng mời trực tiếp.
+                            {t('matchmaking.timeout_desc')}
                         </p>
                     </div>
                     <div className="flex flex-col gap-2.5 w-full">
@@ -265,7 +268,7 @@ export default function PvpMatchmaking() {
                             className="w-full py-2.5 border font-pixel text-xs font-bold text-white"
                             style={{ background: 'var(--ws-soul)', borderColor: 'var(--ws-border)' }}
                         >
-                            Thử tìm lại
+                            {t('matchmaking.retry_search')}
                         </button>
                         <button
                             type="button"
@@ -273,7 +276,7 @@ export default function PvpMatchmaking() {
                             className="w-full py-2.5 border font-pixel text-xs"
                             style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                         >
-                            Về sảnh đấu trường
+                            {t('matchmaking.back_to_lobby')}
                         </button>
                     </div>
                 </div>
@@ -283,14 +286,14 @@ export default function PvpMatchmaking() {
 
     // ── Error ─────────────────────────────────────────────────────────────────
     return (
-        <AppendixPageFrame title="Lỗi kết nối" backPath="/pvp">
+        <AppendixPageFrame title={t('matchmaking.error_frame_title')} backPath="/pvp">
             <div className="max-w-sm mx-auto py-10 flex flex-col items-center gap-5 text-center font-noto">
                 <div className="double-ink p-6 w-full space-y-3" style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-crimson)' }}>
                     <h2 className="font-display-serif text-lg font-bold" style={{ color: 'var(--ws-crimson)' }}>
-                        Không thể kết nối đấu trường
+                        {t('matchmaking.error_title')}
                     </h2>
                     <p className="text-xs leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
-                        {errorMsg || 'Đã xảy ra sự cố kết nối.'}
+                        {errorMsg || t('matchmaking.error_fallback')}
                     </p>
                 </div>
                 <div className="flex flex-col gap-2.5 w-full">
@@ -300,7 +303,7 @@ export default function PvpMatchmaking() {
                         className="w-full py-2.5 border font-pixel text-xs font-bold text-white"
                         style={{ background: 'var(--ws-crimson)', borderColor: 'var(--ws-border)' }}
                     >
-                        Thử lại
+                        {t('matchmaking.retry_btn')}
                     </button>
                     <button
                         type="button"
@@ -308,7 +311,7 @@ export default function PvpMatchmaking() {
                         className="w-full py-2.5 border font-pixel text-xs"
                         style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                     >
-                        Về sảnh đấu trường
+                        {t('matchmaking.back_to_lobby')}
                     </button>
                 </div>
             </div>

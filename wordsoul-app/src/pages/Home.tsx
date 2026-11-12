@@ -59,7 +59,11 @@ const Home: React.FC = () => {
                 ? t('common:book.controls.theme_midnight')
                 : t('common:book.controls.theme_daylight')
             }
-            aria-label="Toggle theme"
+            aria-label={
+              isDarkMode
+                ? t('common:book.controls.theme_midnight')
+                : t('common:book.controls.theme_daylight')
+            }
           >
             {isDarkMode ? (
               <Sun className="w-4 h-4" style={{ color: 'var(--ws-amber)' }} />

@@ -39,7 +39,7 @@ interface StarterPickerProps {
 }
 
 const StarterPicker: React.FC<StarterPickerProps> = ({ onPicked }) => {
-  const { t, i18n } = useTranslation('common');
+  const { t, i18n } = useTranslation(['common', 'pets']);
   const isEn = i18n.language?.startsWith('en');
   const [pickedId, setPickedId] = useState<number | null>(null);
 
@@ -97,7 +97,7 @@ const StarterPicker: React.FC<StarterPickerProps> = ({ onPicked }) => {
                       borderColor: 'var(--ws-border)',
                     }}
                   >
-                    {starter.typeLabel}
+                    {t(`pets:type.${starter.typeLabel}` as `pets:type.${'Grass' | 'Fire' | 'Water'}`)}
                   </span>
                   {isPicked && (
                     <span

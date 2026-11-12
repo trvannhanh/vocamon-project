@@ -11,7 +11,8 @@
     "retry": "Retry",
     "search": "Search",
     "submit": "Submit",
-    "see_more": "See more"
+    "see_more": "See more",
+    "processing": "Processing..."
   },
   "status": {
     "success": "Success",
@@ -24,13 +25,60 @@
     "network": "Cannot connect to server. Please check your network connection.",
     "unauthorized": "Session expired. Please log in again.",
     "forbidden": "You do not have permission to perform this action.",
-    "not_found": "Requested data not found."
+    "not_found": "Requested data not found.",
+    "api": {
+      "400": "Invalid request.",
+      "401": "Please log in to continue.",
+      "403": "You do not have permission to perform this action.",
+      "404": "Requested data could not be found.",
+      "409": "Data conflict detected. Please refresh and try again.",
+      "422": "Submitted input is invalid.",
+      "429": "Too many requests. Please try again later.",
+      "500": "The server encountered an error. Please try again later.",
+      "fallback": "An error occurred. Please try again.",
+      "cancelled": "The request was cancelled.",
+      "timeout": "The request timed out. Please try again.",
+      "network": "Cannot connect to server. Please check your network connection.",
+      "retry_after": " Please try again in {{seconds}}s.",
+      "trace_id": "Trace ID: {{traceId}}",
+      "session_expired": "Your session has expired. Please log in again."
+    }
+  },
+  "toast": {
+    "region_aria": "Application notifications",
+    "close_aria": "Dismiss notification"
+  },
+  "notifications": {
+    "new_message": "You have a new notification."
+  },
+  "app": {
+    "default_subtitle": "Learn vocabulary with companions"
+  },
+  "error_boundary": {
+    "tag": "SYSTEM ERROR",
+    "title": "Something went wrong",
+    "description": "An unexpected error occurred. You can retry the view or return home.",
+    "retry": "Retry",
+    "home": "Go Home",
+    "reload": "Reload Page"
   },
   "book": {
     "atlas_title": "WordSoul Field Atlas",
     "back_to_chapter": "Back to chapter",
     "prev_page": "Previous page",
     "next_page": "Next page",
+    "left_page": "Left Page",
+    "right_page": "Right Page",
+    "arena_spread": {
+      "left_title": "Gym Arena & Badges",
+      "left_subtitle": "16 Gym Leaders and unlock requirements",
+      "mobile_left": "Gym Map",
+      "pvp_title": "PvP Lobby",
+      "pvp_subtitle": "Online matchmaking, challenge rooms, and history",
+      "community_title": "Leaderboard",
+      "community_subtitle": "XP experience and Arena Points (AP) rankings",
+      "community_tab": "Rankings"
+    },
     "chapters": {
       "station": {
         "roman": "I",
@@ -99,5 +147,63 @@
       "Sign your name on the cover in the next step to open the first chapter."
     ],
     "cta_sign_cover": "Sign Book Cover"
+  },
+  "admin": {
+    "user_updated": "User updated successfully.",
+    "role_assigned": "Role assigned successfully.",
+    "role_removed": "Role removed successfully.",
+    "user_details_title": "User Details - ID: {{id}}",
+    "username": "Username",
+    "role": "Role",
+    "role_placeholder": "Enter role (e.g., Admin)",
+    "assign_role": "Assign Role",
+    "remove_role": "Remove Role",
+    "save_changes": "Save Changes",
+    "activities": "Activities",
+    "action": "Action",
+    "details": "Details",
+    "timestamp": "Timestamp",
+    "panel_title": "Admin Panel",
+    "dashboard_title": "Admin Dashboard",
+    "nav_users": "Users",
+    "nav_vocabulary_sets": "Vocabulary Sets",
+    "nav_vocabularies": "Vocabularies",
+    "nav_pets": "Pets",
+    "nav_activities": "Activity Log",
+    "activity_log_title": "System Activity Log",
+    "user_col": "User",
+    "user_list_title": "User List",
+    "id_col": "ID",
+    "actions_col": "Actions",
+    "view_details": "View Details",
+    "pets_title": "Pets",
+    "name_placeholder": "Name",
+    "description_placeholder": "Description",
+    "create_pet": "Create Pet",
+    "create_bulk_pets": "Create Bulk Pets",
+    "details_for": "Details for {{name}}",
+    "select_user": "Select User",
+    "initial_level_placeholder": "Initial Level",
+    "initial_exp_placeholder": "Initial Experience",
+    "assign_pet": "Assign Pet",
+    "exp_to_add_placeholder": "Experience to Add",
+    "update_pet": "Update Pet",
+    "delete_pet": "Delete Pet",
+    "confirm_delete_title": "Confirm Delete",
+    "confirm_delete_pet": "Are you sure you want to delete this pet?",
+    "vocab_sets_title": "Vocabulary Sets",
+    "title_placeholder": "Title",
+    "create_set": "Create Set",
+    "word_placeholder": "Word",
+    "meaning_placeholder": "Meaning",
+    "add_vocab": "Add Vocab",
+    "remove": "Remove",
+    "update_set": "Update Set",
+    "confirm_delete_set": "Are you sure you want to delete this vocabulary set?"
+  },
+  "fallbacks": {
+    "no_companion": "No companion",
+    "trainer": "Trainer",
+    "avatar": "Avatar"
   }
 }

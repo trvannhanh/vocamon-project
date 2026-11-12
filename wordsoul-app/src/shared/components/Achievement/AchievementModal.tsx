@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import type { UserAchievementDto } from '../../../types/AchievementDto';
 import { claimAchievement } from '../../../services/achievement';
 
@@ -16,6 +17,7 @@ const AchievementModal: React.FC<AchievementModalProps> = ({
     onClose,
     onClaimed,
 }) => {
+    const { t } = useTranslation('dashboard');
     const [claiming, setClaiming] = useState(false);
     const [showSuccess, setShowSuccess] = useState(false);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -36,7 +38,7 @@ const AchievementModal: React.FC<AchievementModalProps> = ({
                 onClose();
             }, 1800);
         } catch {
-            setErrorMsg('Không thể nhận phần thưởng. Vui lòng thử lại.');
+            setErrorMsg(t('achievements.claim_error'));
         } finally {
             setClaiming(false);
         }
@@ -100,7 +102,7 @@ const AchievementModal: React.FC<AchievementModalProps> = ({
                                     exit={{ opacity: 0 }}
                                     transition={{ type: 'spring', stiffness: 300 }}
                                 >
-                                    🏆 Nhận thành công!
+                                    🏆 {t('achievements.claim_success')}
                                 </motion.div>
                             </motion.div>
                         )}
@@ -111,7 +113,7 @@ const AchievementModal: React.FC<AchievementModalProps> = ({
                         onClick={onClose}
                         className="absolute top-3 right-4 font-pixel text-lg leading-none cursor-pointer"
                         style={{ color: 'var(--ws-ink-muted)' }}
-                        aria-label="Đóng"
+                        aria-label={t('achievements.close_aria')}
                     >
                         ✕
                     </button>
@@ -141,7 +143,7 @@ const AchievementModal: React.FC<AchievementModalProps> = ({
                     {/* Progress */}
                     <div className="mb-4">
                         <div className="flex justify-between mb-1">
-                            <span className="text-xs font-sans" style={{ color: 'var(--ws-ink-muted)' }}>Tiến trình</span>
+                            <span className="text-xs font-sans" style={{ color: 'var(--ws-ink-muted)' }}>{t('achievements.progress')}</span>
                             <span className="text-xs font-mono font-bold" style={{ color: 'var(--ws-ink)' }}>
                                 {achievement.progressValue} / {achievement.targetValue}
                             </span>
@@ -169,7 +171,7 @@ const AchievementModal: React.FC<AchievementModalProps> = ({
                         </div>
                         {!achievement.isCompleted && (
                             <p className="text-xs font-sans mt-1 text-right" style={{ color: 'var(--ws-ink-muted)' }}>
-                                Còn {achievement.remaining} nữa
+                                {t('achievements.remaining', { count: achievement.remaining })}
                             </p>
                         )}
                     </div>
@@ -185,7 +187,7 @@ const AchievementModal: React.FC<AchievementModalProps> = ({
                                     color: 'var(--ws-ink-muted)',
                                 }}
                             >
-                                Đã nhận phần thưởng
+                                {t('achievements.reward_claimed_badge')}
                             </span>
                         </div>
                     )}
@@ -210,12 +212,12 @@ const AchievementModal: React.FC<AchievementModalProps> = ({
                         }}
                     >
                         {claiming
-                            ? 'Đang xử lý...'
+                            ? t('achievements.processing')
                             : isClaimed
-                                ? 'Đã nhận'
+                                ? t('achievements.claimed')
                                 : achievement.isCompleted
-                                    ? 'Nhận phần thưởng 🎁'
-                                    : `Chưa hoàn thành`}
+                                    ? `${t('achievements.claim_reward_btn')} 🎁`
+                                    : t('achievements.incomplete_btn')}
                     </button>
                 </motion.div>
             </motion.div>

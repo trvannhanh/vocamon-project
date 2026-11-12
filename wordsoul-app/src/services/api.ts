@@ -5,6 +5,7 @@ import axios, {
 } from 'axios';
 import { extractApiError, type AppError } from '../shared/errors';
 import { queueToastAfterNavigation, toast } from '../shared/toast';
+import i18n from '../i18n';
 // Trong development: Vite proxy forward /api → https://localhost:63982/api (tránh CORS)
 // Trong production: dùng biến môi trường VITE_API_URL
 export const BASE_URL = import.meta.env.VITE_API_URL || '/api';
@@ -155,14 +156,14 @@ const notifyApiError = (error: AppError, config?: AxiosRequestConfig) => {
 
   const retryMessage =
     error.status === 429 && error.retryAfterSeconds !== undefined
-      ? ` Vui lòng thử lại sau ${error.retryAfterSeconds} giây.`
+      ? i18n.t('common:errors.api.retry_after', { seconds: error.retryAfterSeconds })
       : '';
 
   toast.error(
     `${config?.errorHandling?.toastMessage ?? error.message}${retryMessage}`,
     {
       id: `api-error:${error.code}`,
-      description: error.traceId ? `Mã đối soát: ${error.traceId}` : undefined,
+      description: error.traceId ? i18n.t('common:errors.api.trace_id', { traceId: error.traceId }) : undefined,
     },
   );
 };
@@ -230,7 +231,7 @@ const redirectToLogin = () => {
   isRedirectingToLogin = true;
   queueToastAfterNavigation(
     'warning',
-    'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+    i18n.t('common:errors.api.session_expired'),
     { id: 'session-expired' },
   );
   window.location.assign('/login');

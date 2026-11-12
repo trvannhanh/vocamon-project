@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useRef, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { QuestionTypeEnum, type QuizQuestionDto } from "../../../types/LearningSessionDto";
 import { consumeHint } from "../../../services/user";
 
@@ -35,6 +36,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
   onAnswerResult,
   comboCount = 0,
 }) => {
+  const { t } = useTranslation("learning");
   const [answerFeedback, setAnswerFeedback] = useState<"correct" | "wrong" | null>(null);
   const [showFeedback, setShowFeedback] = useState(false);
   /** true = waiting for user to click "Tiếp theo" before loading next question */
@@ -164,7 +166,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
 
   if (loading) return <div className="font-pixel text-sm" style={{ color: "var(--ws-ink-muted)" }} />;
   if (error) return <div className="font-pixel text-sm" style={{ color: "var(--ws-crimson)" }}>{error}</div>;
-  if (!question) return <div className="font-pixel text-sm" style={{ color: "var(--ws-ink)" }}>Hoàn thành phiên học.</div>;
+  if (!question) return <div className="font-pixel text-sm" style={{ color: "var(--ws-ink)" }}>{t("answer.session_completed")}</div>;
 
   const showHintButton = question.questionType !== QuestionTypeEnum.Flashcard;
 
@@ -210,7 +212,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
               exit={{ scale: 0, opacity: 0 }}
               transition={{ duration: 0.25 }}
             >
-              {answerFeedback === "correct" ? "✓ Chính xác" : "✗ Chưa đúng"}
+              {answerFeedback === "correct" ? t("answer.correct") : t("answer.incorrect")}
             </motion.div>
           )}
         </AnimatePresence>
@@ -247,7 +249,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
               exit={{ scale: 0.5, opacity: 0 }}
               transition={{ duration: 0.3, type: "spring" }}
             >
-              Chuỗi ×{comboCount}
+              {t("answer.combo", { count: comboCount })}
             </motion.div>
           )}
         </AnimatePresence>
@@ -268,7 +270,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                 >
-                  Đã ghi nhớ
+                  {t("answer.memorized")}
                 </motion.button>
               );
 
@@ -287,7 +289,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                           color: "var(--ws-brass)",
                         }}
                       >
-                        {question.hintText ?? "Hãy dựa vào nghĩa và ngữ cảnh của từ."}
+                        {question.hintText ?? t("answer.hint_fill_fallback")}
                       </motion.div>
                     )}
                   </AnimatePresence>
@@ -309,7 +311,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                       }
                     }}
                     disabled={showFeedback || waitingConfirm}
-                    placeholder="Gõ từ vựng..."
+                    placeholder={t("answer.type_word_placeholder")}
                   />
                   <motion.button
                     onClick={() => userAnswer.trim() && handleSubmitAnswer(userAnswer)}
@@ -322,7 +324,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                     whileHover={{ scale: 1.01 }}
                     whileTap={{ scale: 0.98 }}
                   >
-                    Xác nhận
+                    {t("answer.submit")}
                   </motion.button>
                 </div>
               );
@@ -384,7 +386,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                         whileHover={{ scale: 1.04 }}
                         whileTap={{ scale: 0.96 }}
                       >
-                        {isPlaying ? "⏸ Đang phát..." : "▶ Nghe phát âm"}
+                        {isPlaying ? t("answer.playing_audio") : t("answer.play_audio")}
                       </motion.button>
                     </div>
 
@@ -433,7 +435,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                           color: "var(--ws-brass)",
                         }}
                       >
-                        {question.hintText ?? "Nghe lại chậm và chú ý từng âm tiết."}
+                        {question.hintText ?? t("answer.hint_listen_fallback")}
                       </motion.div>
                     )}
                   </AnimatePresence>
@@ -441,7 +443,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                   <input
                     type="text"
                     value={userAnswer}
-                    placeholder="Gõ từ bạn nghe được..."
+                    placeholder={t("answer.type_heard_placeholder")}
                     className="p-3 rounded w-full font-pixel text-center text-lg border-2 focus:outline-none transition-colors disabled:opacity-50"
                     style={{
                       backgroundColor: "var(--ws-paper)",
@@ -469,13 +471,13 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                     whileHover={{ scale: 1.01 }}
                     whileTap={{ scale: 0.98 }}
                   >
-                    Xác nhận
+                    {t("answer.submit")}
                   </motion.button>
                 </div>
               );
 
             default:
-              return <div className="font-pixel" style={{ color: "var(--ws-ink)" }}>Lỗi loại câu hỏi</div>;
+              return <div className="font-pixel" style={{ color: "var(--ws-ink)" }}>{t("answer.invalid_question_type")}</div>;
           }
         })()}
       </div>
@@ -499,7 +501,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
               color: !hintBalance || hintBalance <= 0 ? "var(--ws-crimson)" : "var(--ws-brass)",
             }}
           >
-            <span>Gợi ý</span>
+            <span>{t("answer.hint_btn")}</span>
             <span
               className="px-2 py-0.5 rounded-full text-xs"
               style={{
@@ -514,8 +516,8 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
             {question.questionType === QuestionTypeEnum.Flashcard
               ? ""
               : question.questionType === QuestionTypeEnum.MultipleChoice
-                ? "Chọn một đáp án"
-                : "Nhấn Enter để xác nhận"}
+                ? t("answer.select_option_prompt")
+                : t("answer.press_enter_prompt")}
           </span>
         </div>
       )}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import type { UserDailyQuestDto, ClaimQuestRewardResponseDto } from '../../../types/DailyQuestDto';
 import { claimQuestReward } from '../../../services/dailyQuest';
 
@@ -16,13 +17,8 @@ const QUEST_TYPE_ICONS: Record<string, string> = {
     default: '⚔️',
 };
 
-const REWARD_TYPE_LABELS: Record<string, string> = {
-    XP: 'XP',
-    AP: 'AP',
-    default: 'Quà',
-};
-
 const QuestCard: React.FC<QuestCardProps> = ({ quest, onClaimed }) => {
+    const { t } = useTranslation('dashboard');
     const [claiming, setClaiming] = useState(false);
     const [showReward, setShowReward] = useState(false);
     const [rewardMsg, setRewardMsg] = useState('');
@@ -33,7 +29,10 @@ const QuestCard: React.FC<QuestCardProps> = ({ quest, onClaimed }) => {
     );
 
     const icon = QUEST_TYPE_ICONS[quest.questType] ?? QUEST_TYPE_ICONS.default;
-    const rewardLabel = REWARD_TYPE_LABELS[quest.rewardType] ?? REWARD_TYPE_LABELS.default;
+    const rewardLabel =
+        quest.rewardType === 'XP' || quest.rewardType === 'AP'
+            ? quest.rewardType
+            : t('quests.reward_fallback');
 
     const handleClaim = async (e: React.MouseEvent) => {
         e.stopPropagation();
@@ -152,7 +151,7 @@ const QuestCard: React.FC<QuestCardProps> = ({ quest, onClaimed }) => {
                                 }
                     }
                 >
-                    {claiming ? '...' : quest.isClaimed ? 'Đã nhận' : 'Nhận'}
+                    {claiming ? '...' : quest.isClaimed ? t('quests.claimed') : t('quests.claim_btn')}
                 </button>
             </div>
 

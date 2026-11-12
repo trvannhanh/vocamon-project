@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useSearchParams, useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
+import { useTranslation } from "react-i18next";
 import GameScreen from "./components/GameScreen";
 import AnswerScreen from "./components/AnswerScreen";
 import ReviewLayout, { type ReviewLayoutHandle } from "./components/ReviewLayout";
@@ -15,11 +16,13 @@ import type { PetDto } from "../../types/PetDto";
 import LoadingScreen from "./components/LoadingScreen";
 import { useAuth } from "../../hooks/Auth/useAuth";
 import { fetchPetById } from "../../services/pet";
+import { translatePetRarity, translatePetType } from "../../shared/utils/i18nBridge";
 
 const MILESTONE_THRESHOLDS = [5, 10, 15] as const;
 const MAX_QUESTIONS = 20;
 
 const LearningSession: React.FC = () => {
+  const { t } = useTranslation("learning");
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const mode = searchParams.get("mode") as "learning" | "review";
@@ -288,12 +291,12 @@ const LearningSession: React.FC = () => {
 
   const getMessage = () => {
     if (mode === "learning" && sessionData && "isPetAlreadyOwned" in sessionData) {
-      if (sessionData.isPetAlreadyOwned) return "Bạn đã sở hữu sinh vật này.";
+      if (sessionData.isPetAlreadyOwned) return t("pet_screen.already_owned");
       if (sessionData.isPetRewardGranted)
-        return `Đã thu phục thành công ${sessionData.petName}.`;
-      return `${sessionData.petName} đã rời khỏi vùng thực địa.`;
+        return t("pet_screen.captured", { name: sessionData.petName });
+      return t("pet_screen.fled", { name: sessionData.petName });
     }
-    return sessionData?.message || "Hoàn thành phiên học.";
+    return sessionData?.message || t("pet_screen.default_complete");
   };
 
   // ─── Render gates ────────────────────────────────────────────────
@@ -340,13 +343,13 @@ const LearningSession: React.FC = () => {
             onClick={() => navigate(-1)}
             className="desk-tool px-3 py-1 rounded font-pixel text-sm font-bold cursor-pointer"
           >
-            ← Thoát phiên
+            {t("session.exit")}
           </button>
           <span
             className="font-pixel text-sm uppercase tracking-widest font-bold"
             style={{ color: "var(--ws-ink-muted)" }}
           >
-            {mode === "learning" ? "Ghi chép thực địa" : "Ôn tập đồng hành"}
+            {mode === "learning" ? t("session.mode_learning") : t("session.mode_review")}
           </span>
           <span className="w-20 hidden sm:inline-block" aria-hidden="true" />
         </div>
@@ -493,7 +496,7 @@ const LearningSession: React.FC = () => {
                     borderColor: "var(--ws-border-soft)",
                     backgroundColor: "var(--ws-paper-alt)",
                   }}
-                  title="Phát âm từ"
+                  title={t("session.play_word_title")}
                 >
                   {isPlayingWordAudio ? (
                     <svg className="w-5 h-5 animate-pulse" fill="currentColor" viewBox="0 0 20 20">
@@ -508,7 +511,7 @@ const LearningSession: React.FC = () => {
               </div>
 
               <p className="text-lg sm:text-xl mb-2 font-noto font-medium" style={{ color: "var(--ws-ink)" }}>
-                Nghĩa: {answeredQuestion.meaning}
+                {t("session.meaning_label", { meaning: answeredQuestion.meaning })}
               </p>
 
               <div className="flex justify-center gap-3 text-xs mb-4 flex-wrap">
@@ -541,7 +544,7 @@ const LearningSession: React.FC = () => {
               {answeredQuestion.imageUrl && (
                 <img
                   src={answeredQuestion.imageUrl}
-                  alt={answeredQuestion.word ?? "Minh họa từ vựng"}
+                  alt={answeredQuestion.word ?? t("session.word_image_fallback")}
                   className="w-28 h-28 object-contain mx-auto mb-4 rounded border p-1 bg-[var(--ws-paper-alt)]"
                   style={{ borderColor: "var(--ws-border-soft)" }}
                 />
@@ -554,7 +557,7 @@ const LearningSession: React.FC = () => {
                   style={{ borderLeftColor: "var(--ws-emerald)" }}
                 >
                   <p className="text-xs font-pixel font-bold uppercase tracking-wider mb-1" style={{ color: "var(--ws-emerald)" }}>
-                    Định nghĩa
+                    {t("session.definition_heading")}
                   </p>
                   <p className="text-sm leading-relaxed font-noto" style={{ color: "var(--ws-ink)" }}>
                     {answeredQuestion.description}
@@ -570,7 +573,7 @@ const LearningSession: React.FC = () => {
                 >
                   <div className="flex-1">
                     <p className="text-xs font-pixel font-bold uppercase tracking-wider mb-1" style={{ color: "var(--ws-soul)" }}>
-                      Ví dụ
+                      {t("session.example_heading")}
                     </p>
                     <p className="text-sm italic leading-relaxed font-noto" style={{ color: "var(--ws-ink)" }}>
                       &ldquo;{answeredQuestion.exampleSentence}&rdquo;
@@ -588,7 +591,7 @@ const LearningSession: React.FC = () => {
                       borderColor: "var(--ws-border-soft)",
                       backgroundColor: "var(--ws-paper)",
                     }}
-                    title="Phát câu ví dụ"
+                    title={t("session.play_example_title")}
                   >
                     {isPlayingExampleAudio ? (
                       <svg className="w-5 h-5 animate-pulse" fill="currentColor" viewBox="0 0 20 20">
@@ -617,7 +620,7 @@ const LearningSession: React.FC = () => {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
               >
-                Tiếp theo ▶
+                {t("session.next_btn")}
               </motion.button>
             </motion.div>
           </motion.div>
@@ -645,8 +648,8 @@ const LearningSession: React.FC = () => {
                     animate={{ scale: 1, opacity: 1 }}
                   >
                     {"petName" in sessionData && sessionData.petName
-                      ? `${sessionData.petName} đã rời khỏi vùng thực địa.`
-                      : "Chưa thu phục thêm sinh vật mới"}
+                      ? t("pet_screen.fled", { name: sessionData.petName })
+                      : t("pet_screen.not_captured_fallback")}
                   </motion.p>
                 )}
               {/* Review mode: friendly companion fullness summary */}
@@ -673,7 +676,7 @@ const LearningSession: React.FC = () => {
                         animate={{ scale: [1, 1.05, 1] }}
                         transition={{ duration: 2, repeat: Infinity }}
                       >
-                        {userPet.name} đã no nê.
+                        {t("pet_screen.full_pet", { name: userPet.name })}
                       </motion.p>
                     </>
                   ) : (
@@ -683,7 +686,7 @@ const LearningSession: React.FC = () => {
                       animate={{ scale: [1, 1.05, 1] }}
                       transition={{ duration: 2, repeat: Infinity }}
                     >
-                      Phiên ôn tập hoàn thành.
+                      {t("session.review_done_generic")}
                     </motion.p>
                   )}
                 </motion.div>
@@ -700,11 +703,11 @@ const LearningSession: React.FC = () => {
 
               <div className="space-y-1.5 mb-5">
                 <motion.p className="font-pixel font-bold" style={{ color: "var(--ws-emerald)" }}>
-                  Kinh nghiệm: +{sessionData.xpEarned}
+                  {t("pet_screen.xp_earned", { xp: sessionData.xpEarned })}
                 </motion.p>
                 {mode === "review" && "apEarned" in sessionData && (
                   <motion.p className="font-pixel font-bold" style={{ color: "var(--ws-soul)" }}>
-                    Điểm nâng cấp: +{sessionData.apEarned}
+                    {t("pet_screen.ap_earned", { ap: sessionData.apEarned })}
                   </motion.p>
                 )}
               </div>
@@ -733,8 +736,8 @@ const LearningSession: React.FC = () => {
                       {sessionData.petName}
                     </h3>
                     <div className="text-xs font-noto space-y-0.5" style={{ color: "var(--ws-ink-muted)" }}>
-                      <p>Hệ: {sessionData.petType}</p>
-                      <p>Độ hiếm: {sessionData.petRarity}</p>
+                      <p>{t("pet_screen.type_label")} {translatePetType(sessionData.petType)}</p>
+                      <p>{t("pet_screen.rarity_label")} {translatePetRarity(sessionData.petRarity)}</p>
                     </div>
                   </motion.div>
                 )}
@@ -752,7 +755,7 @@ const LearningSession: React.FC = () => {
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.8 }}
               >
-                Đóng
+                {t("session.close_btn")}
               </motion.button>
             </div>
           </motion.div>

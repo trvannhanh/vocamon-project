@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../../hooks/Auth/useAuth';
 import { fetchPetDetailById } from '../../../services/pet';
 import type { PetDetailDto } from '../../../types/PetDto';
+import { translatePetRarity, translatePetType } from '../../utils/i18nBridge';
 
 const ActivePetWidget: React.FC = () => {
   const { t } = useTranslation(['pets', 'common']);
@@ -55,7 +56,7 @@ const ActivePetWidget: React.FC = () => {
         <div className="w-16 h-16 mb-3 relative flex items-center justify-center opacity-40 group-hover:opacity-100 transition-opacity">
           <img
             src="https://res.cloudinary.com/dqpkxxzaf/image/upload/v1759222012/egg-logo_pflvdz.png"
-            alt="No companion"
+            alt={t('common:fallbacks.no_companion')}
             className="w-12 h-12 object-contain pixelated grayscale"
           />
         </div>
@@ -63,7 +64,7 @@ const ActivePetWidget: React.FC = () => {
           {t('pets:active_pet')}
         </h3>
         <p className="font-sans text-xs mb-4 leading-relaxed max-w-xs" style={{ color: 'var(--ws-ink-muted)' }}>
-          Chọn một bạn đồng hành để ghi nhận kinh nghiệm trong mỗi phiên ôn tập.
+          {t('pets:active_hint')}
         </p>
         <Link to="/pets">
           <button
@@ -108,10 +109,10 @@ const ActivePetWidget: React.FC = () => {
                 backgroundColor: 'var(--ws-paper-alt)',
               }}
             >
-              {pet.rarity}
+              {translatePetRarity(pet.rarity)}
             </span>
             <span className="font-pixel text-xs font-bold self-center" style={{ color: 'var(--ws-brass)' }}>
-              {pet.type}
+              {translatePetType(pet.type)}
             </span>
           </div>
         </div>
@@ -125,7 +126,7 @@ const ActivePetWidget: React.FC = () => {
               color: 'var(--ws-ink)',
             }}
           >
-            Hồ sơ
+            {t('pets:profile_btn')}
           </button>
         </Link>
       </div>
@@ -184,7 +185,7 @@ const ActivePetWidget: React.FC = () => {
         <div className="flex-1 min-w-0 space-y-2">
           <div className="flex justify-between items-baseline">
             <span className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink-muted)' }}>
-              Cấp
+              {t('pets:level_short')}
             </span>
             <span className="font-mono text-base font-bold" style={{ color: 'var(--ws-brass)' }}>
               Lv.{petLevel}

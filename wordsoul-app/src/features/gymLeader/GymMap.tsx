@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import rootI18n from '../../i18n';
 import { fetchGyms } from '../../services/gym';
 import type { GymLeaderDto } from '../../types/GymTypes';
 import { GymStatus } from '../../types/GymTypes';
+import { translatePetType } from '../../shared/utils/i18nBridge';
 
 // ── Johto & Kanto Gym theme colors & type icons ─────────────────────────────────
 const GYM_THEMES: Record<number, { color: string; glow: string; type: string; emoji: string }> = {
@@ -26,10 +29,10 @@ const GYM_THEMES: Record<number, { color: string; glow: string; type: string; em
   16: { color: '#f85888', glow: 'shadow-red-400', type: 'Champion', emoji: '👑' },
 };
 
-const STATUS_LABEL: Record<GymStatus, string> = {
-  [GymStatus.Defeated]: '✓ Đã hạ gục',
-  [GymStatus.Unlocked]: '⚔ Thách đấu',
-  [GymStatus.Locked]: '🔒 Chưa mở',
+const STATUS_KEY: Record<GymStatus, 'map.btn_defeated' | 'map.btn_unlocked' | 'map.btn_locked'> = {
+  [GymStatus.Defeated]: 'map.btn_defeated',
+  [GymStatus.Unlocked]: 'map.btn_unlocked',
+  [GymStatus.Locked]: 'map.btn_locked',
 };
 
 // ── Badge images ───────────────
@@ -41,6 +44,7 @@ const BADGE_ICONS: Record<number, string> = {
 };
 
 export default function GymMap() {
+  const { t } = useTranslation('gym');
   const [gyms, setGyms] = useState<GymLeaderDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +53,7 @@ export default function GymMap() {
   useEffect(() => {
     fetchGyms()
       .then(setGyms)
-      .catch(() => setError('Không thể tải danh sách Hội Quán. Hãy thử lại.'))
+      .catch(() => setError(rootI18n.t('gym:map.load_error')))
       .finally(() => setLoading(false));
   }, []);
 
@@ -80,10 +84,10 @@ export default function GymMap() {
               className="font-display-serif text-base font-bold leading-tight"
               style={{ color: 'var(--ws-ink)' }}
             >
-              Tuyến Hội Quán Johto & Kanto
+              {t('map.banner_title')}
             </h2>
             <p className="font-noto text-xs mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
-              Thách đấu 16 trưởng hội quán để hoàn tất bộ huy hiệu từ vựng.
+              {t('map.banner_subtitle')}
             </p>
           </div>
           <span
@@ -94,7 +98,7 @@ export default function GymMap() {
               color: 'var(--ws-amber)',
             }}
           >
-            {defeatedCount} / 16 huy hiệu
+            {t('map.badge_progress', { count: defeatedCount })}
           </span>
         </div>
 
@@ -137,12 +141,15 @@ export default function GymMap() {
             : Math.min(100, Math.round((gym.currentSrsMasteredWords / gym.requiredSrsMasteredWords) * 100));
 
           const statusTagText = !gym.isActive
-            ? 'Tạm đóng'
+            ? t('map.status_inactive')
             : isDefeated
-              ? '✓ Thắng'
+              ? t('map.status_tag_defeated')
               : isUnlocked
-                ? 'Mở'
-                : 'Khóa';
+                ? t('map.status_tag_unlocked')
+                : t('map.status_tag_locked');
+          const typeDisplay = theme.type === 'Champion'
+            ? t('map.champion_type')
+            : translatePetType(theme.type);
 
           return (
             <div
@@ -170,7 +177,7 @@ export default function GymMap() {
                     color: 'var(--ws-ink)',
                   }}
                 >
-                  #{gym.gymOrder} · {theme.type}
+                  #{gym.gymOrder} · {typeDisplay}
                 </span>
                 <span
                   className="font-pixel text-xs sm:text-sm px-2 py-0.5 border"
@@ -225,16 +232,16 @@ export default function GymMap() {
               {!isDefeated && (
                 <div className="space-y-1.5 mb-2.5">
                   <ProgressBar
-                    label="Cấp độ"
+                    label={t('map.level_label')}
                     value={levelPct}
                     color={theme.color}
                     tooltip={`${gym.currentLevel} / ${gym.requiredLevel}`}
                   />
                   <ProgressBar
-                    label="Thuộc từ (SRS)"
+                    label={t('map.srs_label')}
                     value={masteredPct}
                     color={theme.color}
-                    tooltip={`${gym.currentSrsMasteredWords} / ${gym.requiredSrsMasteredWords} từ vững`}
+                    tooltip={t('map.srs_tooltip', { current: gym.currentSrsMasteredWords, required: gym.requiredSrsMasteredWords })}
                   />
                   {gym.status === GymStatus.Locked && gym.missingPrerequisites.length > 0 && (
                     <p className="text-xs sm:text-sm font-noto line-clamp-2 pt-0.5" style={{ color: 'var(--ws-crimson)' }}>
@@ -274,7 +281,7 @@ export default function GymMap() {
                         }
                 }
               >
-                {!gym.isActive ? 'Tạm đóng' : STATUS_LABEL[gym.status]}
+                {!gym.isActive ? t('map.status_inactive') : t(STATUS_KEY[gym.status])}
               </button>
             </div>
           );

@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import type { BattleResultDto } from '../../types/GymTypes';
 import { AppendixPageFrame } from '../../shared/components/book-shell';
 
@@ -33,6 +34,7 @@ function useCooldownTimer(cooldownEndsAt?: string) {
 }
 
 export default function GymResult() {
+  const { t } = useTranslation('gym');
   const location = useLocation();
   const navigate = useNavigate();
   const state = location.state as LocationState | undefined;
@@ -60,7 +62,7 @@ export default function GymResult() {
 
   return (
     <AppendixPageFrame
-      title="Kết quả đấu Hội Quán"
+      title={t('result.page_title')}
       subtitle={gymLeaderName}
       backPath={`/gym/${gymLeaderId}`}
     >
@@ -72,10 +74,10 @@ export default function GymResult() {
         >
           <div className="text-4xl mb-2">{isVictory ? '🏆' : '⚔'}</div>
           <h2 className="font-display-serif text-xl font-bold mb-1" style={{ color: accentColor }}>
-            {isVictory ? 'CHIẾN THẮNG' : 'CHƯA THẮNG'}
+            {isVictory ? t('result.victory') : t('result.defeat')}
           </h2>
           <p className="text-xs mb-5" style={{ color: 'var(--ws-ink-muted)' }}>
-            {isVictory ? `Bạn đã vượt qua ${gymLeaderName}.` : `${gymLeaderName} vẫn giữ lợi thế trong trận này.`}
+            {isVictory ? t('result.win_desc', { name: gymLeaderName }) : t('result.loss_desc', { name: gymLeaderName })}
           </p>
 
           {/* Score ring */}
@@ -102,7 +104,7 @@ export default function GymResult() {
           </div>
 
           <p className="text-xs mb-4" style={{ color: 'var(--ws-ink-muted)' }}>
-            Mức đạt: {passRatePercent}% · Kỷ lục cá nhân: {bestScore}%
+            {t('result.pass_and_best', { pass: passRatePercent, best: bestScore })}
           </p>
 
           {/* Rewards */}
@@ -120,7 +122,7 @@ export default function GymResult() {
                   ) : (
                     <span className="text-xl">🏅</span>
                   )}
-                  <span className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-ink)' }}>Nhận huy hiệu {badgeName}</span>
+                  <span className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-ink)' }}>{t('result.badge_earned', { name: badgeName })}</span>
                 </div>
               )}
             </div>
@@ -129,8 +131,10 @@ export default function GymResult() {
           {/* Cooldown */}
           {!isVictory && result.isOnCooldown && cooldown && (
             <div className="mt-3 py-2.5 px-4 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-crimson)' }}>
-              <p className="font-pixel text-xs" style={{ color: 'var(--ws-crimson)' }}>THỜI GIAN CHỜ TÁI ĐẤU</p>
-              <p className="font-pixel text-base font-bold mt-0.5" style={{ color: 'var(--ws-crimson)' }}>{cooldown}</p>
+              <p className="font-pixel text-xs" style={{ color: 'var(--ws-crimson)' }}>{t('result.cooldown_label')}</p>
+              <p className="font-pixel text-base font-bold mt-0.5" style={{ color: 'var(--ws-crimson)' }}>
+                {cooldown === 'READY' ? t('result.ready') : cooldown}
+              </p>
             </div>
           )}
         </div>
@@ -143,7 +147,7 @@ export default function GymResult() {
             className="w-full py-2.5 border font-pixel text-xs transition-colors"
             style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
           >
-            {showReview ? '▲ Ẩn đáp án chi tiết' : '▼ Xem lại đáp án'}
+            {showReview ? t('result.hide_review') : t('result.show_review')}
           </button>
           <button
             type="button"
@@ -151,7 +155,7 @@ export default function GymResult() {
             className="w-full py-2.5 border font-pixel text-xs font-bold text-white"
             style={{ background: 'var(--ws-amber)', borderColor: 'var(--ws-border)' }}
           >
-            ← Quay lại Hội Quán
+            {t('result.back_to_gym')}
           </button>
           <button
             type="button"
@@ -159,7 +163,7 @@ export default function GymResult() {
             className="w-full py-2.5 border font-pixel text-xs"
             style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink-muted)' }}
           >
-            Về Chương V · Đấu trường
+            {t('result.back_to_arena_tab')}
           </button>
         </div>
 
@@ -167,7 +171,7 @@ export default function GymResult() {
         {showReview && (
           <div className="w-full space-y-2">
             <h3 className="font-pixel text-xs font-bold uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
-              Danh sách câu trả lời
+              {t('result.answer_list_title')}
             </h3>
             {answerResults.map((ar) => (
               <div

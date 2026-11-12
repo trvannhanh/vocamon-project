@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 export function FillInBlankInput({
     disabled, onSubmit,
@@ -6,6 +7,7 @@ export function FillInBlankInput({
     disabled: boolean;
     onSubmit: (ans: string, ms: number) => void;
 }) {
+    const { t } = useTranslation('pvp');
     const [val, setVal] = useState('');
     const startRef = useRef(Date.now());
 
@@ -27,7 +29,7 @@ export function FillInBlankInput({
                 onChange={e => setVal(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && submit()}
                 disabled={disabled}
-                placeholder="Nhập từ còn thiếu..."
+                placeholder={t('components.fib_placeholder')}
                 autoFocus
                 className="flex-1 px-4 py-2.5 rounded border-2 font-pixel text-sm focus:outline-none disabled:opacity-40 transition-colors"
                 style={{
@@ -46,7 +48,7 @@ export function FillInBlankInput({
                     color: 'var(--ws-amber-ink)',
                 }}
             >
-                GỬI
+                {t('components.fib_submit')}
             </button>
         </div>
     );

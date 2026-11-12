@@ -1,8 +1,10 @@
 import { motion, AnimatePresence, easeInOut } from "framer-motion";
+import { useTranslation } from "react-i18next";
 import type {
   CompleteLearningSessionResponseDto,
   CompleteReviewSessionResponseDto,
 } from "../../../types/LearningSessionDto";
+import { translatePetRarity, translatePetType } from "../../../shared/utils/i18nBridge";
 
 interface PetScreenProps {
   showRewardAnimation: boolean;
@@ -31,6 +33,8 @@ const PetScreen: React.FC<PetScreenProps> = ({
   petId,
   handleCloseReward,
 }) => {
+  const { t } = useTranslation("learning");
+
   // Resolve which pet to show during end animation
   const getEndPet = () => {
     if (encounteredPet) return encounteredPet;
@@ -49,12 +53,12 @@ const PetScreen: React.FC<PetScreenProps> = ({
 
   const getMessage = () => {
     if (mode === "learning" && sessionData && "isPetAlreadyOwned" in sessionData) {
-      if (sessionData.isPetAlreadyOwned) return "Bạn đã sở hữu sinh vật này.";
+      if (sessionData.isPetAlreadyOwned) return t("pet_screen.already_owned");
       if (sessionData.isPetRewardGranted)
-        return `Đã thu phục thành công ${sessionData.petName}.`;
-      return `${sessionData.petName} đã rời khỏi vùng thực địa.`;
+        return t("pet_screen.captured", { name: sessionData.petName });
+      return t("pet_screen.fled", { name: sessionData.petName });
     }
-    return sessionData?.message || "Hoàn thành phiên học.";
+    return sessionData?.message || t("pet_screen.default_complete");
   };
 
   if (!showRewardAnimation || !sessionData) return null;
@@ -96,11 +100,11 @@ const PetScreen: React.FC<PetScreenProps> = ({
             >
               <img
                 src="https://res.cloudinary.com/dqpkxxzaf/image/upload/v1757509182/pokeball-sprite-png_4945371_nm8b89.png"
-                alt="Linh cầu thu phục"
+                alt={t("pet_screen.capturing_alt")}
                 className="w-20 h-20 pixel-art mb-3"
               />
               <p className="text-sm font-pixel font-bold" style={{ color: "var(--ws-ink)" }}>
-                Đang ghi ấn {sessionData.petName}...
+                {t("pet_screen.sealing", { name: sessionData.petName })}
               </p>
               <audio
                 autoPlay
@@ -122,14 +126,14 @@ const PetScreen: React.FC<PetScreenProps> = ({
             >
               <img
                 src={`https://img.pokemondb.net/sprites/black-white/anim/normal/${endPet?.name?.toLowerCase() ?? "pikachu"}.gif`}
-                alt={endPet?.name ?? "Sinh vật"}
+                alt={endPet?.name ?? t("pet_screen.creature_fallback")}
                 className="w-36 h-36 object-contain pixel-art mb-2"
                 onError={(e) => {
                   e.currentTarget.src = endPet?.imageUrl ?? "";
                 }}
               />
               <p className="text-sm font-pixel font-bold" style={{ color: "var(--ws-crimson)" }}>
-                {endPet?.name ?? "Sinh vật"} đã rời đi.
+                {t("pet_screen.left_area", { name: endPet?.name ?? t("pet_screen.creature_fallback") })}
               </p>
               <audio
                 autoPlay
@@ -150,14 +154,14 @@ const PetScreen: React.FC<PetScreenProps> = ({
                     ? `https://img.pokemondb.net/sprites/black-white/anim/normal/${endPet.name.toLowerCase()}.gif`
                     : ""
                 }
-                alt={endPet?.name ?? "Sinh vật"}
+                alt={endPet?.name ?? t("pet_screen.creature_fallback")}
                 className="w-36 h-36 object-contain pixel-art mb-2"
                 onError={(e) => {
                   e.currentTarget.src = endPet?.imageUrl ?? "";
                 }}
               />
               <p className="text-sm font-pixel font-bold" style={{ color: "var(--ws-emerald)" }}>
-                {endPet ? `${endPet.name} đã no nê.` : "Sinh vật đã no nê."}
+                {endPet ? t("pet_screen.full_pet", { name: endPet.name }) : t("pet_screen.full_generic")}
               </p>
               <audio
                 autoPlay
@@ -181,8 +185,8 @@ const PetScreen: React.FC<PetScreenProps> = ({
                     animate={{ scale: 1, opacity: 1 }}
                   >
                     {"petName" in sessionData && sessionData.petName
-                      ? `${sessionData.petName} đã rời khỏi vùng thực địa.`
-                      : "Chưa thu phục thêm sinh vật mới"}
+                      ? t("pet_screen.fled", { name: sessionData.petName })
+                      : t("pet_screen.not_captured_fallback")}
                   </motion.p>
                 )}
               {mode === "review" && endPet && (
@@ -209,7 +213,7 @@ const PetScreen: React.FC<PetScreenProps> = ({
                     {endPet.name}
                   </h3>
                   <p className="text-xs text-center font-noto" style={{ color: "var(--ws-ink-muted)" }}>
-                    Hoàn tất đồng hành và bổ sung năng lượng
+                    {t("pet_screen.review_done_title")}
                   </p>
                 </motion.div>
               )}
@@ -248,8 +252,8 @@ const PetScreen: React.FC<PetScreenProps> = ({
                       {sessionData.petName}
                     </h3>
                     <div className="text-xs font-noto space-y-0.5 text-center" style={{ color: "var(--ws-ink-muted)" }}>
-                      <p>Hệ: {sessionData.petType}</p>
-                      <p>Độ hiếm: {sessionData.petRarity}</p>
+                      <p>{t("pet_screen.type_label", { type: translatePetType(sessionData.petType) })}</p>
+                      <p>{t("pet_screen.rarity_label", { rarity: translatePetRarity(sessionData.petRarity) })}</p>
                     </div>
                   </motion.div>
                 )}
@@ -263,7 +267,7 @@ const PetScreen: React.FC<PetScreenProps> = ({
                   animate={{ opacity: 1 }}
                   transition={{ delay: 0.2 }}
                 >
-                  Kinh nghiệm: +{sessionData.xpEarned}
+                  {t("pet_screen.xp_earned", { xp: sessionData.xpEarned })}
                 </motion.p>
                 {mode === "review" && "apEarned" in sessionData && (
                   <motion.p
@@ -273,7 +277,7 @@ const PetScreen: React.FC<PetScreenProps> = ({
                     animate={{ opacity: 1 }}
                     transition={{ delay: 0.3 }}
                   >
-                    Điểm nâng cấp: +{sessionData.apEarned}
+                    {t("pet_screen.ap_earned", { ap: sessionData.apEarned })}
                   </motion.p>
                 )}
               </div>
@@ -291,7 +295,7 @@ const PetScreen: React.FC<PetScreenProps> = ({
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.7 }}
               >
-                Kết thúc
+                {t("pet_screen.finish_btn")}
               </motion.button>
             </motion.div>
           )}

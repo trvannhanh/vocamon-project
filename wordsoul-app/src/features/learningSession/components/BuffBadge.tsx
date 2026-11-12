@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useTranslation } from "react-i18next";
 import type { PetDto } from "../../../types/PetDto";
+import { translatePetRarity, translatePetType } from "../../../shared/utils/i18nBridge";
 
 interface BuffBadgeProps {
   buffPet: PetDto | null;
@@ -43,6 +45,7 @@ const BuffBadge: React.FC<BuffBadgeProps> = ({
   petHintShield,
   petReducePenalty,
 }) => {
+  const { t } = useTranslation("learning");
   const [expanded, setExpanded] = useState(false);
 
   // Don't render if no buff data at all
@@ -57,7 +60,7 @@ const BuffBadge: React.FC<BuffBadgeProps> = ({
     ? `+${Math.round((petXpMultiplier - 1) * 100)}% XP`
     : null;
   const catchBonus = petCatchBonus && petCatchBonus > 0
-    ? `+${Math.round(petCatchBonus * 100)}% Catch`
+    ? t("buff.catch_bonus", { percent: Math.round(petCatchBonus * 100) })
     : null;
 
   return (
@@ -80,7 +83,7 @@ const BuffBadge: React.FC<BuffBadgeProps> = ({
         )}
         {buffIcon && <span className="text-sm">{buffIcon}</span>}
         <span className="text-xs uppercase tracking-wider font-bold" style={{ color: colors.accent }}>
-          {buffName ?? "Phụ trợ"}
+          {buffName ?? t("buff.default_name")}
         </span>
         <span className="text-xs" style={{ color: "var(--ws-ink-muted)" }}>
           {expanded ? "▲" : "▼"}
@@ -121,14 +124,14 @@ const BuffBadge: React.FC<BuffBadgeProps> = ({
 
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold truncate" style={{ color: "var(--ws-ink)" }}>
-                  {buffPet?.name ?? "Phụ trợ đồng hành"}
+                  {buffPet?.name ?? t("buff.default_pet_name")}
                 </p>
 
                 {/* Type & Rarity badges */}
                 <div className="flex gap-1.5 mt-1 flex-wrap">
                   {type && (
                     <span className={`text-xs px-2 py-0.5 rounded font-pixel ${typeColor.bg} ${typeColor.text}`}>
-                      {type}
+                      {translatePetType(type)}
                     </span>
                   )}
                   <span
@@ -139,7 +142,7 @@ const BuffBadge: React.FC<BuffBadgeProps> = ({
                       backgroundColor: "var(--ws-paper)",
                     }}
                   >
-                    {rarity}
+                    {translatePetRarity(rarity)}
                   </span>
                 </div>
               </div>
@@ -198,7 +201,7 @@ const BuffBadge: React.FC<BuffBadgeProps> = ({
                       backgroundColor: "var(--ws-paper-alt)",
                     }}
                   >
-                    1 Gợi ý miễn phí
+                    {t("buff.free_hint")}
                   </span>
                 )}
                 {petReducePenalty && (
@@ -210,7 +213,7 @@ const BuffBadge: React.FC<BuffBadgeProps> = ({
                       backgroundColor: "var(--ws-paper-alt)",
                     }}
                   >
-                    Giảm phạt khi sai
+                    {t("buff.reduce_penalty")}
                   </span>
                 )}
               </div>

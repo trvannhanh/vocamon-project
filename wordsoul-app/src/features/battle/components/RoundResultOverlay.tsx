@@ -1,11 +1,13 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { RoundResultDto } from '../types';
 
 export function RoundResultOverlay({
-    result, onDone, opponentLabel = 'HỘI QUÁN',
+    result, onDone, opponentLabel,
 }: {
     result: RoundResultDto; onDone: () => void; opponentLabel?: string;
 }) {
+    const { t } = useTranslation('pvp');
     useEffect(() => {
         const t = setTimeout(onDone, 2800);
         return () => clearTimeout(t);
@@ -30,13 +32,13 @@ export function RoundResultOverlay({
                         backgroundColor: 'var(--ws-paper-alt)',
                     }}
                 >
-                    {youHit ? 'ĐÁNH TRÚNG' : draw ? 'HÒA LƯỢT' : 'TRÚNG ĐÒN'}
+                    {youHit ? t('components.hit_banner') : draw ? t('components.draw_banner') : t('components.took_hit_banner')}
                 </div>
 
                 {/* Damage */}
                 {result.damageDealt > 0 && (
                     <div className="font-press text-sm" style={{ color: bannerColor }}>
-                        {result.damageDealt} SÁT THƯƠNG
+                        {t('components.damage_label', { damage: result.damageDealt })}
                         {result.typeEffectivenessText && (
                             <span className="font-pixel text-xs ml-2" style={{ color: 'var(--ws-brass)' }}>
                                 {result.typeEffectivenessText}
@@ -48,7 +50,7 @@ export function RoundResultOverlay({
                 {/* Scores comparison */}
                 <div className="grid grid-cols-2 gap-6 w-full pt-1">
                     <div className="ledger-box rounded p-2.5">
-                        <div className="font-pixel text-xs mb-1" style={{ color: 'var(--ws-soul)' }}>BẠN</div>
+                        <div className="font-pixel text-xs mb-1" style={{ color: 'var(--ws-soul)' }}>{t('components.you_upper')}</div>
                         <div
                             className="font-press text-lg"
                             style={{ color: result.p1Correct ? 'var(--ws-emerald)' : 'var(--ws-crimson)' }}
@@ -61,7 +63,7 @@ export function RoundResultOverlay({
                     </div>
                     <div className="ledger-box rounded p-2.5">
                         <div className="font-pixel text-xs mb-1" style={{ color: 'var(--ws-crimson)' }}>
-                            {opponentLabel}
+                            {opponentLabel ?? t('components.gym_upper')}
                         </div>
                         <div
                             className="font-press text-lg"
@@ -83,7 +85,7 @@ export function RoundResultOverlay({
                         backgroundColor: 'var(--ws-paper-alt)',
                     }}
                 >
-                    <span className="font-pixel text-xs" style={{ color: 'var(--ws-ink-muted)' }}>ĐÁP ÁN: </span>
+                    <span className="font-pixel text-xs" style={{ color: 'var(--ws-ink-muted)' }}>{t('components.correct_answer_label')}</span>
                     <span className="font-noto font-semibold" style={{ color: 'var(--ws-emerald)' }}>
                         {result.correctAnswer}
                     </span>

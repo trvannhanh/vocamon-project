@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { activePet, fetchPetDetailById, upgradePet } from '../../services/pet';
 import { motion, AnimatePresence } from 'framer-motion';
 import { type PetDetailDto, type UpgradePetResponseDto } from '../../types/PetDto';
@@ -7,6 +8,7 @@ import type { UserDto } from '../../types/UserDto';
 import { extractApiError } from '../../shared/errors';
 import { toast } from '../../shared/toast';
 import { useAuth } from '../../hooks/Auth/useAuth';
+import { translatePetRarity, translatePetType } from '../../shared/utils/i18nBridge';
 
 export interface PetDetailPanelProps {
   petId?: number;
@@ -88,6 +90,7 @@ const EatBurst: React.FC<{ active: boolean }> = ({ active }) => (
 );
 
 export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded = false }) => {
+  const { t, i18n } = useTranslation('pets');
   const { id } = useParams<{ id: string }>();
   const resolvedPetId = petId ?? (id ? Number(id) : NaN);
   const [pet, setPet] = useState<PetDetailDto | null>(null);
@@ -189,7 +192,7 @@ export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded 
 
         setUser({ ...user, totalAP: response.ap } as UserDto);
         setIsUpgrading(false);
-        toast.success('Nâng cấp thú cưng thành công.');
+        toast.success(t('detail.upgrade_success'));
       }, 920);
 
     } catch (err: unknown) {
@@ -213,7 +216,7 @@ export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded 
       activeSelectionOperationRef.current = null;
       setPet((current) => current ? { ...current, isActive: true } : current);
       setUser({ ...user, petActiveId: pet.id } as UserDto);
-      toast.success('Đã chọn thú cưng đồng hành.');
+      toast.success(t('detail.active_success'));
     } catch (err: unknown) {
       setError(extractApiError(err).message);
     } finally {
@@ -226,7 +229,7 @@ export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded 
   if (isLoading) {
     return (
       <div className="ledger-box p-6 text-center text-xs font-sans" style={{ color: 'var(--ws-ink-muted)' }}>
-        Đang tải hồ sơ sinh vật...
+        {t('detail.loading')}
       </div>
     );
   }
@@ -237,7 +240,7 @@ export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded 
         className="ledger-box p-6 text-center text-xs font-sans"
         style={{ color: error ? 'var(--ws-crimson)' : 'var(--ws-ink-muted)' }}
       >
-        {error || 'Chọn một sinh vật bên trang trái để xem chi tiết.'}
+        {error || t('detail.select_prompt')}
       </div>
     );
   }
@@ -276,7 +279,7 @@ export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded 
                 exit={{ y: -40, opacity: 0 }}
                 transition={{ duration: 0.45 }}
               >
-                {pet.name} đang tiến hóa
+                {t('detail.evolving_banner', { name: pet.name })}
               </motion.div>
             )}
 
@@ -340,7 +343,7 @@ export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded 
         ) : (
           <img
             src={pet.imageUrl}
-            alt="Sinh vật chưa mở khóa"
+            alt={t('detail.locked_alt')}
             className="w-32 h-32 object-contain pixel-art opacity-40"
             style={{ filter: 'brightness(0)' }}
           />
@@ -351,9 +354,9 @@ export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded 
       {isOwned && (
         <div className="ledger-box p-3.5 space-y-1.5">
           <div className="flex justify-between items-center text-sm">
-            <span className="font-pixel font-bold" style={{ color: 'var(--ws-ink-muted)' }}>Cấp độ</span>
+            <span className="font-pixel font-bold" style={{ color: 'var(--ws-ink-muted)' }}>{t('detail.level_label')}</span>
             <span className="font-mono text-base font-bold" style={{ color: 'var(--ws-brass)' }}>
-              Lv.{pet.level ?? 'N/A'}
+              {pet.level != null ? t('detail.level_value', { level: pet.level }) : 'N/A'}
             </span>
           </div>
           <div
@@ -369,7 +372,7 @@ export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded 
             />
           </div>
           <div className="flex justify-between text-xs font-mono" style={{ color: 'var(--ws-ink-muted)' }}>
-            <span>Kinh nghiệm</span>
+            <span>{t('detail.exp_label')}</span>
             <span>{pet.experience ?? 0} / 100</span>
           </div>
         </div>
@@ -390,7 +393,7 @@ export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded 
                 color: 'var(--ws-brass)',
               }}
             >
-              {pet.rarity}
+              {translatePetRarity(pet.rarity)}
             </span>
             <span
               className="px-2.5 py-0.5 text-xs font-pixel border"
@@ -400,7 +403,7 @@ export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded 
                 color: 'var(--ws-soul)',
               }}
             >
-              {pet.type}
+              {translatePetType(pet.type)}
             </span>
           </div>
         </div>
@@ -419,18 +422,18 @@ export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded 
                 className="flex items-center justify-between p-2 border"
                 style={{ backgroundColor: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)' }}
               >
-                <span style={{ color: 'var(--ws-ink-muted)' }}>Yêu thích:</span>
+                <span style={{ color: 'var(--ws-ink-muted)' }}>{t('detail.favorite_label')}</span>
                 <span className="font-pixel font-bold" style={{ color: 'var(--ws-brass)' }}>
-                  {pet.isFavorite ? 'Có' : 'Không'}
+                  {pet.isFavorite ? t('detail.yes') : t('detail.no')}
                 </span>
               </div>
               <div
                 className="flex items-center justify-between p-2 border"
                 style={{ backgroundColor: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)' }}
               >
-                <span style={{ color: 'var(--ws-ink-muted)' }}>Thu phục:</span>
+                <span style={{ color: 'var(--ws-ink-muted)' }}>{t('detail.acquired_label')}</span>
                 <span className="font-mono" style={{ color: 'var(--ws-emerald)' }}>
-                  {pet.acquiredAt ? new Date(pet.acquiredAt).toLocaleDateString() : 'N/A'}
+                  {pet.acquiredAt ? new Date(pet.acquiredAt).toLocaleDateString(i18n.language?.startsWith('en') ? 'en-US' : 'vi-VN') : 'N/A'}
                 </span>
               </div>
             </>
@@ -440,8 +443,10 @@ export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded 
               className="flex items-center justify-between p-2 border"
               style={{ backgroundColor: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)' }}
             >
-              <span style={{ color: 'var(--ws-ink-muted)' }}>Cấp yêu cầu:</span>
-              <span className="font-mono font-bold" style={{ color: 'var(--ws-brass)' }}>Cấp {pet.requiredLevel}</span>
+              <span style={{ color: 'var(--ws-ink-muted)' }}>{t('detail.required_level_label')}</span>
+              <span className="font-mono font-bold" style={{ color: 'var(--ws-brass)' }}>
+                {t('detail.required_level_value', { level: pet.requiredLevel })}
+              </span>
             </div>
           )}
           {pet.nextEvolutionId && (
@@ -449,8 +454,8 @@ export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded 
               className="flex items-center justify-between p-2 border"
               style={{ backgroundColor: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)' }}
             >
-              <span style={{ color: 'var(--ws-ink-muted)' }}>Tiến hóa:</span>
-              <span className="font-pixel" style={{ color: 'var(--ws-soul)' }}>Có dạng tiếp theo</span>
+              <span style={{ color: 'var(--ws-ink-muted)' }}>{t('detail.evolution_label')}</span>
+              <span className="font-pixel" style={{ color: 'var(--ws-soul)' }}>{t('detail.has_next_form')}</span>
             </div>
           )}
         </div>
@@ -471,7 +476,7 @@ export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded 
                 color: '#14171f',
               }}
             >
-              {isUpgrading ? 'Đang cho ăn...' : 'Cho ăn (Berry)'}
+              {isUpgrading ? t('detail.feeding') : t('detail.feed_berry')}
             </button>
 
             <button
@@ -495,7 +500,7 @@ export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded 
                     }
               }
             >
-              {isActive ? 'Đang thiết lập...' : isCurrentActive ? 'Đang đồng hành' : 'Mang theo'}
+              {isActive ? t('detail.activating') : isCurrentActive ? t('detail.currently_active') : t('detail.set_active')}
             </button>
           </>
         ) : (
@@ -507,7 +512,7 @@ export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded 
               color: 'var(--ws-ink-muted)',
             }}
           >
-            Chưa sở hữu sinh vật này trong Sổ Thực Địa.
+            {t('detail.not_owned')}
           </div>
         )}
       </div>
