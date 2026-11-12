@@ -10,6 +10,7 @@
 /* WordSoul Design System */
 @import "./styles/tokens.css";
 @import "./styles/pixel.css";
+@import "./styles/book.css";
 
 @font-face {
   font-family: "PixelFont";
@@ -19,31 +20,30 @@
 }
 
 :root {
-  /* Light mode variables */
-  --background-color: #ffffff;
-  --text-color: #1f2937;
-  --hover-bg: #e5e7eb;
-  --border-color: rgb(2, 6, 23);
+  --background-color: var(--ws-desk);
+  --text-color: var(--ws-ink);
+  --hover-bg: var(--ws-paper-back);
+  --border-color: var(--ws-border);
   --review-box-background: url("https://res.cloudinary.com/dqpkxxzaf/image/upload/v1759252607/1089608_vq7ah8.png");
-  --sidebar-background-color: #e5e7eb; 
-  --text-stroke-color: #ffffff;
+  --sidebar-background-color: var(--ws-paper-alt);
+  --text-stroke-color: var(--ws-paper);
 }
 
 .dark {
-  /* Dark mode variables */
-  --background-color: rgb(2, 6, 23);
-  --text-color: #f3f4f6;
-  --hover-bg: #374151;
-  --border-color: #374151;
+  --background-color: var(--ws-desk);
+  --text-color: var(--ws-ink);
+  --hover-bg: var(--ws-paper-alt);
+  --border-color: var(--ws-border);
   --review-box-background: url("https://res.cloudinary.com/dqpkxxzaf/image/upload/v1757662431/wp7159979-anime-pixel-art-wallpapers_kxhy41.png");
-  --sidebar-background-color: #101828; 
+  --sidebar-background-color: var(--ws-paper);
   --text-stroke-color: #000000;
 }
 
 body {
   cursor: url('https://res.cloudinary.com/dqpkxxzaf/image/upload/v1759217023/download_1_keit9n.png'), auto;
-  background-color: var(--background-color);
-  color: var(--text-color);
+  background-color: var(--ws-desk);
+  color: var(--ws-ink);
+  font-family: var(--font-sans);
 }
 
 .background-color {
@@ -119,20 +119,10 @@ body {
 }
 
 @theme {
-  --font-pixel: "PixelFont", sans-serif;
-}
-
-/* Khai báo theme (font) */
-@theme {
+  --font-pixel: "Pixelify Sans", "PixelFont", system-ui, sans-serif;
   --font-press: "Press Start 2P", system-ui, sans-serif;
-}
-
-@theme {
   --font-vt323: "VT323", monospace;
-}
-
-@theme {
-  --font-noto: 'Noto Sans', system-ui, sans-serif;
+  --font-noto: "Noto Sans", system-ui, sans-serif;
 }
 
 /* Custom class */

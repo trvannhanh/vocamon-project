@@ -162,9 +162,9 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
     }
   }, [question]);
 
-  if (loading) return <div className="text-white font-pixel text-sm" />;
-  if (error) return <div className="text-red-400 font-pixel text-sm">{error}</div>;
-  if (!question) return <div className="text-white font-pixel text-sm">Hoàn thành session!</div>;
+  if (loading) return <div className="font-pixel text-sm" style={{ color: "var(--ws-ink-muted)" }} />;
+  if (error) return <div className="font-pixel text-sm" style={{ color: "var(--ws-crimson)" }}>{error}</div>;
+  if (!question) return <div className="font-pixel text-sm" style={{ color: "var(--ws-ink)" }}>Hoàn thành phiên học.</div>;
 
   const showHintButton = question.questionType !== QuestionTypeEnum.Flashcard;
 
@@ -173,7 +173,9 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
       className="h-full w-full flex flex-col"
       animate={{
         borderColor: showFeedback
-          ? answerFeedback === "correct" ? "#22c55e" : "#ef4444"
+          ? answerFeedback === "correct"
+            ? "#059669"
+            : "#dc2626"
           : "transparent",
         borderWidth: showFeedback ? 2 : 0,
       }}
@@ -192,21 +194,23 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
       )}
 
       {/* Answer content area */}
-      <div className="flex-1 flex items-center justify-center relative">
+      <div className="flex-1 flex items-center justify-center relative p-3">
         {/* Correct/Wrong banner */}
         <AnimatePresence>
           {showFeedback && (
             <motion.div
-              className={`absolute top-2 left-1/2 -translate-x-1/2 z-10 font-pixel text-lg px-4 py-1 rounded-full border ${answerFeedback === "correct"
-                ? "text-green-400 border-green-600 bg-green-950"
-                : "text-red-400 border-red-600 bg-red-950"
-                }`}
+              className="absolute top-2 left-1/2 -translate-x-1/2 z-10 font-pixel text-sm font-bold px-4 py-1 rounded-full border-2"
+              style={{
+                backgroundColor: "var(--ws-paper)",
+                borderColor: answerFeedback === "correct" ? "var(--ws-emerald)" : "var(--ws-crimson)",
+                color: answerFeedback === "correct" ? "var(--ws-emerald)" : "var(--ws-crimson)",
+              }}
               initial={{ scale: 0, opacity: 0, y: -10 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0, opacity: 0 }}
               transition={{ duration: 0.25 }}
             >
-              {answerFeedback === "correct" ? "✓ Correct!" : "✗ Wrong!"}
+              {answerFeedback === "correct" ? "✓ Chính xác" : "✗ Chưa đúng"}
             </motion.div>
           )}
         </AnimatePresence>
@@ -215,13 +219,14 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
         <AnimatePresence>
           {showXpFloaty && (
             <motion.div
-              className="absolute top-10 right-6 z-20 font-pixel text-yellow-300 text-sm pointer-events-none select-none"
+              className="absolute top-10 right-6 z-20 font-pixel font-bold text-sm pointer-events-none select-none"
+              style={{ color: "var(--ws-brass)" }}
               initial={{ opacity: 1, y: 0, scale: 1 }}
               animate={{ opacity: 0, y: -36, scale: 1.2 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 1.2, ease: "easeOut" }}
             >
-              +XP ✨
+              +XP
             </motion.div>
           )}
         </AnimatePresence>
@@ -231,30 +236,21 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
           {comboCount >= 2 && showFeedback && answerFeedback === "correct" && (
             <motion.div
               key={comboCount}
-              className="absolute bottom-10 left-1/2 -translate-x-1/2 z-20 font-pixel text-amber-300 bg-amber-950 border border-amber-600 px-3 py-1 rounded-full text-xs pointer-events-none"
+              className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 font-pixel font-bold px-3 py-1 rounded-full text-xs pointer-events-none border"
+              style={{
+                backgroundColor: "var(--ws-paper-alt)",
+                borderColor: "var(--ws-brass)",
+                color: "var(--ws-brass)",
+              }}
               initial={{ scale: 0.5, opacity: 0, y: 10 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.5, opacity: 0 }}
               transition={{ duration: 0.3, type: "spring" }}
             >
-              🔥 ×{comboCount} Combo!
+              Chuỗi ×{comboCount}
             </motion.div>
           )}
         </AnimatePresence>
-
-        {/* Retry badge */}
-        {/* <AnimatePresence>
-          {question.isRetry && !showFeedback && (
-            <motion.div
-              className="absolute top-2 right-3 z-10 font-pixel text-orange-300 bg-orange-950 border border-orange-700 px-2 py-0.5 rounded-full text-xs"
-              initial={{ opacity: 0, x: 10 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0 }}
-            >
-              🔄 Thử lại
-            </motion.div>
-          )}
-        </AnimatePresence> */}
 
         {/* ── Question UI ── */}
         {(() => {
@@ -263,25 +259,33 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
               return (
                 <motion.button
                   onClick={() => handleSubmitAnswer("viewed")}
-                  className="bg-emerald-700 w-3/4 h-2/4 border-2 border-emerald-500 rounded-lg font-pixel text-white text-lg custom-cursor hover:bg-emerald-600 disabled:opacity-50 transition-colors"
+                  className="w-3/4 h-2/4 border-2 rounded-lg font-pixel font-bold text-lg custom-cursor disabled:opacity-50 transition-opacity text-white shadow-md"
+                  style={{
+                    backgroundColor: "var(--ws-emerald)",
+                    borderColor: "var(--ws-border)",
+                  }}
                   disabled={showFeedback}
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                 >
-                  Đã Xem
+                  Đã ghi nhớ
                 </motion.button>
               );
 
             case QuestionTypeEnum.FillInBlank:
               return (
-                <div className="flex flex-col items-center gap-3 w-4/5">
+                <div className="flex flex-col items-center gap-3 w-full max-w-md px-2">
                   <AnimatePresence>
                     {usedHint && (
                       <motion.div
                         initial={{ opacity: 0, y: -8 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0 }}
-                        className="bg-amber-950 border border-amber-700 text-amber-300 font-pixel text-sm px-4 py-2 rounded-lg text-center"
+                        className="ledger-box font-noto text-sm px-4 py-2 rounded text-center w-full border"
+                        style={{
+                          borderColor: "var(--ws-brass)",
+                          color: "var(--ws-brass)",
+                        }}
                       >
                         {question.hintText ?? "Hãy dựa vào nghĩa và ngữ cảnh của từ."}
                       </motion.div>
@@ -291,7 +295,12 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                     ref={inputRef}
                     type="text"
                     value={userAnswer}
-                    className="bg-gray-900 border-2 border-gray-600 focus:border-blue-500 p-3 rounded-lg w-full text-xl text-white font-pixel text-center focus:outline-none transition-colors"
+                    className="p-3 rounded w-full text-xl font-pixel text-center border-2 focus:outline-none transition-colors"
+                    style={{
+                      backgroundColor: "var(--ws-paper)",
+                      borderColor: "var(--ws-border)",
+                      color: "var(--ws-ink)",
+                    }}
                     autoFocus
                     onChange={(e) => setUserAnswer(e.target.value)}
                     onKeyDown={(e) => {
@@ -305,7 +314,11 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                   <motion.button
                     onClick={() => userAnswer.trim() && handleSubmitAnswer(userAnswer)}
                     disabled={showFeedback || waitingConfirm || !userAnswer.trim()}
-                    className="w-full py-2 bg-emerald-700 border border-emerald-500 rounded-lg font-pixel text-white text-sm hover:bg-emerald-600 disabled:opacity-40 transition-colors custom-cursor"
+                    className="w-full py-2.5 border-2 rounded font-pixel font-bold text-sm text-white disabled:opacity-40 transition-opacity custom-cursor"
+                    style={{
+                      backgroundColor: "var(--ws-emerald)",
+                      borderColor: "var(--ws-border)",
+                    }}
                     whileHover={{ scale: 1.01 }}
                     whileTap={{ scale: 0.98 }}
                   >
@@ -316,23 +329,28 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
 
             case QuestionTypeEnum.MultipleChoice:
               return (
-                <div className="grid grid-cols-2 gap-4 w-4/5">
+                <div className="grid grid-cols-2 gap-3 w-full max-w-lg px-2">
                   {question.options?.map((opt) => {
                     const isEliminated = eliminatedOptions.includes(opt);
                     return (
                       <motion.button
                         key={opt}
                         onClick={() => !isEliminated && handleSubmitAnswer(opt)}
-                        className={`p-4 rounded-lg font-pixel text-xl text-center transition-colors custom-cursor border ${isEliminated
-                          ? "bg-gray-800 border-gray-700 text-gray-600 cursor-not-allowed"
-                          : "bg-gray-800 border-gray-600 text-white hover:bg-emerald-800 hover:border-emerald-500 disabled:opacity-50"
+                        className={`p-3.5 sm:p-4 rounded font-pixel text-lg sm:text-xl text-center transition-colors custom-cursor border-2 ${isEliminated
+                          ? "opacity-40 cursor-not-allowed"
+                          : "hover:border-[var(--ws-soul)] hover:bg-[var(--ws-soul-soft)] disabled:opacity-50"
                           }`}
+                        style={{
+                          backgroundColor: isEliminated ? "var(--ws-paper-back)" : "var(--ws-paper-alt)",
+                          borderColor: isEliminated ? "var(--ws-border-soft)" : "var(--ws-border)",
+                          color: isEliminated ? "var(--ws-ink-muted)" : "var(--ws-ink)",
+                        }}
                         disabled={showFeedback || waitingConfirm || isEliminated}
-                        whileHover={!isEliminated ? { scale: 1.03, y: -1 } : {}}
-                        whileTap={!isEliminated ? { scale: 0.97 } : {}}
+                        whileHover={!isEliminated ? { scale: 1.02, y: -1 } : {}}
+                        whileTap={!isEliminated ? { scale: 0.98 } : {}}
                       >
                         {isEliminated ? (
-                          <span className="opacity-30 line-through">{opt}</span>
+                          <span className="line-through">{opt}</span>
                         ) : opt}
                       </motion.button>
                     );
@@ -342,34 +360,48 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
 
             case QuestionTypeEnum.Listening:
               return (
-                <div className="flex flex-col items-center gap-3 w-4/5 max-w-md">
+                <div className="flex flex-col items-center gap-3 w-full max-w-md px-2">
                   {/* Audio player */}
-                  <div className="w-full bg-gray-900 rounded-lg p-3 border border-gray-700">
+                  <div className="w-full ledger-box rounded p-3">
                     <div className="flex items-center justify-center gap-3 mb-2">
                       <motion.button
                         onClick={handlePlayAudio}
                         disabled={isPlaying || showFeedback}
-                        className={`px-5 py-2 rounded-full font-pixel text-sm border-2 disabled:opacity-50 transition-all ${isPlaying
-                          ? "bg-red-900 border-red-600 text-red-300"
-                          : "bg-blue-900 border-blue-600 text-blue-300 hover:bg-blue-800"
-                          }`}
+                        className="px-5 py-1.5 rounded-full font-pixel font-bold text-sm border-2 disabled:opacity-50 transition-all"
+                        style={
+                          isPlaying
+                            ? {
+                                backgroundColor: "var(--ws-crimson)",
+                                borderColor: "var(--ws-border)",
+                                color: "#ffffff",
+                              }
+                            : {
+                                backgroundColor: "var(--ws-soul)",
+                                borderColor: "var(--ws-border)",
+                                color: "var(--ws-text-on-soul)",
+                              }
+                        }
                         whileHover={{ scale: 1.04 }}
                         whileTap={{ scale: 0.96 }}
                       >
-                        {isPlaying ? "⏸ Playing..." : "▶ Play"}
+                        {isPlaying ? "⏸ Đang phát..." : "▶ Nghe phát âm"}
                       </motion.button>
                     </div>
 
                     {audioDuration > 0 && (
                       <div className="space-y-1">
-                        <div className="w-full bg-gray-700 rounded-full h-1.5">
+                        <div
+                          className="w-full rounded-full h-1.5 overflow-hidden"
+                          style={{ backgroundColor: "var(--ws-paper-back)" }}
+                        >
                           <motion.div
-                            className="bg-blue-500 h-1.5 rounded-full"
+                            className="h-1.5 rounded-full"
+                            style={{ backgroundColor: "var(--ws-soul)" }}
                             animate={{ width: `${audioProgress}%` }}
                             transition={{ duration: 0.1 }}
                           />
                         </div>
-                        <div className="flex justify-between text-xs text-gray-500 font-pixel">
+                        <div className="flex justify-between text-xs font-pixel" style={{ color: "var(--ws-ink-muted)" }}>
                           <span>{Math.floor(audioProgress)}%</span>
                           <span>{Math.floor(audioDuration)}s</span>
                         </div>
@@ -395,7 +427,11 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                         initial={{ opacity: 0, y: -8 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0 }}
-                        className="bg-amber-950 border border-amber-700 text-amber-300 font-pixel text-sm px-4 py-2 rounded-lg tracking-widest"
+                        className="ledger-box font-pixel text-sm px-4 py-2 rounded tracking-widest border w-full text-center"
+                        style={{
+                          borderColor: "var(--ws-brass)",
+                          color: "var(--ws-brass)",
+                        }}
                       >
                         {question.hintText ?? "Nghe lại chậm và chú ý từng âm tiết."}
                       </motion.div>
@@ -405,8 +441,13 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                   <input
                     type="text"
                     value={userAnswer}
-                    placeholder="Type what you hear..."
-                    className="bg-gray-900 border-2 border-gray-600 focus:border-purple-500 p-3 rounded-lg w-full text-white font-pixel text-center text-lg focus:outline-none transition-colors disabled:opacity-50"
+                    placeholder="Gõ từ bạn nghe được..."
+                    className="p-3 rounded w-full font-pixel text-center text-lg border-2 focus:outline-none transition-colors disabled:opacity-50"
+                    style={{
+                      backgroundColor: "var(--ws-paper)",
+                      borderColor: "var(--ws-border)",
+                      color: "var(--ws-ink)",
+                    }}
                     autoFocus
                     disabled={showFeedback || waitingConfirm}
                     onChange={(e) => setUserAnswer(e.target.value)}
@@ -419,7 +460,12 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                   <motion.button
                     onClick={() => userAnswer.trim() && handleSubmitAnswer(userAnswer)}
                     disabled={showFeedback || waitingConfirm || !userAnswer.trim()}
-                    className="w-full py-2 bg-purple-800 border border-purple-600 rounded-lg font-pixel text-purple-200 text-sm hover:bg-purple-700 disabled:opacity-40 transition-colors custom-cursor"
+                    className="w-full py-2.5 border-2 rounded font-pixel font-bold text-sm disabled:opacity-40 transition-opacity custom-cursor"
+                    style={{
+                      backgroundColor: "var(--ws-soul)",
+                      borderColor: "var(--ws-border)",
+                      color: "var(--ws-text-on-soul)",
+                    }}
                     whileHover={{ scale: 1.01 }}
                     whileTap={{ scale: 0.98 }}
                   >
@@ -429,35 +475,47 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
               );
 
             default:
-              return <div className="text-white font-pixel">Lỗi loại câu hỏi</div>;
+              return <div className="font-pixel" style={{ color: "var(--ws-ink)" }}>Lỗi loại câu hỏi</div>;
           }
         })()}
       </div>
 
       {/* ── Hint Footer ── */}
       {showHintButton && !waitingConfirm && (
-        <div className="flex items-center justify-between px-4 py-2 border-t border-gray-700 bg-gray-900 bg-opacity-60">
+        <div
+          className="flex items-center justify-between px-4 py-2 border-t-2"
+          style={{
+            backgroundColor: "var(--ws-paper-alt)",
+            borderColor: "var(--ws-border-soft)",
+          }}
+        >
           <button
             onClick={handleUseHint}
             disabled={usedHint || isConsumingHint || !hintBalance || hintBalance <= 0 || showFeedback}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-full font-pixel text-xs transition-colors border ${usedHint
-              ? "bg-gray-800 text-gray-500 border-gray-700 opacity-50 cursor-not-allowed"
-              : !hintBalance || hintBalance <= 0
-                ? "bg-red-950 text-red-400 border-red-800 opacity-50 cursor-not-allowed"
-                : "bg-amber-950 text-amber-300 border-amber-700 hover:bg-amber-900 custom-cursor"
-              }`}
+            className="flex items-center gap-2 px-3 py-1 rounded-full font-pixel text-xs font-bold transition-opacity border custom-cursor disabled:opacity-45 disabled:cursor-not-allowed"
+            style={{
+              backgroundColor: "var(--ws-paper)",
+              borderColor: !hintBalance || hintBalance <= 0 ? "var(--ws-crimson)" : "var(--ws-brass)",
+              color: !hintBalance || hintBalance <= 0 ? "var(--ws-crimson)" : "var(--ws-brass)",
+            }}
           >
-            <span>💡 Gợi ý</span>
-            <span className="bg-black bg-opacity-40 px-1.5 py-0.5 rounded-full text-xs">
+            <span>Gợi ý</span>
+            <span
+              className="px-1.5 py-0.5 rounded-full text-[11px]"
+              style={{
+                backgroundColor: "var(--ws-paper-back)",
+                color: "var(--ws-ink)",
+              }}
+            >
               {hintBalance ?? 0}
             </span>
           </button>
-          <span className="text-xs text-gray-600 font-pixel">
+          <span className="text-xs font-noto" style={{ color: "var(--ws-ink-muted)" }}>
             {question.questionType === QuestionTypeEnum.Flashcard
               ? ""
               : question.questionType === QuestionTypeEnum.MultipleChoice
-                ? "Nhấn để trả lời"
-                : "Nhấn enter để xác nhận"}
+                ? "Chọn một đáp án"
+                : "Nhấn Enter để xác nhận"}
           </span>
         </div>
       )}

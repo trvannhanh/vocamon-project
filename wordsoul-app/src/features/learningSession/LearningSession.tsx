@@ -288,12 +288,12 @@ const LearningSession: React.FC = () => {
 
   const getMessage = () => {
     if (mode === "learning" && sessionData && "isPetAlreadyOwned" in sessionData) {
-      if (sessionData.isPetAlreadyOwned) return "Bạn đã sở hữu pet này!";
+      if (sessionData.isPetAlreadyOwned) return "Bạn đã sở hữu sinh vật này.";
       if (sessionData.isPetRewardGranted)
-        return `Chúc mừng! Bạn đã bắt được ${sessionData.petName}!`;
-      return `${sessionData.petName} đã bỏ trốn!`;
+        return `Đã thu phục thành công ${sessionData.petName}.`;
+      return `${sessionData.petName} đã rời khỏi vùng thực địa.`;
     }
-    return sessionData?.message || "Hoàn thành phiên học!";
+    return sessionData?.message || "Hoàn thành phiên học.";
   };
 
   // ─── Render gates ────────────────────────────────────────────────
@@ -309,7 +309,7 @@ const LearningSession: React.FC = () => {
   }
 
   return (
-    <div className="h-screen w-screen bg-gray-900 flex flex-col items-center justify-between pixel-background relative overflow-hidden">
+    <div className="h-screen w-screen desk-bg flex flex-col items-center justify-center p-2 sm:p-4 relative overflow-hidden">
 
       {/* ── Buff Badge ── */}
       {(buffName || buffPet) && (
@@ -325,8 +325,31 @@ const LearningSession: React.FC = () => {
         />
       )}
 
-      {/* ── Main container ── */}
-      <div className="w-full h-full bg-gray-800 border-4 border-black rounded-lg flex flex-col overflow-hidden">
+      {/* ── Main Grimoire Slate Container ── */}
+      <div className="double-ink w-full max-w-5xl h-full max-h-[860px] rounded-lg flex flex-col overflow-hidden relative">
+        {/* Top Session Utility Strip */}
+        <div
+          className="flex items-center justify-between px-3 sm:px-4 py-2 border-b-2"
+          style={{
+            backgroundColor: "var(--ws-paper-back)",
+            borderColor: "var(--ws-border-soft)",
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            className="desk-tool px-2.5 py-1 rounded font-pixel text-xs font-bold cursor-pointer"
+          >
+            ← Thoát phiên
+          </button>
+          <span
+            className="font-pixel text-xs uppercase tracking-widest font-bold"
+            style={{ color: "var(--ws-ink-muted)" }}
+          >
+            {mode === "learning" ? "Ghi chép thực địa" : "Ôn tập đồng hành"}
+          </span>
+          <span className="w-20 hidden sm:inline-block" aria-hidden="true" />
+        </div>
 
         {/* Progress bar — always shown */}
         <PokemonProgressBar
@@ -338,9 +361,12 @@ const LearningSession: React.FC = () => {
 
         {/* ── LEARNING MODE ── */}
         {mode === "learning" && (
-          <>
-            <div className="flex-1 bg-gray-700 border-b-4 border-black p-4 h-1/2">
-              <div className="h-full bg-black border-2 border-white rounded-sm flex items-center justify-center">
+          <div className="flex-1 flex flex-col overflow-hidden min-h-0" style={{ backgroundColor: "var(--ws-paper)" }}>
+            <div
+              className="flex-1 border-b-2 p-3 sm:p-4 min-h-0"
+              style={{ borderColor: "var(--ws-border-soft)" }}
+            >
+              <div className="h-full ledger-box rounded flex items-center justify-center">
                 <GameScreen
                   question={currentQuestion}
                   loading={loading}
@@ -350,8 +376,14 @@ const LearningSession: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex-1 bg-gray-700 p-4 h-1/2">
-              <div className="h-full bg-black border-2 border-white rounded-sm flex items-center justify-center overflow-hidden">
+            <div className="flex-1 p-3 sm:p-4 min-h-0">
+              <div
+                className="h-full rounded border flex items-center justify-center overflow-hidden"
+                style={{
+                  backgroundColor: "var(--ws-paper)",
+                  borderColor: "var(--ws-border-soft)",
+                }}
+              >
                 <AnswerScreen
                   question={currentQuestion}
                   loading={loading}
@@ -365,12 +397,12 @@ const LearningSession: React.FC = () => {
                 />
               </div>
             </div>
-          </>
+          </div>
         )}
 
         {/* ── REVIEW MODE ── */}
         {mode === "review" && (
-          <div className="flex-1 overflow-hidden">
+          <div className="flex-1 overflow-hidden min-h-0">
             <ReviewLayout
               ref={reviewLayoutRef}
               question={currentQuestion}
@@ -421,14 +453,15 @@ const LearningSession: React.FC = () => {
       <AnimatePresence>
         {showPopup && answeredQuestion && (
           <motion.div
-            className="absolute inset-0 flex items-center justify-center bg-transparent z-50"
+            className="absolute inset-0 flex items-center justify-center p-4 z-50"
+            style={{ backgroundColor: "rgba(10, 12, 18, 0.45)" }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
           >
             <motion.div
-              className="bg-gray-800 p-8 rounded-xl border-4 border-indigo-500 text-white font-pixel text-center w-11/12 max-w-lg shadow-2xl"
+              className="double-ink p-6 sm:p-8 rounded-lg font-pixel text-center w-full max-w-lg"
               initial={{ scale: 0.85, y: 40 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.85, y: 40 }}
@@ -436,40 +469,70 @@ const LearningSession: React.FC = () => {
             >
               {/* Word Header with Speaker and CEFR Level */}
               <div className="flex items-center justify-center gap-3 mb-3 flex-wrap">
-                <h2 className="text-4xl text-yellow-300 font-bold">{answeredQuestion.word}</h2>
+                <h2 className="text-3xl sm:text-4xl font-bold" style={{ color: "var(--ws-brass)" }}>
+                  {answeredQuestion.word}
+                </h2>
                 {answeredQuestion.cefrLevel && (
-                  <span className="text-xs bg-indigo-900 border border-indigo-600 px-2 py-0.5 rounded text-indigo-300 font-pixel font-bold uppercase">
+                  <span
+                    className="text-xs border px-2 py-0.5 rounded font-pixel font-bold uppercase"
+                    style={{
+                      backgroundColor: "var(--ws-soul-soft)",
+                      borderColor: "var(--ws-soul)",
+                      color: "var(--ws-soul)",
+                    }}
+                  >
                     {answeredQuestion.cefrLevel}
                   </span>
                 )}
                 <button
                   onClick={() => playWordAudio(answeredQuestion.word ?? "", answeredQuestion.pronunciationUrl)}
                   disabled={isPlayingWordAudio}
-                  className="text-yellow-400 hover:text-yellow-300 disabled:opacity-50 transition-colors p-1"
+                  className="disabled:opacity-50 transition-opacity p-1.5 rounded border hover:opacity-80 cursor-pointer"
+                  style={{
+                    color: "var(--ws-brass)",
+                    borderColor: "var(--ws-border-soft)",
+                    backgroundColor: "var(--ws-paper-alt)",
+                  }}
                   title="Phát âm từ"
                 >
                   {isPlayingWordAudio ? (
-                    <svg className="w-6 h-6 animate-pulse" fill="currentColor" viewBox="0 0 20 20">
+                    <svg className="w-5 h-5 animate-pulse" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.617.784L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.797-3.784a1 1 0 011 .076zM12.293 7.293a1 1 0 011.414 0A5.003 5.003 0 0115 10a5.003 5.003 0 01-1.293 2.707 1 1 0 01-1.414-1.414A3.003 3.003 0 0013 10a3.003 3.003 0 00-.707-1.293 1 1 0 010-1.414z" clipRule="evenodd" />
                     </svg>
                   ) : (
-                    <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.617.784L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.797-3.784a1 1 0 011 .076z" clipRule="evenodd" />
                     </svg>
                   )}
                 </button>
               </div>
 
-              <p className="text-xl mb-2 text-gray-200">Nghĩa: {answeredQuestion.meaning}</p>
+              <p className="text-lg sm:text-xl mb-2 font-noto font-medium" style={{ color: "var(--ws-ink)" }}>
+                Nghĩa: {answeredQuestion.meaning}
+              </p>
 
-              <div className="flex justify-center gap-4 text-xs mb-4 text-gray-400">
+              <div className="flex justify-center gap-3 text-xs mb-4 flex-wrap">
                 {answeredQuestion.pronunciation && (
-                  <span className="text-blue-300 font-mono">
+                  <span
+                    className="font-mono px-2 py-0.5 rounded border"
+                    style={{
+                      color: "var(--ws-soul)",
+                      borderColor: "var(--ws-soul)",
+                      backgroundColor: "var(--ws-soul-soft)",
+                    }}
+                  >
                     [{answeredQuestion.pronunciation}]
                   </span>
                 )}
                 {answeredQuestion.partOfSpeech && (
-                  <span className="text-amber-300 italic">
+                  <span
+                    className="italic px-2 py-0.5 rounded border"
+                    style={{
+                      color: "var(--ws-brass)",
+                      borderColor: "var(--ws-border-soft)",
+                      backgroundColor: "var(--ws-paper-alt)",
+                    }}
+                  >
                     ({answeredQuestion.partOfSpeech})
                   </span>
                 )}
@@ -478,16 +541,22 @@ const LearningSession: React.FC = () => {
               {answeredQuestion.imageUrl && (
                 <img
                   src={answeredQuestion.imageUrl}
-                  alt={answeredQuestion.word ?? "Vocabulary illustration"}
-                  className="w-32 h-32 object-contain mx-auto mb-4 rounded border border-gray-600 shadow"
+                  alt={answeredQuestion.word ?? "Minh họa từ vựng"}
+                  className="w-28 h-28 object-contain mx-auto mb-4 rounded border p-1 bg-[var(--ws-paper-alt)]"
+                  style={{ borderColor: "var(--ws-border-soft)" }}
                 />
               )}
 
               {/* Description */}
               {answeredQuestion.description && (
-                <div className="border-l-4 border-emerald-500 pl-3 bg-gray-900 bg-opacity-40 p-3 rounded mb-3 text-left">
-                  <p className="text-xs text-emerald-400 font-pixel uppercase tracking-wider mb-1">Định nghĩa</p>
-                  <p className="text-sm text-gray-200 leading-relaxed font-sans">
+                <div
+                  className="ledger-box border-l-4 p-3 rounded mb-3 text-left"
+                  style={{ borderLeftColor: "var(--ws-emerald)" }}
+                >
+                  <p className="text-xs font-pixel font-bold uppercase tracking-wider mb-1" style={{ color: "var(--ws-emerald)" }}>
+                    Định nghĩa
+                  </p>
+                  <p className="text-sm leading-relaxed font-noto" style={{ color: "var(--ws-ink)" }}>
                     {answeredQuestion.description}
                   </p>
                 </div>
@@ -495,11 +564,16 @@ const LearningSession: React.FC = () => {
 
               {/* Example sentence */}
               {answeredQuestion.exampleSentence && (
-                <div className="flex items-start gap-2 border-l-4 border-indigo-500 pl-3 bg-gray-900 bg-opacity-40 p-3 rounded mb-4 text-left">
+                <div
+                  className="ledger-box flex items-start gap-2 border-l-4 p-3 rounded mb-4 text-left"
+                  style={{ borderLeftColor: "var(--ws-soul)" }}
+                >
                   <div className="flex-1">
-                    <p className="text-xs text-indigo-400 font-pixel uppercase tracking-wider mb-1">Ví dụ</p>
-                    <p className="text-sm italic text-gray-300 leading-relaxed font-sans">
-                      "{answeredQuestion.exampleSentence}"
+                    <p className="text-xs font-pixel font-bold uppercase tracking-wider mb-1" style={{ color: "var(--ws-soul)" }}>
+                      Ví dụ
+                    </p>
+                    <p className="text-sm italic leading-relaxed font-noto" style={{ color: "var(--ws-ink)" }}>
+                      &ldquo;{answeredQuestion.exampleSentence}&rdquo;
                     </p>
                   </div>
                   <button
@@ -508,7 +582,12 @@ const LearningSession: React.FC = () => {
                       answeredQuestion.exampleSentenceAudioUrl
                     )}
                     disabled={isPlayingExampleAudio}
-                    className="text-teal-400 hover:text-teal-300 disabled:opacity-50 transition-colors p-1 flex-shrink-0 self-center"
+                    className="disabled:opacity-50 transition-opacity p-1.5 rounded border hover:opacity-80 flex-shrink-0 self-center cursor-pointer"
+                    style={{
+                      color: "var(--ws-soul)",
+                      borderColor: "var(--ws-border-soft)",
+                      backgroundColor: "var(--ws-paper)",
+                    }}
                     title="Phát câu ví dụ"
                   >
                     {isPlayingExampleAudio ? (
@@ -526,9 +605,14 @@ const LearningSession: React.FC = () => {
 
               <motion.button
                 onClick={confirmAndNext}
-                className="mt-2 px-8 py-3 bg-indigo-700 border-2 border-indigo-400 rounded-xl font-pixel text-white text-base hover:bg-indigo-600 transition-colors custom-cursor shadow-lg w-full"
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.96 }}
+                className="mt-2 px-8 py-3 border-2 rounded font-pixel font-bold text-base hover:opacity-90 transition-opacity custom-cursor w-full"
+                style={{
+                  backgroundColor: "var(--ws-soul)",
+                  borderColor: "var(--ws-border)",
+                  color: "var(--ws-text-on-soul)",
+                }}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.97 }}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
@@ -544,26 +628,28 @@ const LearningSession: React.FC = () => {
       <AnimatePresence>
         {showRewardAnimation && sessionData && captureComplete && (
           <motion.div
-            className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-80 z-50"
+            className="absolute inset-0 flex items-center justify-center p-4 z-50"
+            style={{ backgroundColor: "rgba(10, 12, 18, 0.58)" }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3 }}
           >
-            <div className="flex flex-col items-center justify-center text-center bg-opacity-70 p-4 rounded-lg w-3/4 h-3/4 max-w-4xl bg-gray-800 border-4 border-white">
+            <div className="double-ink flex flex-col items-center justify-center text-center p-7 sm:p-8 rounded-lg w-full max-w-xl">
               {mode === "learning" &&
                 !("isPetRewardGranted" in sessionData && sessionData.isPetRewardGranted) && (
                   <motion.p
-                    className="text-red-400 font-pixel mb-4"
+                    className="font-pixel font-bold mb-4 text-sm"
+                    style={{ color: "var(--ws-crimson)" }}
                     initial={{ scale: 0.8, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                   >
                     {"petName" in sessionData && sessionData.petName
-                      ? `${sessionData.petName} đã bỏ trốn!`
-                      : "No new pet reward available"}
+                      ? `${sessionData.petName} đã rời khỏi vùng thực địa.`
+                      : "Chưa thu phục thêm sinh vật mới"}
                   </motion.p>
                 )}
-              {/* Review mode: friendly "pet is full" message */}
+              {/* Review mode: friendly companion fullness summary */}
               {mode === "review" && (
                 <motion.div
                   className="flex flex-col items-center gap-2 mb-4"
@@ -582,39 +668,42 @@ const LearningSession: React.FC = () => {
                         onError={(e) => { e.currentTarget.src = userPet.imageUrl; }}
                       />
                       <motion.p
-                        className="text-green-300 font-pixel text-lg"
+                        className="font-pixel font-bold text-lg"
+                        style={{ color: "var(--ws-emerald)" }}
                         animate={{ scale: [1, 1.05, 1] }}
                         transition={{ duration: 2, repeat: Infinity }}
                       >
-                        {userPet.name} đã no rồi!
+                        {userPet.name} đã no nê.
                       </motion.p>
                     </>
                   ) : (
                     <motion.p
-                      className="text-green-300 font-pixel text-2xl"
+                      className="font-pixel font-bold text-2xl"
+                      style={{ color: "var(--ws-emerald)" }}
                       animate={{ scale: [1, 1.05, 1] }}
                       transition={{ duration: 2, repeat: Infinity }}
                     >
-                      Phiên ôn tập hoàn thành!
+                      Phiên ôn tập hoàn thành.
                     </motion.p>
                   )}
                 </motion.div>
               )}
 
               <motion.h2
-                className="text-xl text-white font-pixel mb-4"
+                className="text-xl font-pixel font-bold mb-4"
+                style={{ color: "var(--ws-ink)" }}
                 initial={{ y: 20, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
               >
                 {getMessage()}
               </motion.h2>
 
-              <div className="space-y-2 mb-4">
-                <motion.p className="text-green-400 font-pixel">
+              <div className="space-y-1.5 mb-5">
+                <motion.p className="font-pixel font-bold" style={{ color: "var(--ws-emerald)" }}>
                   Kinh nghiệm: +{sessionData.xpEarned}
                 </motion.p>
                 {mode === "review" && "apEarned" in sessionData && (
-                  <motion.p className="text-blue-400 font-pixel">
+                  <motion.p className="font-pixel font-bold" style={{ color: "var(--ws-soul)" }}>
                     Điểm nâng cấp: +{sessionData.apEarned}
                   </motion.p>
                 )}
@@ -625,7 +714,8 @@ const LearningSession: React.FC = () => {
                 sessionData.petId &&
                 sessionData.isPetRewardGranted && (
                   <motion.div
-                    className="flex flex-col items-center space-y-2 mb-6 p-4 bg-yellow-900 bg-opacity-80 rounded-lg"
+                    className="ledger-box flex flex-col items-center space-y-2 mb-6 p-4 rounded border w-full max-w-xs"
+                    style={{ borderColor: "var(--ws-brass)" }}
                     initial={{ scale: 0, rotate: 180 }}
                     animate={{ scale: 1, rotate: 0 }}
                     transition={{ delay: 0.5, type: "spring" }}
@@ -633,26 +723,31 @@ const LearningSession: React.FC = () => {
                     <img
                       src={`https://img.pokemondb.net/sprites/black-white/anim/normal/${encounteredPet?.name.toLowerCase()}.gif`}
                       alt={sessionData.petName}
-                      className="w-50 h-50 object-contain pixel-art rounded-lg border-2 border-yellow-400"
+                      className="w-28 h-28 object-contain pixel-art rounded border p-1 bg-[var(--ws-paper)]"
+                      style={{ borderColor: "var(--ws-brass)" }}
                       onError={(e) => {
                         e.currentTarget.src = encounteredPet?.imageUrl ?? "";
                       }}
                     />
-                    <h3 className="text-yellow-300 font-pixel text-lg">
+                    <h3 className="font-pixel font-bold text-lg" style={{ color: "var(--ws-brass)" }}>
                       {sessionData.petName}
                     </h3>
-                    <div className="text-xs text-yellow-200 space-y-1">
-                      <p>Type: {sessionData.petType}</p>
-                      <p>Rarity: {sessionData.petRarity}</p>
+                    <div className="text-xs font-noto space-y-0.5" style={{ color: "var(--ws-ink-muted)" }}>
+                      <p>Hệ: {sessionData.petType}</p>
+                      <p>Độ hiếm: {sessionData.petRarity}</p>
                     </div>
                   </motion.div>
                 )}
 
               <motion.button
                 onClick={handleCloseReward}
-                className="bg-emerald-600 px-6 py-3 rounded-lg text-white font-pixel border-2 border-white hover:bg-emerald-700 transition-colors custom-cursor"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
+                className="px-7 py-2.5 rounded text-white font-pixel font-bold border-2 hover:opacity-90 transition-opacity custom-cursor"
+                style={{
+                  backgroundColor: "var(--ws-emerald)",
+                  borderColor: "var(--ws-border)",
+                }}
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.96 }}
                 initial={{ y: 20, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.8 }}

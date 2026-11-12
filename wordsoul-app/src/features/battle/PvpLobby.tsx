@@ -15,12 +15,12 @@ import type {
     BattleHistoryDetailDto,
 } from '../../services/pvp';
 
-const TIER_COLORS: Record<string, { text: string; glow: string; bg: string; border: string }> = {
-    Bronze: { text: 'text-orange-400', glow: 'rgba(251,146,60,0.6)', bg: 'bg-orange-900/20', border: 'border-orange-500/40' },
-    Silver: { text: 'text-gray-300', glow: 'rgba(156,163,175,0.6)', bg: 'bg-gray-700/30', border: 'border-gray-400/40' },
-    Gold: { text: 'text-yellow-400', glow: 'rgba(250,204,21,0.6)', bg: 'bg-yellow-900/20', border: 'border-yellow-500/40' },
-    Platinum: { text: 'text-blue-300', glow: 'rgba(147,197,253,0.6)', bg: 'bg-blue-900/20', border: 'border-blue-400/40' },
-    Diamond: { text: 'text-cyan-300', glow: 'rgba(103,232,249,0.6)', bg: 'bg-cyan-900/20', border: 'border-cyan-400/40' },
+const TIER_COLORS: Record<string, { color: string }> = {
+    Bronze: { color: '#b4742a' },
+    Silver: { color: 'var(--ws-ink-muted)' },
+    Gold: { color: '#b8860b' },
+    Platinum: { color: '#2b5f8e' },
+    Diamond: { color: 'var(--ws-emerald)' },
 };
 
 const TIER_ICONS: Record<string, string> = {
@@ -144,66 +144,88 @@ export default function PvpLobby() {
 
                     let multText = '';
                     if (round.typeMultiplier > 1) {
-                        multText = ' (Siêu hiệu quả! 🔥)';
+                        multText = ' (Siêu hiệu quả)';
                     } else if (round.typeMultiplier < 1 && round.typeMultiplier > 0) {
-                        multText = ' (Không hiệu quả lắm... 💧)';
+                        multText = ' (Ít hiệu quả)';
                     }
 
                     dmgText = `${attackerName} gây ${round.damageDealt} sát thương lên ${activePet.displayName}${multText}. HP còn: ${activePet.currentHp}/${activePet.maxHp}`;
 
                     if (isFainted) {
-                        faintText = `💀 ${activePet.displayName} của ${defenderName} đã bị hạ gục!`;
+                        faintText = `${activePet.displayName} của ${defenderName} đã ngất.`;
                     }
                 }
             } else {
                 dmgText = 'Không ai chịu sát thương.';
             }
 
-            const p1AnsColor = round.p1Correct ? 'text-green-400' : 'text-red-400';
-            const p2AnsColor = round.p2Correct ? 'text-green-400' : 'text-red-400';
+            const playersRound = [
+                { name: detail.p1.name, correct: round.p1Correct, answer: round.p1Answer, ms: round.p1AnswerMs, score: round.p1Score },
+                { name: detail.p2.name, correct: round.p2Correct, answer: round.p2Answer, ms: round.p2AnswerMs, score: round.p2Score },
+            ];
 
             return (
-                <div key={round.roundIndex} className="bg-black/40 border border-gray-800 rounded-xl p-4 space-y-3 font-noto">
-                    <div className="flex justify-between items-center border-b border-gray-800 pb-2">
-                        <span className="font-press text-[10px] text-purple-400">ROUND {round.roundIndex + 1}</span>
+                <div
+                    key={round.roundIndex}
+                    className="ledger-box p-3.5 space-y-2.5 font-noto"
+                    style={{ background: 'var(--ws-paper-alt)' }}
+                >
+                    <div
+                        className="flex justify-between items-center border-b pb-2"
+                        style={{ borderColor: 'var(--ws-border-soft)' }}
+                    >
+                        <span className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-soul)' }}>
+                            LƯỢT {round.roundIndex + 1}
+                        </span>
                         <div className="text-right">
-                            <span className="font-press text-[11px] text-yellow-400 tracking-wider uppercase">{round.word}</span>
-                            <span className="text-xs text-gray-400 ml-2">({round.meaning})</span>
+                            <span className="font-display-serif text-sm font-bold uppercase tracking-wide" style={{ color: 'var(--ws-ink)' }}>
+                                {round.word}
+                            </span>
+                            <span className="text-xs ml-2" style={{ color: 'var(--ws-ink-muted)' }}>
+                                ({round.meaning})
+                            </span>
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4 text-xs">
-                        <div className="bg-slate-900/50 p-2.5 rounded-lg border border-slate-800">
-                            <div className="font-pixel text-[9px] text-gray-500 mb-1">{detail.p1.name.toUpperCase()}</div>
-                            <div className="flex flex-col">
-                                <span className={`font-semibold ${p1AnsColor}`}>
-                                    {round.p1Correct ? '✓' : '✗'} {round.p1Answer || '[Không trả lời]'}
-                                </span>
-                                <span className="text-[10px] text-gray-500 mt-0.5">Thời gian: {round.p1AnswerMs ? `${round.p1AnswerMs}ms` : '-'}</span>
-                                <span className="text-[10px] text-gray-400">Điểm round: +{round.p1Score ?? 0}</span>
+                    <div className="grid grid-cols-2 gap-3 text-xs">
+                        {playersRound.map((p, idx) => (
+                            <div
+                                key={idx}
+                                className="p-2.5 border"
+                                style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}
+                            >
+                                <div className="font-pixel text-[11px] mb-1 truncate" style={{ color: 'var(--ws-ink-muted)' }}>
+                                    {p.name.toUpperCase()}
+                                </div>
+                                <div className="flex flex-col">
+                                    <span
+                                        className="font-semibold"
+                                        style={{ color: p.correct ? 'var(--ws-emerald)' : 'var(--ws-crimson)' }}
+                                    >
+                                        {p.correct ? '✓' : '✗'} {p.answer || '[Không trả lời]'}
+                                    </span>
+                                    <span className="text-[11px] mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                                        Thời gian: {p.ms ? `${p.ms}ms` : '-'}
+                                    </span>
+                                    <span className="text-[11px]" style={{ color: 'var(--ws-ink-muted)' }}>
+                                        Điểm lượt: +{p.score ?? 0}
+                                    </span>
+                                </div>
                             </div>
-                        </div>
-
-                        <div className="bg-slate-900/50 p-2.5 rounded-lg border border-slate-800">
-                            <div className="font-pixel text-[9px] text-gray-500 mb-1">{detail.p2.name.toUpperCase()}</div>
-                            <div className="flex flex-col">
-                                <span className={`font-semibold ${p2AnsColor}`}>
-                                    {round.p2Correct ? '✓' : '✗'} {round.p2Answer || '[Không trả lời]'}
-                                </span>
-                                <span className="text-[10px] text-gray-500 mt-0.5">Thời gian: {round.p2AnswerMs ? `${round.p2AnswerMs}ms` : '-'}</span>
-                                <span className="text-[10px] text-gray-400">Điểm round: +{round.p2Score ?? 0}</span>
-                            </div>
-                        </div>
+                        ))}
                     </div>
 
-                    <div className="bg-purple-950/15 border border-purple-900/30 p-2.5 rounded-lg text-xs space-y-1">
-                        <div className="text-purple-300 flex items-center gap-1.5">
-                            <span>⚔️</span>
+                    <div
+                        className="p-2.5 border text-xs space-y-1"
+                        style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}
+                    >
+                        <div className="flex items-center gap-1.5" style={{ color: 'var(--ws-ink)' }}>
+                            <span>⚔</span>
                             <span>{dmgText}</span>
                         </div>
                         {faintText && (
-                            <div className="text-red-400 font-bold flex items-center gap-1.5 animate-pulse mt-1">
-                                <span>{faintText}</span>
+                            <div className="font-semibold" style={{ color: 'var(--ws-crimson)' }}>
+                                {faintText}
                             </div>
                         )}
                     </div>
@@ -213,522 +235,583 @@ export default function PvpLobby() {
     };
 
     return (
-        <div className="min-h-screen text-white flex flex-col items-center py-8 px-4 relative overflow-hidden"
-            style={{ background: 'linear-gradient(160deg, rgb(2,6,23) 0%, rgba(88,28,135,0.1) 50%, rgb(2,6,23) 100%)' }}>
+        <div className="space-y-4">
+            {/* Personal Rating Card */}
+            {!ratingLoading && ratingInfo && tierStyle && (
+                <div className="double-ink p-3.5" style={{ background: 'var(--ws-paper-alt)' }}>
+                    <div className="flex items-center gap-3 mb-3">
+                        <div
+                            className="w-11 h-11 shrink-0 flex items-center justify-center text-2xl border-2"
+                            style={{ background: 'var(--ws-paper)', borderColor: tierStyle.color }}
+                        >
+                            {TIER_ICONS[ratingInfo.tier] ?? '🏆'}
+                        </div>
+                        <div>
+                            <div className="font-pixel text-[10px] uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
+                                Hạng đấu trường
+                            </div>
+                            <div className="font-display-serif text-base font-bold" style={{ color: tierStyle.color }}>
+                                {ratingInfo.tier.toUpperCase()}
+                            </div>
+                        </div>
+                        <div className="ml-auto text-right">
+                            <div className="font-pixel text-[10px] uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
+                                Điểm ELO
+                            </div>
+                            <div className="font-pixel text-base font-bold" style={{ color: 'var(--ws-ink)' }}>
+                                {ratingInfo.pvpRating}
+                            </div>
+                        </div>
+                    </div>
 
-            {/* Background glow */}
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] rounded-full opacity-10 blur-3xl pointer-events-none"
-                style={{ background: 'radial-gradient(ellipse, #7c3aed, transparent)' }} />
+                    <div className="grid grid-cols-3 gap-2">
+                        <div className="text-center py-1.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
+                            <div className="font-pixel text-[10px]" style={{ color: 'var(--ws-emerald)' }}>THẮNG</div>
+                            <div className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>{ratingInfo.pvpWins}</div>
+                        </div>
+                        <div className="text-center py-1.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
+                            <div className="font-pixel text-[10px]" style={{ color: 'var(--ws-crimson)' }}>THUA</div>
+                            <div className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>{ratingInfo.pvpLosses}</div>
+                        </div>
+                        <div className="text-center py-1.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
+                            <div className="font-pixel text-[10px]" style={{ color: 'var(--ws-soul)' }}>TỈ LỆ THẮNG</div>
+                            <div className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
+                                {winRate !== null ? `${winRate}%` : '-'}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+            {ratingLoading && (
+                <div className="h-28 ledger-box animate-pulse" style={{ background: 'var(--ws-paper-alt)' }} />
+            )}
 
-            {/* Top Bar Navigation */}
-            <div className="w-full max-w-7xl flex justify-between items-center mb-6 z-10">
-                <button onClick={() => navigate('/home')}
-                    className="text-gray-400 hover:text-white font-pixel text-lg flex items-center gap-1 transition-colors custom-cursor">
-                    ← Home
-                </button>
-                <div className="text-right">
-                    <h1 className="font-pixel text-2xl md:text-3xl text-purple-400 tracking-wider"
-                        style={{ textShadow: '0 0 15px rgba(168,85,247,0.5)' }}>
-                        ĐẤU TRƯỜNG XẾP HẠNG
-                    </h1>
+            {/* Quick Matchmaking */}
+            <div className="double-ink p-3.5" style={{ background: 'var(--ws-paper-alt)' }}>
+                <div className="flex items-center justify-between gap-3">
+                    <div>
+                        <h3 className="font-display-serif text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
+                            Tìm trận xếp hạng
+                        </h3>
+                        <p className="font-noto text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+                            Ghép cặp tự động theo điểm ELO.
+                        </p>
+                    </div>
+                    <button
+                        id="btn-find-match"
+                        type="button"
+                        onClick={() => navigate('/pvp/pets?mode=matchmaking')}
+                        className="px-4 py-2 font-pixel text-xs font-bold border transition-opacity hover:opacity-90 shrink-0"
+                        style={{
+                            background: 'var(--ws-crimson)',
+                            borderColor: 'var(--ws-border)',
+                            color: '#ffffff',
+                        }}
+                    >
+                        Bắt đầu đấu
+                    </button>
                 </div>
             </div>
 
-            {/* MAIN DASHBOARD GRID */}
-            <div className="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-6 z-10 px-2 items-start">
-
-                {/* ═══════════════════════════════════════════════════════
-                    LEFT COLUMN: PERSONAL STATS & PLAY ACTIONS (Span 3)
-                    ═══════════════════════════════════════════════════════ */}
-                <div className="lg:col-span-3 space-y-4">
-                    {/* Rating Card */}
-                    {!ratingLoading && ratingInfo && tierStyle && (
-                        <div className={`w-full rounded-2xl ${tierStyle.bg} border ${tierStyle.border} p-5`}
-                            style={{ boxShadow: `0 0 15px ${tierStyle.glow}20` }}>
-                            <div className="flex items-center gap-3 mb-4">
-                                <div className={`w-12 h-12 rounded-full flex items-center justify-center text-2xl border ${tierStyle.border}`}
-                                    style={{ background: 'rgba(0,0,0,0.4)' }}>
-                                    {TIER_ICONS[ratingInfo.tier] ?? '🏆'}
-                                </div>
-                                <div>
-                                    <div className="font-pixel text-[8px] text-gray-500">RANK</div>
-                                    <div className={`font-press text-sm ${tierStyle.text}`}>
-                                        {ratingInfo.tier.toUpperCase()}
-                                    </div>
-                                </div>
-                                <div className="ml-auto text-right">
-                                    <div className="font-pixel text-[8px] text-gray-500">ĐIỂM XẾP HẠNG</div>
-                                    <div className="font-press text-base text-white">{ratingInfo.pvpRating}</div>
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-3 gap-1.5">
-                                <div className="text-center bg-black/30 rounded-lg py-1.5 border border-gray-800">
-                                    <div className="font-pixel text-[8px] text-green-400">THẮNG</div>
-                                    <div className="font-press text-xs text-white">{ratingInfo.pvpWins}</div>
-                                </div>
-                                <div className="text-center bg-black/30 rounded-lg py-1.5 border border-gray-800">
-                                    <div className="font-pixel text-[8px] text-red-400">THUA</div>
-                                    <div className="font-press text-xs text-white">{ratingInfo.pvpLosses}</div>
-                                </div>
-                                <div className="text-center bg-black/30 rounded-lg py-1.5 border border-gray-800">
-                                    <div className="font-pixel text-[8px] text-blue-400">TỈ LỆ THẮNG</div>
-                                    <div className="font-press text-xs text-white">
-                                        {winRate !== null ? `${winRate}%` : '-'}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-                    {ratingLoading && (
-                        <div className="w-full h-32 rounded-2xl bg-gray-800/30 border border-gray-700/30 animate-pulse" />
-                    )}
-
-                    {/* Find Match Card */}
-                    <div className="relative overflow-hidden rounded-2xl border border-purple-500/40 bg-purple-950/20 p-5"
-                        style={{ boxShadow: '0 0 20px rgba(168,85,247,0.1)' }}>
-                        <div className="absolute top-0 left-0 right-0 h-0.5"
-                            style={{ background: 'linear-gradient(90deg, transparent, #a855f7, #3b82f6, transparent)' }} />
-                        <div className="flex items-center gap-2 mb-3">
-                            <span className="text-xl">🔍</span>
-                            <div>
-                                <h2 className="font-pixel text-xs text-purple-300">TÌM TRẬN ĐẤU</h2>
-                                <p className="font-noto text-gray-500 text-[10px] mt-0.5">ELO Matchmaking tự động</p>
-                            </div>
-                        </div>
-                        <button
-                            id="btn-find-match"
-                            onClick={() => navigate('/pvp/pets?mode=matchmaking')}
-                            className="w-full py-3 rounded-xl font-pixel text-lg custom-cursor text-white transition-all duration-200
-                                bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 hover:scale-[1.01]
-                                shadow-[0_4px_15px_rgba(168,85,247,0.3)]">
-                            Bắt Đầu
-                        </button>
+            {/* Create Room + Join Room */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="ledger-box p-3 flex flex-col justify-between gap-2.5" style={{ background: 'var(--ws-paper-alt)' }}>
+                    <div>
+                        <h3 className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-ink)' }}>
+                            Tạo phòng chờ
+                        </h3>
+                        <p className="font-noto text-[11px] mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                            Nhận mã phòng để mời bạn bè.
+                        </p>
                     </div>
+                    <button
+                        id="btn-create-room"
+                        type="button"
+                        onClick={() => navigate('/pvp/pets?mode=create')}
+                        className="w-full py-2 font-pixel text-xs font-bold border transition-colors"
+                        style={{
+                            background: 'var(--ws-paper)',
+                            borderColor: 'var(--ws-border)',
+                            color: 'var(--ws-ink)',
+                        }}
+                    >
+                        Tạo phòng
+                    </button>
+                </div>
 
-                    {/* Create Room Card */}
-                    <div className="rounded-2xl border border-gray-800 bg-gray-900/20 p-4 flex flex-col gap-2.5">
-                        <div className="flex items-center gap-2">
-                            <span className="text-lg">🏠</span>
-                            <div>
-                                <h2 className="font-pixel text-[10px] text-gray-300">TẠO PHÒNG CHỜ</h2>
-                                <p className="font-noto text-gray-500 text-[9px] mt-0.5">Nhận code mời bạn bè</p>
-                            </div>
-                        </div>
-                        <button
-                            id="btn-create-room"
-                            onClick={() => navigate('/pvp/pets?mode=create')}
-                            className="w-full py-2.5 rounded-xl font-pixel text-lg bg-gray-800 hover:bg-gray-700 text-white transition-all custom-cursor">
-                            TẠO PHÒNG
-                        </button>
+                <div className="ledger-box p-3 flex flex-col gap-2" style={{ background: 'var(--ws-paper-alt)' }}>
+                    <div>
+                        <h3 className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-ink)' }}>
+                            Vào bằng mã
+                        </h3>
+                        <p className="font-noto text-[11px] mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                            Nhập 6 ký tự từ đối thủ.
+                        </p>
                     </div>
-
-                    {/* Join Room Card */}
-                    <div className="rounded-2xl border border-gray-800 bg-gray-900/20 p-4 flex flex-col gap-2.5">
-                        <div className="flex items-center gap-2">
-                            <span className="text-lg">🎮</span>
-                            <div>
-                                <h2 className="font-pixel text-[10px] text-gray-300">VÀO PHÒNG CODE</h2>
-                                <p className="font-noto text-gray-500 text-[9px] mt-0.5">Nhập mã phòng của đối thủ</p>
-                            </div>
-                        </div>
+                    <div className="flex gap-1.5">
                         <input
                             id="input-room-code"
                             type="text"
                             value={joinCode}
                             onChange={e => setJoinCode(e.target.value.toUpperCase())}
-                            placeholder="CODE PHÒNG"
+                            placeholder="MÃ PHÒNG"
                             maxLength={6}
-                            className="w-full bg-gray-950 border border-gray-700 rounded-xl px-3 py-2
-                                font-press text-center text-sm text-yellow-400 uppercase tracking-widest
-                                focus:border-purple-500 focus:outline-none focus:shadow-[0_0_8px_rgba(168,85,247,0.2)]
-                                transition-all placeholder:text-gray-800"
+                            className="flex-1 min-w-0 px-2.5 py-1.5 border font-pixel text-center text-xs uppercase tracking-widest focus:outline-none"
+                            style={{
+                                background: 'var(--ws-paper)',
+                                borderColor: 'var(--ws-border-soft)',
+                                color: 'var(--ws-ink)',
+                            }}
                         />
                         <button
                             id="btn-join-room"
+                            type="button"
                             onClick={() => {
                                 if (joinCode.trim().length === 6)
                                     navigate(`/pvp/pets?mode=join&code=${joinCode.trim()}`);
                             }}
                             disabled={joinCode.trim().length !== 6}
-                            className={`w-full py-2.5 rounded-xl font-press text-[10px] transition-all
-                                ${joinCode.trim().length === 6
-                                    ? 'bg-blue-600 hover:bg-blue-500 custom-cursor text-white shadow-[0_0_10px_rgba(37,99,235,0.2)]'
-                                    : 'bg-gray-800/40 text-gray-600 cursor-not-allowed border border-gray-850'}`}>
-                            THAM GIA PHÒNG
+                            className="px-3 py-1.5 font-pixel text-xs font-bold border transition-opacity"
+                            style={
+                                joinCode.trim().length === 6
+                                    ? {
+                                        background: 'var(--ws-soul)',
+                                        borderColor: 'var(--ws-border)',
+                                        color: '#ffffff',
+                                        cursor: 'pointer',
+                                    }
+                                    : {
+                                        background: 'var(--ws-paper-deep)',
+                                        borderColor: 'var(--ws-border-soft)',
+                                        color: 'var(--ws-ink-muted)',
+                                        cursor: 'not-allowed',
+                                    }
+                            }
+                        >
+                            Vào
                         </button>
-                    </div>
-                </div>
-
-                {/* ═══════════════════════════════════════════════════════
-                    MIDDLE COLUMN: LOBBIES & MATCH HISTORY (Span 6)
-                    ═══════════════════════════════════════════════════════ */}
-                <div className="lg:col-span-6 space-y-6">
-
-                    {/* Waiting Lobbies List */}
-                    <div className="bg-black/20 border border-gray-800 rounded-2xl p-5 space-y-4">
-                        <div className="flex justify-between items-center">
-                            <div className="flex items-center gap-2">
-                                <span className="text-lg">🏠</span>
-                                <h2 className="font-pixel text-lg text-purple-300">PHÒNG CHỜ CÔNG KHAI</h2>
-                            </div>
-                            <button
-                                onClick={fetchLobbies}
-                                disabled={lobbiesLoading}
-                                className="bg-purple-950/40 hover:bg-purple-900/40 border border-purple-500/20 text-purple-300 font-pixel text-sm custom-cursor py-1 px-2.5 rounded-lg flex items-center gap-1 transition-all">
-                                <span>{lobbiesLoading ? '🔄 Đang tải...' : '🔄 Tải lại'}</span>
-                            </button>
-                        </div>
-
-                        {lobbiesLoading && (
-                            <div className="space-y-2">
-                                <div className="h-16 bg-gray-800/20 border border-gray-850 rounded-xl animate-pulse" />
-                            </div>
-                        )}
-
-                        {!lobbiesLoading && lobbies.length === 0 && (
-                            <div className="text-center py-6 bg-gray-900/10 border border-gray-850 rounded-xl p-4">
-                                <p className="font-pixel text-[9px] text-gray-500">Chưa có phòng chờ nào đang trực tuyến.</p>
-                            </div>
-                        )}
-
-                        {!lobbiesLoading && lobbies.length > 0 && (
-                            <div className="grid gap-2 max-h-[190px] overflow-y-auto pr-1">
-                                {lobbies.map((room) => (
-                                    <div key={room.sessionId} className="bg-gray-950/30 border border-gray-800 hover:border-purple-500/20 rounded-xl p-3 flex items-center justify-between transition-all">
-                                        <div>
-                                            <div className="flex items-center gap-2">
-                                                <span className="font-press text-sm text-yellow-400 tracking-wider">{room.roomCode}</span>
-                                                <span className="text-[8px] font-pixel text-purple-400">Host: {room.hostUsername}</span>
-                                            </div>
-                                            <div className="text-[9px] text-gray-500 font-noto mt-0.5">
-                                                Rating: {room.hostRating} · Tạo lúc: {new Date(room.createdAt).toLocaleTimeString()}
-                                            </div>
-                                        </div>
-                                        <button
-                                            onClick={() => navigate(`/pvp/pets?mode=join&code=${room.roomCode}`)}
-                                            className="bg-blue-600 hover:bg-blue-500 text-white font-press text-[9px] py-2 px-3.5 rounded-lg transition-all">
-                                            THAM GIA ⚔️
-                                        </button>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Battle History List */}
-                    <div className="bg-black/20 border border-gray-800 rounded-2xl p-5 space-y-4">
-                        <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-2">
-                            <div className="flex items-center gap-2">
-                                <span className="text-lg">📜</span>
-                                <h2 className="font-pixel text-lg text-purple-300">LỊCH SỬ ĐẤU PVP</h2>
-                            </div>
-                        </div>
-
-                        {historyLoading && (
-                            <div className="space-y-2">
-                                {[1, 2].map(n => (
-                                    <div key={n} className="h-16 bg-gray-800/10 border border-gray-850 rounded-xl animate-pulse" />
-                                ))}
-                            </div>
-                        )}
-
-                        {!historyLoading && historyList.length === 0 && (
-                            <div className="text-center py-10 bg-gray-900/10 border border-gray-850 rounded-xl p-4">
-                                <p className="font-pixel text-[9px] text-gray-500">Chưa có dữ liệu trận đấu.</p>
-                            </div>
-                        )}
-
-                        {!historyLoading && historyList.length > 0 && (
-                            <div className="space-y-4">
-                                <div className="grid gap-2">
-                                    {historyList.map((match) => {
-                                        const isWin = match.currentUserWon;
-                                        const isAbandoned = match.lifecycleState === 'ABANDONED';
-
-                                        let resultText = 'THẮNG';
-                                        let resultColor = 'text-green-400 bg-green-950/20 border-green-500/20';
-                                        if (isAbandoned) {
-                                            resultText = 'BỎ CUỘC';
-                                            resultColor = 'text-gray-400 bg-gray-900/30 border-gray-800';
-                                        } else if (!isWin) {
-                                            resultText = 'THUA';
-                                            resultColor = 'text-red-400 bg-red-950/20 border-red-500/20';
-                                        }
-
-                                        return (
-                                            <div key={match.sessionId} className="bg-gray-950/30 border border-gray-800 rounded-xl p-3 flex flex-col md:flex-row md:items-center justify-between gap-2 font-noto">
-                                                <div className="space-y-1">
-                                                    <div className="flex items-center gap-1.5">
-                                                        <span className={`text-[8px] font-pixel px-1 py-0.2 rounded border ${resultColor}`}>
-                                                            {resultText}
-                                                        </span>
-                                                        <span className="font-pixel text-[8px] text-purple-400">
-                                                            RANKED PVP
-                                                        </span>
-                                                    </div>
-
-                                                    <div className="text-xs font-semibold">
-                                                        {match.isCurrentUserP1 ? match.challengerUsername : match.opponentName}
-                                                        <span className="text-gray-500 font-normal mx-1">vs</span>
-                                                        <span className="text-purple-300">{match.isCurrentUserP1 ? match.opponentName : match.challengerUsername}</span>
-                                                    </div>
-
-                                                    <div className="text-[10px] text-gray-400">
-                                                        Round: <span className="font-mono text-white">{match.isCurrentUserP1 ? match.challengerCorrect : match.opponentCorrect}-{match.isCurrentUserP1 ? match.opponentCorrect : match.challengerCorrect}</span>
-                                                        <span className="text-gray-600 mx-1.5">|</span>
-                                                        Điểm: <span className="font-mono text-white">{match.isCurrentUserP1 ? match.challengerTotalScore : match.opponentTotalScore}-{match.isCurrentUserP1 ? match.opponentTotalScore : match.challengerTotalScore}</span>
-                                                        <span className="text-gray-600 mx-1.5">|</span>
-                                                        <span className="text-[9px] text-gray-500 font-pixel">{new Date(match.startedAt).toLocaleString('vi-VN')}</span>
-                                                    </div>
-                                                </div>
-
-                                                <button
-                                                    onClick={() => handleOpenDetail(match.sessionId)}
-                                                    className="custom-cursor bg-slate-800 hover:bg-slate-700 border border-gray-700 text-gray-300 font-pixel text-[8px] py-1.5 px-2.5 rounded-lg transition-all self-end md:self-center">
-                                                    XEM CHI TIẾT
-                                                </button>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-
-                                {/* Pagination Controls */}
-                                {totalPages > 1 && (
-                                    <div className="flex justify-between items-center bg-black/40 border border-gray-800 rounded-xl p-2.5 font-pixel text-[8px]">
-                                        <button
-                                            onClick={() => setHistoryPage(prev => Math.max(1, prev - 1))}
-                                            disabled={historyPage === 1}
-                                            className={`custom-cursor px-2.5 py-1.5 rounded-lg transition-all border ${historyPage === 1 ? 'border-gray-800/30 text-gray-600 cursor-not-allowed' : 'border-purple-500/30 text-purple-300 hover:bg-purple-950/20'}`}>
-                                            ◀ PREV
-                                        </button>
-                                        <span className="text-gray-400">
-                                            PAGE {historyPage} / {totalPages}
-                                        </span>
-                                        <button
-                                            onClick={() => setHistoryPage(prev => Math.min(totalPages, prev + 1))}
-                                            disabled={historyPage >= totalPages}
-                                            className={`custom-cursor px-2.5 py-1.5 rounded-lg transition-all border ${historyPage >= totalPages ? 'border-gray-800/30 text-gray-600 cursor-not-allowed' : 'border-purple-500/30 text-purple-300 hover:bg-purple-950/20'}`}>
-                                            NEXT ▶
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                    </div>
-                </div>
-
-                {/* ═══════════════════════════════════════════════════════
-                    RIGHT COLUMN: PVP LEADERBOARD (Span 3)
-                    ═══════════════════════════════════════════════════════ */}
-                <div className="lg:col-span-3">
-                    <div className="bg-black/20 border border-gray-800 rounded-2xl p-5 space-y-4">
-                        <div className="flex items-center gap-2">
-                            <span className="text-lg">🏆</span>
-                            <h2 className="font-pixel text-lg text-purple-300">BẢNG XẾP HẠNG</h2>
-                        </div>
-
-                        {leaderboardLoading && (
-                            <div className="space-y-2">
-                                {[1, 2, 3, 4].map(n => (
-                                    <div key={n} className="h-10 bg-gray-800/25 border border-gray-850 rounded-xl animate-pulse" />
-                                ))}
-                            </div>
-                        )}
-
-                        {!leaderboardLoading && leaderboard.length === 0 && (
-                            <div className="text-center py-6 bg-gray-900/10 border border-gray-850 rounded-xl">
-                                <p className="font-pixel text-[8px] text-gray-500">Chưa có người chơi.</p>
-                            </div>
-                        )}
-
-                        {!leaderboardLoading && leaderboard.length > 0 && (
-                            <div className="border border-gray-850 rounded-xl overflow-hidden font-noto">
-                                <div className="grid grid-cols-12 gap-1 bg-purple-950/15 border-b border-gray-850 px-3 py-2 font-press text-[7px] text-gray-400">
-                                    <div className="col-span-2">RK</div>
-                                    <div className="col-span-6">PLAYER</div>
-                                    <div className="col-span-4 text-right">ELO</div>
-                                </div>
-
-                                <div className="divide-y divide-gray-900 max-h-[350px] overflow-y-auto">
-                                    {leaderboard.slice(0, 20).map((player) => {
-                                        let rankBg = '';
-                                        let rankEmoji = '';
-                                        let rankColor = 'text-white';
-
-                                        if (player.rank === 1) {
-                                            rankBg = 'bg-yellow-950/10 border-l-2 border-yellow-500';
-                                            rankEmoji = '👑';
-                                            rankColor = 'text-yellow-400 font-bold';
-                                        } else if (player.rank === 2) {
-                                            rankBg = 'bg-slate-800/10 border-l-2 border-gray-400';
-                                            rankEmoji = '🥈';
-                                            rankColor = 'text-gray-300 font-bold';
-                                        } else if (player.rank === 3) {
-                                            rankBg = 'bg-amber-900/10 border-l-2 border-amber-600';
-                                            rankEmoji = '🥉';
-                                            rankColor = 'text-amber-500 font-bold';
-                                        }
-
-                                        return (
-                                            <div key={player.userId} className={`grid grid-cols-12 gap-1 items-center px-3 py-2.5 text-[11px] transition-all hover:bg-white/5 ${rankBg}`}>
-                                                <div className="col-span-2 font-press text-[8px] text-gray-500 flex items-center">
-                                                    {rankEmoji ? <span>{rankEmoji}</span> : <span className="pl-1">{player.rank}</span>}
-                                                </div>
-                                                <div className="col-span-6 flex items-center gap-1.5">
-                                                    {player.avatarUrl ? (
-                                                        <img src={player.avatarUrl} alt={player.userName} className="w-4 h-4 rounded-full border border-gray-800 bg-gray-900" />
-                                                    ) : (
-                                                        <div className="w-4 h-4 rounded-full bg-purple-900/40 flex items-center justify-center text-[7px] font-pixel border border-purple-500/20 text-purple-400">👤</div>
-                                                    )}
-                                                    <span className={`font-semibold truncate ${rankColor}`}>{player.userName}</span>
-                                                </div>
-                                                <div className="col-span-4 text-right font-press text-[8px] text-purple-300">{player.pvpRating}</div>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        )}
                     </div>
                 </div>
             </div>
 
+            {/* Public Waiting Lobbies */}
+            <div className="ledger-box p-3.5 space-y-2.5" style={{ background: 'var(--ws-paper-alt)' }}>
+                <div className="flex justify-between items-center">
+                    <h3 className="font-display-serif text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
+                        Phòng chờ công khai
+                    </h3>
+                    <button
+                        type="button"
+                        onClick={fetchLobbies}
+                        disabled={lobbiesLoading}
+                        className="px-2.5 py-1 border font-pixel text-[11px] transition-colors"
+                        style={{
+                            background: 'var(--ws-paper)',
+                            borderColor: 'var(--ws-border-soft)',
+                            color: 'var(--ws-ink)',
+                        }}
+                    >
+                        {lobbiesLoading ? 'Đang tải...' : '↻ Tải lại'}
+                    </button>
+                </div>
+
+                {lobbiesLoading && (
+                    <div className="h-14 border animate-pulse" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }} />
+                )}
+
+                {!lobbiesLoading && lobbies.length === 0 && (
+                    <div className="text-center py-4 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
+                        <p className="font-noto text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+                            Hiện chưa có phòng chờ nào đang mở.
+                        </p>
+                    </div>
+                )}
+
+                {!lobbiesLoading && lobbies.length > 0 && (
+                    <div className="space-y-1.5 max-h-[180px] overflow-y-auto pr-1">
+                        {lobbies.map((room) => (
+                            <div
+                                key={room.sessionId}
+                                className="p-2.5 border flex items-center justify-between gap-2"
+                                style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}
+                            >
+                                <div className="min-w-0">
+                                    <div className="flex items-center gap-2">
+                                        <span className="font-pixel text-xs font-bold tracking-wider" style={{ color: 'var(--ws-amber)' }}>
+                                            {room.roomCode}
+                                        </span>
+                                        <span className="font-noto text-xs font-semibold truncate" style={{ color: 'var(--ws-ink)' }}>
+                                            Chủ phòng: {room.hostUsername}
+                                        </span>
+                                    </div>
+                                    <div className="text-[11px] font-noto mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                                        ELO: {room.hostRating} · {new Date(room.createdAt).toLocaleTimeString('vi-VN')}
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => navigate(`/pvp/pets?mode=join&code=${room.roomCode}`)}
+                                    className="px-3 py-1.5 font-pixel text-xs font-bold border shrink-0"
+                                    style={{
+                                        background: 'var(--ws-soul)',
+                                        borderColor: 'var(--ws-border)',
+                                        color: '#ffffff',
+                                    }}
+                                >
+                                    Tham gia
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+
+            {/* Battle History List */}
+            <div className="ledger-box p-3.5 space-y-2.5" style={{ background: 'var(--ws-paper-alt)' }}>
+                <h3 className="font-display-serif text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
+                    Lịch sử đấu PvP
+                </h3>
+
+                {historyLoading && (
+                    <div className="space-y-2">
+                        {[1, 2].map(n => (
+                            <div key={n} className="h-14 border animate-pulse" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }} />
+                        ))}
+                    </div>
+                )}
+
+                {!historyLoading && historyList.length === 0 && (
+                    <div className="text-center py-5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
+                        <p className="font-noto text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+                            Chưa có dữ liệu trận đấu nào.
+                        </p>
+                    </div>
+                )}
+
+                {!historyLoading && historyList.length > 0 && (
+                    <div className="space-y-2.5">
+                        <div className="space-y-1.5">
+                            {historyList.map((match) => {
+                                const isWin = match.currentUserWon;
+                                const isAbandoned = match.lifecycleState === 'ABANDONED';
+
+                                const resultText = isAbandoned ? 'BỎ CUỘC' : isWin ? 'THẮNG' : 'THUA';
+                                const resultColor = isAbandoned
+                                    ? 'var(--ws-ink-muted)'
+                                    : isWin
+                                        ? 'var(--ws-emerald)'
+                                        : 'var(--ws-crimson)';
+
+                                return (
+                                    <div
+                                        key={match.sessionId}
+                                        className="p-2.5 border flex flex-col sm:flex-row sm:items-center justify-between gap-2 font-noto"
+                                        style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}
+                                    >
+                                        <div className="space-y-0.5 min-w-0">
+                                            <div className="flex items-center gap-2">
+                                                <span
+                                                    className="font-pixel text-[10px] px-1.5 py-0.5 border font-bold"
+                                                    style={{ color: resultColor, borderColor: resultColor }}
+                                                >
+                                                    {resultText}
+                                                </span>
+                                                <span className="font-noto text-xs font-semibold truncate" style={{ color: 'var(--ws-ink)' }}>
+                                                    {match.isCurrentUserP1 ? match.challengerUsername : match.opponentName}
+                                                    <span className="font-normal mx-1" style={{ color: 'var(--ws-ink-muted)' }}>vs</span>
+                                                    <span style={{ color: 'var(--ws-soul)' }}>
+                                                        {match.isCurrentUserP1 ? match.opponentName : match.challengerUsername}
+                                                    </span>
+                                                </span>
+                                            </div>
+                                            <div className="text-[11px]" style={{ color: 'var(--ws-ink-muted)' }}>
+                                                Đúng: <span className="font-mono font-semibold" style={{ color: 'var(--ws-ink)' }}>
+                                                    {match.isCurrentUserP1 ? match.challengerCorrect : match.opponentCorrect}-{match.isCurrentUserP1 ? match.opponentCorrect : match.challengerCorrect}
+                                                </span>
+                                                <span className="mx-1.5">·</span>
+                                                Điểm: <span className="font-mono font-semibold" style={{ color: 'var(--ws-ink)' }}>
+                                                    {match.isCurrentUserP1 ? match.challengerTotalScore : match.opponentTotalScore}-{match.isCurrentUserP1 ? match.opponentTotalScore : match.challengerTotalScore}
+                                                </span>
+                                                <span className="mx-1.5">·</span>
+                                                <span>{new Date(match.startedAt).toLocaleString('vi-VN')}</span>
+                                            </div>
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => handleOpenDetail(match.sessionId)}
+                                            className="px-2.5 py-1 border font-pixel text-[11px] shrink-0 self-end sm:self-center transition-colors"
+                                            style={{
+                                                background: 'var(--ws-paper-alt)',
+                                                borderColor: 'var(--ws-border-soft)',
+                                                color: 'var(--ws-ink)',
+                                            }}
+                                        >
+                                            Chi tiết
+                                        </button>
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        {totalPages > 1 && (
+                            <div
+                                className="flex justify-between items-center p-2 border font-pixel text-xs"
+                                style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}
+                            >
+                                <button
+                                    type="button"
+                                    onClick={() => setHistoryPage(prev => Math.max(1, prev - 1))}
+                                    disabled={historyPage === 1}
+                                    className="px-2.5 py-1 border disabled:opacity-40"
+                                    style={{ borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
+                                >
+                                    ◀ Trước
+                                </button>
+                                <span style={{ color: 'var(--ws-ink-muted)' }}>
+                                    Trang {historyPage} / {totalPages}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => setHistoryPage(prev => Math.min(totalPages, prev + 1))}
+                                    disabled={historyPage >= totalPages}
+                                    className="px-2.5 py-1 border disabled:opacity-40"
+                                    style={{ borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
+                                >
+                                    Sau ▶
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                )}
+            </div>
+
+            {/* Compact PvP ELO Leaderboard */}
+            <div className="ledger-box p-3.5 space-y-2.5" style={{ background: 'var(--ws-paper-alt)' }}>
+                <h3 className="font-display-serif text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
+                    Bảng xếp hạng ELO
+                </h3>
+
+                {leaderboardLoading && (
+                    <div className="space-y-1.5">
+                        {[1, 2, 3].map(n => (
+                            <div key={n} className="h-8 border animate-pulse" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }} />
+                        ))}
+                    </div>
+                )}
+
+                {!leaderboardLoading && leaderboard.length === 0 && (
+                    <div className="text-center py-4 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
+                        <p className="font-noto text-xs" style={{ color: 'var(--ws-ink-muted)' }}>Chưa có dữ liệu xếp hạng.</p>
+                    </div>
+                )}
+
+                {!leaderboardLoading && leaderboard.length > 0 && (
+                    <div className="border overflow-hidden font-noto" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
+                        <div
+                            className="grid grid-cols-12 gap-1 px-3 py-1.5 font-pixel text-[10px] border-b"
+                            style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink-muted)' }}
+                        >
+                            <div className="col-span-2">HẠNG</div>
+                            <div className="col-span-7">NGƯỜI CHƠI</div>
+                            <div className="col-span-3 text-right">ELO</div>
+                        </div>
+                        <div className="divide-y max-h-[220px] overflow-y-auto" style={{ borderColor: 'var(--ws-border-soft)' }}>
+                            {leaderboard.slice(0, 20).map((player) => (
+                                <div key={player.userId} className="grid grid-cols-12 gap-1 items-center px-3 py-2 text-xs">
+                                    <div className="col-span-2 font-pixel font-bold" style={{ color: 'var(--ws-amber)' }}>
+                                        #{player.rank}
+                                    </div>
+                                    <div className="col-span-7 flex items-center gap-1.5 min-w-0">
+                                        {player.avatarUrl ? (
+                                            <img
+                                                src={player.avatarUrl}
+                                                alt={player.userName}
+                                                className="w-5 h-5 object-cover border shrink-0"
+                                                style={{ borderColor: 'var(--ws-border-soft)' }}
+                                            />
+                                        ) : (
+                                            <div
+                                                className="w-5 h-5 flex items-center justify-center text-[10px] font-bold border shrink-0"
+                                                style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
+                                            >
+                                                {player.userName.charAt(0).toUpperCase()}
+                                            </div>
+                                        )}
+                                        <span className="font-semibold truncate" style={{ color: 'var(--ws-ink)' }}>
+                                            {player.userName}
+                                        </span>
+                                    </div>
+                                    <div className="col-span-3 text-right font-pixel font-bold" style={{ color: 'var(--ws-soul)' }}>
+                                        {player.pvpRating}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+            </div>
+
             {/* DETAIL REPLAY MODAL */}
             {selectedSessionId !== null && (
-                <div className="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-slate-900 border border-purple-500/30 rounded-3xl p-6 max-w-3xl w-full max-h-[90vh] overflow-y-auto relative text-white flex flex-col">
-
+                <div className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+                    <div
+                        className="double-ink p-5 max-w-3xl w-full max-h-[90vh] overflow-y-auto relative flex flex-col"
+                        style={{ background: 'var(--ws-paper)', color: 'var(--ws-ink)' }}
+                    >
                         <button
+                            type="button"
                             onClick={handleCloseDetail}
-                            className="absolute top-4 right-4 text-gray-400 hover:text-white text-xl font-press p-1 hover:bg-white/5 rounded-lg">
+                            className="absolute top-3 right-3 px-2 py-0.5 border font-pixel text-sm"
+                            style={{
+                                background: 'var(--ws-paper-alt)',
+                                borderColor: 'var(--ws-border-soft)',
+                                color: 'var(--ws-ink)',
+                            }}
+                        >
                             ✕
                         </button>
 
                         {detailLoading && (
-                            <div className="py-20 text-center flex flex-col items-center justify-center gap-4">
-                                <div className="w-10 h-10 border-4 border-purple-500 border-t-transparent rounded-full animate-spin" />
-                                <p className="font-pixel text-lg text-purple-400">ĐANG TẢI CHI TIẾT TRẬN ĐẤU...</p>
+                            <div className="py-16 text-center flex flex-col items-center justify-center gap-3">
+                                <div
+                                    className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin"
+                                    style={{ borderColor: 'var(--ws-soul)', borderTopColor: 'transparent' }}
+                                />
+                                <p className="font-pixel text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+                                    Đang tải nhật ký trận đấu...
+                                </p>
                             </div>
                         )}
 
                         {!detailLoading && detailData && (
-                            <div className="space-y-6">
-                                <div className="text-center border-b border-gray-800 pb-4">
-                                    <span className="font-pixel text-xs text-purple-400 uppercase tracking-widest block mb-1">
-                                        {detailData.matchMode === 'PVE_SOLO' ? 'PVE GYM BATTLE REPLAY' : 'PVP BATTLE REPLAY'}
+                            <div className="space-y-5">
+                                <div className="text-center border-b pb-3.5" style={{ borderColor: 'var(--ws-border-soft)' }}>
+                                    <span className="font-pixel text-xs uppercase tracking-widest block mb-1" style={{ color: 'var(--ws-soul)' }}>
+                                        {detailData.matchMode === 'PVE_SOLO' ? 'Nhật ký đấu Hội Quán' : 'Nhật ký đấu PvP'}
                                     </span>
-                                    <h3 className="font-pixel text-xl text-white mb-2">CHI TIẾT TRẬN ĐẤU</h3>
+                                    <h3 className="font-display-serif text-xl font-bold mb-2" style={{ color: 'var(--ws-ink)' }}>
+                                        Chi tiết trận đấu
+                                    </h3>
 
-                                    <div className="my-3 flex justify-center">
+                                    <div className="my-2 flex justify-center">
                                         {detailData.lifecycleState === 'ABANDONED' ? (
-                                            <span className="px-6 py-1.5 rounded-xl font-pixel text-lg text-gray-400 bg-gray-850 border border-gray-700 tracking-widest shadow-[0_0_15px_rgba(156,163,175,0.1)]">
+                                            <span
+                                                className="px-5 py-1 border font-pixel text-sm"
+                                                style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink-muted)' }}
+                                            >
                                                 BỎ CUỘC
                                             </span>
                                         ) : detailData.currentUserWon ? (
-                                            <span className="px-6 py-1.5 rounded-xl font-pixel text-lg text-green-400 bg-green-950/20 border border-green-500/40 tracking-widest shadow-[0_0_20px_rgba(74,222,128,0.3)] animate-pulse">
+                                            <span
+                                                className="px-5 py-1 border font-pixel text-sm font-bold"
+                                                style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-emerald)', color: 'var(--ws-emerald)' }}
+                                            >
                                                 CHIẾN THẮNG
                                             </span>
                                         ) : (
-                                            <span className="px-6 py-1.5 rounded-xl font-pixel text-lg text-red-400 bg-red-950/20 border border-red-500/40 tracking-widest shadow-[0_0_20px_rgba(248,113,113,0.3)]">
+                                            <span
+                                                className="px-5 py-1 border font-pixel text-sm font-bold"
+                                                style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-crimson)', color: 'var(--ws-crimson)' }}
+                                            >
                                                 THẤT BẠI
                                             </span>
                                         )}
                                     </div>
 
-                                    <p className="text-xs text-gray-500 font-pixel mt-1">
+                                    <p className="text-xs font-noto mt-1" style={{ color: 'var(--ws-ink-muted)' }}>
                                         Bắt đầu: {new Date(detailData.startedAt).toLocaleString('vi-VN')}
-                                        {detailData.completedAt && ` · Thời gian: ${Math.round((new Date(detailData.completedAt).getTime() - new Date(detailData.startedAt).getTime()) / 1000)} giây`}
+                                        {detailData.completedAt && ` · Thời lượng: ${Math.round((new Date(detailData.completedAt).getTime() - new Date(detailData.startedAt).getTime()) / 1000)} giây`}
                                     </p>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-4">
-                                    {/* Player 1 */}
-                                    <div className="bg-slate-950/40 border border-gray-800 rounded-2xl p-4 flex flex-col items-center text-center">
-                                        <div className="w-10 h-10 bg-purple-900/30 border border-purple-500/20 rounded-full flex items-center justify-center text-lg font-pixel mb-1.5 text-purple-300">👤</div>
-                                        <span className="font-bold text-sm text-white truncate max-w-full">{detailData.p1.name}</span>
-                                        <span className="text-[10px] text-gray-500 font-pixel mt-0.5">PLAYER 1</span>
-
-                                        <div className="mt-3 grid grid-cols-2 gap-2.5 w-full text-center">
-                                            <div className="bg-black/30 rounded-lg py-1 px-1 border border-gray-900">
-                                                <div className="text-[8px] text-gray-500 font-pixel">CÂU ĐÚNG</div>
-                                                <div className="font-press text-xs text-green-400">{detailData.p1.correctCount} / {detailData.rounds.length}</div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                    {[
+                                        { data: detailData.p1, roleLabel: 'NGƯỜI CHƠI 1', avatar: '👤' },
+                                        { data: detailData.p2, roleLabel: detailData.matchMode === 'PVE_SOLO' ? 'TRƯỞNG HỘI QUÁN' : 'NGƯỜI CHƠI 2', avatar: '⚔' },
+                                    ].map((side, sideIdx) => (
+                                        <div
+                                            key={sideIdx}
+                                            className="ledger-box p-3.5 flex flex-col items-center text-center"
+                                            style={{ background: 'var(--ws-paper-alt)' }}
+                                        >
+                                            <div
+                                                className="w-9 h-9 border flex items-center justify-center text-base mb-1"
+                                                style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}
+                                            >
+                                                {side.avatar}
                                             </div>
-                                            <div className="bg-black/30 rounded-lg py-1 px-1 border border-gray-900">
-                                                <div className="text-[8px] text-gray-500 font-pixel">TỔNG ĐIỂM</div>
-                                                <div className="font-press text-xs text-yellow-400">{detailData.p1.totalScore}</div>
-                                            </div>
-                                        </div>
+                                            <span className="font-bold text-sm truncate max-w-full" style={{ color: 'var(--ws-ink)' }}>
+                                                {side.data.name}
+                                            </span>
+                                            <span className="text-[10px] font-pixel mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                                                {side.roleLabel}
+                                            </span>
 
-                                        <div className="mt-4 w-full">
-                                            <div className="text-[8px] text-gray-500 font-pixel mb-1.5 text-left uppercase">Đội hình Pet:</div>
-                                            <div className="grid grid-cols-3 gap-1">
-                                                {detailData.p1.selectedPets.map((pet, idx) => (
-                                                    <div key={idx} className={`relative p-1 bg-black/40 border border-gray-800 rounded-lg text-center ${pet.isFainted ? 'opacity-40 grayscale' : ''}`}>
-                                                        {pet.imageUrl ? (
-                                                            <img src={pet.imageUrl} alt={pet.displayName} className="w-8 h-8 mx-auto object-contain" />
-                                                        ) : (
-                                                            <div className="w-8 h-8 mx-auto flex items-center justify-center text-base">👾</div>
-                                                        )}
-                                                        <div className="text-[8px] font-bold truncate mt-1 text-white">{pet.displayName}</div>
-                                                        <div className="w-full bg-red-950 rounded-full h-1 mt-1 overflow-hidden">
-                                                            <div className="bg-green-500 h-full transition-all" style={{ width: `${(pet.currentHp / pet.maxHp) * 100}%` }} />
-                                                        </div>
-                                                        <div className="text-[7px] text-gray-400 mt-0.5">{pet.currentHp}/{pet.maxHp}</div>
-                                                        {pet.isFainted && (
-                                                            <span className="absolute inset-0 flex items-center justify-center text-[8px] font-bold text-red-500 bg-black/60 rounded-lg">KO</span>
-                                                        )}
+                                            <div className="mt-2.5 grid grid-cols-2 gap-2 w-full text-center">
+                                                <div className="p-1.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
+                                                    <div className="text-[10px] font-pixel" style={{ color: 'var(--ws-ink-muted)' }}>CÂU ĐÚNG</div>
+                                                    <div className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-emerald)' }}>
+                                                        {side.data.correctCount} / {detailData.rounds.length}
                                                     </div>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* Player 2 */}
-                                    <div className="bg-slate-950/40 border border-gray-800 rounded-2xl p-4 flex flex-col items-center text-center">
-                                        <div className="w-10 h-10 bg-purple-900/30 border border-purple-500/20 rounded-full flex items-center justify-center text-lg font-pixel mb-1.5 text-purple-300">🤖</div>
-                                        <span className="font-bold text-sm text-white truncate max-w-full">{detailData.p2.name}</span>
-                                        <span className="text-[10px] text-gray-500 font-pixel mt-0.5">{detailData.matchMode === 'PVE_SOLO' ? 'BOT GYM' : 'PLAYER 2'}</span>
-
-                                        <div className="mt-3 grid grid-cols-2 gap-2.5 w-full text-center">
-                                            <div className="bg-black/30 rounded-lg py-1 px-1 border border-gray-900">
-                                                <div className="text-[8px] text-gray-500 font-pixel">CÂU ĐÚNG</div>
-                                                <div className="font-press text-xs text-green-400">{detailData.p2.correctCount} / {detailData.rounds.length}</div>
-                                            </div>
-                                            <div className="bg-black/30 rounded-lg py-1 px-1 border border-gray-900">
-                                                <div className="text-[8px] text-gray-500 font-pixel">TỔNG ĐIỂM</div>
-                                                <div className="font-press text-xs text-yellow-400">{detailData.p2.totalScore}</div>
-                                            </div>
-                                        </div>
-
-                                        <div className="mt-4 w-full">
-                                            <div className="text-[8px] text-gray-500 font-pixel mb-1.5 text-left uppercase">Đội hình Pet:</div>
-                                            <div className="grid grid-cols-3 gap-1">
-                                                {detailData.p2.selectedPets.map((pet, idx) => (
-                                                    <div key={idx} className={`relative p-1 bg-black/40 border border-gray-800 rounded-lg text-center ${pet.isFainted ? 'opacity-40 grayscale' : ''}`}>
-                                                        {pet.imageUrl ? (
-                                                            <img src={pet.imageUrl} alt={pet.displayName} className="w-8 h-8 mx-auto object-contain" />
-                                                        ) : (
-                                                            <div className="w-8 h-8 mx-auto flex items-center justify-center text-base">👾</div>
-                                                        )}
-                                                        <div className="text-[8px] font-bold truncate mt-1 text-white">{pet.displayName}</div>
-                                                        <div className="w-full bg-red-950 rounded-full h-1 mt-1 overflow-hidden">
-                                                            <div className="bg-green-500 h-full transition-all" style={{ width: `${(pet.currentHp / pet.maxHp) * 100}%` }} />
-                                                        </div>
-                                                        <div className="text-[7px] text-gray-400 mt-0.5">{pet.currentHp}/{pet.maxHp}</div>
-                                                        {pet.isFainted && (
-                                                            <span className="absolute inset-0 flex items-center justify-center text-[8px] font-bold text-red-500 bg-black/60 rounded-lg">KO</span>
-                                                        )}
+                                                </div>
+                                                <div className="p-1.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
+                                                    <div className="text-[10px] font-pixel" style={{ color: 'var(--ws-ink-muted)' }}>TỔNG ĐIỂM</div>
+                                                    <div className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-amber)' }}>
+                                                        {side.data.totalScore}
                                                     </div>
-                                                ))}
+                                                </div>
+                                            </div>
+
+                                            <div className="mt-3 w-full">
+                                                <div className="text-[10px] font-pixel mb-1 text-left uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
+                                                    Đội hình đồng hành:
+                                                </div>
+                                                <div className="grid grid-cols-3 gap-1">
+                                                    {side.data.selectedPets.map((pet, idx) => (
+                                                        <div
+                                                            key={idx}
+                                                            className={`relative p-1 border text-center ${pet.isFainted ? 'opacity-45 grayscale' : ''}`}
+                                                            style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}
+                                                        >
+                                                            {pet.imageUrl ? (
+                                                                <img src={pet.imageUrl} alt={pet.displayName} className="w-8 h-8 mx-auto object-contain pixel-art" />
+                                                            ) : (
+                                                                <div className="w-8 h-8 mx-auto flex items-center justify-center text-base">🐾</div>
+                                                            )}
+                                                            <div className="text-[9px] font-bold truncate mt-0.5" style={{ color: 'var(--ws-ink)' }}>
+                                                                {pet.displayName}
+                                                            </div>
+                                                            <div className="w-full h-1 mt-0.5 overflow-hidden" style={{ background: 'var(--ws-paper-deep)' }}>
+                                                                <div
+                                                                    className="h-full transition-all"
+                                                                    style={{ width: `${(pet.currentHp / pet.maxHp) * 100}%`, background: 'var(--ws-emerald)' }}
+                                                                />
+                                                            </div>
+                                                            <div className="text-[8px] mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                                                                {pet.currentHp}/{pet.maxHp}
+                                                            </div>
+                                                            {pet.isFainted && (
+                                                                <span className="absolute inset-0 flex items-center justify-center text-[9px] font-bold bg-black/50 text-white">
+                                                                    KO
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    ))}
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
+                                    ))}
                                 </div>
 
-                                <div className="space-y-4">
-                                    <div className="font-pixel text-lg text-purple-300 border-b border-gray-800 pb-2">NHẬT KÝ ĐẤU (COMBAT LOGS)</div>
-                                    <div className="space-y-3">
+                                <div className="space-y-3">
+                                    <div
+                                        className="font-display-serif text-base font-bold border-b pb-1.5"
+                                        style={{ borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
+                                    >
+                                        Nhật ký từng lượt
+                                    </div>
+                                    <div className="space-y-2.5">
                                         {renderRoundSummaryList(detailData)}
                                     </div>
                                 </div>

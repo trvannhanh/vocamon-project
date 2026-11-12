@@ -25,9 +25,10 @@ export function getLocalizedErrorMessage(error: ApiErrorResponse | unknown): str
   const status = errObj.response?.status;
 
   if (errorCode) {
-    const translationKey = `common:errors.${errorCode.toLowerCase()}` as any;
-    if (i18n.exists(translationKey)) {
-      return i18n.t(translationKey);
+    const translationKey = `common:errors.${errorCode.toLowerCase()}`;
+    const dynamicI18n = i18n as unknown as { exists: (k: string) => boolean; t: (k: string) => string };
+    if (dynamicI18n.exists(translationKey)) {
+      return dynamicI18n.t(translationKey);
     }
   }
 

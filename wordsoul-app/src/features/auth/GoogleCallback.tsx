@@ -56,15 +56,19 @@ const GoogleCallback: React.FC = () => {
   }, [navigate, searchParams, setUser]);
 
   return (
-    <div className="w-full h-screen flex items-center justify-center bg-gradient-to-b from-[rgb(3,7,33)] to-[rgb(5,11,75)]">
-      <div className="flex flex-col items-center gap-4 text-white">
-        {/* Spinner */}
-        <div className="relative w-16 h-16">
-          <div className="absolute inset-0 rounded-full border-4 border-blue-500/30" />
-          <div className="absolute inset-0 rounded-full border-4 border-transparent border-t-blue-400 animate-spin" />
-        </div>
-        <p className="text-lg font-medium tracking-wide">Đang xác thực tài khoản Google...</p>
-        <p className="text-sm text-blue-300/70">Vui lòng chờ trong giây lát</p>
+    <div className="w-full h-[100dvh] desk-bg flex items-center justify-center p-4">
+      <div className="double-ink px-8 py-7 flex flex-col items-center gap-4 text-center max-w-sm">
+        <div
+          className="w-12 h-12 rounded-full border-4 animate-spin"
+          style={{
+            borderColor: "var(--ws-border-soft)",
+            borderTopColor: "var(--ws-amber)",
+          }}
+        />
+        <p className="font-pixel text-base font-bold">Đang xác thực tài khoản Google...</p>
+        <p className="text-xs" style={{ color: "var(--ws-ink-muted)" }}>
+          Vui lòng chờ trong giây lát
+        </p>
       </div>
     </div>
   );

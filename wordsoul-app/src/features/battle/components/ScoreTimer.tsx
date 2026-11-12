@@ -37,19 +37,23 @@ export function ScoreTimer({
 
     return (
         <div className="flex items-center gap-3">
-            <span className="font-pixel text-[9px] text-gray-400 shrink-0">TIME</span>
-            <div className="flex-1 h-[6px] rounded-sm border border-gray-600 bg-gray-900 overflow-hidden">
+            <span className="font-pixel text-[10px] font-bold shrink-0" style={{ color: 'var(--ws-ink-muted)' }}>
+                THỜI GIAN
+            </span>
+            <div
+                className="flex-1 h-2 rounded-sm border overflow-hidden"
+                style={{ backgroundColor: 'var(--ws-paper-back)', borderColor: 'var(--ws-border)' }}
+            >
                 <div
                     className="h-full rounded-sm"
                     style={{
                         width: `${pct}%`,
                         background: color,
-                        boxShadow: `0 0 6px ${color}88`,
                         transition: 'width 0.05s linear',
                     }}
                 />
             </div>
-            <span className="font-pixel text-[10px] shrink-0" style={{ color }}>
+            <span className="font-pixel text-xs font-bold shrink-0" style={{ color }}>
                 {score}
             </span>
         </div>

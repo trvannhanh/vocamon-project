@@ -20,9 +20,9 @@ const defaultIcons: Record<SoulBarType, React.ReactNode> = {
 };
 
 const labelColors: Record<SoulBarType, string> = {
-  hp: 'text-red-400',
-  mana: 'text-cyan-400',
-  exp: 'text-amber-400',
+  hp: 'text-red-700 dark:text-red-400',
+  mana: 'text-cyan-800 dark:text-cyan-400',
+  exp: 'text-amber-800 dark:text-amber-400',
 };
 
 const fillClasses: Record<SoulBarType, string> = {
@@ -56,7 +56,7 @@ export const SoulProgressBar: React.FC<SoulProgressBarProps> = ({
             {label && <span>{label}</span>}
           </span>
           {showValue && (
-            <span className="text-slate-200 font-mono font-bold">
+            <span className="font-mono font-bold" style={{ color: 'var(--ws-ink)' }}>
               {clampedValue} / {safeMax} {unit} ({percentage}%)
             </span>
           )}

@@ -48,15 +48,24 @@ export const SoulCard = forwardRef<HTMLDivElement, SoulCardProps>(({
     >
       {/* Header Slot */}
       {hasHeader && (
-        <div className="flex flex-wrap items-center justify-between gap-3 p-4 border-b border-slate-700/60 bg-slate-900/40">
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 p-4 border-b"
+          style={{
+            borderColor: 'var(--ws-border-soft)',
+            backgroundColor: 'var(--ws-paper-alt)',
+          }}
+        >
           <div>
             {title && (
-              <h3 className="font-pixel text-base sm:text-lg text-amber-300 tracking-wide">
+              <h3
+                className="font-pixel text-base sm:text-lg tracking-wide"
+                style={{ color: 'var(--ws-brass)' }}
+              >
                 {title}
               </h3>
             )}
             {subtitle && (
-              <p className="text-xs text-slate-300 mt-0.5">
+              <p className="text-xs mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
                 {subtitle}
               </p>
             )}
@@ -70,7 +79,13 @@ export const SoulCard = forwardRef<HTMLDivElement, SoulCardProps>(({
 
       {/* Footer Slot */}
       {footer && (
-        <div className="p-3 bg-slate-900/60 border-t border-slate-800 flex items-center justify-between">
+        <div
+          className="p-3 border-t flex items-center justify-between"
+          style={{
+            borderColor: 'var(--ws-border-soft)',
+            backgroundColor: 'var(--ws-paper-alt)',
+          }}
+        >
           {footer}
         </div>
       )}

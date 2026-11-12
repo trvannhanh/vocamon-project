@@ -2,7 +2,7 @@
   "title": "Đấu trường PvP",
   "find_match": "Tìm đối thủ",
   "searching": "Đang tìm đối thủ...",
-  "victory": "Chiến thắng!",
-  "defeat": "Thất bại!",
+  "victory": "Chiến thắng",
+  "defeat": "Thất bại",
   "rank": "Hạng {{rank}}"
 }

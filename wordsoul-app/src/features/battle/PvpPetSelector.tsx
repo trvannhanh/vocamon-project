@@ -4,6 +4,7 @@ import { useAuth } from '../../hooks/Auth/useAuth';
 import { fetchPets } from '../../services/pet';
 import { createPvpSession, joinPvpSession } from '../../services/pvp';
 import { extractApiError } from '../../shared/errors';
+import { AppendixPageFrame } from '../../shared/components/book-shell';
 
 interface OwnedPet {
     id: number;
@@ -74,97 +75,125 @@ export default function PvpPetSelector() {
         }
     };
 
-    if (loading) return (
-        <div className="min-h-screen flex items-center justify-center" style={{ background: 'rgb(2,6,23)' }}>
-            <div className="text-white font-pixel text-sm animate-pulse">Loading Pets...</div>
-        </div>
-    );
+    const pageTitle = mode === 'create' ? 'Tạo phòng PvP' : mode === 'matchmaking' ? 'Tìm đối thủ xếp hạng' : `Vào phòng ${roomCode}`;
+    const pageSubtitle = mode === 'matchmaking'
+        ? 'Chọn 3 sinh vật để ghép cặp với người chơi có điểm ELO tương đồng.'
+        : 'Chọn đúng 3 sinh vật để tham gia trận đấu PvP.';
+
+    if (loading) {
+        return (
+            <AppendixPageFrame title={pageTitle} backPath="/pvp">
+                <div className="ledger-box p-8 text-center font-pixel text-xs animate-pulse" style={{ background: 'var(--ws-paper-alt)', color: 'var(--ws-ink-muted)' }}>
+                    Đang tải danh sách sinh vật...
+                </div>
+            </AppendixPageFrame>
+        );
+    }
 
     return (
-        <div className="min-h-screen text-white flex flex-col items-center py-12 px-4"
-            style={{ background: 'rgb(2,6,23)' }}>
-            <button onClick={() => navigate('/pvp')}
-                className="self-start text-gray-400 hover:text-white font-pixel text-xs mb-6 flex items-center gap-1">
-                ← Back
-            </button>
-
-            <h1 className="font-press text-xl text-purple-400 mb-1 drop-shadow-[0_0_12px_rgba(168,85,247,0.6)]">
-                {mode === 'create' ? 'CREATE PvP ROOM' : mode === 'matchmaking' ? 'SELECT YOUR TEAM' : `JOIN ROOM: ${roomCode}`}
-            </h1>
-            <p className="font-noto text-gray-400 text-sm mb-8 text-center max-w-sm">
-                {mode === 'matchmaking'
-                    ? 'Choose 3 Pokémon for matchmaking — you\'ll be matched with a player of similar rating'
-                    : 'Select exactly 3 Pokémon for this PvP match'}
-            </p>
-
-            {pets.length < 3 && (
-                <div className="mb-6 px-4 py-3 rounded-xl bg-red-900/30 border border-red-500/40 text-red-400 font-pixel text-xs text-center">
-                    ⚠️ You need at least 3 Pokémon to participate in PvP!
-                </div>
-            )}
-
-            {error && (
-                <div className="mb-4 px-4 py-3 rounded-xl bg-red-900/30 border border-red-500/40 text-red-400 font-pixel text-xs">
-                    {error}
-                </div>
-            )}
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 w-full max-w-lg mb-8">
-                {pets.map(pet => {
-                    const isSelected = selected.includes(pet.id);
-                    const slotIndex = selected.indexOf(pet.id);
-                    const slotRole = slotIndex === 0 ? 'MAIN' : `S${slotIndex}`;
-                    return (
-                        <button key={pet.id} onClick={() => toggleSelect(pet.id)}
-                            className={`relative rounded-2xl p-4 transition-all duration-200 border-2 flex flex-col items-center gap-2
-                ${isSelected
-                                    ? 'border-purple-400 bg-purple-400/20 scale-105 shadow-[0_0_20px_rgba(168,85,247,0.5)]'
-                                    : 'border-gray-700/60 bg-gray-800/50 hover:border-gray-500 hover:scale-102'}`}>
-                            {isSelected && (
-                                <div className="absolute top-2 right-2 rounded bg-purple-400 px-1.5 py-1 text-black text-[8px] font-press">
-                                    {slotRole}
-                                </div>
-                            )}
-                            {pet.petImageUrl ? (
-                                <img src={pet.petImageUrl} alt={pet.petName}
-                                    className="w-16 h-16 object-contain pixel-art" />
-                            ) : (
-                                <div className="w-16 h-16 rounded-full bg-gray-700 flex items-center justify-center text-3xl">🎯</div>
-                            )}
-                            <span className="font-pixel text-xs text-white text-center">{pet.petName}</span>
-                            <span className="font-noto text-gray-400 text-xs text-center border bg-gray-900/50 border-gray-600 rounded px-1 mt-1">
-                                Lv. {pet.level}
-                            </span>
-                        </button>
-                    );
-                })}
-            </div>
-
-            <div className="flex gap-3 mb-6">
-                {[0, 1, 2].map(i => (
-                    <div key={i} className={`min-w-20 h-10 rounded-lg border-2 px-2 flex items-center justify-center transition-all font-pixel text-[9px]
-            ${i < selected.length
-                            ? 'border-purple-400 bg-purple-400/30'
-                            : 'border-gray-700 bg-gray-800/50'}`}>
-                        {i < selected.length
-                            ? <span className="text-purple-400 shadow-[0_0_5px_rgba(168,85,247,0.8)]">{i === 0 ? 'MAIN' : `SUPPORT ${i}`}</span>
-                            : <span className="text-gray-600">{i === 0 ? 'MAIN' : `SUPPORT ${i}`}</span>}
+        <AppendixPageFrame title={pageTitle} subtitle={pageSubtitle} backPath="/pvp">
+            <div className="max-w-xl mx-auto flex flex-col items-center gap-5 font-noto">
+                {pets.length < 3 && (
+                    <div
+                        className="w-full p-3.5 border text-center font-pixel text-xs"
+                        style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-crimson)', color: 'var(--ws-crimson)' }}
+                    >
+                        Bạn cần ít nhất 3 sinh vật để tham gia PvP.
                     </div>
-                ))}
-            </div>
+                )}
 
-            <button onClick={handleStart} disabled={selected.length !== 3 || starting || pets.length < 3}
-                className={`w-full max-w-xs py-4 rounded-xl font-press text-sm transition-all duration-200
-          ${selected.length === 3 && !starting
-                        ? 'bg-purple-500 text-white hover:bg-purple-400 hover:scale-105 shadow-[0_0_25px_rgba(168,85,247,0.5)]'
-                        : 'bg-gray-800 text-gray-600 cursor-not-allowed border border-gray-700'}`}>
-                {starting ? 'PREPARING...' :
-                    selected.length === 3
-                        ? mode === 'create' ? 'CREATE ROOM'
-                            : mode === 'matchmaking' ? '🔍 FIND MATCH'
-                                : 'JOIN ROOM'
-                        : `SELECT ${3 - selected.length} MORE`}
-            </button>
-        </div>
+                {error && (
+                    <div
+                        className="w-full p-3.5 border text-center font-pixel text-xs"
+                        style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-crimson)', color: 'var(--ws-crimson)' }}
+                    >
+                        {error}
+                    </div>
+                )}
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 w-full">
+                    {pets.map(pet => {
+                        const isSelected = selected.includes(pet.id);
+                        const slotIndex = selected.indexOf(pet.id);
+                        const slotRole = slotIndex === 0 ? 'CHÍNH' : `HỖ TRỢ ${slotIndex}`;
+                        return (
+                            <button
+                                key={pet.id}
+                                type="button"
+                                onClick={() => toggleSelect(pet.id)}
+                                className="relative ledger-box p-3.5 transition-all border-2 flex flex-col items-center gap-2"
+                                style={{
+                                    background: isSelected ? 'var(--ws-paper)' : 'var(--ws-paper-alt)',
+                                    borderColor: isSelected ? 'var(--ws-soul)' : 'var(--ws-border-soft)',
+                                }}
+                            >
+                                {isSelected && (
+                                    <div
+                                        className="absolute top-2 right-2 px-1.5 py-0.5 font-pixel text-[10px] font-bold text-white"
+                                        style={{ background: 'var(--ws-soul)' }}
+                                    >
+                                        {slotRole}
+                                    </div>
+                                )}
+                                {pet.petImageUrl ? (
+                                    <img src={pet.petImageUrl} alt={pet.petName} className="w-16 h-16 object-contain pixel-art" />
+                                ) : (
+                                    <div className="w-16 h-16 border flex items-center justify-center text-2xl" style={{ borderColor: 'var(--ws-border-soft)' }}>
+                                        🐾
+                                    </div>
+                                )}
+                                <span className="font-display-serif text-xs font-bold text-center" style={{ color: 'var(--ws-ink)' }}>
+                                    {pet.petName}
+                                </span>
+                                <span className="text-xs px-1.5 py-0.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink-muted)' }}>
+                                    Cấp {pet.level}
+                                </span>
+                            </button>
+                        );
+                    })}
+                </div>
+
+                <div className="flex gap-2.5">
+                    {[0, 1, 2].map(i => {
+                        const filled = i < selected.length;
+                        return (
+                            <div
+                                key={i}
+                                className="min-w-24 h-9 border-2 px-3 flex items-center justify-center font-pixel text-xs font-bold"
+                                style={{
+                                    background: filled ? 'var(--ws-paper)' : 'var(--ws-paper-alt)',
+                                    borderColor: filled ? 'var(--ws-soul)' : 'var(--ws-border-soft)',
+                                    color: filled ? 'var(--ws-soul)' : 'var(--ws-ink-muted)',
+                                }}
+                            >
+                                {i === 0 ? 'Chính' : `Hỗ trợ ${i}`}
+                            </div>
+                        );
+                    })}
+                </div>
+
+                <button
+                    type="button"
+                    onClick={handleStart}
+                    disabled={selected.length !== 3 || starting || pets.length < 3}
+                    className="w-full max-w-xs py-3 border font-pixel text-xs font-bold transition-opacity"
+                    style={
+                        selected.length === 3 && !starting
+                            ? { background: 'var(--ws-soul)', borderColor: 'var(--ws-border)', color: '#ffffff' }
+                            : { background: 'var(--ws-paper-deep)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink-muted)', cursor: 'not-allowed' }
+                    }
+                >
+                    {starting
+                        ? 'Đang chuẩn bị...'
+                        : selected.length === 3
+                            ? mode === 'create'
+                                ? 'Tạo phòng đấu'
+                                : mode === 'matchmaking'
+                                    ? 'Tìm đối thủ'
+                                    : 'Vào phòng'
+                            : `Chọn thêm ${3 - selected.length}`}
+                </button>
+            </div>
+        </AppendixPageFrame>
     );
 }

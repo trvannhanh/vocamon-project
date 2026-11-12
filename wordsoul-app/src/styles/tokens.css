@@ -1,6 +1,6 @@
 /* ==========================================================================
-   WordSoul Design System - Tokens (Phase 1 Refined with Light/Dark Support)
-   Architecture: Tailwind v4 Theme & Dual Mode Semantic Variables
+   WordSoul Design System - Grimoire Dual-Mode Tokens
+   Daylight Parchment (:root / .ws-daylight) & Midnight Grimoire (.dark / .ws-midnight)
    ========================================================================== */
 
 @theme {
@@ -50,7 +50,7 @@
   --color-mystic-950: #3b0764;
 
   /* ------------------------------------------------------------------------
-     4. Core Palette: Abyss Deep Slate (Background, Panels, Elevation)
+     4. Core Palette: Abyss Deep Slate (Midnight surfaces & borders)
      ------------------------------------------------------------------------ */
   --color-abyss-50: #f8fafc;
   --color-abyss-100: #f1f5f9;
@@ -62,10 +62,10 @@
   --color-abyss-700: #2c3b55;
   --color-abyss-800: #182338;
   --color-abyss-900: #0d1526;
-  --color-abyss-950: #060a14;
+  --color-abyss-950: #050811;
 
   /* ------------------------------------------------------------------------
-     5. Core Palette: Crimson (HP, Danger, Struggle Words) & Emerald (Heal, Success)
+     5. Core Palette: Crimson & Emerald
      ------------------------------------------------------------------------ */
   --color-crimson-400: #f87171;
   --color-crimson-500: #ef4444;
@@ -83,57 +83,120 @@
   --font-pixel: "Pixelify Sans", "PixelFont", system-ui, sans-serif;
   --font-retro: "Press Start 2P", monospace;
   --font-sans: "Noto Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }
 
 /* ==========================================================================
-   Semantic Theme Variables: Light Mode (Default :root)
+   Daylight Parchment (:root default Light Mode)
    ========================================================================== */
-:root {
-  /* Surfaces */
-  --ws-bg-canvas: #f1f5f9;
-  --ws-bg-surface: #ffffff;
-  --ws-bg-elevated: #e2e8f0;
-  --ws-bg-inset: #f8fafc;
+:root,
+.ws-daylight {
+  /* Book OS Material Tokens */
+  --ws-desk: #d6cbb5;
+  --ws-desk-grain: rgba(74, 55, 36, 0.06);
+  --ws-cover: #533522;
+  --ws-cover-edge: #301d10;
+  --ws-paper: #fbf7ed;
+  --ws-paper-back: #ede2cb;
+  --ws-paper-stack: #dfd1b5;
+  --ws-paper-alt: #f3ecda;
+  --ws-spine: rgba(54, 34, 18, 0.22);
+  --ws-ink: #1e232c;
+  --ws-ink-muted: #5a534a;
+  --ws-rule: rgba(120, 96, 68, 0.13);
+  --ws-dot: rgba(120, 96, 68, 0.22);
+  --ws-border: #2c231b;
+  --ws-border-soft: #cbbba0;
+  --ws-brass: #b45309;
+  --ws-amber: #f59e0b;
+  --ws-amber-hover: #fbbf24;
+  --ws-amber-ink: #1c1205;
+  --ws-soul: #0e7490;
+  --ws-soul-soft: rgba(14, 116, 144, 0.11);
+  --ws-emerald: #047857;
+  --ws-crimson: #b91c1c;
+  --ws-sky-top: #cfe9f7;
+  --ws-sky-bot: #eef5dc;
+  --ws-ground: #74a159;
+  --ws-ground-dark: #4e7539;
+  --ws-shadow: rgba(36, 24, 12, 0.34);
 
-  /* Borders & Dividers */
-  --ws-border-color: #cbd5e1;
-  --ws-bevel-light: #ffffff;
-  --ws-bevel-dark: #94a3b8;
-  --ws-bevel-amber-light: #fef08a;
+  /* General Semantic Surfaces (Unified with Parchment) */
+  --ws-bg-canvas: var(--ws-desk);
+  --ws-bg-surface: var(--ws-paper);
+  --ws-bg-elevated: var(--ws-paper-alt);
+  --ws-bg-inset: var(--ws-paper-back);
+
+  /* Borders & Bevels */
+  --ws-border-color: var(--ws-border);
+  --ws-bevel-light: #fffdf6;
+  --ws-bevel-dark: #5a4633;
+  --ws-bevel-amber-light: #fde68a;
   --ws-bevel-amber-dark: #b45309;
-  --ws-bevel-soul-light: #a5f3fc;
-  --ws-bevel-soul-dark: #0891b2;
+  --ws-bevel-soul-light: #67e8f9;
+  --ws-bevel-soul-dark: #0e7490;
 
   /* Text & Readability */
-  --ws-text-primary: #0f172a;
-  --ws-text-secondary: #475569;
-  --ws-text-muted: #64748b;
-  --ws-text-on-soul: #060a14;
-  --ws-text-on-amber: #060a14;
+  --ws-text-primary: var(--ws-ink);
+  --ws-text-secondary: var(--ws-ink-muted);
+  --ws-text-muted: #706658;
+  --ws-text-on-soul: #06131c;
+  --ws-text-on-amber: var(--ws-amber-ink);
 
   /* Status */
-  --ws-success: #059669;
-  --ws-danger: #dc2626;
-  --ws-warning: #d97706;
-  --ws-magic: #0891b2;
-  --ws-legendary: #9333ea;
+  --ws-success: var(--ws-emerald);
+  --ws-danger: var(--ws-crimson);
+  --ws-warning: var(--ws-brass);
+  --ws-magic: var(--ws-soul);
+  --ws-legendary: #7e22ce;
 
   /* Focus Indicator (A11y) */
-  --ws-focus-ring: #0891b2;
+  --ws-focus-ring: var(--ws-soul);
 }
 
 /* ==========================================================================
-   Semantic Theme Variables: Dark Mode (.dark class on html/documentElement)
+   Midnight Grimoire (.dark / .ws-midnight)
    ========================================================================== */
-.dark {
-  /* Surfaces */
-  --ws-bg-canvas: #060a14;
-  --ws-bg-surface: #0d1526;
-  --ws-bg-elevated: #182338;
-  --ws-bg-inset: #04070e;
+.dark,
+.ws-midnight {
+  /* Book OS Material Tokens */
+  --ws-desk: #050811;
+  --ws-desk-grain: rgba(148, 163, 184, 0.05);
+  --ws-cover: #151e34;
+  --ws-cover-edge: #080d19;
+  --ws-paper: #101729;
+  --ws-paper-back: #17213b;
+  --ws-paper-stack: #1e2a48;
+  --ws-paper-alt: #162038;
+  --ws-spine: rgba(0, 0, 0, 0.65);
+  --ws-ink: #f3ead8;
+  --ws-ink-muted: #9aa7bd;
+  --ws-rule: rgba(148, 163, 184, 0.08);
+  --ws-dot: rgba(148, 163, 184, 0.16);
+  --ws-border: #3a4a6b;
+  --ws-border-soft: #25334e;
+  --ws-brass: #fbbf24;
+  --ws-amber: #f59e0b;
+  --ws-amber-hover: #fcd34d;
+  --ws-amber-ink: #090d14;
+  --ws-soul: #22d3ee;
+  --ws-soul-soft: rgba(34, 211, 238, 0.12);
+  --ws-emerald: #34d399;
+  --ws-crimson: #f87171;
+  --ws-sky-top: #070d1f;
+  --ws-sky-bot: #152445;
+  --ws-ground: #1c3144;
+  --ws-ground-dark: #101e2b;
+  --ws-shadow: rgba(0, 0, 0, 0.72);
 
-  /* Borders & Dividers */
-  --ws-border-color: #1e293b;
+  /* General Semantic Surfaces */
+  --ws-bg-canvas: var(--ws-desk);
+  --ws-bg-surface: var(--ws-paper);
+  --ws-bg-elevated: var(--ws-paper-alt);
+  --ws-bg-inset: #080d1a;
+
+  /* Borders & Bevels */
+  --ws-border-color: var(--ws-border);
   --ws-bevel-light: #5b729f;
   --ws-bevel-dark: #03050a;
   --ws-bevel-amber-light: #fcd34d;
@@ -142,19 +205,19 @@
   --ws-bevel-soul-dark: #0e7490;
 
   /* Text & Readability */
-  --ws-text-primary: #f8fafc;
-  --ws-text-secondary: #94a3b8;
-  --ws-text-muted: #64748b;
+  --ws-text-primary: var(--ws-ink);
+  --ws-text-secondary: var(--ws-ink-muted);
+  --ws-text-muted: #76849d;
   --ws-text-on-soul: #060a14;
-  --ws-text-on-amber: #060a14;
+  --ws-text-on-amber: var(--ws-amber-ink);
 
   /* Status */
-  --ws-success: #10b981;
-  --ws-danger: #ef4444;
-  --ws-warning: #f59e0b;
-  --ws-magic: #06b6d4;
-  --ws-legendary: #a855f7;
+  --ws-success: var(--ws-emerald);
+  --ws-danger: var(--ws-crimson);
+  --ws-warning: var(--ws-amber);
+  --ws-magic: var(--ws-soul);
+  --ws-legendary: #c084fc;
 
   /* Focus Indicator (A11y) */
-  --ws-focus-ring: #22d3ee;
+  --ws-focus-ring: var(--ws-soul);
 }

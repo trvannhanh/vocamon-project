@@ -2,12 +2,16 @@ import { useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { activePet, fetchPetDetailById, upgradePet } from '../../services/pet';
 import { motion, AnimatePresence } from 'framer-motion';
-import ProfileCard from '../../shared/components/UserProfile/ProfileCard';
-import { typeBackgrounds, type PetDetailDto, type UpgradePetResponseDto } from '../../types/PetDto';
+import { type PetDetailDto, type UpgradePetResponseDto } from '../../types/PetDto';
 import type { UserDto } from '../../types/UserDto';
 import { extractApiError } from '../../shared/errors';
 import { toast } from '../../shared/toast';
 import { useAuth } from '../../hooks/Auth/useAuth';
+
+export interface PetDetailPanelProps {
+  petId?: number;
+  embedded?: boolean;
+}
 
 type BerryType = "oran" | "sitrus" | "pecha";
 
@@ -83,8 +87,9 @@ const EatBurst: React.FC<{ active: boolean }> = ({ active }) => (
   </AnimatePresence>
 );
 
-const PetDetailPage: React.FC = () => {
+export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded = false }) => {
   const { id } = useParams<{ id: string }>();
+  const resolvedPetId = petId ?? (id ? Number(id) : NaN);
   const [pet, setPet] = useState<PetDetailDto | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -100,9 +105,6 @@ const PetDetailPage: React.FC = () => {
   const [isEating, setIsEating] = useState<boolean>(false);
   const berryIdRef = useRef<number>(0);
   const activeSelectionOperationRef = useRef<{ ownershipId: number; operationId: string } | null>(null);
-
-  // Chọn background dựa trên pet.type, mặc định là pet-background
-  const backgroundClass = pet?.type ? typeBackgrounds[pet.type] || "pet-background" : "pet-background";
 
   const dropBerries = (count: number) => {
     const fresh: BerryParticle[] = Array.from({ length: count }, () => ({
@@ -120,8 +122,9 @@ const PetDetailPage: React.FC = () => {
   useEffect(() => {
     const loadPet = async () => {
       setIsLoading(true);
+      setError(null);
       try {
-        const data = await fetchPetDetailById(Number(id));
+        const data = await fetchPetDetailById(resolvedPetId);
         setPet(data);
         setCurrentImage(data.imageUrl);
       } catch (err: unknown) {
@@ -130,11 +133,13 @@ const PetDetailPage: React.FC = () => {
         setIsLoading(false);
       }
     };
-    if (id) {
+    if (resolvedPetId && !Number.isNaN(resolvedPetId)) {
       activeSelectionOperationRef.current = null;
-      loadPet();
+      void loadPet();
+    } else {
+      setIsLoading(false);
     }
-  }, [id]);
+  }, [resolvedPetId]);
 
   const handleUpgrade = async () => {
     if (!pet || isUpgrading) return;
@@ -220,16 +225,19 @@ const PetDetailPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="pixel-background text-white min-h-screen w-full flex justify-center items-center py-6">
-        <div className="font-pixel">Đang tải...</div>
+      <div className="ledger-box p-6 text-center text-xs font-sans" style={{ color: 'var(--ws-ink-muted)' }}>
+        Đang tải hồ sơ sinh vật...
       </div>
     );
   }
 
   if (error || !pet) {
     return (
-      <div className="pixel-background text-white min-h-screen w-full flex justify-center items-center py-6">
-        <div className="text-red-500 font-pixel">{error || 'Không tìm thấy thú cưng'}</div>
+      <div
+        className="ledger-box p-6 text-center text-xs font-sans"
+        style={{ color: error ? 'var(--ws-crimson)' : 'var(--ws-ink-muted)' }}
+      >
+        {error || 'Chọn một sinh vật bên trang trái để xem chi tiết.'}
       </div>
     );
   }
@@ -237,262 +245,276 @@ const PetDetailPage: React.FC = () => {
   const isCurrentActive = user?.petActiveId === pet.id;
 
   return (
-    <div className="review-box-background text-white h-[calc(100vh-56px)] mt-[56px] w-full flex justify-center items-center py-4 px-4 sm:px-6 lg:px-8 overflow-hidden">
-      <div className="w-full max-w-5xl h-full flex flex-col md:flex-row items-stretch gap-4 sm:gap-6 bg-slate-950/70 backdrop-blur-md border-4 border-slate-800 rounded-2xl p-4 sm:p-6 shadow-2xl relative overflow-hidden">
-
-        {/* Bên trái: Hình ảnh pet hoặc dấu chấm hỏi */}
-        <div className="w-full md:w-5/12 flex flex-col gap-4 max-h-full overflow-hidden">
-          <div className="relative flex-1 min-h-[200px] max-h-[300px] lg:max-h-[360px]">
-            {/* Rarity Border Glow effect */}
-            <div className={`absolute -inset-1 rounded-2xl bg-gradient-to-r from-yellow-500 to-amber-600 opacity-20 blur-sm`} />
-
-            <div className={`relative ${backgroundClass} bg-no-repeat bg-cover bg-center border-4 border-slate-800 h-full rounded-2xl overflow-hidden p-4 flex items-center justify-center shadow-lg`}>
-              {isOwned ? (
-                <>
-                  {/* Falling berries zone */}
-                  <div className="absolute inset-0 overflow-hidden pointer-events-none z-10">
-                    <AnimatePresence>
-                      {berries.map((b) => (
-                        <FallingBerry key={b.id} particle={b} onDone={removeBerry} />
-                      ))}
-                    </AnimatePresence>
-                  </div>
-
-                  <EatBurst active={eatBurst} />
-
-                  {evolveAnimation && (
-                    <motion.div
-                      className="absolute top-0 left-0 right-0 bg-black/85 text-white text-center py-2 z-30 font-pixel text-xs tracking-wider"
-                      initial={{ y: -50, opacity: 0 }}
-                      animate={{ y: 0, opacity: 1 }}
-                      exit={{ y: -50, opacity: 0 }}
-                      transition={{ duration: 0.5 }}
-                    >
-                      Dạng sống của {pet.name} đang tiến hóa!
-                    </motion.div>
-                  )}
-                  <motion.div
-                    className="w-full h-full flex items-center justify-center"
-                    animate={
-                      levelUpAnimation
-                        ? { scale: [1, 1.15, 1], rotate: [0, -5, 5, 0] }
-                        : evolveAnimation
-                          ? {
-                            opacity: [1, 0.3, 0.3, 1],
-                            scale: [1, 1.25, 1.25, 1],
-                            rotate: [0, 180, 360, 0],
-                          }
-                          : isEating
-                            ? { scaleX: [1, 1.13, 0.91, 1.05, 1], scaleY: [1, 0.87, 1.11, 0.96, 1], y: [0, -10, 8, -2, 0] }
-                            : { y: [0, -6, 0] } // idle floating animation
-                    }
-                    transition={
-                      evolveAnimation
-                        ? { duration: 3, times: [0, 0.4, 0.8, 1], ease: 'easeInOut' }
-                        : isEating
-                          ? { duration: 0.42 }
-                          : { duration: 2.4, repeat: Infinity, ease: 'easeInOut' }
-                    }
-                  >
-                    <img
-                      src={currentImage}
-                      alt={pet.name}
-                      className="w-full h-full object-contain transform transition-transform duration-300 rounded-lg pixel-art"
-                    />
-                  </motion.div>
-                  {evolveAnimation && (
-                    <>
-                      <motion.div
-                        className="absolute inset-0 bg-white"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: [0, 0.8, 0] }}
-                        transition={{ duration: 3, times: [0, 0.4, 1], ease: 'easeInOut' }}
-                      />
-                      <div className="pointer-events-none absolute inset-0 hidden overflow-hidden md:block">
-                        {EVOLUTION_SPARKLES.map((sparkle) => (
-                          <motion.span
-                            key={sparkle.id}
-                            className="absolute rounded-full bg-yellow-200 shadow-[0_0_12px_rgba(253,224,71,0.9)]"
-                            style={{
-                              left: `${sparkle.x}%`,
-                              top: `${sparkle.y}%`,
-                              width: sparkle.size,
-                              height: sparkle.size,
-                            }}
-                            animate={{ opacity: [0, 0.9, 0], scale: [0.4, 1.8, 0.4], y: [-8, 8] }}
-                            transition={{ duration: 1.2, delay: sparkle.delay, repeat: Infinity, ease: 'easeInOut' }}
-                          />
-                        ))}
-                      </div>                    </>
-                  )}
-                </>
-              ) : (
-                <img
-                  src={pet.imageUrl}
-                  alt={pet.name}
-                  className="w-full h-full object-contain rounded-lg pixel-art"
-                  style={{ filter: 'brightness(0)' }}
-                />
-              )}
+    <div className={embedded ? 'space-y-4' : 'space-y-4 max-w-2xl mx-auto p-4'}>
+      {/* Specimen Stage with Day/Night Sky-Ground + Berry & Evolution Animations */}
+      <div
+        className="relative h-56 sm:h-64 border-2 double-ink overflow-hidden flex items-center justify-center p-4"
+        style={{
+          borderColor: 'var(--ws-border)',
+          background: isOwned
+            ? 'linear-gradient(180deg, var(--ws-sky-top) 0%, var(--ws-sky-bottom) 68%, var(--ws-ground-2) 68%, var(--ws-ground) 76%)'
+            : 'var(--ws-bg-inset)',
+        }}
+      >
+        {isOwned ? (
+          <>
+            <div className="absolute inset-0 overflow-hidden pointer-events-none z-10">
+              <AnimatePresence>
+                {berries.map((b) => (
+                  <FallingBerry key={b.id} particle={b} onDone={removeBerry} />
+                ))}
+              </AnimatePresence>
             </div>
+
+            <EatBurst active={eatBurst} />
+
+            {evolveAnimation && (
+              <motion.div
+                className="absolute top-0 left-0 right-0 bg-black/85 text-white text-center py-2 z-30 font-pixel text-xs tracking-wider"
+                initial={{ y: -40, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: -40, opacity: 0 }}
+                transition={{ duration: 0.45 }}
+              >
+                {pet.name} đang tiến hóa
+              </motion.div>
+            )}
+
+            <motion.div
+              className="w-36 h-36 sm:w-40 sm:h-40 flex items-center justify-center relative z-10"
+              animate={
+                levelUpAnimation
+                  ? { scale: [1, 1.15, 1], rotate: [0, -5, 5, 0] }
+                  : evolveAnimation
+                    ? {
+                        opacity: [1, 0.3, 0.3, 1],
+                        scale: [1, 1.25, 1.25, 1],
+                        rotate: [0, 180, 360, 0],
+                      }
+                    : isEating
+                      ? { scaleX: [1, 1.13, 0.91, 1.05, 1], scaleY: [1, 0.87, 1.11, 0.96, 1], y: [0, -10, 8, -2, 0] }
+                      : { y: [0, -5, 0] }
+              }
+              transition={
+                evolveAnimation
+                  ? { duration: 3, times: [0, 0.4, 0.8, 1], ease: 'easeInOut' }
+                  : isEating
+                    ? { duration: 0.42 }
+                    : { duration: 2.4, repeat: Infinity, ease: 'easeInOut' }
+              }
+            >
+              <img
+                src={currentImage}
+                alt={pet.name}
+                className="w-full h-full object-contain pixel-art drop-shadow-[0_6px_6px_rgba(0,0,0,0.3)]"
+              />
+            </motion.div>
+
+            {evolveAnimation && (
+              <>
+                <motion.div
+                  className="absolute inset-0 bg-white"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: [0, 0.8, 0] }}
+                  transition={{ duration: 3, times: [0, 0.4, 1], ease: 'easeInOut' }}
+                />
+                <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                  {EVOLUTION_SPARKLES.map((sparkle) => (
+                    <motion.span
+                      key={sparkle.id}
+                      className="absolute rounded-full bg-yellow-200 shadow-[0_0_12px_rgba(253,224,71,0.9)]"
+                      style={{
+                        left: `${sparkle.x}%`,
+                        top: `${sparkle.y}%`,
+                        width: sparkle.size,
+                        height: sparkle.size,
+                      }}
+                      animate={{ opacity: [0, 0.9, 0], scale: [0.4, 1.8, 0.4], y: [-8, 8] }}
+                      transition={{ duration: 1.2, delay: sparkle.delay, repeat: Infinity, ease: 'easeInOut' }}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
+          </>
+        ) : (
+          <img
+            src={pet.imageUrl}
+            alt="Sinh vật chưa mở khóa"
+            className="w-32 h-32 object-contain pixel-art opacity-40"
+            style={{ filter: 'brightness(0)' }}
+          />
+        )}
+      </div>
+
+      {/* Level & EXP Bar */}
+      {isOwned && (
+        <div className="ledger-box p-3 space-y-1.5">
+          <div className="flex justify-between items-center text-xs">
+            <span className="font-pixel font-bold" style={{ color: 'var(--ws-ink-muted)' }}>Cấp độ</span>
+            <span className="font-mono text-sm font-bold" style={{ color: 'var(--ws-brass)' }}>
+              Lv.{pet.level ?? 'N/A'}
+            </span>
           </div>
+          <div
+            className="w-full h-2.5 border overflow-hidden p-[1px]"
+            style={{ backgroundColor: 'var(--ws-bg-inset)', borderColor: 'var(--ws-border-soft)' }}
+          >
+            <motion.div
+              className="h-full"
+              style={{ backgroundColor: 'var(--ws-amber)' }}
+              initial={{ width: 0 }}
+              animate={{ width: pet.experience != null ? `${Math.min(100, pet.experience)}%` : '0%' }}
+              transition={{ duration: 0.45 }}
+            />
+          </div>
+          <div className="flex justify-between text-[11px] font-mono" style={{ color: 'var(--ws-ink-muted)' }}>
+            <span>Kinh nghiệm</span>
+            <span>{pet.experience ?? 0} / 100</span>
+          </div>
+        </div>
+      )}
+
+      {/* Specimen Ledger Info */}
+      <div className="ledger-box p-4 space-y-3">
+        <div className="flex justify-between items-start gap-2 flex-wrap">
+          <h2 className="font-pixel text-lg font-bold" style={{ color: 'var(--ws-ink)' }}>
+            {pet.name}
+          </h2>
+          <div className="flex gap-1.5 flex-wrap">
+            <span
+              className="px-2 py-0.5 text-[11px] font-pixel border"
+              style={{
+                backgroundColor: 'var(--ws-paper-alt)',
+                borderColor: 'var(--ws-border-soft)',
+                color: 'var(--ws-brass)',
+              }}
+            >
+              {pet.rarity}
+            </span>
+            <span
+              className="px-2 py-0.5 text-[11px] font-pixel border"
+              style={{
+                backgroundColor: 'var(--ws-paper-alt)',
+                borderColor: 'var(--ws-border-soft)',
+                color: 'var(--ws-soul)',
+              }}
+            >
+              {pet.type}
+            </span>
+          </div>
+        </div>
+
+        <p
+          className="font-sans text-xs leading-relaxed border-b pb-3"
+          style={{ color: 'var(--ws-ink-muted)', borderColor: 'var(--ws-border-soft)' }}
+        >
+          {pet.description}
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
           {isOwned && (
-            <div className="bg-slate-900/80 border-2 border-slate-800 rounded-2xl p-4 flex flex-col gap-2 shadow-md flex-shrink-0">
-              <div className="flex justify-between items-center text-xs font-pixel">
-                <span className="text-slate-400 font-bold">Cấp độ</span>
-                <span className="text-lg font-bold text-yellow-400">{pet.level ?? 'N/A'}</span>
+            <>
+              <div
+                className="flex items-center justify-between p-2 border"
+                style={{ backgroundColor: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)' }}
+              >
+                <span style={{ color: 'var(--ws-ink-muted)' }}>Yêu thích:</span>
+                <span className="font-pixel font-bold" style={{ color: 'var(--ws-brass)' }}>
+                  {pet.isFavorite ? 'Có' : 'Không'}
+                </span>
               </div>
-              <div className="space-y-1">
-                <div className="w-full bg-slate-950 rounded-full h-3 border border-slate-800 relative overflow-hidden p-0.5">
-                  <motion.div
-                    className="bg-gradient-to-r from-blue-500 to-indigo-500 h-full rounded-full shadow-[0_0_8px_rgba(59,130,246,0.5)]"
-                    initial={{ width: 0 }}
-                    animate={{ width: pet.experience != null ? `${(pet.experience / 100) * 100}%` : '0%' }}
-                    transition={{ duration: 0.5 }}
-                  />
-                </div>
-                <div className="flex justify-between text-[10px] text-slate-500 font-pixel">
-                  <span>Kinh nghiệm</span>
-                  <span>{pet.experience != null ? pet.experience : 0} / 100</span>
-                </div>
+              <div
+                className="flex items-center justify-between p-2 border"
+                style={{ backgroundColor: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)' }}
+              >
+                <span style={{ color: 'var(--ws-ink-muted)' }}>Thu phục:</span>
+                <span className="font-mono" style={{ color: 'var(--ws-emerald)' }}>
+                  {pet.acquiredAt ? new Date(pet.acquiredAt).toLocaleDateString() : 'N/A'}
+                </span>
               </div>
+            </>
+          )}
+          {pet.requiredLevel && (
+            <div
+              className="flex items-center justify-between p-2 border"
+              style={{ backgroundColor: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)' }}
+            >
+              <span style={{ color: 'var(--ws-ink-muted)' }}>Cấp yêu cầu:</span>
+              <span className="font-mono font-bold" style={{ color: 'var(--ws-brass)' }}>Cấp {pet.requiredLevel}</span>
+            </div>
+          )}
+          {pet.nextEvolutionId && (
+            <div
+              className="flex items-center justify-between p-2 border"
+              style={{ backgroundColor: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)' }}
+            >
+              <span style={{ color: 'var(--ws-ink-muted)' }}>Tiến hóa:</span>
+              <span className="font-pixel" style={{ color: 'var(--ws-soul)' }}>Có dạng tiếp theo</span>
             </div>
           )}
         </div>
+      </div>
 
-        {/* Bên phải: Thông tin và các nút hành động */}
-        <div className="w-full md:w-7/12 flex flex-col gap-4 justify-between max-h-full overflow-hidden">
-          <div className="flex flex-col gap-4 overflow-y-auto pr-1 flex-1">
-            <div className="bg-slate-900/50 border-2 border-slate-800 rounded-2xl p-5 shadow-md backdrop-blur-sm relative flex-shrink-0">
-              <div className="flex justify-between items-start mb-4 flex-wrap gap-2">
-                <h2 className="text-3xl font-pixel font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-400 to-yellow-500 drop-shadow-md">
-                  {pet.name}
-                </h2>
-                <div className="flex gap-2">
-                  <span className="px-3 py-1 rounded-full text-[10px] font-pixel font-bold bg-amber-950/80 border border-amber-500/50 text-amber-400">
-                    {pet.rarity}
-                  </span>
-                  <span className="px-3 py-1 rounded-full text-[10px] font-pixel font-bold bg-blue-950/80 border border-blue-500/50 text-blue-400">
-                    {pet.type}
-                  </span>
-                </div>
-              </div>
-              <p className="text-slate-300 font-pixel text-xs leading-relaxed mb-4 border-b border-slate-800/80 pb-3">
-                {pet.description}
-              </p>
+      {/* Action Buttons */}
+      <div className="flex flex-col sm:flex-row gap-2.5">
+        {isOwned ? (
+          <>
+            <button
+              type="button"
+              onClick={handleUpgrade}
+              disabled={isUpgrading}
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 font-pixel font-bold text-xs border-2 cursor-pointer disabled:opacity-50 transition-colors"
+              style={{
+                backgroundColor: 'var(--ws-amber)',
+                borderColor: 'var(--ws-border)',
+                color: '#14171f',
+              }}
+            >
+              {isUpgrading ? 'Đang cho ăn...' : 'Cho ăn (Berry)'}
+            </button>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-pixel text-[10px]">
-                {isOwned && (
-                  <>
-                    <div className="flex items-center gap-2 bg-slate-950/40 p-2.5 rounded-xl border border-slate-900">
-                      <span className="text-slate-500 font-bold">Yêu thích:</span>
-                      <span className="text-yellow-400">{pet.isFavorite ? 'Có' : 'Không'}</span>
-                    </div>
-                    <div className="flex items-center gap-2 bg-slate-950/40 p-2.5 rounded-xl border border-slate-900">
-                      <span className="text-slate-500 font-bold">Sở hữu ngày:</span>
-                      <span className="text-emerald-400">
-                        {pet.acquiredAt ? new Date(pet.acquiredAt).toLocaleDateString() : 'N/A'}
-                      </span>
-                    </div>
-                  </>
-                )}
-                {pet.requiredLevel && (
-                  <div className="flex items-center gap-2 bg-slate-950/40 p-2.5 rounded-xl border border-slate-900">
-                    <span className="text-slate-500 font-bold">Cấp độ yêu cầu:</span>
-                    <span className="text-yellow-400">Cấp {pet.requiredLevel}</span>
-                  </div>
-                )}
-                {pet.nextEvolutionId && (
-                  <div className="flex items-center gap-2 bg-slate-950/40 p-2.5 rounded-xl border border-slate-900">
-                    <span className="text-slate-500 font-bold">Dạng tiến hóa:</span>
-                    <span className="text-indigo-400">Có dạng tiếp theo</span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="w-full flex-shrink-0">
-              <ProfileCard />
-            </div>
+            <button
+              type="button"
+              onClick={handleActive}
+              disabled={isActive || isCurrentActive}
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 font-pixel font-bold text-xs border-2 transition-colors"
+              style={
+                isCurrentActive
+                  ? {
+                      backgroundColor: 'var(--ws-paper-alt)',
+                      borderColor: 'var(--ws-emerald)',
+                      color: 'var(--ws-emerald)',
+                      cursor: 'default',
+                    }
+                  : {
+                      backgroundColor: 'var(--ws-paper)',
+                      borderColor: 'var(--ws-border)',
+                      color: 'var(--ws-ink)',
+                      cursor: 'pointer',
+                    }
+              }
+            >
+              {isActive ? 'Đang thiết lập...' : isCurrentActive ? 'Đang đồng hành' : 'Mang theo'}
+            </button>
+          </>
+        ) : (
+          <div
+            className="w-full text-center font-sans text-xs py-3 border"
+            style={{
+              backgroundColor: 'var(--ws-paper-alt)',
+              borderColor: 'var(--ws-border-soft)',
+              color: 'var(--ws-ink-muted)',
+            }}
+          >
+            Chưa sở hữu sinh vật này trong Sổ Thực Địa.
           </div>
-
-          {/* Các nút hành động */}
-          <div className="flex flex-col sm:flex-row gap-4 mt-2 flex-shrink-0">
-            {isOwned ? (
-              <>
-                <motion.button
-                  onClick={handleUpgrade}
-                  disabled={isUpgrading}
-                  className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 rounded-xl hover:from-amber-400 hover:to-yellow-400 hover:shadow-lg hover:shadow-yellow-500/20 disabled:opacity-50 transition-all font-pixel font-bold text-xs sm:text-sm border-b-4 border-amber-700 custom-cursor"
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.97 }}
-                >
-                  {isUpgrading ? (
-                    <>
-                      <svg
-                        className="animate-spin h-5 w-5 mr-2 text-slate-950"
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                      >
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path
-                          className="opacity-75"
-                          fill="currentColor"
-                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                        />
-                      </svg>
-                      <span>Đang cho ăn...</span>
-                    </>
-                  ) : (
-                    <span>Cho ăn</span>
-                  )}
-                </motion.button>
-
-                <motion.button
-                  onClick={handleActive}
-                  disabled={isActive || isCurrentActive}
-                  className={`flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-pixel font-bold text-xs sm:text-sm transition-all custom-cursor ${isCurrentActive
-                      ? 'bg-emerald-950/60 border-2 border-emerald-500/50 text-emerald-400 cursor-not-allowed shadow-[0_0_15px_rgba(16,185,129,0.15)]'
-                      : 'bg-slate-800 border-2 border-slate-700 hover:bg-slate-700 text-white'
-                    }`}
-                  whileHover={isCurrentActive ? {} : { scale: 1.03 }}
-                  whileTap={isCurrentActive ? {} : { scale: 0.97 }}
-                >
-                  {isActive ? (
-                    <>
-                      <svg
-                        className="animate-spin h-5 w-5 mr-2 text-white"
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                      >
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path
-                          className="opacity-75"
-                          fill="currentColor"
-                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                        />
-                      </svg>
-                      <span>Đang mang...</span>
-                    </>
-                  ) : isCurrentActive ? (
-                    <span>Đang đồng hành</span>
-                  ) : (
-                    <span>Mang theo</span>
-                  )}
-                </motion.button>
-              </>
-            ) : (
-              <p className="w-full text-red-500 text-center font-pixel font-semibold text-xs sm:text-sm py-3 bg-red-950/20 border border-red-900/40 rounded-xl">
-                Bạn chưa sở hữu thú cưng này!
-              </p>
-            )}
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );
 };
+
+const PetDetailPage: React.FC = () => <PetDetailPanel />;
 
 export default PetDetailPage;

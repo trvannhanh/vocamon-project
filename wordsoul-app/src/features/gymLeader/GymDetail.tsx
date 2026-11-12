@@ -5,6 +5,7 @@ import type { GymLeaderDto } from '../../types/GymTypes';
 import { GymStatus } from '../../types/GymTypes';
 import { getBattleHistory, getBattleHistoryDetail } from '../../services/pvp';
 import type { BattleHistoryEntryDto, BattleHistoryDetailDto } from '../../services/pvp';
+import { AppendixPageFrame } from '../../shared/components/book-shell';
 
 
 const THEME_COLORS: Record<string, string> = {
@@ -113,12 +114,22 @@ export default function GymDetail() {
   };
 
 
-  if (loading) return <DetailSkeleton />;
-  if (!gym) return (
-    <div className="min-h-screen flex items-center justify-center" style={{ background: 'rgb(2,6,23)' }}>
-      <p className="text-red-400 font-pixel text-sm">Gym not found.</p>
-    </div>
-  );
+  if (loading) {
+    return (
+      <AppendixPageFrame title="Chi tiết Hội Quán" backPath="/gym">
+        <DetailSkeleton />
+      </AppendixPageFrame>
+    );
+  }
+  if (!gym) {
+    return (
+      <AppendixPageFrame title="Chi tiết Hội Quán" backPath="/gym">
+        <div className="ledger-box p-6 text-center max-w-md mx-auto" style={{ background: 'var(--ws-paper-alt)', color: 'var(--ws-crimson)' }}>
+          <p className="font-pixel text-xs">Không tìm thấy Hội Quán này.</p>
+        </div>
+      </AppendixPageFrame>
+    );
+  }
 
   const levelPct = Math.min(100, Math.round((gym.currentLevel / Math.max(1, gym.requiredLevel)) * 100));
   const masteredPct = gym.requiredSrsMasteredWords === 0
@@ -153,66 +164,69 @@ export default function GymDetail() {
 
           let multText = '';
           if (round.typeMultiplier > 1) {
-            multText = ' (Siêu hiệu quả! 🔥)';
+            multText = ' (Siêu hiệu quả)';
           } else if (round.typeMultiplier < 1 && round.typeMultiplier > 0) {
-            multText = ' (Không hiệu quả lắm... 💧)';
+            multText = ' (Ít hiệu quả)';
           }
 
           dmgText = `${attackerName} gây ${round.damageDealt} sát thương lên ${activePet.displayName}${multText}. HP còn: ${activePet.currentHp}/${activePet.maxHp}`;
-          
+
           if (isFainted) {
-            faintText = `💀 ${activePet.displayName} của ${defenderName} đã bị hạ gục!`;
+            faintText = `${activePet.displayName} của ${defenderName} đã ngất.`;
           }
         }
       } else {
         dmgText = 'Không ai chịu sát thương.';
       }
 
-      const p1AnsColor = round.p1Correct ? 'text-green-400' : 'text-red-400';
-      const p2AnsColor = round.p2Correct ? 'text-green-400' : 'text-red-400';
+      const playersRound = [
+        { name: detail.p1.name, correct: round.p1Correct, answer: round.p1Answer, ms: round.p1AnswerMs, score: round.p1Score },
+        { name: detail.p2.name, correct: round.p2Correct, answer: round.p2Answer, ms: round.p2AnswerMs, score: round.p2Score },
+      ];
 
       return (
-        <div key={round.roundIndex} className="bg-black/40 border border-gray-800 rounded-xl p-4 space-y-3 font-noto">
-          <div className="flex justify-between items-center border-b border-gray-800 pb-2">
-            <span className="font-press text-[10px]" style={{ color }}>ROUND {round.roundIndex + 1}</span>
+        <div key={round.roundIndex} className="ledger-box p-3.5 space-y-2.5 font-noto" style={{ background: 'var(--ws-paper-alt)' }}>
+          <div className="flex justify-between items-center border-b pb-2" style={{ borderColor: 'var(--ws-border-soft)' }}>
+            <span className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-soul)' }}>
+              LƯỢT {round.roundIndex + 1}
+            </span>
             <div className="text-right">
-              <span className="font-press text-[11px] text-yellow-400 tracking-wider uppercase">{round.word}</span>
-              <span className="text-xs text-gray-400 ml-2">({round.meaning})</span>
+              <span className="font-display-serif text-sm font-bold uppercase tracking-wide" style={{ color: 'var(--ws-ink)' }}>
+                {round.word}
+              </span>
+              <span className="text-xs ml-2" style={{ color: 'var(--ws-ink-muted)' }}>({round.meaning})</span>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 text-xs">
-            <div className="bg-slate-900/50 p-2.5 rounded-lg border border-slate-800">
-              <div className="font-pixel text-[9px] text-gray-500 mb-1">{detail.p1.name.toUpperCase()}</div>
-              <div className="flex flex-col">
-                <span className={`font-semibold ${p1AnsColor}`}>
-                  {round.p1Correct ? '✓' : '✗'} {round.p1Answer || '[Không trả lời]'}
-                </span>
-                <span className="text-[10px] text-gray-500 mt-0.5">Thời gian: {round.p1AnswerMs ? `${round.p1AnswerMs}ms` : '-'}</span>
-                <span className="text-[10px] text-gray-400">Điểm round: +{round.p1Score ?? 0}</span>
+          <div className="grid grid-cols-2 gap-3 text-xs">
+            {playersRound.map((p, idx) => (
+              <div key={idx} className="p-2.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
+                <div className="font-pixel text-[11px] mb-1 truncate" style={{ color: 'var(--ws-ink-muted)' }}>
+                  {p.name.toUpperCase()}
+                </div>
+                <div className="flex flex-col">
+                  <span className="font-semibold" style={{ color: p.correct ? 'var(--ws-emerald)' : 'var(--ws-crimson)' }}>
+                    {p.correct ? '✓' : '✗'} {p.answer || '[Không trả lời]'}
+                  </span>
+                  <span className="text-[11px] mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                    Thời gian: {p.ms ? `${p.ms}ms` : '-'}
+                  </span>
+                  <span className="text-[11px]" style={{ color: 'var(--ws-ink-muted)' }}>
+                    Điểm lượt: +{p.score ?? 0}
+                  </span>
+                </div>
               </div>
-            </div>
-
-            <div className="bg-slate-900/50 p-2.5 rounded-lg border border-slate-800">
-              <div className="font-pixel text-[9px] text-gray-500 mb-1">{detail.p2.name.toUpperCase()}</div>
-              <div className="flex flex-col">
-                <span className={`font-semibold ${p2AnsColor}`}>
-                  {round.p2Correct ? '✓' : '✗'} {round.p2Answer || '[Không trả lời]'}
-                </span>
-                <span className="text-[10px] text-gray-500 mt-0.5">Thời gian: {round.p2AnswerMs ? `${round.p2AnswerMs}ms` : '-'}</span>
-                <span className="text-[10px] text-gray-400">Điểm round: +{round.p2Score ?? 0}</span>
-              </div>
-            </div>
+            ))}
           </div>
 
-          <div className="bg-purple-950/15 border border-purple-900/30 p-2.5 rounded-lg text-xs space-y-1" style={{ borderColor: `${color}22`, background: `${color}08` }}>
-            <div className="text-purple-300 flex items-center gap-1.5" style={{ color }}>
-              <span>⚔️</span>
+          <div className="p-2.5 border text-xs space-y-1" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
+            <div className="flex items-center gap-1.5" style={{ color: 'var(--ws-ink)' }}>
+              <span>⚔</span>
               <span>{dmgText}</span>
             </div>
             {faintText && (
-              <div className="text-red-400 font-bold flex items-center gap-1.5 animate-pulse mt-1">
-                <span>{faintText}</span>
+              <div className="font-semibold" style={{ color: 'var(--ws-crimson)' }}>
+                {faintText}
               </div>
             )}
           </div>
@@ -222,214 +236,225 @@ export default function GymDetail() {
   };
 
   return (
-    <div className="min-h-screen text-white" style={{ background: 'rgb(2,6,23)' }}>
-      {/* Banner */}
-      <div className="relative overflow-hidden py-16 px-6 text-center"
-        style={{ background: `linear-gradient(135deg, rgb(2,6,23) 0%, ${color}22 50%, rgb(2,6,23) 100%)` }}>
-        <button onClick={() => navigate('/gym')}
-          className="absolute top-4 left-4 text-gray-400 hover:text-white font-pixel text-xs flex items-center gap-1">
-          ← Back
-        </button>
-
-        {/* Avatar */}
-        <div className="mx-auto mb-4 w-28 h-28 rounded-full flex items-center justify-center text-6xl"
-          style={{ border: `3px solid ${color}`, boxShadow: `0 0 30px ${color}66`, background: `${color}22` }}>
-          {gym.avatarUrl
-            ? <img src={gym.avatarUrl} alt={gym.name} className="w-full h-full rounded-full object-cover pixel-art" />
-            : THEME_EMOJI[gym.theme] ?? '🏅'}
-        </div>
-
-        <h1 className="font-press text-2xl mb-1" style={{ color, textShadow: `0 0 20px ${color}88` }}>
-          {gym.name}
-        </h1>
-        <p className="text-gray-300 font-noto text-base mb-2">{gym.title}</p>
-        <span className={`inline-block px-3 py-1 rounded-full text-xs font-pixel ${gym.status === GymStatus.Defeated ? 'bg-green-500/20 text-green-400 border border-green-500/40'
-          : gym.status === GymStatus.Unlocked ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/40'
-            : 'bg-gray-700/50 text-gray-400 border border-gray-600/40'}`}>
-          {!gym.isActive ? 'UNAVAILABLE' : gym.status === GymStatus.Defeated ? 'DEFEATED' : gym.status === GymStatus.Unlocked ? 'UNLOCKED' : 'LOCKED'}
-        </span>
-      </div>
-
-      <div className="max-w-2xl mx-auto px-4 py-8 space-y-6">
-        {/* Description */}
-        <div className="rounded-xl p-5 border"
-          style={{ background: `${color}0d`, borderColor: `${color}33` }}>
-          <p className="text-gray-300 font-noto text-sm leading-relaxed">{gym.description}</p>
+    <AppendixPageFrame
+      title={gym.name}
+      subtitle={`Hội Quán #${gym.gymOrder} · ${gym.title}`}
+      backPath="/gym"
+    >
+      <div className="max-w-3xl mx-auto space-y-5 font-noto">
+        {/* Compact Banner */}
+        <div className="double-ink p-5 flex flex-col sm:flex-row items-center gap-4" style={{ background: 'var(--ws-paper-alt)' }}>
+          <div
+            className="w-20 h-20 shrink-0 border-2 flex items-center justify-center text-4xl overflow-hidden"
+            style={{ borderColor: color, background: 'var(--ws-paper)' }}
+          >
+            {gym.avatarUrl ? (
+              <img src={gym.avatarUrl} alt={gym.name} className="w-full h-full object-cover pixel-art" />
+            ) : (
+              THEME_EMOJI[gym.theme] ?? '🏅'
+            )}
+          </div>
+          <div className="text-center sm:text-left min-w-0 flex-1">
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1">
+              <h2 className="font-display-serif text-xl font-bold" style={{ color: 'var(--ws-ink)' }}>
+                {gym.name}
+              </h2>
+              <span
+                className="px-2 py-0.5 border font-pixel text-[11px]"
+                style={{
+                  background: 'var(--ws-paper)',
+                  borderColor: gym.status === GymStatus.Defeated ? 'var(--ws-emerald)' : gym.status === GymStatus.Unlocked ? 'var(--ws-amber)' : 'var(--ws-border-soft)',
+                  color: gym.status === GymStatus.Defeated ? 'var(--ws-emerald)' : gym.status === GymStatus.Unlocked ? 'var(--ws-amber)' : 'var(--ws-ink-muted)',
+                }}
+              >
+                {!gym.isActive ? 'Tạm đóng' : gym.status === GymStatus.Defeated ? '✓ Đã hạ gục' : gym.status === GymStatus.Unlocked ? 'Đã mở' : 'Chưa mở'}
+              </span>
+            </div>
+            <p className="text-xs font-pixel" style={{ color: 'var(--ws-amber)' }}>{gym.title}</p>
+            <p className="text-xs mt-1.5 leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
+              {gym.description}
+            </p>
+          </div>
         </div>
 
         {/* Stats row */}
         <div className="grid grid-cols-3 gap-3">
           {[
-            { label: 'Theme', value: gym.theme },
-            { label: 'CEFR', value: gym.requiredCefrLevel },
-            { label: 'Questions', value: gym.questionCount.toString() },
+            { label: 'Chủ đề', value: gym.theme },
+            { label: 'Trình độ CEFR', value: gym.requiredCefrLevel },
+            { label: 'Số câu hỏi', value: gym.questionCount.toString() },
           ].map(({ label, value }) => (
-            <div key={label} className="rounded-lg p-3 text-center border border-white/10"
-              style={{ background: 'rgba(255,255,255,0.03)' }}>
-              <p className="text-gray-500 font-noto text-xs mb-1">{label}</p>
-              <p className="font-pixel text-xs" style={{ color }}>{value}</p>
+            <div key={label} className="ledger-box p-3 text-center" style={{ background: 'var(--ws-paper-alt)' }}>
+              <p className="text-xs mb-1" style={{ color: 'var(--ws-ink-muted)' }}>{label}</p>
+              <p className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-ink)' }}>{value}</p>
             </div>
           ))}
         </div>
 
         {/* Unlock conditions */}
-        <div className="rounded-xl p-5 border border-white/10" style={{ background: 'rgba(255,255,255,0.03)' }}>
-          <h2 className="font-press text-xs mb-4" style={{ color }}>UNLOCK CONDITIONS</h2>
-          <div className="space-y-4">
-            <Condition
-              label={`Player level — ${gym.currentLevel} / ${gym.requiredLevel}`}
-              pct={levelPct} color={color} met={gym.currentLevel >= gym.requiredLevel} />
-            <Condition
-              label={`SRS mastered words — ${gym.currentSrsMasteredWords} / ${gym.requiredSrsMasteredWords}`}
-              pct={masteredPct} color={color} met={gym.currentSrsMasteredWords >= gym.requiredSrsMasteredWords} />
-            {gym.effectivePrerequisiteRoomId != null && (
-              <div className="flex items-center gap-2 text-xs font-noto text-gray-400">
-                <span className={!gym.missingPrerequisites.some(item => item.code === 'PREREQUISITE_ROOM_REQUIRED') ? 'text-green-400' : 'text-red-400'}>
-                  {!gym.missingPrerequisites.some(item => item.code === 'PREREQUISITE_ROOM_REQUIRED') ? '✓' : '✗'}
-                </span>
-                Room #{gym.effectivePrerequisiteRoomId} defeated
-                {gym.prerequisiteRoomId !== gym.effectivePrerequisiteRoomId && ' (inactive room bypassed)'}
-              </div>
-            )}
-            {gym.missingPrerequisites.map(requirement => (
-              <p key={requirement.code} className="text-xs text-red-300 font-noto">
-                {requirement.message}
-              </p>
-            ))}
-            <p className="text-[10px] text-gray-600 font-mono">
-              {gym.unlockCriteriaVersion} · evaluated {new Date(gym.unlockEvaluatedAtUtc).toLocaleString()}
+        <div className="ledger-box p-4 space-y-3" style={{ background: 'var(--ws-paper-alt)' }}>
+          <h3 className="font-display-serif text-base font-bold" style={{ color: 'var(--ws-ink)' }}>
+            Điều kiện thách đấu
+          </h3>
+          <Condition
+            label={`Cấp độ người học — ${gym.currentLevel} / ${gym.requiredLevel}`}
+            pct={levelPct} color={color} met={gym.currentLevel >= gym.requiredLevel}
+          />
+          <Condition
+            label={`Từ vững SRS đã thuộc — ${gym.currentSrsMasteredWords} / ${gym.requiredSrsMasteredWords}`}
+            pct={masteredPct} color={color} met={gym.currentSrsMasteredWords >= gym.requiredSrsMasteredWords}
+          />
+          {gym.effectivePrerequisiteRoomId != null && (
+            <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+              <span style={{ color: !gym.missingPrerequisites.some(item => item.code === 'PREREQUISITE_ROOM_REQUIRED') ? 'var(--ws-emerald)' : 'var(--ws-crimson)' }}>
+                {!gym.missingPrerequisites.some(item => item.code === 'PREREQUISITE_ROOM_REQUIRED') ? '✓' : '✗'}
+              </span>
+              Đã vượt qua Hội Quán #{gym.effectivePrerequisiteRoomId}
+              {gym.prerequisiteRoomId !== gym.effectivePrerequisiteRoomId && ' (đã bỏ qua hội quán tạm đóng)'}
+            </div>
+          )}
+          {gym.missingPrerequisites.map(requirement => (
+            <p key={requirement.code} className="text-xs" style={{ color: 'var(--ws-crimson)' }}>
+              {requirement.message}
             </p>
-          </div>
+          ))}
+          <p className="text-[11px] font-mono" style={{ color: 'var(--ws-ink-muted)' }}>
+            {gym.unlockCriteriaVersion} · kiểm tra lúc {new Date(gym.unlockEvaluatedAtUtc).toLocaleString('vi-VN')}
+          </p>
         </div>
 
         {/* Battle record */}
         {gym.totalAttempts > 0 && (
-          <div className="grid grid-cols-2 gap-3">
-            <Stat label="Attempts" value={gym.totalAttempts.toString()} color={color} />
-            <Stat label="High Score" value={`${gym.highScore}%`} color={color} />
-            <Stat label="Best Stars" value={gym.bestStarRating > 0 ? `${'★'.repeat(gym.bestStarRating)}${'☆'.repeat(3 - gym.bestStarRating)}` : '—'} color={color} />
-            <Stat label="Clears" value={gym.totalClearsCount.toString()} color={color} />
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <Stat label="Số lượt đấu" value={gym.totalAttempts.toString()} />
+            <Stat label="Điểm cao nhất" value={`${gym.highScore}%`} />
+            <Stat label="Số sao cao nhất" value={gym.bestStarRating > 0 ? `${'★'.repeat(gym.bestStarRating)}${'☆'.repeat(3 - gym.bestStarRating)}` : '—'} />
+            <Stat label="Số lần thắng" value={gym.totalClearsCount.toString()} />
             {gym.firstClearedAtUtc && (
-              <Stat label="First Clear" value={new Date(gym.firstClearedAtUtc).toLocaleDateString()} color={color} />
+              <Stat label="Lần đầu thắng" value={new Date(gym.firstClearedAtUtc).toLocaleDateString('vi-VN')} />
             )}
-            <Stat label="Pass Rate" value={`${gym.passRatePercent}%`} color={color} />
+            <Stat label="Tỉ lệ qua" value={`${gym.passRatePercent}%`} />
           </div>
         )}
 
         {/* Reward preview */}
-        <div className="rounded-xl p-4 border border-yellow-500/20 bg-yellow-500/5">
-          <p className="font-pixel text-xs text-yellow-400 mb-2">🏆 CONFIGURED REWARD · PENDING LEDGER</p>
-          <div className="flex items-center gap-4 text-sm font-noto text-gray-300">
-            <span>+{gym.xpReward} XP</span>
+        <div className="ledger-box p-4" style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-brass)' }}>
+          <p className="font-pixel text-xs font-bold mb-1.5" style={{ color: 'var(--ws-amber)' }}>
+            Phần thưởng dự kiến
+          </p>
+          <div className="flex items-center gap-4 text-sm" style={{ color: 'var(--ws-ink)' }}>
+            <span className="font-semibold">+{gym.xpReward} XP</span>
             <span className="flex items-center gap-2">
-              •
+              ·
               {gym.badgeImageUrl && <img src={gym.badgeImageUrl} alt={gym.badgeName} className="w-6 h-6 object-contain pixel-art" />}
               {gym.badgeName}
             </span>
           </div>
-          <p className="mt-2 text-xs text-gray-500">Preview only. Assets are delivered after the reward ledger integration is enabled.</p>
+          <p className="mt-1.5 text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+            Hiển thị tham khảo trước khi hệ thống trao thưởng được kích hoạt đầy đủ.
+          </p>
         </div>
 
         {/* Cooldown warning */}
         {gym.isOnCooldown && cooldownRemaining && (
-          <div className="rounded-xl p-4 border border-red-500/30 bg-red-500/10 text-center">
-            <p className="font-pixel text-red-400 text-xs">⏳ COOLDOWN</p>
-            <p className="font-press text-xl text-red-300 mt-1">{cooldownRemaining}</p>
-            <p className="text-gray-400 text-xs font-noto mt-1">Come back after the cooldown to challenge again</p>
+          <div className="ledger-box p-4 text-center" style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-crimson)' }}>
+            <p className="font-pixel text-xs" style={{ color: 'var(--ws-crimson)' }}>THỜI GIAN HỒI LƯỢT</p>
+            <p className="font-pixel text-xl font-bold mt-1" style={{ color: 'var(--ws-crimson)' }}>{cooldownRemaining}</p>
+            <p className="text-xs mt-1" style={{ color: 'var(--ws-ink-muted)' }}>Vui lòng quay lại sau khi hết thời gian chờ.</p>
           </div>
         )}
 
-        {/* Lịch sử khiêu chiến Gym */}
-        <div className="rounded-xl p-5 border border-white/10" style={{ background: 'rgba(255,255,255,0.02)' }}>
-          <h2 className="font-press text-xs mb-4" style={{ color }}>LỊCH SỬ KHIÊU CHIẾN</h2>
+        {/* Battle history */}
+        <div className="ledger-box p-4 space-y-3" style={{ background: 'var(--ws-paper-alt)' }}>
+          <h3 className="font-display-serif text-base font-bold" style={{ color: 'var(--ws-ink)' }}>
+            Lịch sử khiêu chiến
+          </h3>
 
           {historyLoading && (
-            <div className="space-y-2 py-4">
+            <div className="space-y-2 py-2">
               {[1, 2].map(n => (
-                <div key={n} className="h-16 bg-gray-800/10 border border-gray-800 rounded-xl animate-pulse" />
+                <div key={n} className="h-14 border animate-pulse" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }} />
               ))}
             </div>
           )}
 
           {!historyLoading && historyList.length === 0 && (
-            <div className="text-center py-6 bg-gray-900/10 border border-white/5 rounded-xl p-4">
-              <p className="font-pixel text-[9px] text-gray-500">Bạn chưa khiêu chiến Gym này lần nào.</p>
+            <div className="text-center py-5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
+              <p className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>Bạn chưa khiêu chiến Hội Quán này lần nào.</p>
             </div>
           )}
 
           {!historyLoading && historyList.length > 0 && (
-            <div className="space-y-4">
-              <div className="grid gap-2">
+            <div className="space-y-3">
+              <div className="space-y-2">
                 {historyList.map((match) => {
                   const isWin = match.currentUserWon;
                   const isAbandoned = match.lifecycleState === 'ABANDONED';
-
-                  let resultText = 'THẮNG';
-                  let resultColor = 'text-green-400 bg-green-950/20 border-green-500/20';
-                  if (isAbandoned) {
-                    resultText = 'BỎ CUỘC';
-                    resultColor = 'text-gray-400 bg-gray-900/30 border-gray-850';
-                  } else if (!isWin) {
-                    resultText = 'THUA';
-                    resultColor = 'text-red-400 bg-red-950/20 border-red-500/20';
-                  }
+                  const resultText = isAbandoned ? 'BỎ CUỘC' : isWin ? 'THẮNG' : 'THUA';
+                  const resultColor = isAbandoned ? 'var(--ws-ink-muted)' : isWin ? 'var(--ws-emerald)' : 'var(--ws-crimson)';
 
                   return (
-                    <div key={match.sessionId} className="bg-slate-950/40 border border-white/5 hover:border-white/10 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 font-noto transition-all">
-                      <div className="space-y-1 text-left">
-                        <div className="flex items-center gap-1.5">
-                          <span className={`text-[8px] font-pixel px-1 py-0.2 rounded border ${resultColor}`}>
+                    <div
+                      key={match.sessionId}
+                      className="p-3 border flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                      style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}
+                    >
+                      <div className="space-y-0.5 text-left">
+                        <div className="flex items-center gap-2">
+                          <span className="font-pixel text-[10px] px-1.5 py-0.5 border font-bold" style={{ color: resultColor, borderColor: resultColor }}>
                             {resultText}
                           </span>
-                          <span className="font-pixel text-[8px]" style={{ color }}>
-                            #{gym.gymOrder} {gym.name.toUpperCase()}
+                          <span className="font-pixel text-xs font-semibold" style={{ color: 'var(--ws-amber)' }}>
+                            #{gym.gymOrder} {gym.name}
                           </span>
                         </div>
-
-                        <div className="text-xs font-semibold">
-                          {match.challengerUsername}
-                          <span className="text-gray-500 font-normal mx-1">vs</span>
-                          <span className="text-gray-300">{match.opponentName}</span>
+                        <div className="text-xs font-semibold" style={{ color: 'var(--ws-ink)' }}>
+                          {match.challengerUsername} <span className="font-normal mx-1" style={{ color: 'var(--ws-ink-muted)' }}>vs</span> {match.opponentName}
                         </div>
-
-                        <div className="text-[10px] text-gray-400">
-                          Round: <span className="font-mono text-white">{match.challengerCorrect}-{match.opponentCorrect}</span>
-                          <span className="text-gray-600 mx-1.5">|</span>
-                          Điểm: <span className="font-mono text-white">{match.challengerTotalScore}-{match.opponentTotalScore}</span>
-                          <span className="text-gray-600 mx-1.5">|</span>
-                          <span className="text-[9px] text-gray-500 font-pixel">{new Date(match.startedAt).toLocaleString('vi-VN')}</span>
+                        <div className="text-[11px]" style={{ color: 'var(--ws-ink-muted)' }}>
+                          Đúng: <span className="font-mono font-semibold" style={{ color: 'var(--ws-ink)' }}>{match.challengerCorrect}-{match.opponentCorrect}</span>
+                          <span className="mx-1.5">·</span>
+                          Điểm: <span className="font-mono font-semibold" style={{ color: 'var(--ws-ink)' }}>{match.challengerTotalScore}-{match.opponentTotalScore}</span>
+                          <span className="mx-1.5">·</span>
+                          <span>{new Date(match.startedAt).toLocaleString('vi-VN')}</span>
                         </div>
                       </div>
 
                       <button
+                        type="button"
                         onClick={() => handleOpenDetail(match.sessionId)}
-                        className="bg-slate-800 hover:bg-slate-700 border border-gray-700 text-gray-300 font-pixel text-[8px] py-1.5 px-2.5 rounded-lg transition-all self-end sm:self-center">
-                        XEM CHI TIẾT
+                        className="px-3 py-1.5 border font-pixel text-xs self-end sm:self-center"
+                        style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
+                      >
+                        Chi tiết
                       </button>
                     </div>
                   );
                 })}
               </div>
 
-              {/* Pagination Controls */}
               {historyTotalCount > historyPageSize && (
-                <div className="flex justify-between items-center bg-black/40 border border-white/5 rounded-xl p-2.5 font-pixel text-[8px]">
+                <div className="flex justify-between items-center p-2 border font-pixel text-xs" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
                   <button
+                    type="button"
                     onClick={() => setHistoryPage(prev => Math.max(1, prev - 1))}
                     disabled={historyPage === 1}
-                    className={`px-2.5 py-1.5 rounded-lg transition-all border ${historyPage === 1 ? 'border-gray-800/30 text-gray-600 cursor-not-allowed' : 'border-white/10 text-gray-300 hover:bg-white/5'}`}
-                    style={historyPage !== 1 ? { borderColor: `${color}33`, color } : undefined}>
-                    ◀ PREV
+                    className="px-2.5 py-1 border disabled:opacity-40"
+                    style={{ borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
+                  >
+                    ◀ Trước
                   </button>
-                  <span className="text-gray-400">
-                    PAGE {historyPage} / {Math.ceil(historyTotalCount / historyPageSize)}
+                  <span style={{ color: 'var(--ws-ink-muted)' }}>
+                    Trang {historyPage} / {Math.ceil(historyTotalCount / historyPageSize)}
                   </span>
                   <button
+                    type="button"
                     onClick={() => setHistoryPage(prev => Math.min(Math.ceil(historyTotalCount / historyPageSize), prev + 1))}
                     disabled={historyPage >= Math.ceil(historyTotalCount / historyPageSize)}
-                    className={`px-2.5 py-1.5 rounded-lg transition-all border ${historyPage >= Math.ceil(historyTotalCount / historyPageSize) ? 'border-gray-800/30 text-gray-600 cursor-not-allowed' : 'border-white/10 text-gray-300 hover:bg-white/5'}`}
-                    style={historyPage < Math.ceil(historyTotalCount / historyPageSize) ? { borderColor: `${color}33`, color } : undefined}>
-                    NEXT ▶
+                    className="px-2.5 py-1 border disabled:opacity-40"
+                    style={{ borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
+                  >
+                    Sau ▶
                   </button>
                 </div>
               )}
@@ -437,183 +462,148 @@ export default function GymDetail() {
           )}
         </div>
 
-
-        {/* Error */}
         {error && (
-          <div className="rounded-lg p-3 border border-red-500/30 bg-red-500/10">
-            <p className="text-red-400 font-noto text-sm text-center">{error}</p>
+          <div className="p-3 border text-center text-sm" style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-crimson)', color: 'var(--ws-crimson)' }}>
+            {error}
           </div>
         )}
 
         {/* Action button */}
         {!gym.isActive && (
-          <button disabled className="w-full py-4 rounded-xl font-pixel text-sm text-gray-500 bg-gray-800 cursor-not-allowed border border-gray-700">
-            ⏸ UNAVAILABLE — Your journey continues through active rooms
+          <button disabled className="w-full py-3.5 border font-pixel text-sm cursor-not-allowed" style={{ background: 'var(--ws-paper-deep)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink-muted)' }}>
+            Tạm đóng — Hãy tiếp tục qua các hội quán đang mở
           </button>
         )}
         {gym.isActive && gym.status === GymStatus.Locked && (
-          <button disabled className="w-full py-4 rounded-xl font-pixel text-sm text-gray-500 bg-gray-800 cursor-not-allowed border border-gray-700">
-            🔒 LOCKED — Meet the conditions first
+          <button disabled className="w-full py-3.5 border font-pixel text-sm cursor-not-allowed" style={{ background: 'var(--ws-paper-deep)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink-muted)' }}>
+            Chưa mở — Cần đáp ứng đủ điều kiện ở trên
           </button>
         )}
         {gym.isActive && gym.status === GymStatus.Defeated && (
-          <button onClick={handleStart}
-            className="w-full py-4 rounded-xl font-pixel text-sm text-white bg-green-700 hover:bg-green-600 transition-colors border border-green-500/30">
-            🔁 REMATCH
+          <button type="button" onClick={handleStart} className="w-full py-3.5 border font-pixel text-sm font-bold text-white" style={{ background: 'var(--ws-emerald)', borderColor: 'var(--ws-border)' }}>
+            Tái đấu
           </button>
         )}
         {canBattle && (
-          <button onClick={handleStart}
-            className="w-full py-4 rounded-xl font-pixel text-sm transition-all hover:scale-105 hover:shadow-lg custom-cursor"
-            style={{ background: color, color: '#000', boxShadow: `0 0 20px ${color}66` }}>
-            ⚔️ CHALLENGE {gym.name.toUpperCase()}!
+          <button type="button" onClick={handleStart} className="w-full py-3.5 border font-pixel text-sm font-bold text-white transition-opacity hover:opacity-90" style={{ background: 'var(--ws-amber)', borderColor: 'var(--ws-border)' }}>
+            Thách đấu {gym.name}
           </button>
         )}
         {gym.isActive && gym.status === GymStatus.Unlocked && gym.isOnCooldown && (
-          <button disabled className="w-full py-4 rounded-xl font-pixel text-sm text-gray-500 bg-gray-800 cursor-not-allowed border border-gray-700">
-            ⏳ On Cooldown
+          <button disabled className="w-full py-3.5 border font-pixel text-sm cursor-not-allowed" style={{ background: 'var(--ws-paper-deep)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink-muted)' }}>
+            Đang trong thời gian chờ
           </button>
         )}
       </div>
 
       {/* DETAIL REPLAY MODAL */}
       {selectedSessionId !== null && (
-        <div className="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border rounded-3xl p-6 max-w-3xl w-full max-h-[90vh] overflow-y-auto relative text-white flex flex-col"
-            style={{ borderColor: `${color}55`, boxShadow: `0 0 25px ${color}33` }}>
-            
+        <div className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 font-noto">
+          <div className="double-ink p-5 max-w-3xl w-full max-h-[90vh] overflow-y-auto relative flex flex-col" style={{ background: 'var(--ws-paper)', color: 'var(--ws-ink)' }}>
             <button
+              type="button"
               onClick={handleCloseDetail}
-              className="absolute top-4 right-4 text-gray-400 hover:text-white text-xl font-press p-1 hover:bg-white/5 rounded-lg">
+              className="absolute top-3 right-3 px-2 py-0.5 border font-pixel text-sm"
+              style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
+            >
               ✕
             </button>
 
             {detailLoading && (
-              <div className="py-20 text-center flex flex-col items-center justify-center gap-4">
-                <div className="w-10 h-10 border-4 border-t-transparent rounded-full animate-spin" style={{ borderColor: color, borderTopColor: 'transparent' }} />
-                <p className="font-press text-[10px]" style={{ color }}>ĐANG TẢI CHI TIẾT TRẬN ĐẤU...</p>
+              <div className="py-16 text-center flex flex-col items-center justify-center gap-3">
+                <div className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin" style={{ borderColor: 'var(--ws-soul)', borderTopColor: 'transparent' }} />
+                <p className="font-pixel text-xs" style={{ color: 'var(--ws-ink-muted)' }}>Đang tải chi tiết trận đấu...</p>
               </div>
             )}
 
             {!detailLoading && detailData && (
-              <div className="space-y-6">
-                <div className="text-center border-b border-gray-800 pb-4">
-                  <span className="font-pixel text-xs uppercase tracking-widest block mb-1" style={{ color }}>
-                    PVE GYM BATTLE REPLAY
+              <div className="space-y-5">
+                <div className="text-center border-b pb-3.5" style={{ borderColor: 'var(--ws-border-soft)' }}>
+                  <span className="font-pixel text-xs uppercase tracking-widest block mb-1" style={{ color: 'var(--ws-soul)' }}>
+                    Nhật ký đấu Hội Quán
                   </span>
-                  <h3 className="font-press text-lg text-white mb-2">CHI TIẾT TRẬN ĐẤU</h3>
-                  
-                  <div className="my-3 flex justify-center">
+                  <h3 className="font-display-serif text-xl font-bold mb-2" style={{ color: 'var(--ws-ink)' }}>Chi tiết trận đấu</h3>
+
+                  <div className="my-2 flex justify-center">
                     {detailData.lifecycleState === 'ABANDONED' ? (
-                      <span className="px-6 py-1.5 rounded-xl font-press text-sm text-gray-400 bg-gray-850 border border-gray-700 tracking-widest shadow-[0_0_15px_rgba(156,163,175,0.1)]">
-                        BỎ CUỘC (ABANDONED)
+                      <span className="px-5 py-1 border font-pixel text-sm" style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink-muted)' }}>
+                        BỎ CUỘC
                       </span>
                     ) : detailData.currentUserWon ? (
-                      <span className="px-6 py-1.5 rounded-xl font-press text-sm text-green-400 bg-green-950/20 border border-green-500/40 tracking-widest shadow-[0_0_20px_rgba(74,222,128,0.3)] animate-pulse">
-                        CHIẾN THẮNG (VICTORY) 🎉
+                      <span className="px-5 py-1 border font-pixel text-sm font-bold" style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-emerald)', color: 'var(--ws-emerald)' }}>
+                        CHIẾN THẮNG
                       </span>
                     ) : (
-                      <span className="px-6 py-1.5 rounded-xl font-press text-sm text-red-400 bg-red-950/20 border border-red-500/40 tracking-widest shadow-[0_0_20px_rgba(248,113,113,0.3)]">
-                        THẤT BẠI (DEFEAT) 💀
+                      <span className="px-5 py-1 border font-pixel text-sm font-bold" style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-crimson)', color: 'var(--ws-crimson)' }}>
+                        THẤT BẠI
                       </span>
                     )}
                   </div>
-                  
-                  <p className="text-xs text-gray-500 font-pixel mt-1 text-center">
-                    Bắt đầu: {new Date(detailData.startedAt).toLocaleString('vi-VN')} 
-                    {detailData.completedAt && ` · Thời gian: ${Math.round((new Date(detailData.completedAt).getTime() - new Date(detailData.startedAt).getTime()) / 1000)} giây`}
+
+                  <p className="text-xs mt-1 text-center" style={{ color: 'var(--ws-ink-muted)' }}>
+                    Bắt đầu: {new Date(detailData.startedAt).toLocaleString('vi-VN')}
+                    {detailData.completedAt && ` · Thời lượng: ${Math.round((new Date(detailData.completedAt).getTime() - new Date(detailData.startedAt).getTime()) / 1000)} giây`}
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* Player 1 */}
-                  <div className="bg-slate-950/40 border border-gray-800 rounded-2xl p-4 flex flex-col items-center text-center">
-                    <div className="w-10 h-10 bg-purple-900/30 border border-purple-500/20 rounded-full flex items-center justify-center text-lg font-pixel mb-1.5 text-purple-300"
-                      style={{ borderColor: `${color}33`, color }}>👤</div>
-                    <span className="font-bold text-sm text-white truncate max-w-full">{detailData.p1.name}</span>
-                    <span className="text-[10px] text-gray-500 font-pixel mt-0.5">PLAYER</span>
-                    
-                    <div className="mt-3 grid grid-cols-2 gap-2.5 w-full text-center">
-                      <div className="bg-black/30 rounded-lg py-1 px-1 border border-gray-950">
-                        <div className="text-[8px] text-gray-500 font-pixel">CÂU ĐÚNG</div>
-                        <div className="font-press text-xs text-green-400">{detailData.p1.correctCount} / {detailData.rounds.length}</div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  {[
+                    { data: detailData.p1, role: 'NGƯỜI HỌC', avatar: '👤' },
+                    { data: detailData.p2, role: 'TRƯỞNG HỘI QUÁN', avatar: '⚔' },
+                  ].map((side, idx) => (
+                    <div key={idx} className="ledger-box p-3.5 flex flex-col items-center text-center" style={{ background: 'var(--ws-paper-alt)' }}>
+                      <div className="w-9 h-9 border flex items-center justify-center text-base mb-1" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
+                        {side.avatar}
                       </div>
-                      <div className="bg-black/30 rounded-lg py-1 px-1 border border-gray-950">
-                        <div className="text-[8px] text-gray-500 font-pixel">TỔNG ĐIỂM</div>
-                        <div className="font-press text-xs text-yellow-400">{detailData.p1.totalScore}</div>
-                      </div>
-                    </div>
+                      <span className="font-bold text-sm truncate max-w-full" style={{ color: 'var(--ws-ink)' }}>{side.data.name}</span>
+                      <span className="text-[10px] font-pixel mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>{side.role}</span>
 
-                    <div className="mt-4 w-full">
-                      <div className="text-[8px] text-gray-500 font-pixel mb-1.5 text-left uppercase">Đội hình Pet:</div>
-                      <div className="grid grid-cols-3 gap-1">
-                        {detailData.p1.selectedPets.map((pet, idx) => (
-                          <div key={idx} className={`relative p-1 bg-black/40 border border-gray-850 rounded-lg text-center ${pet.isFainted ? 'opacity-40 grayscale' : ''}`}>
-                            {pet.imageUrl ? (
-                              <img src={pet.imageUrl} alt={pet.displayName} className="w-8 h-8 mx-auto object-contain" />
-                            ) : (
-                              <div className="w-8 h-8 mx-auto flex items-center justify-center text-base">👾</div>
-                            )}
-                            <div className="text-[8px] font-bold truncate mt-1 text-white">{pet.displayName}</div>
-                            <div className="w-full bg-red-950 rounded-full h-1 mt-1 overflow-hidden">
-                              <div className="bg-green-500 h-full transition-all" style={{ width: `${(pet.currentHp / pet.maxHp) * 100}%` }} />
+                      <div className="mt-2.5 grid grid-cols-2 gap-2 w-full text-center">
+                        <div className="p-1.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
+                          <div className="text-[10px] font-pixel" style={{ color: 'var(--ws-ink-muted)' }}>CÂU ĐÚNG</div>
+                          <div className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-emerald)' }}>{side.data.correctCount} / {detailData.rounds.length}</div>
+                        </div>
+                        <div className="p-1.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
+                          <div className="text-[10px] font-pixel" style={{ color: 'var(--ws-ink-muted)' }}>TỔNG ĐIỂM</div>
+                          <div className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-amber)' }}>{side.data.totalScore}</div>
+                        </div>
+                      </div>
+
+                      <div className="mt-3 w-full">
+                        <div className="text-[10px] font-pixel mb-1 text-left uppercase" style={{ color: 'var(--ws-ink-muted)' }}>Đội hình đồng hành:</div>
+                        <div className="grid grid-cols-3 gap-1">
+                          {side.data.selectedPets.map((pet, pIdx) => (
+                            <div
+                              key={pIdx}
+                              className={`relative p-1 border text-center ${pet.isFainted ? 'opacity-45 grayscale' : ''}`}
+                              style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}
+                            >
+                              {pet.imageUrl ? (
+                                <img src={pet.imageUrl} alt={pet.displayName} className="w-8 h-8 mx-auto object-contain pixel-art" />
+                              ) : (
+                                <div className="w-8 h-8 mx-auto flex items-center justify-center text-base">🐾</div>
+                              )}
+                              <div className="text-[9px] font-bold truncate mt-0.5" style={{ color: 'var(--ws-ink)' }}>{pet.displayName}</div>
+                              <div className="w-full h-1 mt-0.5 overflow-hidden" style={{ background: 'var(--ws-paper-deep)' }}>
+                                <div className="h-full transition-all" style={{ width: `${(pet.currentHp / pet.maxHp) * 100}%`, background: 'var(--ws-emerald)' }} />
+                              </div>
+                              <div className="text-[8px] mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>{pet.currentHp}/{pet.maxHp}</div>
+                              {pet.isFainted && (
+                                <span className="absolute inset-0 flex items-center justify-center text-[9px] font-bold bg-black/50 text-white">KO</span>
+                              )}
                             </div>
-                            <div className="text-[7px] text-gray-400 mt-0.5">{pet.currentHp}/{pet.maxHp}</div>
-                            {pet.isFainted && (
-                              <span className="absolute inset-0 flex items-center justify-center text-[8px] font-bold text-red-500 bg-black/60 rounded-lg">KO</span>
-                            )}
-                          </div>
-                        ))}
+                          ))}
+                        </div>
                       </div>
                     </div>
-                  </div>
-
-                  {/* Player 2 (Bot Gym) */}
-                  <div className="bg-slate-950/40 border border-gray-800 rounded-2xl p-4 flex flex-col items-center text-center">
-                    <div className="w-10 h-10 rounded-full flex items-center justify-center text-lg font-pixel mb-1.5"
-                      style={{ background: `${color}22`, border: `2px solid ${color}66`, color }}>🤖</div>
-                    <span className="font-bold text-sm text-white truncate max-w-full">{detailData.p2.name}</span>
-                    <span className="text-[10px] text-gray-500 font-pixel mt-0.5">GYM LEADER</span>
-                    
-                    <div className="mt-3 grid grid-cols-2 gap-2.5 w-full text-center">
-                      <div className="bg-black/30 rounded-lg py-1 px-1 border border-gray-950">
-                        <div className="text-[8px] text-gray-500 font-pixel">CÂU ĐÚNG</div>
-                        <div className="font-press text-xs text-green-400">{detailData.p2.correctCount} / {detailData.rounds.length}</div>
-                      </div>
-                      <div className="bg-black/30 rounded-lg py-1 px-1 border border-gray-950">
-                        <div className="text-[8px] text-gray-500 font-pixel">TỔNG ĐIỂM</div>
-                        <div className="font-press text-xs text-yellow-400">{detailData.p2.totalScore}</div>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 w-full">
-                      <div className="text-[8px] text-gray-500 font-pixel mb-1.5 text-left uppercase">Đội hình Pet:</div>
-                      <div className="grid grid-cols-3 gap-1">
-                        {detailData.p2.selectedPets.map((pet, idx) => (
-                          <div key={idx} className={`relative p-1 bg-black/40 border border-gray-850 rounded-lg text-center ${pet.isFainted ? 'opacity-40 grayscale' : ''}`}>
-                            {pet.imageUrl ? (
-                              <img src={pet.imageUrl} alt={pet.displayName} className="w-8 h-8 mx-auto object-contain" />
-                            ) : (
-                              <div className="w-8 h-8 mx-auto flex items-center justify-center text-base">👾</div>
-                            )}
-                            <div className="text-[8px] font-bold truncate mt-1 text-white">{pet.displayName}</div>
-                            <div className="w-full bg-red-950 rounded-full h-1 mt-1 overflow-hidden">
-                              <div className="bg-green-500 h-full transition-all" style={{ width: `${(pet.currentHp / pet.maxHp) * 100}%` }} />
-                            </div>
-                            <div className="text-[7px] text-gray-400 mt-0.5">{pet.currentHp}/{pet.maxHp}</div>
-                            {pet.isFainted && (
-                              <span className="absolute inset-0 flex items-center justify-center text-[8px] font-bold text-red-500 bg-black/60 rounded-lg">KO</span>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
+                  ))}
                 </div>
 
-                <div className="space-y-4">
-                  <div className="font-press text-xs border-b border-gray-800 pb-2 text-left" style={{ color }}>NHẬT KÝ ĐẤU (COMBAT LOGS)</div>
-                  <div className="space-y-3">
+                <div className="space-y-3">
+                  <div className="font-display-serif text-base font-bold border-b pb-1.5 text-left" style={{ borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}>
+                    Nhật ký từng lượt
+                  </div>
+                  <div className="space-y-2.5">
                     {renderRoundSummaryList(detailData)}
                   </div>
                 </div>
@@ -622,46 +612,46 @@ export default function GymDetail() {
           </div>
         </div>
       )}
-    </div>
+    </AppendixPageFrame>
   );
 }
 
 function Condition({ label, pct, color, met }: { label: string; pct: number; color: string; met: boolean }) {
   return (
     <div>
-      <div className="flex justify-between text-xs font-noto text-gray-400 mb-1">
-        <span className="flex items-center gap-1">
-          <span className={met ? 'text-green-400' : 'text-gray-500'}>{met ? '✓' : '○'}</span>
+      <div className="flex justify-between text-xs font-noto mb-1" style={{ color: 'var(--ws-ink)' }}>
+        <span className="flex items-center gap-1.5">
+          <span style={{ color: met ? 'var(--ws-emerald)' : 'var(--ws-ink-muted)' }}>{met ? '✓' : '○'}</span>
           {label}
         </span>
-        <span>{pct}%</span>
+        <span className="font-mono">{pct}%</span>
       </div>
-      <div className="h-2 bg-gray-800 rounded-full overflow-hidden">
-        <div className="h-full rounded-full transition-all duration-700"
-          style={{ width: `${pct}%`, background: met ? '#48bb78' : color, boxShadow: `0 0 8px ${met ? '#48bb7888' : color + '88'}` }} />
+      <div className="h-2 border overflow-hidden" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
+        <div
+          className="h-full transition-all duration-700"
+          style={{ width: `${pct}%`, background: met ? 'var(--ws-emerald)' : color }}
+        />
       </div>
     </div>
   );
 }
 
-function Stat({ label, value, color }: { label: string; value: string; color: string }) {
+function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg p-3 border border-white/10 text-center" style={{ background: 'rgba(255,255,255,0.03)' }}>
-      <p className="text-gray-500 font-noto text-xs mb-1">{label}</p>
-      <p className="font-pixel text-sm" style={{ color }}>{value}</p>
+    <div className="ledger-box p-3 text-center" style={{ background: 'var(--ws-paper-alt)' }}>
+      <p className="text-xs mb-1" style={{ color: 'var(--ws-ink-muted)' }}>{label}</p>
+      <p className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>{value}</p>
     </div>
   );
 }
 
 function DetailSkeleton() {
   return (
-    <div className="min-h-screen" style={{ background: 'rgb(2,6,23)' }}>
-      <div className="h-64 animate-pulse" style={{ background: 'rgba(255,255,255,0.05)' }} />
-      <div className="max-w-2xl mx-auto px-4 py-8 space-y-4">
-        {[...Array(4)].map((_, i) => (
-          <div key={i} className="h-20 rounded-xl animate-pulse" style={{ background: 'rgba(255,255,255,0.04)' }} />
-        ))}
-      </div>
+    <div className="max-w-3xl mx-auto space-y-4">
+      <div className="h-28 ledger-box animate-pulse" style={{ background: 'var(--ws-paper-alt)' }} />
+      {[...Array(3)].map((_, i) => (
+        <div key={i} className="h-24 ledger-box animate-pulse" style={{ background: 'var(--ws-paper-alt)' }} />
+      ))}
     </div>
   );
 }

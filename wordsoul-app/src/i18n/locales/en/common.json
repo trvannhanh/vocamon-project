@@ -25,5 +25,79 @@
     "unauthorized": "Session expired. Please log in again.",
     "forbidden": "You do not have permission to perform this action.",
     "not_found": "Requested data not found."
+  },
+  "book": {
+    "atlas_title": "WordSoul Field Atlas",
+    "back_to_chapter": "Back to chapter",
+    "prev_page": "Previous page",
+    "next_page": "Next page",
+    "chapters": {
+      "station": {
+        "roman": "I",
+        "title": "Base Station",
+        "short": "I. Station"
+      },
+      "journal": {
+        "roman": "II",
+        "title": "Study Journal",
+        "short": "II. Journal"
+      },
+      "atlas": {
+        "roman": "III",
+        "title": "Codex & Map",
+        "short": "III. Codex"
+      },
+      "vocadex": {
+        "roman": "IV",
+        "title": "Vocadex",
+        "short": "IV. Vocadex"
+      },
+      "arena": {
+        "roman": "V",
+        "title": "Arena & Guild",
+        "short": "V. Arena"
+      }
+    },
+    "controls": {
+      "theme_daylight": "Switch to Midnight Grimoire",
+      "theme_midnight": "Switch to Daylight Parchment",
+      "notifications": "Notifications",
+      "profile": "Profile",
+      "logout": "Close Book",
+      "appendix": "Appendix"
+    }
+  },
+  "landing": {
+    "eyebrow": "Language Field Atlas",
+    "headline": "Build vocabulary through spaced repetition, companion records, and knowledge duels.",
+    "subline": "Step onto the first field route to meet your starter companion before unlocking your personal notebook.",
+    "cta_field": "Go to First Field",
+    "cta_open_atlas": "Open Existing Book",
+    "cta_enter_book": "Open Field Atlas",
+    "catalog_title": "Available Vocabulary Regions",
+    "catalog_subtitle": "Preview topic sets on the map before registering.",
+    "guest_preview": "Field Visitor"
+  },
+  "onboarding": {
+    "speaker": "Prof. Lexi",
+    "step_field": "First Field Approach ({{current}}/{{total}})",
+    "skip": "Skip",
+    "exit": "Exit",
+    "tap_continue": "Click to continue",
+    "start_encounter": "Approach Now",
+    "finish_field": "Approach complete.",
+    "intro_lines": [
+      "Welcome to WordSoul's first field route.",
+      "Each region corresponds to a vocabulary theme inhabited by Vocamon.",
+      "Answer a few prompt cards correctly to approach the creature nearby."
+    ],
+    "starter_title": "Choose Your First Companion",
+    "starter_subtitle": "Your chosen creature joins your sessions and gains experience with you.",
+    "atlas_gift_lines": [
+      "You have welcomed your first field companion.",
+      "Here is an empty Field Atlas to keep track of regions, species, and SRS memory logs.",
+      "Sign your name on the cover in the next step to open the first chapter."
+    ],
+    "cta_sign_cover": "Sign Book Cover"
   }
 }

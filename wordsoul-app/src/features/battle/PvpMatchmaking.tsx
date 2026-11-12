@@ -3,28 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { connectMatchmakingHub, disconnectBattleHub } from './services/battleHub';
 import { joinMatchmakingQueue, leaveMatchmakingQueue } from '../../services/pvp';
 import { ACCESS_TOKEN_KEY, getToken } from '../../helpers/authHelpers';
-
-// ─── Particle background for ambiance ───────────────────────────────────────
-function ParticleBg() {
-    return (
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            {[...Array(20)].map((_, i) => (
-                <div key={i}
-                    className="absolute rounded-full opacity-20 animate-pulse"
-                    style={{
-                        width: `${2 + (i % 4)}px`,
-                        height: `${2 + (i % 4)}px`,
-                        background: i % 3 === 0 ? '#a855f7' : i % 3 === 1 ? '#3b82f6' : '#ec4899',
-                        left: `${(i * 17 + 5) % 100}%`,
-                        top: `${(i * 23 + 10) % 100}%`,
-                        animationDelay: `${i * 0.3}s`,
-                        animationDuration: `${2 + (i % 3)}s`,
-                    }}
-                />
-            ))}
-        </div>
-    );
-}
+import { AppendixPageFrame } from '../../shared/components/book-shell';
 
 type MatchState = 'connecting' | 'searching' | 'found' | 'error' | 'timeout' | 'cancelled';
 
@@ -149,153 +128,190 @@ export default function PvpMatchmaking() {
     // ── Searching UI ──────────────────────────────────────────────────────────
     if (matchState === 'searching') {
         return (
-            <div className="min-h-screen text-white flex flex-col items-center justify-center relative overflow-hidden"
-                style={{ background: 'linear-gradient(135deg, rgb(2,6,23) 0%, rgba(88,28,135,0.15) 50%, rgb(2,6,23) 100%)' }}>
-                <ParticleBg />
-
-                <div className="relative z-10 flex flex-col items-center gap-6 px-6">
-
+            <AppendixPageFrame title="Tìm đối thủ xếp hạng" subtitle="Đang ghép cặp theo điểm ELO" backPath="/pvp">
+                <div className="max-w-md mx-auto py-8 flex flex-col items-center gap-6 font-noto">
                     {/* Animated radar rings */}
-                    <div className="relative w-40 h-40 flex items-center justify-center">
+                    <div className="relative w-36 h-36 flex items-center justify-center">
                         {[0, 1, 2].map(i => (
-                            <div key={i} className="absolute rounded-full border-2 border-purple-500/40 animate-ping"
+                            <div
+                                key={i}
+                                className="absolute rounded-full border-2 opacity-35 animate-ping"
                                 style={{
-                                    width: `${80 + i * 40}px`,
-                                    height: `${80 + i * 40}px`,
+                                    borderColor: 'var(--ws-soul)',
+                                    width: `${72 + i * 32}px`,
+                                    height: `${72 + i * 32}px`,
                                     animationDelay: `${i * 0.5}s`,
                                     animationDuration: '2s',
                                 }}
                             />
                         ))}
-                        {/* Center icon */}
-                        <div className="w-20 h-20 rounded-full border-2 border-purple-400 bg-purple-900/40 flex items-center justify-center text-4xl shadow-[0_0_30px_rgba(168,85,247,0.6)]">
-                            ⚔️
+                        <div
+                            className="w-16 h-16 rounded-full border-2 flex items-center justify-center text-3xl"
+                            style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-soul)' }}
+                        >
+                            ⚔
                         </div>
                     </div>
 
-                    {/* Title */}
                     <div className="text-center">
-                        <h1 className="font-press text-2xl text-purple-400 mb-2"
-                            style={{ textShadow: '0 0 20px rgba(168,85,247,0.8)' }}>
-                            FINDING MATCH
-                        </h1>
-                        <p className="font-pixel text-xs text-gray-400 animate-pulse">
-                            Searching for an opponent of similar rating...
+                        <h2 className="font-display-serif text-xl font-bold mb-1" style={{ color: 'var(--ws-ink)' }}>
+                            Đang tìm đối thủ
+                        </h2>
+                        <p className="text-xs animate-pulse" style={{ color: 'var(--ws-ink-muted)' }}>
+                            Tìm người chơi có điểm ELO tương đồng...
                         </p>
                     </div>
 
-                    {/* Timer */}
-                    <div className="font-press text-4xl text-white tabular-nums"
-                        style={{ textShadow: '0 0 10px rgba(168,85,247,0.5)' }}>
+                    <div className="font-pixel text-3xl font-bold tabular-nums" style={{ color: 'var(--ws-soul)' }}>
                         {formatTime(elapsedSeconds)}
                     </div>
 
-                    {/* Range expand info */}
-                    <div className="text-center bg-gray-900/60 rounded-xl border border-gray-700/50 px-6 py-3">
-                        <p className="font-pixel text-[10px] text-gray-500 mb-1">ELO RANGE</p>
-                        <p className="font-press text-sm text-yellow-400">
+                    <div className="ledger-box px-6 py-3 text-center w-full" style={{ background: 'var(--ws-paper-alt)' }}>
+                        <p className="font-pixel text-[11px] uppercase mb-1" style={{ color: 'var(--ws-ink-muted)' }}>
+                            Biên độ ELO
+                        </p>
+                        <p className="font-pixel text-base font-bold" style={{ color: 'var(--ws-amber)' }}>
                             ±{200 + Math.floor(elapsedSeconds / 10) * 50}
                         </p>
                         {elapsedSeconds >= 10 && (
-                            <p className="font-pixel text-[9px] text-gray-500 mt-1 animate-fade-in">
-                                Range expanded every 10 seconds
+                            <p className="text-[11px] mt-1" style={{ color: 'var(--ws-ink-muted)' }}>
+                                Phạm vi ghép cặp tự mở rộng mỗi 10 giây
                             </p>
                         )}
                     </div>
 
-                    {/* Pokemon team preview */}
+                    {/* Team seal preview */}
                     <div className="flex gap-3">
                         {selectedPetIds.map((_, i) => (
-                            <div key={i} className="w-10 h-10 rounded-full bg-purple-900/40 border-2 border-purple-500/60
-                                flex items-center justify-center text-lg shadow-[0_0_8px_rgba(168,85,247,0.4)]">
-                                🎯
+                            <div
+                                key={i}
+                                className="w-10 h-10 border-2 flex items-center justify-center text-base"
+                                style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-soul)' }}
+                            >
+                                🐾
                             </div>
                         ))}
                     </div>
 
-                    {/* Cancel */}
-                    <button onClick={handleCancel}
-                        className="mt-2 px-8 py-3 rounded-xl font-pixel text-xs text-gray-400 border border-gray-700
-                            hover:text-white hover:border-red-500/60 hover:bg-red-900/20 transition-all">
-                        CANCEL SEARCH
+                    <button
+                        type="button"
+                        onClick={handleCancel}
+                        className="px-6 py-2.5 border font-pixel text-xs transition-colors"
+                        style={{
+                            background: 'var(--ws-paper-alt)',
+                            borderColor: 'var(--ws-crimson)',
+                            color: 'var(--ws-crimson)',
+                        }}
+                    >
+                        Hủy tìm trận
                     </button>
                 </div>
-            </div>
+            </AppendixPageFrame>
         );
     }
 
     // ── Match Found ───────────────────────────────────────────────────────────
     if (matchState === 'found') {
         return (
-            <div className="min-h-screen text-white flex flex-col items-center justify-center"
-                style={{ background: 'rgb(2,6,23)' }}>
-                <ParticleBg />
-                <div className="relative z-10 flex flex-col items-center gap-4">
-                    <div className="text-7xl animate-bounce">⚔️</div>
-                    <h1 className="font-press text-3xl text-green-400"
-                        style={{ textShadow: '0 0 20px rgba(74,222,128,0.8)' }}>
-                        MATCH FOUND!
-                    </h1>
-                    <p className="font-pixel text-xs text-gray-400 animate-pulse">
-                        Entering arena...
+            <AppendixPageFrame title="Tìm đối thủ xếp hạng" backPath="/pvp">
+                <div className="max-w-md mx-auto py-16 flex flex-col items-center gap-4 text-center font-noto">
+                    <div className="text-5xl animate-bounce">⚔</div>
+                    <h2 className="font-display-serif text-2xl font-bold" style={{ color: 'var(--ws-emerald)' }}>
+                        Đã tìm thấy đối thủ
+                    </h2>
+                    <p className="font-pixel text-xs animate-pulse" style={{ color: 'var(--ws-ink-muted)' }}>
+                        Đang bước vào đấu trường...
                     </p>
                 </div>
-            </div>
+            </AppendixPageFrame>
         );
     }
 
     // ── Connecting ────────────────────────────────────────────────────────────
     if (matchState === 'connecting') {
         return (
-            <div className="min-h-screen text-white flex flex-col items-center justify-center gap-4"
-                style={{ background: 'rgb(2,6,23)' }}>
-                <div className="w-12 h-12 rounded-full border-4 border-purple-500 border-t-transparent animate-spin" />
-                <p className="font-pixel text-sm text-gray-400 animate-pulse">Connecting to arena...</p>
-            </div>
+            <AppendixPageFrame title="Tìm đối thủ xếp hạng" backPath="/pvp">
+                <div className="max-w-md mx-auto py-16 flex flex-col items-center gap-4 font-noto">
+                    <div
+                        className="w-10 h-10 rounded-full border-4 border-t-transparent animate-spin"
+                        style={{ borderColor: 'var(--ws-soul)', borderTopColor: 'transparent' }}
+                    />
+                    <p className="font-pixel text-xs animate-pulse" style={{ color: 'var(--ws-ink-muted)' }}>
+                        Đang kết nối đấu trường...
+                    </p>
+                </div>
+            </AppendixPageFrame>
         );
     }
 
     // ── Timeout ───────────────────────────────────────────────────────────────
     if (matchState === 'timeout') {
         return (
-            <div className="min-h-screen text-white flex flex-col items-center justify-center gap-6 px-6"
-                style={{ background: 'rgb(2,6,23)' }}>
-                <div className="text-6xl">⏰</div>
-                <h1 className="font-press text-xl text-yellow-400 text-center">MATCHMAKING TIMEOUT</h1>
-                <p className="font-noto text-gray-400 text-sm text-center max-w-xs">
-                    No opponent found within 60 seconds. Try again or create a room manually.
-                </p>
-                <div className="flex flex-col gap-3 w-full max-w-xs">
-                    <button onClick={() => navigate('/pvp/pets?mode=matchmaking', { state: { selectedPetIds } })}
-                        className="w-full py-4 rounded-xl font-press text-sm bg-purple-600 hover:bg-purple-500 text-white transition-all">
-                        TRY AGAIN
-                    </button>
-                    <button onClick={() => navigate('/pvp')}
-                        className="w-full py-3 rounded-xl font-pixel text-xs text-gray-400 border border-gray-700 hover:bg-gray-900">
-                        BACK TO LOBBY
-                    </button>
+            <AppendixPageFrame title="Hết thời gian chờ" backPath="/pvp">
+                <div className="max-w-sm mx-auto py-10 flex flex-col items-center gap-5 text-center font-noto">
+                    <div className="double-ink p-6 w-full space-y-3" style={{ background: 'var(--ws-paper-alt)' }}>
+                        <div className="text-4xl">⏳</div>
+                        <h2 className="font-display-serif text-lg font-bold" style={{ color: 'var(--ws-amber)' }}>
+                            Chưa tìm thấy đối thủ
+                        </h2>
+                        <p className="text-xs leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
+                            Không có đối thủ phù hợp trong 60 giây. Bạn có thể thử tìm lại hoặc tạo phòng mời trực tiếp.
+                        </p>
+                    </div>
+                    <div className="flex flex-col gap-2.5 w-full">
+                        <button
+                            type="button"
+                            onClick={() => navigate('/pvp/pets?mode=matchmaking', { state: { selectedPetIds } })}
+                            className="w-full py-2.5 border font-pixel text-xs font-bold text-white"
+                            style={{ background: 'var(--ws-soul)', borderColor: 'var(--ws-border)' }}
+                        >
+                            Thử tìm lại
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => navigate('/pvp')}
+                            className="w-full py-2.5 border font-pixel text-xs"
+                            style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
+                        >
+                            Về sảnh đấu trường
+                        </button>
+                    </div>
                 </div>
-            </div>
+            </AppendixPageFrame>
         );
     }
 
     // ── Error ─────────────────────────────────────────────────────────────────
     return (
-        <div className="min-h-screen text-white flex flex-col items-center justify-center gap-6 px-6"
-            style={{ background: 'rgb(2,6,23)' }}>
-            <div className="text-6xl">💥</div>
-            <h1 className="font-press text-xl text-red-400 text-center">CONNECTION ERROR</h1>
-            <p className="font-noto text-gray-400 text-sm text-center max-w-xs">{errorMsg || 'An unexpected error occurred.'}</p>
-            <div className="flex flex-col gap-3 w-full max-w-xs">
-                <button onClick={() => navigate('/pvp/pets?mode=matchmaking', { state: { selectedPetIds } })}
-                    className="w-full py-4 rounded-xl font-press text-sm bg-red-700 hover:bg-red-600 text-white transition-all">
-                    RETRY
-                </button>
-                <button onClick={() => navigate('/pvp')}
-                    className="w-full py-3 rounded-xl font-pixel text-xs text-gray-400 border border-gray-700 hover:bg-gray-900">
-                    BACK TO LOBBY
-                </button>
+        <AppendixPageFrame title="Lỗi kết nối" backPath="/pvp">
+            <div className="max-w-sm mx-auto py-10 flex flex-col items-center gap-5 text-center font-noto">
+                <div className="double-ink p-6 w-full space-y-3" style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-crimson)' }}>
+                    <h2 className="font-display-serif text-lg font-bold" style={{ color: 'var(--ws-crimson)' }}>
+                        Không thể kết nối đấu trường
+                    </h2>
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
+                        {errorMsg || 'Đã xảy ra sự cố kết nối.'}
+                    </p>
+                </div>
+                <div className="flex flex-col gap-2.5 w-full">
+                    <button
+                        type="button"
+                        onClick={() => navigate('/pvp/pets?mode=matchmaking', { state: { selectedPetIds } })}
+                        className="w-full py-2.5 border font-pixel text-xs font-bold text-white"
+                        style={{ background: 'var(--ws-crimson)', borderColor: 'var(--ws-border)' }}
+                    >
+                        Thử lại
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => navigate('/pvp')}
+                        className="w-full py-2.5 border font-pixel text-xs"
+                        style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
+                    >
+                        Về sảnh đấu trường
+                    </button>
+                </div>
             </div>
-        </div>
+        </AppendixPageFrame>
     );
 }

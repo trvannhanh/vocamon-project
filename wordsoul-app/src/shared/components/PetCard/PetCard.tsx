@@ -1,54 +1,86 @@
-import { useNavigate } from "react-router-dom";
-import { rarityBorders, typeBackgrounds, type PetDto } from "../../../types/PetDto";
+import { useNavigate } from 'react-router-dom';
+import type { PetDto } from '../../../types/PetDto';
 
 interface PetCardProps {
   pet: PetDto;
+  onSelect?: (pet: PetDto) => void;
+  isSelected?: boolean;
 }
 
-
-
-const PetCard: React.FC<PetCardProps> = ({ pet }) => {
+const PetCard: React.FC<PetCardProps> = ({ pet, onSelect, isSelected = false }) => {
   const navigate = useNavigate();
 
-  // Chọn background dựa trên pet.type, mặc định là pet-background
-  const backgroundClass = typeBackgrounds[pet.type] || "pet-background";
-  // Chọn border dựa trên pet.rarity, mặc định là border-gray-500
-  const borderClass = rarityBorders[pet.rarity] || "border-gray-500";
-
   const handleClick = () => {
-    navigate(`/pets/${pet.id}`);
+    if (onSelect) {
+      onSelect(pet);
+    } else {
+      navigate(`/pets/${pet.id}`);
+    }
   };
-  if (!pet.isOwned) {
-    return (
+
+  return (
+    <button
+      type="button"
+      onClick={handleClick}
+      className="w-full text-left p-2.5 border-2 transition-all cursor-pointer flex flex-col gap-2 relative"
+      style={{
+        backgroundColor: isSelected ? 'var(--ws-paper)' : 'var(--ws-paper-alt)',
+        borderColor: isSelected ? 'var(--ws-amber)' : 'var(--ws-border-soft)',
+        boxShadow: isSelected ? '0 0 0 1px var(--ws-amber)' : undefined,
+      }}
+    >
+      {/* Specimen Index */}
+      <div className="flex items-center justify-between gap-1 text-[11px]">
+        <span className="font-mono font-bold" style={{ color: 'var(--ws-ink-muted)' }}>
+          #{String(pet.order).padStart(3, '0')}
+        </span>
+        {pet.isOwned ? (
+          <span
+            className="font-sans text-[10px] px-1.5 py-0.5 border truncate max-w-[90px]"
+            style={{
+              backgroundColor: 'var(--ws-paper)',
+              borderColor: 'var(--ws-border-soft)',
+              color: 'var(--ws-brass)',
+            }}
+          >
+            {pet.rarity}
+          </span>
+        ) : (
+          <span className="font-mono text-[10px]" style={{ color: 'var(--ws-ink-muted)' }}>
+            Chưa gặp
+          </span>
+        )}
+      </div>
+
+      {/* Specimen Frame */}
       <div
-        className={`${backgroundClass} ${borderClass} custom-cursor border-8 border-solid bg-no-repeat bg-cover bg-center p-4 rounded-md shadow-md text-black h-50 relative`}
-        onClick={handleClick}
+        className="w-full h-24 border flex items-center justify-center overflow-hidden relative"
+        style={{
+          borderColor: 'var(--ws-border-soft)',
+          background: pet.isOwned
+            ? 'linear-gradient(180deg, var(--ws-sky-top) 0%, var(--ws-sky-bottom) 70%, var(--ws-ground) 70%)'
+            : 'var(--ws-bg-inset)',
+        }}
       >
         <img
           src={pet.imageUrl}
-          alt={pet.name}
-          className="w-full h-32 object-contain transform hover:scale-105 transition-transform duration-300 rounded-md"
-          style={{ filter: "brightness(0)" }} // Tạo hiệu ứng bóng đen
+          alt={pet.isOwned ? pet.name : 'Sinh vật chưa phát hiện'}
+          className={`w-16 h-16 object-contain pixel-art transition-transform duration-200 ${
+            pet.isOwned ? 'hover:scale-105' : 'grayscale brightness-50 opacity-50'
+          }`}
         />
-        <h3 className="text-lg font-bold text-center">???</h3>
-        <span className="text-xl font-pixel absolute top-0">#{pet.order}</span>
       </div>
-    );
-  }
 
-  return (
-    <div
-      className={`${backgroundClass} ${borderClass} border-8 border-solid bg-no-repeat bg-cover bg-center p-4 rounded-md shadow-md text-black h-50 relative custom-cursor`}
-      onClick={handleClick}
-    >
-      <img
-        src={pet.imageUrl}
-        alt={pet.name}
-        className="w-full h-32 object-contain rounded-md mb-2 transform hover:scale-105 transition-transform duration-300"
-      />
-      <h3 className="text-sm font-bold text-center text-yellow-400 font-pixel">{pet.name.trim()}</h3>
-      <span className="text-xl font-pixel absolute top-0">#{pet.order}</span>
-    </div>
+      {/* Name */}
+      <div className="min-w-0">
+        <h3
+          className="font-pixel text-xs font-bold truncate text-center"
+          style={{ color: pet.isOwned ? 'var(--ws-ink)' : 'var(--ws-ink-muted)' }}
+        >
+          {pet.isOwned ? pet.name.trim() : '???'}
+        </h3>
+      </div>
+    </button>
   );
 };
 

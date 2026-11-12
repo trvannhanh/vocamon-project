@@ -65,7 +65,7 @@ const StruggleWordsBox: React.FC<StruggleWordsBoxProps> = ({
             className="flex items-center justify-between p-2.5 bg-[var(--ws-bg-inset)] border border-[var(--ws-border-color)] hover:border-red-500 transition-colors"
           >
             <div className="min-w-0 pr-2">
-              <span className="font-pixel text-xs text-cyan-600 dark:text-cyan-300 block truncate">
+              <span className="font-pixel text-xs font-bold text-[var(--ws-soul)] block truncate">
                 {item.word}
               </span>
               <span className="font-sans text-[11px] text-[var(--ws-text-secondary)] block mt-0.5 truncate">

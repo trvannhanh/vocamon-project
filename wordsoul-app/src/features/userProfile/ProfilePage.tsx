@@ -6,6 +6,7 @@ import StatCard from '../../shared/components/UserProfile/StatCard';
 import SrsStatsDashboard from '../../shared/components/UserDashboard/SrsStatsDashboard';
 import ThemeRadarChart from '../../shared/components/UserDashboard/ThemeRadarChart';
 import AchievementGrid from '../../shared/components/Achievement/AchievementGrid';
+import { AppendixPageFrame } from '../../shared/components/book-shell';
 import { useAuth } from '../../hooks/Auth/useAuth';
 import { getUserProgress, updateUserProfile, uploadUserAvatar } from '../../services/user';
 import type { UserProgressDto, UserDto } from '../../types/UserDto';
@@ -100,7 +101,7 @@ const ProfilePage: React.FC = () => {
     if (!user) return;
 
     if (!newUsername.trim()) {
-      setErrorMsg('Tên Trainer không được để trống.');
+      setErrorMsg('Tên hiển thị không được để trống.');
       return;
     }
 
@@ -133,7 +134,7 @@ const ProfilePage: React.FC = () => {
 
       // Update auth context state
       setUser(updatedUser as UserDto);
-      setSuccessMsg('Cập nhật hồ sơ thành công! ✨');
+      setSuccessMsg('Cập nhật hồ sơ thành công.');
       setTimeout(() => {
         setIsEditModalOpen(false);
         setSuccessMsg(null);
@@ -147,314 +148,333 @@ const ProfilePage: React.FC = () => {
 
   if (!user) {
     return (
-      <div className="review-box-background font-pixel text-white min-h-screen flex items-center justify-center">
-        <div className="text-center text-red-500">Please log in to view your profile.</div>
-      </div>
+      <AppendixPageFrame title="Hồ sơ cá nhân" backPath="/home">
+        <div
+          className="ledger-box p-6 max-w-md mx-auto text-center text-sm font-noto"
+          style={{ background: 'var(--ws-paper-alt)', color: 'var(--ws-crimson)' }}
+        >
+          Vui lòng đăng nhập để xem hồ sơ.
+        </div>
+      </AppendixPageFrame>
     );
   }
 
   return (
-    <div className="review-box-background font-pixel text-color min-h-screen w-full flex justify-center items-start pt-20 pb-12">
-      <div className="container mx-auto p-4 w-full sm:w-10/12 lg:w-8/12 xl:w-7/12">
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="background-color pixel-border rounded-xl p-6 shadow-lg space-y-6"
+    <AppendixPageFrame
+      title={user.username}
+      subtitle={`Hồ sơ cá nhân · Cấp ${user.level}`}
+      backPath="/home"
+      headerActions={
+        <button
+          type="button"
+          onClick={() => {
+            setErrorMsg(null);
+            setSuccessMsg(null);
+            setNewUsername(user.username);
+            setIsEditModalOpen(true);
+          }}
+          className="px-3.5 py-1.5 font-pixel text-xs font-bold border transition-opacity hover:opacity-90"
+          style={{
+            background: 'var(--ws-amber)',
+            borderColor: 'var(--ws-border)',
+            color: '#ffffff',
+          }}
         >
-          {/* Header with Avatar and Username */}
-          <div className="flex flex-col sm:flex-row items-center gap-6 pb-6 border-b border-gray-700 w-full justify-between">
-            <div className="flex flex-col sm:flex-row items-center gap-6">
-              <motion.div
-                className="w-24 h-24 flex-shrink-0"
-                whileHover={{ scale: 1.1 }}
-                transition={{ duration: 0.3 }}
+          Chỉnh sửa hồ sơ
+        </button>
+      }
+    >
+      <div className="max-w-4xl mx-auto space-y-5 font-noto">
+        {/* Identity Header Ledger */}
+        <div className="double-ink p-4 flex flex-col sm:flex-row items-center gap-4" style={{ background: 'var(--ws-paper-alt)' }}>
+          <div className="w-20 h-20 shrink-0 border-2 overflow-hidden" style={{ borderColor: 'var(--ws-brass)', background: 'var(--ws-paper)' }}>
+            <img
+              src={
+                user.avatarUrl ??
+                'https://res.cloudinary.com/dqpkxxzaf/image/upload/v1779778616/subtitute_jg49qb.jpg'
+              }
+              alt="avatar"
+              className="w-full h-full object-cover pixelated"
+            />
+          </div>
+          <div className="text-center sm:text-left min-w-0 flex-1">
+            <h2 className="font-display-serif text-xl font-bold truncate" style={{ color: 'var(--ws-ink)' }}>
+              {user.username}
+            </h2>
+            <p className="font-pixel text-xs mt-0.5" style={{ color: 'var(--ws-amber)' }}>
+              Nhà nghiên cứu thực địa · Cấp {user.level}
+            </p>
+            <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--ws-ink-muted)' }}>
+              {user.email}
+            </p>
+          </div>
+        </div>
+
+        {/* Parchment Tab Selector */}
+        <div className="flex gap-2 border-b pb-3 flex-wrap" style={{ borderColor: 'var(--ws-border-soft)' }}>
+          {[
+            { id: 'info' as ProfileTab, label: 'Hồ sơ' },
+            { id: 'stats' as ProfileTab, label: 'Thống kê' },
+            { id: 'achievements' as ProfileTab, label: 'Thành tựu' },
+          ].map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className="px-4 py-1.5 font-pixel text-xs font-bold border transition-colors"
+                style={
+                  active
+                    ? { background: 'var(--ws-soul)', borderColor: 'var(--ws-border)', color: '#ffffff' }
+                    : { background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }
+                }
               >
-                <img
-                  src={
-                    user.avatarUrl ??
-                    'https://res.cloudinary.com/dqpkxxzaf/image/upload/v1779778616/subtitute_jg49qb.jpg'
-                  }
-                  alt="avatar"
-                  className="w-full h-full object-cover pixelated rounded-md border-2 border-yellow-300 shadow-md"
-                />
-              </motion.div>
-              <div className="text-center sm:text-left">
-                <h1 className="text-3xl font-pixel text-yellow-500 tracking-wide drop-shadow-md">
-                  {user.username}
-                </h1>
-                <div className="text-base text-gray-300 mt-1">Trainer Cấp {user.level}</div>
-                <div className="text-xs text-gray-400 mt-0.5">{user.email}</div>
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Tab Content Areas */}
+        <div>
+          {activeTab === 'info' && (
+            <motion.div
+              initial={{ opacity: 0, x: -8 }}
+              animate={{ opacity: 1, x: 0 }}
+              className="space-y-5"
+            >
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="ledger-box p-4" style={{ background: 'var(--ws-paper-alt)' }}>
+                  <h3
+                    className="font-display-serif text-base font-bold mb-3 border-b pb-1.5"
+                    style={{ borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
+                  >
+                    Thông tin tài khoản
+                  </h3>
+                  <div className="text-xs space-y-2 leading-relaxed" style={{ color: 'var(--ws-ink)' }}>
+                    <p>
+                      <span className="font-semibold" style={{ color: 'var(--ws-ink-muted)' }}>Vai trò:</span>{' '}
+                      {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
+                    </p>
+                    <p>
+                      <span className="font-semibold" style={{ color: 'var(--ws-ink-muted)' }}>Ngày tham gia:</span>{' '}
+                      {new Date(user.createdAt).toLocaleDateString('vi-VN')}
+                    </p>
+                    <p>
+                      <span className="font-semibold" style={{ color: 'var(--ws-ink-muted)' }}>Trạng thái:</span>{' '}
+                      <span className="font-semibold" style={{ color: user.isActive ? 'var(--ws-emerald)' : 'var(--ws-crimson)' }}>
+                        {user.isActive ? 'Đang hoạt động' : 'Vô hiệu hóa'}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="ledger-box p-4" style={{ background: 'var(--ws-paper-alt)' }}>
+                  <h3
+                    className="font-display-serif text-base font-bold mb-3 border-b pb-1.5"
+                    style={{ borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
+                  >
+                    Chỉ số tổng hợp
+                  </h3>
+                  <div className="grid grid-cols-2 gap-2">
+                    <StatCard label="Tổng kinh nghiệm" value={user.totalXP} />
+                    <StatCard label="Tổng điểm" value={user.totalAP} />
+                    <StatCard label="Sinh vật" value={user.petCount ?? 0} />
+                    <StatCard label="Chuỗi ngày học" value={user.streakDays} />
+                  </div>
+                </div>
               </div>
-            </div>
 
-            <motion.button
-              onClick={() => {
-                setErrorMsg(null);
-                setSuccessMsg(null);
-                setNewUsername(user.username);
-                setIsEditModalOpen(true);
-              }}
-              className="px-4 py-2 font-pixel text-xs bg-yellow-400 hover:bg-yellow-300 text-black rounded border-2 border-yellow-500 hover:shadow-[0_0_8px_rgba(234,179,8,0.5)] transition-all custom-cursor"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-            >
-              CHỈNH SỬA HỒ SƠ
-            </motion.button>
-          </div>
+              {/* Navigation shortcuts */}
+              <div className="flex justify-center gap-3 pt-1">
+                <Link
+                  to="/community"
+                  className="px-4 py-2 border font-pixel text-xs font-bold transition-colors"
+                  style={{
+                    background: 'var(--ws-soul)',
+                    borderColor: 'var(--ws-border)',
+                    color: '#ffffff',
+                  }}
+                >
+                  Bảng xếp hạng
+                </Link>
+                <Link
+                  to="/pets"
+                  className="px-4 py-2 border font-pixel text-xs font-bold transition-colors"
+                  style={{
+                    background: 'var(--ws-emerald)',
+                    borderColor: 'var(--ws-border)',
+                    color: '#ffffff',
+                  }}
+                >
+                  Sổ tay sinh vật
+                </Link>
+              </div>
+            </motion.div>
+          )}
 
-          {/* Retro Pixel Tab Selector */}
-          <div className="flex gap-1.5 border-b border-gray-700 pb-3 flex-wrap">
-            <button
-              onClick={() => setActiveTab('info')}
-              className={`px-4 py-2 font-pixel text-xs sm:text-sm rounded border transition-all ${activeTab === 'info'
-                ? 'bg-blue-600 border-blue-500 text-white shadow-[0_0_8px_rgba(37,99,235,0.4)]'
-                : 'bg-transparent border-gray-600 text-gray-400 hover:border-gray-400 hover:text-white custom-cursor'
-                }`}
+          {activeTab === 'stats' && (
+            <motion.div
+              initial={{ opacity: 0, x: -8 }}
+              animate={{ opacity: 1, x: 0 }}
+              className="space-y-5"
             >
-              HỒ SƠ
-            </button>
-            <button
-              onClick={() => setActiveTab('stats')}
-              className={`px-4 py-2 font-pixel text-xs sm:text-sm rounded border transition-all ${activeTab === 'stats'
-                ? 'bg-blue-600 border-blue-500 text-white shadow-[0_0_8px_rgba(37,99,235,0.4)]'
-                : 'bg-transparent border-gray-600 text-gray-400 hover:border-gray-400 hover:text-white custom-cursor'
-                }`}
-            >
-              THỐNG KÊ
-            </button>
-            <button
-              onClick={() => setActiveTab('achievements')}
-              className={`px-4 py-2 font-pixel text-xs sm:text-sm rounded border transition-all ${activeTab === 'achievements'
-                ? 'bg-blue-600 border-blue-500 text-white shadow-[0_0_8px_rgba(37,99,235,0.4)]'
-                : 'bg-transparent border-gray-600 text-gray-400 hover:border-gray-400 hover:text-white custom-cursor'
-                }`}
-            >
-              THÀNH TỰU
-            </button>
-          </div>
-
-          {/* Tab Content Areas */}
-          <div>
-            {/* 1. Trainer Info Tab */}
-            {activeTab === 'info' && (
-              <motion.div
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                className="space-y-6"
-              >
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="background-color bg-opacity-80 p-4 rounded-md border border-gray-700">
-                    <h2 className="text-lg font-pixel text-blue-400 mb-3 border-b border-gray-700 pb-1.5">
-                      Chi tiết tài khoản
-                    </h2>
-                    <div className="text-xs space-y-2 leading-relaxed">
-                      <p>
-                        <span className="font-bold text-gray-400">Vai trò:</span>{' '}
-                        {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
-                      </p>
-                      <p>
-                        <span className="font-bold text-gray-400">Ngày tham gia:</span>{' '}
-                        {new Date(user.createdAt).toLocaleDateString()}
-                      </p>
-                      <p>
-                        <span className="font-bold text-gray-400">Trạng thái:</span>{' '}
-                        <span className={user.isActive ? 'text-green-400' : 'text-red-400'}>
-                          {user.isActive ? 'Đang hoạt động' : 'Vô hiệu hóa'}
-                        </span>
+              {loadingProgress ? (
+                <div className="text-center py-10 font-pixel text-xs animate-pulse" style={{ color: 'var(--ws-ink-muted)' }}>
+                  Đang tải dữ liệu tiến trình...
+                </div>
+              ) : (
+                <div className="space-y-5">
+                  <SrsStatsDashboard progress={progress} />
+                  {progress?.themePreferences && progress.themePreferences.length > 0 ? (
+                    <ThemeRadarChart preferences={progress.themePreferences} />
+                  ) : (
+                    <div className="ledger-box p-5" style={{ background: 'var(--ws-paper-alt)' }}>
+                      <h3 className="font-display-serif text-base font-bold mb-2" style={{ color: 'var(--ws-ink)' }}>
+                        Chủ đề yêu thích
+                      </h3>
+                      <p className="font-noto text-xs text-center py-4" style={{ color: 'var(--ws-ink-muted)' }}>
+                        Hoàn thành các phiên học để cập nhật biểu đồ sở thích chủ đề.
                       </p>
                     </div>
-                  </div>
-
-                  <div className="background-color bg-opacity-80 p-4 rounded-md border border-gray-700">
-                    <h2 className="text-lg font-pixel text-blue-400 mb-3 border-b border-gray-700 pb-1.5">
-                      Chỉ số Trainer
-                    </h2>
-                    <div className="grid grid-cols-2 gap-2">
-                      <StatCard label="Tổng kinh nghiệm" value={user.totalXP} />
-                      <StatCard label="Tổng điểm" value={user.totalAP} />
-                      <StatCard label="Thú cưng" value={user.petCount ?? 0} />
-                      <StatCard label="Chuỗi ngày học" value={user.streakDays} />
-                    </div>
-                  </div>
+                  )}
                 </div>
+              )}
+            </motion.div>
+          )}
 
-                {/* Navigation shortcuts */}
-                <div className="flex justify-center gap-4 pt-2">
-                  <Link to="/community" className="no-underline">
-                    <motion.button
-                      className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-pixel text-xs rounded border border-blue-500 hover:shadow-lg custom-cursor"
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                    >
-                      BẢNG XẾP HẠNG
-                    </motion.button>
-                  </Link>
-                  <Link to="/pets" className="no-underline">
-                    <motion.button
-                      className="px-5 py-2.5 bg-green-600 hover:bg-green-500 text-white font-pixel text-xs rounded border border-green-500 hover:shadow-lg custom-cursor"
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                    >
-                      TẤT CẢ THÚ CƯNG
-                    </motion.button>
-                  </Link>
-                </div>
-              </motion.div>
-            )}
-
-            {/* 2. Analytics & Progress Tab */}
-            {activeTab === 'stats' && (
-              <motion.div
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                className="space-y-6"
-              >
-                {loadingProgress ? (
-                  <div className="text-center py-12 font-pixel text-xs text-gray-400 animate-pulse">
-                    Đang tải dữ liệu tiến trình...
-                  </div>
-                ) : (
-                  <div className="space-y-6">
-                    <SrsStatsDashboard progress={progress} />
-                    {progress?.themePreferences && progress.themePreferences.length > 0 ? (
-                      <ThemeRadarChart preferences={progress.themePreferences} />
-                    ) : (
-                      <div className="pokemon-background pixel-border rounded-xl p-6">
-                        <h3 className="font-pixel text-xl mb-3 text-yellow-300">🗺️ Sở thích chủ đề</h3>
-                        <p className="font-pixel text-gray-400 text-xs text-center py-6">
-                          Hãy hoàn thành các phiên học để cập nhật biểu đồ sở thích chủ đề! ✨
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </motion.div>
-            )}
-
-            {/* 3. Achievements Tab */}
-            {activeTab === 'achievements' && (
-              <motion.div
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-              >
-                <AchievementGrid />
-              </motion.div>
-            )}
-          </div>
-        </motion.div>
+          {activeTab === 'achievements' && (
+            <motion.div
+              initial={{ opacity: 0, x: -8 }}
+              animate={{ opacity: 1, x: 0 }}
+            >
+              <AchievementGrid />
+            </motion.div>
+          )}
+        </div>
       </div>
 
       {/* Edit Profile Modal */}
       <AnimatePresence>
         {isEditModalOpen && (
-          <div className="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50 p-4 font-pixel">
+          <div className="fixed inset-0 bg-black/75 flex items-center justify-center z-50 p-4 font-noto">
             <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
+              initial={{ scale: 0.94, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-[#181a21] border-4 border-double border-yellow-400 rounded-xl p-6 w-full max-w-lg shadow-[0_0_20px_rgba(234,179,8,0.3)] text-white relative max-h-[90vh] overflow-y-auto"
+              exit={{ scale: 0.94, opacity: 0 }}
+              className="double-ink p-6 w-full max-w-lg relative max-h-[90vh] overflow-y-auto"
+              style={{ background: 'var(--ws-paper)', color: 'var(--ws-ink)' }}
             >
-              <div className="text-center mb-6">
-                <h2 className="text-xl text-yellow-400 tracking-wider font-bold">
-                  CHỈNH SỬA HỒ SƠ TRAINER
+              <div className="text-center mb-5 border-b pb-3" style={{ borderColor: 'var(--ws-border-soft)' }}>
+                <h2 className="font-display-serif text-lg font-bold" style={{ color: 'var(--ws-ink)' }}>
+                  Chỉnh sửa hồ sơ
                 </h2>
-                <div className="w-12 h-1 bg-yellow-400 mx-auto mt-2 rounded"></div>
               </div>
 
-              <form onSubmit={handleSaveProfile} className="space-y-5">
-                {/* Error/Success alerts */}
+              <form onSubmit={handleSaveProfile} className="space-y-4">
                 {errorMsg && (
-                  <div className="p-3 bg-red-950 border border-red-500 text-red-400 rounded text-xs">
-                    ⚠️ {errorMsg}
+                  <div
+                    className="p-2.5 border text-xs"
+                    style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-crimson)', color: 'var(--ws-crimson)' }}
+                  >
+                    {errorMsg}
                   </div>
                 )}
                 {successMsg && (
-                  <div className="p-3 bg-green-950 border border-green-500 text-green-400 rounded text-xs">
+                  <div
+                    className="p-2.5 border text-xs"
+                    style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-emerald)', color: 'var(--ws-emerald)' }}
+                  >
                     {successMsg}
                   </div>
                 )}
 
-                {/* Username Input */}
-                <div className="space-y-1.5">
-                  <label className="text-xs text-yellow-300 font-bold block">TÊN TRAINER</label>
+                <div className="space-y-1">
+                  <label className="font-pixel text-xs font-bold block" style={{ color: 'var(--ws-ink)' }}>
+                    Tên hiển thị
+                  </label>
                   <input
                     type="text"
                     value={newUsername}
                     onChange={(e) => setNewUsername(e.target.value)}
                     maxLength={50}
-                    className="w-full text-black px-3 py-2 rounded border-2 border-gray-700 bg-white focus:border-yellow-400 outline-none text-sm font-pixel"
-                    placeholder="Nhập tên Trainer..."
+                    className="w-full px-3 py-2 border text-sm focus:outline-none"
+                    style={{
+                      background: 'var(--ws-paper-alt)',
+                      borderColor: 'var(--ws-border-soft)',
+                      color: 'var(--ws-ink)',
+                    }}
+                    placeholder="Nhập tên hiển thị..."
                     disabled={isSaving}
                   />
-                  <p className="text-[10px] text-gray-400">Tên của bạn sẽ được hiển thị trên bảng xếp hạng và các trận đấu PvP.</p>
+                  <p className="text-[11px]" style={{ color: 'var(--ws-ink-muted)' }}>
+                    Tên này hiển thị trên bảng xếp hạng và trong các trận đấu PvP.
+                  </p>
                 </div>
 
-                {/* Avatar Section */}
                 <div className="space-y-2">
-                  <label className="text-xs text-yellow-300 font-bold block">ẢNH ĐẠI DIỆN</label>
+                  <label className="font-pixel text-xs font-bold block" style={{ color: 'var(--ws-ink)' }}>
+                    Ảnh đại diện
+                  </label>
 
-                  {/* Source selector */}
-                  <div className="flex gap-1 bg-gray-900 p-1 rounded-md border border-gray-800">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedAvatarType('default')}
-                      className={`flex-1 py-1.5 text-center rounded text-[10px] sm:text-xs transition-all ${selectedAvatarType === 'default'
-                        ? 'bg-yellow-400 text-black font-bold shadow-md'
-                        : 'bg-transparent text-gray-400 hover:text-white'
-                        }`}
-                      disabled={isSaving}
-                    >
-                      Mặc định
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedAvatarType('upload')}
-                      className={`flex-1 py-1.5 text-center rounded text-[10px] sm:text-xs transition-all ${selectedAvatarType === 'upload'
-                        ? 'bg-yellow-400 text-black font-bold shadow-md'
-                        : 'bg-transparent text-gray-400 hover:text-white'
-                        }`}
-                      disabled={isSaving}
-                    >
-                      Tải ảnh lên
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedAvatarType('pet')}
-                      className={`flex-1 py-1.5 text-center rounded text-[10px] sm:text-xs transition-all ${selectedAvatarType === 'pet'
-                        ? 'bg-yellow-400 text-black font-bold shadow-md'
-                        : 'bg-transparent text-gray-400 hover:text-white'
-                        }`}
-                      disabled={isSaving}
-                    >
-                      Pokémon Active
-                    </button>
+                  <div className="flex gap-1 p-1 border" style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)' }}>
+                    {[
+                      { id: 'default' as AvatarType, label: 'Mặc định' },
+                      { id: 'upload' as AvatarType, label: 'Tải ảnh lên' },
+                      { id: 'pet' as AvatarType, label: 'Sinh vật đồng hành' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setSelectedAvatarType(opt.id)}
+                        className="flex-1 py-1.5 text-center font-pixel text-xs transition-colors"
+                        style={
+                          selectedAvatarType === opt.id
+                            ? { background: 'var(--ws-amber)', color: '#ffffff', fontWeight: 'bold' }
+                            : { background: 'transparent', color: 'var(--ws-ink-muted)' }
+                        }
+                        disabled={isSaving}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
                   </div>
 
-                  {/* 1. Default Avatars Grid */}
                   {selectedAvatarType === 'default' && (
-                    <div className="grid grid-cols-3 gap-3 p-3 bg-gray-900 rounded-md border border-gray-800">
-                      {DEFAULT_AVATARS.map((av) => (
-                        <div
-                          key={av.id}
-                          onClick={() => {
-                            if (!isSaving) setSelectedDefaultAvatarUrl(av.url);
-                          }}
-                          className={`cursor-pointer p-2 border-2 rounded flex flex-col items-center justify-center transition-all bg-gray-800 hover:bg-gray-700 ${selectedDefaultAvatarUrl === av.url
-                            ? 'border-yellow-400 shadow-[0_0_8px_rgba(234,179,8,0.4)] bg-gray-700'
-                            : 'border-transparent'
-                            }`}
-                        >
-                          <img src={av.url} alt={av.name} className="w-12 h-12 object-cover pixelated rounded mb-1" />
-                          <span className="text-[8px] text-gray-300 text-center leading-tight truncate w-full">{av.name}</span>
-                        </div>
-                      ))}
+                    <div
+                      className="grid grid-cols-3 gap-2.5 p-3 border"
+                      style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)' }}
+                    >
+                      {DEFAULT_AVATARS.map((av) => {
+                        const selected = selectedDefaultAvatarUrl === av.url;
+                        return (
+                          <div
+                            key={av.id}
+                            onClick={() => {
+                              if (!isSaving) setSelectedDefaultAvatarUrl(av.url);
+                            }}
+                            className="cursor-pointer p-2 border-2 flex flex-col items-center justify-center transition-all"
+                            style={{
+                              background: 'var(--ws-paper)',
+                              borderColor: selected ? 'var(--ws-amber)' : 'var(--ws-border-soft)',
+                            }}
+                          >
+                            <img src={av.url} alt={av.name} className="w-12 h-12 object-cover pixelated mb-1" />
+                            <span className="text-[11px] text-center leading-tight truncate w-full" style={{ color: 'var(--ws-ink)' }}>
+                              {av.name}
+                            </span>
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
 
-                  {/* 2. Upload Custom Image */}
                   {selectedAvatarType === 'upload' && (
-                    <div className="flex flex-col items-center justify-center border-2 border-dashed border-gray-700 rounded-md p-4 bg-gray-900">
+                    <div
+                      className="flex flex-col items-center justify-center border-2 border-dashed p-4"
+                      style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)' }}
+                    >
                       <input
                         type="file"
                         accept="image/*"
@@ -465,60 +485,66 @@ const ProfilePage: React.FC = () => {
                       />
                       <label
                         htmlFor="avatar-upload-file"
-                        className="cursor-pointer px-3 py-2 bg-blue-600 hover:bg-blue-500 font-pixel text-[10px] sm:text-xs rounded border border-blue-500 hover:shadow-lg transition-all custom-cursor mb-2 text-white text-center"
+                        className="cursor-pointer px-3 py-1.5 font-pixel text-xs border mb-2 text-center"
+                        style={{
+                          background: 'var(--ws-soul)',
+                          borderColor: 'var(--ws-border)',
+                          color: '#ffffff',
+                        }}
                       >
-                        CHỌN ẢNH TỪ MÁY
+                        Chọn ảnh từ máy
                       </label>
                       {uploadPreview ? (
                         <div className="text-center">
-                          <img src={uploadPreview} alt="Preview" className="w-16 h-16 object-cover rounded border-2 border-yellow-400 pixelated mx-auto" />
-                          <p className="text-[9px] text-gray-400 mt-1">Ảnh xem trước</p>
+                          <img src={uploadPreview} alt="Preview" className="w-16 h-16 object-cover border-2 pixelated mx-auto" style={{ borderColor: 'var(--ws-amber)' }} />
+                          <p className="text-[11px] mt-1" style={{ color: 'var(--ws-ink-muted)' }}>Ảnh xem trước</p>
                         </div>
                       ) : (
-                        <p className="text-[9px] text-gray-400">PNG, JPG, GIF (Tối đa 5MB)</p>
+                        <p className="text-[11px]" style={{ color: 'var(--ws-ink-muted)' }}>PNG, JPG, GIF (tối đa 5MB)</p>
                       )}
                     </div>
                   )}
 
-                  {/* 3. Pokémon Active Fallback */}
                   {selectedAvatarType === 'pet' && (
-                    <div className="flex flex-col items-center justify-center border-2 border-gray-800 rounded-md p-4 bg-gray-900 text-center space-y-1.5">
-                      <span className="text-2xl animate-bounce">🐾</span>
-                      <p className="text-[10px] text-gray-300 leading-normal max-w-xs mx-auto">
-                        Ảnh đại diện sẽ tự động đồng bộ theo Pokémon đang mang theo của bạn.
+                    <div
+                      className="flex flex-col items-center justify-center border p-4 text-center space-y-1.5"
+                      style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)' }}
+                    >
+                      <span className="text-xl">🐾</span>
+                      <p className="text-xs leading-normal max-w-xs mx-auto" style={{ color: 'var(--ws-ink-muted)' }}>
+                        Ảnh đại diện sẽ đồng bộ theo sinh vật bạn đang đồng hành.
                       </p>
                     </div>
                   )}
                 </div>
 
-                {/* Footer buttons */}
-                <div className="flex justify-end gap-3 pt-3 border-t border-gray-800">
+                <div className="flex justify-end gap-2.5 pt-3 border-t" style={{ borderColor: 'var(--ws-border-soft)' }}>
                   <button
                     type="button"
                     onClick={() => {
                       if (!isSaving) setIsEditModalOpen(false);
                     }}
-                    className="px-4 py-2 border border-gray-700 bg-transparent text-gray-400 hover:text-white rounded text-xs transition-all custom-cursor"
+                    className="px-4 py-1.5 border font-pixel text-xs"
+                    style={{
+                      background: 'var(--ws-paper-alt)',
+                      borderColor: 'var(--ws-border-soft)',
+                      color: 'var(--ws-ink)',
+                    }}
                     disabled={isSaving}
                   >
-                    HỦY
+                    Hủy
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-yellow-400 hover:bg-yellow-300 text-black rounded border border-yellow-500 font-bold text-xs hover:shadow-[0_0_8px_rgba(234,179,8,0.5)] transition-all flex items-center justify-center custom-cursor"
+                    className="px-4 py-1.5 border font-pixel text-xs font-bold flex items-center justify-center"
+                    style={{
+                      background: 'var(--ws-amber)',
+                      borderColor: 'var(--ws-border)',
+                      color: '#ffffff',
+                    }}
                     disabled={isSaving}
                   >
-                    {isSaving ? (
-                      <span className="flex items-center gap-1.5">
-                        <svg className="animate-spin h-3 w-3 text-black" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                        </svg>
-                        ĐANG LƯU...
-                      </span>
-                    ) : (
-                      'LƯU THAY ĐỔI'
-                    )}
+                    {isSaving ? 'Đang lưu...' : 'Lưu thay đổi'}
                   </button>
                 </div>
               </form>
@@ -526,7 +552,7 @@ const ProfilePage: React.FC = () => {
           </div>
         )}
       </AnimatePresence>
-    </div>
+    </AppendixPageFrame>
   );
 };
 

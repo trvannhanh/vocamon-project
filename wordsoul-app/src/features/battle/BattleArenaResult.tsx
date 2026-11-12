@@ -27,12 +27,16 @@ export default function BattleArenaResult() {
 
     if (!result) {
         return (
-            <div className="min-h-screen flex items-center justify-center flex-col gap-4 text-white font-pixel"
-                style={{ background: 'rgb(2,6,23)' }}>
-                <p>Result not found.</p>
-                <button onClick={() => navigate('/gym')} className="text-gray-400 hover:text-white">
-                    ← Back to Gym
-                </button>
+            <div className="min-h-screen desk-bg flex items-center justify-center p-4 font-pixel">
+                <div className="double-ink rounded-lg p-7 text-center max-w-sm w-full space-y-4">
+                    <p style={{ color: 'var(--ws-ink)' }}>Không tìm thấy kết quả trận đấu.</p>
+                    <button
+                        onClick={() => navigate('/gym')}
+                        className="desk-tool px-4 py-2 rounded font-pixel text-xs font-bold cursor-pointer"
+                    >
+                        ← Quay lại Hội quán
+                    </button>
+                </div>
             </div>
         );
     }
@@ -55,73 +59,75 @@ export default function BattleArenaResult() {
         unlockedRooms = [],
     } = result;
 
-    const mainColor = p1Won ? '#facc15' : '#f87171'; // yellow for win, red for lose
+    const accentColor = p1Won ? 'var(--ws-emerald)' : 'var(--ws-crimson)';
 
     return (
-        <div className="min-h-screen text-white flex flex-col items-center justify-center py-12 px-4"
-            style={{ background: `linear-gradient(135deg, rgb(2,6,23) 0%, ${mainColor}22 50%, rgb(10,2,30) 100%)` }}>
-
-            <div className={`w-full max-w-md rounded-3xl p-8 border backdrop-blur text-center
-                ${p1Won ? 'border-yellow-400/40 bg-yellow-900/10' : 'border-red-500/40 bg-red-900/10'}`}
-                style={{ boxShadow: `0 0 40px ${mainColor}44` }}>
-
+        <div className="min-h-screen desk-bg flex flex-col items-center justify-center py-8 px-4">
+            <div className="double-ink w-full max-w-md rounded-lg p-7 sm:p-8 text-center">
                 {/* Title */}
-                <h1 className="font-press text-3xl mb-2"
-                    style={{ color: mainColor, textShadow: `0 0 15px ${mainColor}88` }}>
-                    {p1Won ? 'VICTORY!' : 'DEFEATED'}
+                <h1 className="font-press text-2xl sm:text-3xl mb-2" style={{ color: accentColor }}>
+                    {p1Won ? 'CHIẾN THẮNG' : 'CHƯA ĐẠT'}
                 </h1>
-                <p className="font-noto text-gray-400 text-sm mb-8">
-                    {p1Won ? 'You have proven your strength.' : 'Train harder and try again.'}
+                <p className="font-noto text-sm mb-7" style={{ color: 'var(--ws-ink-muted)' }}>
+                    {p1Won
+                        ? 'Vượt qua thử thách Hội quán thành công.'
+                        : 'Củng cố từ vựng và thử sức lại ở lượt tiếp theo.'}
                 </p>
 
                 {/* Score vs Score */}
-                <div className="flex items-center justify-center gap-6 mb-8">
+                <div className="ledger-box rounded p-4 flex items-center justify-center gap-6 mb-6">
                     <div className="text-right">
-                        <div className="font-pixel text-[10px] text-blue-300 mb-1">YOU</div>
-                        <div className="font-press text-2xl text-blue-400">{p1TotalScore}</div>
+                        <div className="font-pixel text-[10px] mb-1" style={{ color: 'var(--ws-soul)' }}>BẠN</div>
+                        <div className="font-press text-xl" style={{ color: 'var(--ws-soul)' }}>{p1TotalScore}</div>
                     </div>
-                    <div className="font-pixel text-gray-600 text-xl">VS</div>
+                    <div className="font-pixel text-base" style={{ color: 'var(--ws-ink-muted)' }}>VS</div>
                     <div className="text-left">
-                        <div className="font-pixel text-[10px] text-red-300 mb-1">GYM</div>
-                        <div className="font-press text-2xl text-red-400">{p2TotalScore}</div>
+                        <div className="font-pixel text-[10px] mb-1" style={{ color: 'var(--ws-crimson)' }}>HỘI QUÁN</div>
+                        <div className="font-press text-xl" style={{ color: 'var(--ws-crimson)' }}>{p2TotalScore}</div>
                     </div>
                 </div>
 
                 {/* Stats */}
-                <div className="grid grid-cols-2 gap-4 mb-8">
-                    <div className="rounded-xl p-3 border border-gray-700/50 bg-gray-800/40">
-                        <p className="font-pixel text-[9px] text-gray-500 mb-1">ACCURACY</p>
-                        <p className="font-press text-white">{Math.round((p1CorrectCount / totalRounds) * 100)}%</p>
+                <div className="grid grid-cols-2 gap-3 mb-6">
+                    <div className="ledger-box rounded p-3">
+                        <p className="font-pixel text-[10px] mb-1" style={{ color: 'var(--ws-ink-muted)' }}>ĐỘ CHÍNH XÁC</p>
+                        <p className="font-press text-sm" style={{ color: 'var(--ws-ink)' }}>
+                            {totalRounds > 0 ? Math.round((p1CorrectCount / totalRounds) * 100) : 0}%
+                        </p>
                     </div>
-                    <div className="rounded-xl p-3 border border-gray-700/50 bg-gray-800/40">
-                        <p className="font-pixel text-[9px] text-gray-500 mb-1">CORRECT</p>
-                        <p className="font-press text-white">{p1CorrectCount}/{totalRounds}</p>
+                    <div className="ledger-box rounded p-3">
+                        <p className="font-pixel text-[10px] mb-1" style={{ color: 'var(--ws-ink-muted)' }}>TRẢ LỜI ĐÚNG</p>
+                        <p className="font-press text-sm" style={{ color: 'var(--ws-ink)' }}>
+                            {p1CorrectCount}/{totalRounds}
+                        </p>
                     </div>
                 </div>
 
                 {p1Won && bestStarRating && (
-                    <div className="mb-6 rounded-xl border border-yellow-500/30 bg-yellow-500/10 p-4">
-                        <div className="mb-2 text-2xl tracking-widest" aria-label={`${bestStarRating} star rating`}>
+                    <div className="ledger-box mb-5 rounded border p-4" style={{ borderColor: 'var(--ws-brass)' }}>
+                        <div className="mb-2 text-2xl tracking-widest" style={{ color: 'var(--ws-brass)' }} aria-label={`${bestStarRating} star rating`}>
                             {'★'.repeat(bestStarRating)}{'☆'.repeat(3 - bestStarRating)}
                         </div>
-                        <p className="font-pixel text-[10px] text-yellow-300">
-                            HIGH SCORE {highScore ?? 0}% · {totalClearsCount ?? 1} CLEAR{totalClearsCount === 1 ? '' : 'S'}
+                        <p className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-brass)' }}>
+                            KỶ LỤC {highScore ?? 0}% · {totalClearsCount ?? 1} LẦN VƯỢT ẢI
                         </p>
                         {isFirstClear && (
-                            <p className="mt-3 font-noto text-xs text-gray-300">
-                                First clear recorded. Reward entitlement is pending the reward ledger.
-                                {firstClearEventId && <span className="block mt-1 text-gray-500">Event {firstClearEventId}</span>}
+                            <p className="mt-2 font-noto text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+                                Đã ghi nhận vượt ải lần đầu. Phần thưởng đang được cập nhật vào sổ ghi chép.
+                                {firstClearEventId && <span className="block mt-1">Sự kiện {firstClearEventId}</span>}
                             </p>
                         )}
                     </div>
                 )}
 
                 {unlockedRooms.length > 0 && (
-                    <div className="mb-6 rounded-xl border border-green-500/30 bg-green-500/10 p-4 text-left">
-                        <p className="font-pixel text-[10px] text-green-300">NEW ROOM UNLOCKED</p>
+                    <div className="ledger-box mb-5 rounded border p-4 text-left" style={{ borderColor: 'var(--ws-emerald)' }}>
+                        <p className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-emerald)' }}>
+                            MỞ KHÓA CHẶNG MỚI
+                        </p>
                         {unlockedRooms.map(room => (
-                            <p key={room.eventId} className="mt-2 font-noto text-xs text-gray-300">
-                                Room #{room.roomId} · Event {room.eventId}
+                            <p key={room.eventId} className="mt-1.5 font-noto text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+                                Chặng #{room.roomId} · Sự kiện {room.eventId}
                             </p>
                         ))}
                     </div>
@@ -129,26 +135,30 @@ export default function BattleArenaResult() {
 
                 {/* Rewards */}
                 {(xpEarned > 0 || badgeEarned) && (
-                    <div className="mb-8 p-4 rounded-xl border border-yellow-500/30 bg-yellow-500/10 inline-block text-left relative">
-                        <h3 className="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-yellow-900/80 px-2 font-pixel text-[10px] text-yellow-400 border border-yellow-500/50 rounded-full">
-                            REWARDS
+                    <div className="ledger-box mb-6 p-4 rounded border text-left" style={{ borderColor: 'var(--ws-brass)' }}>
+                        <h3 className="font-pixel text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--ws-brass)' }}>
+                            Phần thưởng ghi nhận
                         </h3>
                         {xpEarned > 0 && (
-                            <div className="flex items-center gap-2 mt-2">
-                                <span className="text-xl">✨</span>
-                                <span className="font-press text-sm text-yellow-300">+{xpEarned} XP</span>
+                            <div className="font-press text-xs" style={{ color: 'var(--ws-brass)' }}>
+                                +{xpEarned} XP
                             </div>
                         )}
                         {badgeEarned && (
                             <div className="flex items-center gap-3 mt-3">
                                 {badgeImageUrl ? (
-                                    <img src={badgeImageUrl} alt="Badge" className="w-10 h-10 pixel-art" />
+                                    <img src={badgeImageUrl} alt="Huy hiệu" className="w-10 h-10 pixel-art" />
                                 ) : (
-                                    <div className="w-10 h-10 rounded-full bg-yellow-400 flex items-center justify-center text-xl shadow-[0_0_10px_#facc15]">🏅</div>
+                                    <div
+                                        className="w-10 h-10 rounded-full border flex items-center justify-center text-lg"
+                                        style={{ backgroundColor: 'var(--ws-paper)', borderColor: 'var(--ws-brass)' }}
+                                    >
+                                        🏅
+                                    </div>
                                 )}
                                 <div>
-                                    <div className="font-pixel text-[10px] text-gray-400">BADGE EARNED</div>
-                                    <div className="font-noto text-yellow-400 text-sm">{badgeName}</div>
+                                    <div className="font-pixel text-[10px]" style={{ color: 'var(--ws-ink-muted)' }}>HUY HIỆU ĐẠT ĐƯỢC</div>
+                                    <div className="font-noto font-bold text-sm" style={{ color: 'var(--ws-brass)' }}>{badgeName}</div>
                                 </div>
                             </div>
                         )}
@@ -157,21 +167,35 @@ export default function BattleArenaResult() {
 
                 {/* Actions */}
                 <div className="flex flex-col gap-3">
-                    <button onClick={() => navigate('/gym')}
-                        className={`w-full py-4 rounded-xl font-press text-sm transition-all text-black
-                            ${p1Won ? 'bg-yellow-400 hover:bg-yellow-300 hover:scale-105' : 'bg-gray-300 hover:bg-white'}
-                        `}>
-                        CONTINUE
+                    <button
+                        onClick={() => navigate('/gym')}
+                        className="w-full py-3.5 rounded border-2 font-press text-xs transition-opacity hover:opacity-90 cursor-pointer"
+                        style={
+                            p1Won
+                                ? {
+                                    backgroundColor: 'var(--ws-amber)',
+                                    borderColor: 'var(--ws-border)',
+                                    color: 'var(--ws-amber-ink)',
+                                }
+                                : {
+                                    backgroundColor: 'var(--ws-paper-alt)',
+                                    borderColor: 'var(--ws-border)',
+                                    color: 'var(--ws-ink)',
+                                }
+                        }
+                    >
+                        TIẾP TỤC
                     </button>
                     {!p1Won && (
-                        <button onClick={() => navigate('/gym')}
+                        <button
+                            onClick={() => navigate('/gym')}
                             disabled={retrySeconds > 0}
-                            className="w-full py-3 rounded-xl font-pixel text-xs text-gray-400 hover:text-white border border-gray-700 hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50">
-                            {retrySeconds > 0 ? `RETRY IN ${retrySeconds}s` : 'CHOOSE TEAM AGAIN'}
+                            className="desk-tool w-full py-3 rounded font-pixel text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                        >
+                            {retrySeconds > 0 ? `THỬ LẠI SAU ${retrySeconds}S` : 'CHỌN LẠI ĐỘI HÌNH'}
                         </button>
                     )}
                 </div>
-
             </div>
         </div>
     );

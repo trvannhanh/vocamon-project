@@ -64,27 +64,38 @@ const QuestList: React.FC = () => {
 
     return (
         <motion.div
-            className="pixel-border rounded-xl p-5 background-color"
+            className="ledger-box p-4 sm:p-5"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.1 }}
         >
             {/* Header */}
-            <div className="flex items-center justify-between mb-4">
+            <div
+                className="flex items-center justify-between mb-3 pb-2 border-b"
+                style={{ borderColor: 'var(--ws-border-soft)' }}
+            >
                 <div className="flex items-center gap-2">
-                    <h2 className="font-pixel text-sm text-yellow-400">Nhiệm Vụ Hằng Ngày</h2>
+                    <h2 className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-brass)' }}>
+                        Nhiệm vụ hằng ngày
+                    </h2>
                 </div>
                 {!loading && totalCount > 0 && (
-                    <span className="font-pixel text-xs text-gray-400">
-                        {completedCount}/{totalCount} xong
+                    <span className="font-mono text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+                        {completedCount}/{totalCount}
                     </span>
                 )}
             </div>
 
             {/* Daily Reset Countdown */}
-            <div className="flex items-center justify-between bg-gray-800/60 rounded-lg px-3 py-2 mb-4 border border-gray-700">
-                <span className="font-pixel text-xs text-gray-400">Reset sau</span>
-                <span className="font-vt323 text-xl text-purple-300 tracking-widest">
+            <div
+                className="flex items-center justify-between px-3 py-2 mb-3 border"
+                style={{
+                    backgroundColor: 'var(--ws-paper-alt)',
+                    borderColor: 'var(--ws-border-soft)',
+                }}
+            >
+                <span className="font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>Làm mới sau</span>
+                <span className="font-mono text-xs font-bold tracking-wider" style={{ color: 'var(--ws-brass)' }}>
                     {formatCountdown(countdown)}
                 </span>
             </div>
@@ -95,7 +106,11 @@ const QuestList: React.FC = () => {
                     {[1, 2, 3].map((i) => (
                         <div
                             key={i}
-                            className="h-28 rounded-xl bg-gray-700/50 animate-pulse border border-gray-700"
+                            className="h-24 animate-pulse border"
+                            style={{
+                                backgroundColor: 'var(--ws-paper-alt)',
+                                borderColor: 'var(--ws-border-soft)',
+                            }}
                         />
                     ))}
                 </div>
@@ -103,14 +118,13 @@ const QuestList: React.FC = () => {
 
             {/* Error state */}
             {!loading && error && (
-                <p className="font-pixel text-xs text-red-400 text-center py-4">{error}</p>
+                <p className="font-sans text-xs text-center py-4" style={{ color: 'var(--ws-crimson)' }}>{error}</p>
             )}
 
             {/* Empty state */}
             {!loading && !error && quests.length === 0 && (
                 <div className="text-center py-6">
-                    <div className="text-4xl mb-2">🌙</div>
-                    <p className="font-pixel text-xs text-gray-400">Không có nhiệm vụ hôm nay.</p>
+                    <p className="font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>Không có nhiệm vụ hôm nay.</p>
                 </div>
             )}
 

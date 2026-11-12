@@ -54,14 +54,11 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
       padding="md"
       className="relative overflow-hidden"
     >
-      {/* Ambient background glow */}
-      <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />
-
       {/* Header status bar */}
       <div className="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-[var(--ws-border-color)]">
         <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 bg-emerald-400 animate-pulse" />
-          <span className="font-pixel text-xs text-amber-500 dark:text-amber-300 uppercase tracking-wider">
+          <span className="w-2.5 h-2.5 bg-[var(--ws-emerald)] animate-pulse" />
+          <span className="font-pixel text-xs font-bold text-[var(--ws-brass)] uppercase tracking-wider">
             {t('dashboard:title')}
           </span>
         </div>

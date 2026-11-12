@@ -92,7 +92,7 @@ export const icons: Record<string, React.ReactNode> = {
       <rect x="12" y="4" width="8" height="6" fill="#75D1FF" />
     </svg>
   ),
-  'Thú cưng': (
+  'Sinh vật': (
     <svg xmlns="http://www.w3.org/2000/svg" width="33" height="32" viewBox="0 0 33 32" fill="none">
       <path
         fill="currentColor"

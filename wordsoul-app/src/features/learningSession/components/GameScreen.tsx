@@ -12,12 +12,22 @@ interface GameScreenProps {
 const ContextSentence: React.FC<{ sentence: string }> = ({ sentence }) => {
   const parts = sentence.split("___");
   return (
-    <p className="text-xl font-pixel text-white leading-relaxed text-center px-4">
+    <p
+      className="text-lg sm:text-xl font-noto font-medium leading-relaxed text-center px-4"
+      style={{ color: "var(--ws-ink)" }}
+    >
       {parts.map((part, i) => (
         <span key={i}>
           {part}
           {i < parts.length - 1 && (
-            <span className="text-yellow-300 bg-yellow-900 bg-opacity-40 px-2 rounded font-bold border border-yellow-700">
+            <span
+              className="px-2 py-0.5 rounded font-pixel font-bold border mx-1"
+              style={{
+                color: "var(--ws-brass)",
+                backgroundColor: "var(--ws-paper-alt)",
+                borderColor: "var(--ws-brass)",
+              }}
+            >
               ___
             </span>
           )}
@@ -28,14 +38,21 @@ const ContextSentence: React.FC<{ sentence: string }> = ({ sentence }) => {
 };
 
 const TypeBadge: React.FC<{ label: string; variant: "green" | "blue" | "purple" | "gray" }> = ({ label, variant }) => {
-  const styles = {
-    green: "text-emerald-300 border-emerald-700 bg-emerald-950",
-    blue: "text-blue-300 border-blue-700 bg-blue-950",
-    purple: "text-purple-300 border-purple-700 bg-purple-950",
-    gray: "text-gray-400 border-gray-700 bg-gray-900",
+  const styles: Record<"green" | "blue" | "purple" | "gray", { color: string; borderColor: string }> = {
+    green: { color: "var(--ws-emerald)", borderColor: "var(--ws-emerald)" },
+    blue: { color: "var(--ws-soul)", borderColor: "var(--ws-soul)" },
+    purple: { color: "var(--ws-legendary)", borderColor: "var(--ws-legendary)" },
+    gray: { color: "var(--ws-ink-muted)", borderColor: "var(--ws-border-soft)" },
   };
   return (
-    <span className={`text-xs font-pixel px-3 py-1 rounded-full border uppercase tracking-widest ${styles[variant]}`}>
+    <span
+      className="text-[11px] font-pixel font-bold px-3 py-0.5 rounded-full border uppercase tracking-widest"
+      style={{
+        color: styles[variant].color,
+        borderColor: styles[variant].borderColor,
+        backgroundColor: "var(--ws-paper-alt)",
+      }}
+    >
       {label}
     </span>
   );
@@ -44,14 +61,28 @@ const TypeBadge: React.FC<{ label: string; variant: "green" | "blue" | "purple" 
 const MetaRow: React.FC<{ pronunciation?: string; partOfSpeech?: string }> = ({ pronunciation, partOfSpeech }) => {
   if (!pronunciation && !partOfSpeech) return null;
   return (
-    <div className="flex items-center gap-3 flex-wrap justify-center">
+    <div className="flex items-center gap-2.5 flex-wrap justify-center">
       {pronunciation && (
-        <span className="text-xs font-pixel text-blue-300 bg-blue-950 border border-blue-800 px-2 py-0.5 rounded">
+        <span
+          className="text-xs font-mono border px-2 py-0.5 rounded"
+          style={{
+            color: "var(--ws-soul)",
+            borderColor: "var(--ws-soul)",
+            backgroundColor: "var(--ws-soul-soft)",
+          }}
+        >
           /{pronunciation}/
         </span>
       )}
       {partOfSpeech && (
-        <span className="text-xs font-pixel text-amber-300 bg-amber-950 border border-amber-800 px-2 py-0.5 rounded">
+        <span
+          className="text-xs font-pixel border px-2 py-0.5 rounded"
+          style={{
+            color: "var(--ws-brass)",
+            borderColor: "var(--ws-brass)",
+            backgroundColor: "var(--ws-paper-alt)",
+          }}
+        >
           {partOfSpeech}
         </span>
       )}
@@ -60,9 +91,27 @@ const MetaRow: React.FC<{ pronunciation?: string; partOfSpeech?: string }> = ({ 
 };
 
 const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => {
-  if (loading) return <div className="text-white font-pixel text-sm animate-pulse">Loading...</div>;
-  if (error) return <div className="text-red-400 font-pixel text-sm">{error}</div>;
-  if (!question) return <div className="text-white font-pixel text-sm">Hoàn thành session!</div>;
+  if (loading) {
+    return (
+      <div className="font-pixel text-sm animate-pulse" style={{ color: "var(--ws-ink-muted)" }}>
+        Đang tải câu hỏi...
+      </div>
+    );
+  }
+  if (error) {
+    return (
+      <div className="font-pixel text-sm" style={{ color: "var(--ws-crimson)" }}>
+        {error}
+      </div>
+    );
+  }
+  if (!question) {
+    return (
+      <div className="font-pixel text-sm" style={{ color: "var(--ws-ink)" }}>
+        Hoàn thành phiên học.
+      </div>
+    );
+  }
 
   const { questionType, questionPrompt, word, meaning, pronunciation, partOfSpeech, imageUrl, phase } = question;
 
@@ -82,10 +131,10 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
         />
 
         {/* Decorative divider */}
-        <div className="w-16 h-px bg-gradient-to-r from-transparent via-gray-500 to-transparent" />
+        <div className="w-20 h-px" style={{ backgroundColor: "var(--ws-border-soft)" }} />
 
         {/* Meaning — the actual question */}
-        <p className="text-white font-pixel text-2xl text-center leading-snug max-w-xs">
+        <p className="font-pixel text-2xl sm:text-3xl font-bold text-center leading-snug max-w-md" style={{ color: "var(--ws-ink)" }}>
           {questionPrompt ?? meaning}
         </p>
 
@@ -95,7 +144,8 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
           <motion.img
             src={imageUrl}
             alt={word}
-            className="w-16 h-16 object-contain mx-auto rounded border border-gray-700"
+            className="w-16 h-16 object-contain mx-auto rounded border p-1 bg-[var(--ws-paper-alt)]"
+            style={{ borderColor: "var(--ws-border-soft)" }}
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ delay: 0.15 }}
@@ -120,12 +170,14 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
           variant="blue"
         />
 
-        <div className="w-16 h-px bg-gradient-to-r from-transparent via-gray-500 to-transparent" />
+        <div className="w-20 h-px" style={{ backgroundColor: "var(--ws-border-soft)" }} />
 
         {questionPrompt ? (
           <ContextSentence sentence={questionPrompt} />
         ) : (
-          <p className="text-white font-pixel text-2xl text-center">{meaning}</p>
+          <p className="font-pixel text-2xl font-bold text-center" style={{ color: "var(--ws-ink)" }}>
+            {meaning}
+          </p>
         )}
 
         <MetaRow pronunciation={pronunciation} partOfSpeech={partOfSpeech} />
@@ -134,7 +186,8 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
           <motion.img
             src={imageUrl}
             alt={word}
-            className="w-16 h-16 object-contain mx-auto rounded border border-gray-700"
+            className="w-16 h-16 object-contain mx-auto rounded border p-1 bg-[var(--ws-paper-alt)]"
+            style={{ borderColor: "var(--ws-border-soft)" }}
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ delay: 0.15 }}
@@ -159,14 +212,18 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
           variant="gray"
         />
 
-        <div className="w-16 h-px bg-gradient-to-r from-transparent via-gray-500 to-transparent" />
+        <div className="w-20 h-px" style={{ backgroundColor: "var(--ws-border-soft)" }} />
 
         {/* Word front-and-center */}
-        <h2 className="text-5xl font-pixel text-white text-center tracking-wide">{word}</h2>
+        <h2 className="text-4xl sm:text-5xl font-pixel font-bold text-center tracking-wide" style={{ color: "var(--ws-ink)" }}>
+          {word}
+        </h2>
 
-        {/* Meaning with subtle background */}
-        <div className="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 max-w-xs text-center">
-          <h3 className="text-lg font-pixel text-gray-200">{meaning}</h3>
+        {/* Meaning with parchment ledger background */}
+        <div className="ledger-box rounded px-4 py-2 max-w-sm text-center">
+          <h3 className="text-lg font-noto font-medium" style={{ color: "var(--ws-ink)" }}>
+            {meaning}
+          </h3>
         </div>
 
         <MetaRow pronunciation={pronunciation} partOfSpeech={partOfSpeech} />
@@ -175,7 +232,8 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
           <motion.img
             src={imageUrl}
             alt={word}
-            className="w-20 h-20 object-contain mx-auto rounded border border-gray-700 mt-1"
+            className="w-20 h-20 object-contain mx-auto rounded border p-1 bg-[var(--ws-paper-alt)] mt-1"
+            style={{ borderColor: "var(--ws-border-soft)" }}
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ delay: 0.2 }}
@@ -199,15 +257,15 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
         variant="purple"
       />
 
-      <div className="w-16 h-px bg-gradient-to-r from-transparent via-gray-500 to-transparent" />
+      <div className="w-20 h-px" style={{ backgroundColor: "var(--ws-border-soft)" }} />
 
       {/* Visual hint: sound waves icon */}
       <div className="flex items-end gap-1 h-8">
         {[3, 5, 7, 5, 3].map((h, i) => (
           <motion.div
             key={i}
-            className="w-1.5 bg-purple-400 rounded-full"
-            style={{ height: `${h * 4}px` }}
+            className="w-1.5 rounded-full"
+            style={{ height: `${h * 4}px`, backgroundColor: "var(--ws-soul)" }}
             animate={{ scaleY: [1, 1.5, 1] }}
             transition={{ duration: 0.8, repeat: Infinity, delay: i * 0.12 }}
           />
@@ -215,7 +273,14 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
       </div>
 
       {partOfSpeech && (
-        <span className="text-xs font-pixel text-amber-300 bg-amber-950 border border-amber-800 px-2 py-0.5 rounded">
+        <span
+          className="text-xs font-pixel border px-2 py-0.5 rounded"
+          style={{
+            color: "var(--ws-brass)",
+            borderColor: "var(--ws-brass)",
+            backgroundColor: "var(--ws-paper-alt)",
+          }}
+        >
           {partOfSpeech}
         </span>
       )}
@@ -224,15 +289,16 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
         <motion.img
           src={imageUrl}
           alt={word}
-          className="w-20 h-20 object-contain mx-auto rounded border border-gray-700"
+          className="w-20 h-20 object-contain mx-auto rounded border p-1 bg-[var(--ws-paper-alt)]"
+          style={{ borderColor: "var(--ws-border-soft)" }}
           initial={{ scale: 0.8, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 0.15 }}
         />
       )}
 
-      <p className="text-xs font-pixel text-gray-500 text-center">
-        Nghe kỹ và gõ từ bạn nghe được
+      <p className="text-xs font-noto text-center" style={{ color: "var(--ws-ink-muted)" }}>
+        Nghe kỹ âm thanh và ghi lại từ tương ứng
       </p>
     </motion.div>
   );

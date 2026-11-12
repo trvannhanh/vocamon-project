@@ -1,10 +1,45 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { SettingsContext } from './SettingsContext';
 import api from '../services/api';
+
+function getInitialDarkMode(): boolean {
+  if (typeof window === 'undefined') return false;
+  const saved = localStorage.getItem('theme');
+  if (saved === 'dark') return true;
+  if (saved === 'light') return false;
+  return false; // Default to Daylight Parchment for first-time visitors
+}
+
+function applyThemeClass(dark: boolean) {
+  if (typeof document === 'undefined') return;
+  document.documentElement.classList.toggle('dark', dark);
+  document.documentElement.classList.toggle('ws-midnight', dark);
+  document.documentElement.classList.toggle('ws-daylight', !dark);
+}
 
 export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    const initial = getInitialDarkMode();
+    applyThemeClass(initial);
+    return initial;
+  });
+
+  useEffect(() => {
+    applyThemeClass(isDarkMode);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('theme', isDarkMode ? 'dark' : 'light');
+    }
+  }, [isDarkMode]);
+
+  const toggleTheme = useCallback(() => {
+    setIsDarkMode((prev) => !prev);
+  }, []);
+
+  const setDarkMode = useCallback((dark: boolean) => {
+    setIsDarkMode(dark);
+  }, []);
 
   useEffect(() => {
     const fetchPublicSettings = async () => {
@@ -16,8 +51,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         });
         setSettings(map);
 
-        // Apply Web App Title & Favicon dynamically
-        const appName = map['WebAppName'] || 'VocaMon';
+        const appName = map['WebAppName'] || 'WordSoul';
         const appSubtitle = map['WebAppSubtitle'] || 'Học từ vựng cùng thú cưng';
         document.title = `${appName} - ${appSubtitle}`;
 
@@ -46,7 +80,9 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   return (
-    <SettingsContext.Provider value={{ settings, loading, getSetting }}>
+    <SettingsContext.Provider
+      value={{ settings, loading, getSetting, isDarkMode, toggleTheme, setDarkMode }}
+    >
       {children}
     </SettingsContext.Provider>
   );

@@ -85,10 +85,12 @@ export default function BattleArena() {
 
     if (state.phase === 'connecting') {
         return (
-            <div className="h-screen w-full overflow-hidden flex items-center justify-center" style={{ background: 'rgb(2,6,23)' }}>
-                <div className="text-center">
-                    <div className="text-yellow-400 text-5xl mb-4 animate-[vsFlash_1s_ease-in-out_infinite]">⚔️</div>
-                    <p className="font-press text-sm text-white animate-pulse">CONNECTING TO BATTLE...</p>
+            <div className="h-screen w-full desk-bg overflow-hidden flex items-center justify-center p-4">
+                <div className="double-ink rounded-lg px-8 py-7 text-center max-w-sm w-full">
+                    <div className="text-4xl mb-4 animate-[vsFlash_1s_ease-in-out_infinite]">⚔️</div>
+                    <p className="font-press text-xs animate-pulse" style={{ color: 'var(--ws-ink)' }}>
+                        ĐANG KẾT NỐI ĐẤU TRƯỜNG...
+                    </p>
                 </div>
             </div>
         );
@@ -96,13 +98,16 @@ export default function BattleArena() {
 
     if (state.phase === 'error') {
         return (
-            <div className="h-screen w-full overflow-hidden flex items-center justify-center" style={{ background: 'rgb(2,6,23)' }}>
-                <div className="text-center max-w-sm px-4">
-                    <div className="text-5xl mb-4">💔</div>
-                    <p className="font-pixel text-red-400 text-xs mb-6">{state.errorMsg}</p>
-                    <button onClick={() => navigate('/gym')}
-                        className="font-pixel text-xs text-gray-400 hover:text-white border border-gray-700 rounded px-4 py-2">
-                        ← Back to Gym
+            <div className="h-screen w-full desk-bg overflow-hidden flex items-center justify-center p-4">
+                <div className="double-ink rounded-lg p-7 text-center max-w-sm w-full">
+                    <p className="font-noto font-semibold text-sm mb-5" style={{ color: 'var(--ws-crimson)' }}>
+                        {state.errorMsg}
+                    </p>
+                    <button
+                        onClick={() => navigate('/gym')}
+                        className="desk-tool font-pixel text-xs font-bold rounded px-4 py-2 cursor-pointer"
+                    >
+                        ← Quay lại Hội quán
                     </button>
                 </div>
             </div>
@@ -116,10 +121,7 @@ export default function BattleArena() {
     // ── Main render ─────────────────────────────────────────────────────────────
 
     return (
-        <div
-            className="relative h-screen w-full overflow-hidden text-white"
-            style={{ background: 'linear-gradient(180deg, rgb(2,6,23) 0%, rgb(6,2,20) 100%)' }}
-        >
+        <div className="h-screen w-full desk-bg flex items-center justify-center p-2 sm:p-4 overflow-hidden">
             {/* Battle Intro */}
             {showIntro && (
                 <BattleIntroOverlay
@@ -130,72 +132,68 @@ export default function BattleArena() {
                 />
             )}
 
-            {/* ── BATTLEFIELD ──────────────────────────────────────────────────── */}
-            <div
-                className="absolute inset-0 w-full h-full overflow-hidden z-0"
-                style={{
-                    backgroundImage: `url(${battleBg})`,
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center bottom',
-                    backgroundRepeat: 'no-repeat'
-                }}
-            >
-                {/* ── P2: Nameplate top-left + Pokemon top-right ───────────────── */}
-                {/* P2 nameplate */}
-                <div className="absolute top-3 left-3 sm:top-4 sm:left-6 z-10">
-                    {p2Active && <Nameplate pet={p2Active} />}
-                    <div className="mt-1.5">
-                        <PartyBalls pets={state.p2Pets} />
+            <div className="double-ink relative w-full max-w-5xl h-full max-h-[840px] rounded-lg overflow-hidden flex flex-col">
+                {/* ── BATTLEFIELD (Top Scenic Viewport) ─────────────────────────────── */}
+                <div
+                    className="relative flex-1 min-h-[240px] w-full overflow-hidden border-b-2"
+                    style={{
+                        backgroundImage: `url(${battleBg})`,
+                        backgroundSize: 'cover',
+                        backgroundPosition: 'center bottom',
+                        backgroundRepeat: 'no-repeat',
+                        borderColor: 'var(--ws-border)',
+                    }}
+                >
+                    {/* P2: Nameplate top-left + Sprite top-right */}
+                    <div className="absolute top-3 left-3 sm:top-4 sm:left-5 z-10">
+                        {p2Active && <Nameplate pet={p2Active} />}
+                        <div className="mt-1.5">
+                            <PartyBalls pets={state.p2Pets} />
+                        </div>
+                    </div>
+
+                    <div
+                        className="absolute z-10 flex flex-col items-center"
+                        style={{ right: '8%', top: '8%' }}
+                    >
+                        {!trainerHidden && (
+                            <TrainerSprite
+                                avatarUrl={state.opponent?.avatarUrl}
+                                flipped
+                                hidden={trainerHidden}
+                            />
+                        )}
+                        {(trainerHidden && p2Active) && (
+                            <PokemonSprite pet={p2Active} state={p2SpriteState} />
+                        )}
+                    </div>
+
+                    {/* P1: Nameplate bottom-right + Sprite bottom-left */}
+                    <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-5 z-10">
+                        {p1Active && <Nameplate pet={p1Active} flipped />}
+                        <div className="mt-1.5 flex justify-end">
+                            <PartyBalls pets={state.p1Pets} flipped />
+                        </div>
+                    </div>
+
+                    <div
+                        className="absolute z-10 flex flex-col items-center"
+                        style={{ left: '8%', bottom: '6%' }}
+                    >
+                        {!trainerHidden && (
+                            <TrainerSprite avatarUrl={user?.avatarUrl} hidden={trainerHidden} />
+                        )}
+                        {(trainerHidden && p1Active) && (
+                            <PokemonSprite pet={p1Active} back state={p1SpriteState} />
+                        )}
                     </div>
                 </div>
 
-                {/* P2 pokemon / trainer */}
-                <div
-                    className="absolute z-10 flex flex-col items-center"
-                    style={{ right: '8%', top: '10%' }}
-                >
-                    {!trainerHidden && (
-                        <TrainerSprite
-                            avatarUrl={state.opponent?.avatarUrl}
-                            flipped
-                            hidden={trainerHidden}
-                        />
-                    )}
-                    {(trainerHidden && p2Active) && (
-                        <PokemonSprite pet={p2Active} state={p2SpriteState} />
-                    )}
-                </div>
-
-                {/* ── P1: Nameplate bottom-right + Pokemon bottom-left ─────────── */}
-                {/* P1 nameplate */}
-                <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-6 z-10">
-                    {p1Active && <Nameplate pet={p1Active} flipped />}
-                    <div className="mt-1.5 flex justify-end">
-                        <PartyBalls pets={state.p1Pets} flipped />
-                    </div>
-                </div>
-
-                {/* P1 pokemon / trainer */}
-                <div
-                    className="absolute z-10 flex flex-col items-center"
-                    style={{ left: '8%', bottom: '8%' }}
-                >
-                    {!trainerHidden && (
-                        <TrainerSprite avatarUrl={user?.avatarUrl} hidden={trainerHidden} />
-                    )}
-                    {(trainerHidden && p1Active) && (
-                        <PokemonSprite pet={p1Active} back state={p1SpriteState} />
-                    )}
-                </div>
-
-            </div>
-
-            {/* ── BATTLE UI PANEL ──────────────────────────────────────────────── */}
-            <div className="absolute z-30 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl px-4 flex flex-col drop-shadow-2xl">
-                <div className="bg-black/60 backdrop-blur-sm p-4 rounded-xl border border-gray-700/50">
+                {/* ── BATTLE COMMAND DECK (Bottom Parchment Folio) ──────────────────── */}
+                <div className="shrink-0 p-3 sm:p-4" style={{ backgroundColor: 'var(--ws-paper)' }}>
                     {/* Score/timer row */}
                     {q && (
-                        <div className="flex items-center gap-4 mb-3">
+                        <div className="flex items-center gap-3 sm:gap-4 mb-3">
                             <div className="flex-1">
                                 <ScoreTimer
                                     key={q.roundIndex}
@@ -206,20 +204,34 @@ export default function BattleArena() {
                             </div>
                             {/* Round badge */}
                             <div
-                                className={`
-                shrink-0 px-2 py-1 rounded border font-pixel text-[9px]
-                ${(q.roundIndex ?? 0) >= 9
-                                        ? 'border-red-500/60 bg-red-900/30 text-red-400 animate-pulse'
-                                        : 'border-gray-600 bg-gray-800/60 text-gray-400'}
-              `}
+                                className={`shrink-0 px-2.5 py-1 rounded border font-pixel text-[10px] font-bold ${(q.roundIndex ?? 0) >= 9 ? 'animate-pulse' : ''}`}
+                                style={
+                                    (q.roundIndex ?? 0) >= 9
+                                        ? {
+                                            borderColor: 'var(--ws-crimson)',
+                                            backgroundColor: 'var(--ws-paper-alt)',
+                                            color: 'var(--ws-crimson)',
+                                        }
+                                        : {
+                                            borderColor: 'var(--ws-border-soft)',
+                                            backgroundColor: 'var(--ws-paper-alt)',
+                                            color: 'var(--ws-ink-muted)',
+                                        }
+                                }
                             >
-                                {(q.roundIndex ?? 0) >= 9 ? '🔥 SUDDEN DEATH' : `Round ${(q.roundIndex ?? 0) + 1}`}
+                                {(q.roundIndex ?? 0) >= 9 ? 'LƯỢT QUYẾT ĐỊNH' : `Vòng ${(q.roundIndex ?? 0) + 1}`}
                             </div>
                             {/* Total scores */}
                             <div className="shrink-0 flex items-center gap-1.5">
-                                <span className="font-press text-[10px] text-blue-400">{state.p1TotalScore}</span>
-                                <span className="font-pixel text-[8px] text-gray-600">vs</span>
-                                <span className="font-press text-[10px] text-red-400">{state.p2TotalScore}</span>
+                                <span className="font-press text-xs" style={{ color: 'var(--ws-soul)' }}>
+                                    {state.p1TotalScore}
+                                </span>
+                                <span className="font-pixel text-[10px]" style={{ color: 'var(--ws-ink-muted)' }}>
+                                    vs
+                                </span>
+                                <span className="font-press text-xs" style={{ color: 'var(--ws-crimson)' }}>
+                                    {state.p2TotalScore}
+                                </span>
                             </div>
                         </div>
                     )}
@@ -227,27 +239,38 @@ export default function BattleArena() {
                     {/* Question box */}
                     {q ? (
                         <div
-                            className="rounded border-2 border-gray-600 bg-[#0a0a1e] p-4 mb-3"
-                            style={{ boxShadow: '3px 3px 0 #00000066' }}
+                            className="ledger-box rounded border-2 p-3.5 sm:p-4 mb-3"
+                            style={{ borderColor: 'var(--ws-border)' }}
                         >
                             {q.questionType === 'MultipleChoice' ? (
                                 <div className="text-center">
-                                    <p className="font-pixel text-[9px] text-gray-500 uppercase tracking-widest mb-2">
-                                        What is the meaning of:
+                                    <p
+                                        className="font-pixel text-[10px] uppercase tracking-widest mb-1.5"
+                                        style={{ color: 'var(--ws-ink-muted)' }}
+                                    >
+                                        Chọn nghĩa đúng của từ:
                                     </p>
-                                    <p className="font-press text-xl sm:text-2xl text-yellow-300 mb-1">
+                                    <p className="font-press text-lg sm:text-2xl mb-1" style={{ color: 'var(--ws-brass)' }}>
                                         {q.word}
                                     </p>
                                     {q.pronunciation && (
-                                        <p className="font-noto text-gray-500 text-xs">/{q.pronunciation}/</p>
+                                        <p className="font-mono text-xs" style={{ color: 'var(--ws-soul)' }}>
+                                            /{q.pronunciation}/
+                                        </p>
                                     )}
                                 </div>
                             ) : (
                                 <div>
-                                    <p className="font-pixel text-[9px] text-gray-500 uppercase tracking-widest mb-2">
-                                        Fill in the blank:
+                                    <p
+                                        className="font-pixel text-[10px] uppercase tracking-widest mb-1.5"
+                                        style={{ color: 'var(--ws-ink-muted)' }}
+                                    >
+                                        Điền từ còn thiếu:
                                     </p>
-                                    <p className="font-noto text-white text-sm sm:text-base text-center leading-relaxed">
+                                    <p
+                                        className="font-noto font-medium text-sm sm:text-base text-center leading-relaxed"
+                                        style={{ color: 'var(--ws-ink)' }}
+                                    >
                                         {q.questionPrompt}
                                     </p>
                                 </div>
@@ -256,47 +279,42 @@ export default function BattleArena() {
                     ) : (
                         /* Waiting for question */
                         <div
-                            className="rounded border-2 border-gray-700 bg-[#0a0a1e] p-4 mb-3 flex items-center justify-center min-h-[80px]"
+                            className="ledger-box rounded border-2 p-4 mb-3 flex items-center justify-center min-h-[76px]"
+                            style={{ borderColor: 'var(--ws-border-soft)' }}
                         >
-                            <span className="font-pixel text-xs text-gray-600 animate-pulse">
-                                Preparing next round...
+                            <span className="font-pixel text-xs animate-pulse" style={{ color: 'var(--ws-ink-muted)' }}>
+                                Đang chuẩn bị vòng tiếp theo...
                             </span>
                         </div>
                     )}
 
                     {/* Answer options */}
                     {q?.questionType === 'MultipleChoice' && q.options && (
-                        <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
                             {q.options.map((opt, i) => {
                                 const letters = ['A', 'B', 'C', 'D'];
-                                const colors = [
-                                    'hover:border-blue-400/70 hover:bg-blue-400/10',
-                                    'hover:border-red-400/70 hover:bg-red-400/10',
-                                    'hover:border-green-400/70 hover:bg-green-400/10',
-                                    'hover:border-yellow-400/70 hover:bg-yellow-400/10',
-                                ];
                                 return (
                                     <button
                                         key={i}
                                         onClick={() => !state.answered && handleChoice(opt)}
                                         disabled={state.answered}
-                                        className={`
-                    relative p-3 rounded border-2 text-left
-                    font-noto text-xs sm:text-sm
-                    transition-all duration-100 active:scale-95
-                    ${state.answered
-                                                ? 'border-gray-700/40 text-gray-600 cursor-not-allowed bg-gray-900/40'
-                                                : `border-gray-600 bg-[#0a0a1e] text-white ${colors[i]}`
-                                            }
-                  `}
-                                        style={{ boxShadow: state.answered ? 'none' : '2px 2px 0 #00000066' }}
+                                        className={`relative p-3 rounded border-2 text-left font-noto font-medium text-xs sm:text-sm transition-all duration-100 active:scale-95 cursor-pointer ${state.answered
+                                            ? 'opacity-45 cursor-not-allowed'
+                                            : 'hover:border-[var(--ws-soul)] hover:bg-[var(--ws-soul-soft)]'
+                                            }`}
+                                        style={{
+                                            backgroundColor: state.answered ? 'var(--ws-paper-back)' : 'var(--ws-paper-alt)',
+                                            borderColor: state.answered ? 'var(--ws-border-soft)' : 'var(--ws-border)',
+                                            color: state.answered ? 'var(--ws-ink-muted)' : 'var(--ws-ink)',
+                                        }}
                                     >
                                         <span
-                                            className={`
-                      inline-block w-5 h-5 rounded text-center mr-2
-                      font-pixel text-[9px] leading-5
-                      ${state.answered ? 'bg-gray-700 text-gray-500' : 'bg-gray-700 text-yellow-300'}
-                    `}
+                                            className="inline-block w-5 h-5 rounded text-center mr-2 font-pixel text-[10px] leading-5 border"
+                                            style={{
+                                                backgroundColor: 'var(--ws-paper)',
+                                                borderColor: 'var(--ws-border-soft)',
+                                                color: state.answered ? 'var(--ws-ink-muted)' : 'var(--ws-brass)',
+                                            }}
                                         >
                                             {letters[i]}
                                         </span>
@@ -314,15 +332,15 @@ export default function BattleArena() {
                         />
                     )}
                 </div>
-            </div>
 
-            {/* Round overlay */}
-            {showOverlay && state.lastRoundResult && (
-                <RoundResultOverlay
-                    result={state.lastRoundResult}
-                    onDone={() => setShowOverlay(false)}
-                />
-            )}
+                {/* Round overlay */}
+                {showOverlay && state.lastRoundResult && (
+                    <RoundResultOverlay
+                        result={state.lastRoundResult}
+                        onDone={() => setShowOverlay(false)}
+                    />
+                )}
+            </div>
         </div>
     );
 }

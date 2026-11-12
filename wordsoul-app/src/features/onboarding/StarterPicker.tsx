@@ -1,151 +1,145 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
+import { Check } from 'lucide-react';
 
-// IDs must match actual DB entries (confirmed by user: 1=Bulbasaur, 4=Charmander, 7=Squirtle)
+// IDs must match actual DB entries (1=Bulbasaur, 4=Charmander, 7=Squirtle)
 const STARTERS = [
-    {
-        id: 1,
-        name: 'Bulbasaur',
-        imageUrl: 'https://img.pokemondb.net/sprites/black-white/anim/normal/bulbasaur.gif',
-        type: 'Grass 🌿',
-        typeColor: 'from-green-800 to-green-600',
-        borderColor: 'border-green-500',
-        badgeBg: 'bg-green-700',
-        description: 'Trầm tĩnh và kiên nhẫn — dành cho người học có chiều sâu.',
-        flavorText: '"Cỏ của trí tuệ, mầm của sự kiên định."',
-    },
-    {
-        id: 4,
-        name: 'Charmander',
-        imageUrl: 'https://img.pokemondb.net/sprites/black-white/anim/normal/charmander.gif',
-        type: 'Fire 🔥',
-        typeColor: 'from-orange-900 to-orange-700',
-        borderColor: 'border-orange-500',
-        badgeBg: 'bg-orange-700',
-        description: 'Nhiệt huyết và không ngừng tiến lên — dành cho người học không bao giờ bỏ cuộc.',
-        flavorText: '"Ngọn lửa đuôi cháy sáng, nghị lực không bao giờ tắt."',
-    },
-    {
-        id: 7,
-        name: 'Squirtle',
-        imageUrl: 'https://img.pokemondb.net/sprites/black-white/anim/normal/squirtle.gif',
-        type: 'Water 💧',
-        typeColor: 'from-blue-900 to-blue-700',
-        borderColor: 'border-blue-500',
-        badgeBg: 'bg-blue-700',
-        description: 'Linh hoạt và thích nghi — dành cho người học thông minh và quan sát.',
-        flavorText: '"Nước chảy đá mòn — kiên trì sẽ thắng mọi thử thách."',
-    },
+  {
+    id: 1,
+    name: 'Bulbasaur',
+    imageUrl: 'https://img.pokemondb.net/sprites/black-white/anim/normal/bulbasaur.gif',
+    typeLabel: 'Grass',
+    accentColor: '#047857',
+    descVi: 'Điềm tĩnh và bền bỉ, phù hợp với nhịp ôn tập đều đặn.',
+    descEn: 'Calm and steady, suited for consistent daily review.',
+  },
+  {
+    id: 4,
+    name: 'Charmander',
+    imageUrl: 'https://img.pokemondb.net/sprites/black-white/anim/normal/charmander.gif',
+    typeLabel: 'Fire',
+    accentColor: '#b45309',
+    descVi: 'Nhanh nhẹn và giàu năng lượng, thích hợp để giữ chuỗi học hằng ngày.',
+    descEn: 'Energetic and focused, ideal for building daily study streaks.',
+  },
+  {
+    id: 7,
+    name: 'Squirtle',
+    imageUrl: 'https://img.pokemondb.net/sprites/black-white/anim/normal/squirtle.gif',
+    typeLabel: 'Water',
+    accentColor: '#0e7490',
+    descVi: 'Linh hoạt và quan sát kỹ, hỗ trợ tốt khi phân biệt từ dễ nhầm.',
+    descEn: 'Observant and adaptable, sharp for spotting confused words.',
+  },
 ];
 
 interface StarterPickerProps {
-    onPicked: (petId: number) => void;
+  onPicked: (petId: number) => void;
 }
 
 const StarterPicker: React.FC<StarterPickerProps> = ({ onPicked }) => {
-    const [hoverId, setHoverId] = useState<number | null>(null);
-    const [pickedId, setPickedId] = useState<number | null>(null);
+  const { t, i18n } = useTranslation('common');
+  const isEn = i18n.language?.startsWith('en');
+  const [pickedId, setPickedId] = useState<number | null>(null);
 
-    const handlePick = (id: number) => {
-        if (pickedId) return;
-        setPickedId(id);
-        // Small delay for the "caught" animation before moving on
-        setTimeout(() => onPicked(id), 1400);
-    };
+  const handlePick = (id: number) => {
+    if (pickedId) return;
+    setPickedId(id);
+    setTimeout(() => onPicked(id), 900);
+  };
 
-    return (
-        <div className="min-h-screen flex flex-col items-center justify-center bg-cover bg-center px-4 py-12">
-            {/* Header */}
+  return (
+    <div className="min-h-[100dvh] w-screen desk-bg flex flex-col items-center justify-center px-4 py-8 overflow-y-auto">
+      <motion.div
+        className="text-center mb-8 max-w-xl"
+        initial={{ opacity: 0, y: -12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35 }}
+      >
+        <p className="font-pixel text-xs font-bold mb-1.5" style={{ color: 'var(--ws-brass)' }}>
+          {t('onboarding.speaker')}
+        </p>
+        <h1 className="font-pixel text-2xl sm:text-3xl font-bold mb-2">
+          {t('onboarding.starter_title')}
+        </h1>
+        <p className="font-sans text-sm leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
+          {t('onboarding.starter_subtitle')}
+        </p>
+      </motion.div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 max-w-4xl w-full">
+        {STARTERS.map((starter, i) => {
+          const isPicked = pickedId === starter.id;
+          const isDimmed = pickedId !== null && !isPicked;
+
+          return (
             <motion.div
-                className="text-center mb-10"
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
+              key={starter.id}
+              className={`double-ink p-5 flex flex-col justify-between cursor-pointer transition-opacity ${
+                isDimmed ? 'opacity-40 cursor-default' : ''
+              }`}
+              style={{
+                borderColor: isPicked ? 'var(--ws-amber)' : 'var(--ws-border)',
+              }}
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.08, duration: 0.3 }}
+              whileHover={!pickedId ? { y: -4 } : {}}
+              onClick={() => handlePick(starter.id)}
             >
-                <p className="font-pixel text-gray-400 text-xs mb-2">Prof. Lexi:</p>
-                <h1 className="font-pixel text-2xl md:text-3xl text-yellow-300 leading-snug mb-3">
-                    Chọn người bạn đồng hành!
-                </h1>
-                <p className="font-pixel text-gray-400 text-sm max-w-sm mx-auto leading-relaxed">
-                    Người bạn này sẽ cùng bạn chinh phục hàng nghìn từ vựng. Hãy chọn thật cẩn thận!
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <span
+                    className="font-pixel text-xs font-bold px-2 py-0.5 border text-white"
+                    style={{
+                      backgroundColor: starter.accentColor,
+                      borderColor: 'var(--ws-border)',
+                    }}
+                  >
+                    {starter.typeLabel}
+                  </span>
+                  {isPicked && (
+                    <span
+                      className="inline-flex items-center gap-1 font-pixel text-xs font-bold"
+                      style={{ color: 'var(--ws-emerald)' }}
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      OK
+                    </span>
+                  )}
+                </div>
+
+                <div className="dot-bg h-28 flex items-center justify-center mb-4">
+                  <img
+                    src={starter.imageUrl}
+                    alt={starter.name}
+                    className="h-20 w-20 object-contain pixel-art sprite-bob"
+                  />
+                </div>
+
+                <h3 className="font-pixel text-xl font-bold text-center mb-2">{starter.name}</h3>
+                <p
+                  className="font-sans text-xs text-center leading-relaxed mb-4"
+                  style={{ color: 'var(--ws-ink-muted)' }}
+                >
+                  {isEn ? starter.descEn : starter.descVi}
                 </p>
+              </div>
+
+              <button
+                type="button"
+                disabled={pickedId !== null}
+                className="pixel-btn-base pixel-btn-amber w-full !text-sm"
+              >
+                {starter.name}
+              </button>
             </motion.div>
-
-            {/* Cards */}
-            <div className="flex flex-col sm:flex-row gap-6 max-w-4xl w-full justify-center">
-                {STARTERS.map((starter, i) => {
-                    const isPicked = pickedId === starter.id;
-                    const isDimmed = pickedId !== null && !isPicked;
-
-                    return (
-                        <motion.div
-                            key={starter.id}
-                            className={`relative flex-1 max-w-xs rounded-2xl border-2 overflow-hidden cursor-pointer transition-all duration-300
-                ${starter.borderColor} bg-gradient-to-b ${starter.typeColor}
-                ${isDimmed ? 'opacity-30 scale-95 cursor-default' : ''}
-                ${isPicked ? 'ring-4 ring-white ring-offset-2 ring-offset-transparent scale-105' : ''}
-              `}
-                            initial={{ opacity: 0, y: 40 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: i * 0.12, duration: 0.4 }}
-                            whileHover={!pickedId ? { y: -8, scale: 1.03 } : {}}
-                            onHoverStart={() => setHoverId(starter.id)}
-                            onHoverEnd={() => setHoverId(null)}
-                            onClick={() => handlePick(starter.id)}
-                        >
-                            {/* Pokébole decoration (top right) */}
-                            <div className={`absolute -top-6 -right-6 w-20 h-20 rounded-full border-4 border-white opacity-10 ${isPicked ? 'animate-spin-slow' : ''}`} />
-
-                            {/* Caught banner */}
-                            {isPicked && (
-                                <motion.div
-                                    className="absolute inset-0 flex items-center justify-center z-20 bg-black/40"
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                >
-                                </motion.div>
-                            )}
-
-                            <div className="p-5">
-                                {/* Type badge */}
-                                <span className={`font-pixel text-xs text-white px-2 py-0.5 rounded-full ${starter.badgeBg}`}>
-                                    {starter.type}
-                                </span>
-
-                                {/* Sprite */}
-                                <div className="flex justify-center my-4">
-                                    <motion.img
-                                        src={starter.imageUrl}
-                                        alt={starter.name}
-                                        className="h-20 w-20 object-contain drop-shadow-2xl"
-                                        animate={hoverId === starter.id && !pickedId ? { y: [0, -8, 0] } : { y: 0 }}
-                                        transition={{ repeat: Infinity, duration: 1.6, ease: 'easeInOut' }}
-                                    />
-                                </div>
-
-                                <h3 className="font-pixel text-xl text-white text-center mb-2">{starter.name}</h3>
-                                <p className="font-pixel text-gray-300 text-xs text-center leading-relaxed mb-3">
-                                    {starter.description}
-                                </p>
-                                <p className="font-pixel text-yellow-300 text-xs text-center italic">
-                                    {starter.flavorText}
-                                </p>
-                            </div>
-
-                            {/* Choose button */}
-                            {!pickedId && (
-                                <div className="px-5 pb-5">
-                                    <button className="w-full font-pixel text-xs bg-white text-gray-900 rounded-lg py-2 hover:bg-yellow-300 active:scale-95 transition-all">
-                                        Chọn {starter.name}!
-                                    </button>
-                                </div>
-                            )}
-                        </motion.div>
-                    );
-                })}
-            </div>
-        </div>
-    );
+          );
+        })}
+      </div>
+    </div>
+  );
 };
 
 export default StarterPicker;

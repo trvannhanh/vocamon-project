@@ -61,20 +61,24 @@ const AchievementGrid: React.FC = () => {
     return (
         <>
             <motion.div
-                className="pixel-border rounded-xl p-5"
-                style={{ background: 'var(--background-color)' }}
-                initial={{ opacity: 0, y: 20 }}
+                className="ledger-box p-4 sm:p-5"
+                initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.15 }}
+                transition={{ duration: 0.35 }}
             >
                 {/* Header */}
-                <div className="flex items-center justify-between mb-4">
+                <div
+                    className="flex items-center justify-between mb-3 pb-2 border-b"
+                    style={{ borderColor: 'var(--ws-border-soft)' }}
+                >
                     <div className="flex items-center gap-2">
-                        <span className="text-2xl">🏆</span>
-                        <h2 className="font-pixel text-sm text-yellow-400">Thành Tựu</h2>
+                        <span className="text-lg" aria-hidden="true">🏆</span>
+                        <h2 className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-brass)' }}>
+                            Thành tựu
+                        </h2>
                     </div>
                     {!loading && totalCount > 0 && (
-                        <span className="font-pixel text-xs text-gray-400">
+                        <span className="font-mono text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
                             {completedCount}/{totalCount}
                         </span>
                     )}
@@ -82,13 +86,20 @@ const AchievementGrid: React.FC = () => {
 
                 {/* Overall progress bar */}
                 {!loading && totalCount > 0 && (
-                    <div className="mb-4">
-                        <div className="w-full h-2 bg-gray-700 rounded-full overflow-hidden border border-gray-600">
+                    <div className="mb-3">
+                        <div
+                            className="w-full h-2.5 overflow-hidden border"
+                            style={{
+                                backgroundColor: 'var(--ws-bg-inset)',
+                                borderColor: 'var(--ws-border)',
+                            }}
+                        >
                             <motion.div
-                                className="h-full rounded-full bg-yellow-400"
+                                className="h-full"
+                                style={{ backgroundColor: 'var(--ws-amber)' }}
                                 initial={{ width: 0 }}
                                 animate={{ width: `${Math.round((completedCount / totalCount) * 100)}%` }}
-                                transition={{ duration: 0.8, ease: 'easeOut' }}
+                                transition={{ duration: 0.6, ease: 'easeOut' }}
                             />
                         </div>
                     </div>
@@ -96,31 +107,40 @@ const AchievementGrid: React.FC = () => {
 
                 {/* Filter tabs */}
                 {!loading && totalCount > 0 && (
-                    <div className="flex gap-1.5 mb-4 flex-wrap">
-                        {TABS.map((tab) => (
-                            <button
-                                key={tab.key}
-                                onClick={() => setActiveTab(tab.key)}
-                                className={
-                                    'font-pixel text-xs px-2.5 py-1 rounded-full border transition-colors ' +
-                                    (activeTab === tab.key
-                                        ? 'bg-yellow-400 text-black border-yellow-400'
-                                        : 'bg-transparent text-gray-400 border-gray-600 hover:border-gray-400')
-                                }
-                            >
-                                {tab.label}
-                            </button>
-                        ))}
+                    <div className="flex gap-1.5 mb-3 flex-wrap">
+                        {TABS.map((tab) => {
+                            const isActive = activeTab === tab.key;
+                            return (
+                                <button
+                                    key={tab.key}
+                                    type="button"
+                                    onClick={() => setActiveTab(tab.key)}
+                                    className="font-pixel text-xs px-2.5 py-1 border transition-colors cursor-pointer"
+                                    style={{
+                                        backgroundColor: isActive ? 'var(--ws-amber)' : 'transparent',
+                                        borderColor: isActive ? 'var(--ws-border)' : 'var(--ws-border-soft)',
+                                        color: isActive ? '#14171f' : 'var(--ws-ink-muted)',
+                                        fontWeight: isActive ? 700 : 400,
+                                    }}
+                                >
+                                    {tab.label}
+                                </button>
+                            );
+                        })}
                     </div>
                 )}
 
                 {/* Loading skeletons */}
                 {loading && (
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {[1, 2, 3, 4].map((i) => (
                             <div
                                 key={i}
-                                className="h-32 rounded-xl bg-gray-700/50 animate-pulse border border-gray-700"
+                                className="h-28 animate-pulse border"
+                                style={{
+                                    backgroundColor: 'var(--ws-paper-alt)',
+                                    borderColor: 'var(--ws-border-soft)',
+                                }}
                             />
                         ))}
                     </div>
@@ -128,14 +148,15 @@ const AchievementGrid: React.FC = () => {
 
                 {/* Error state */}
                 {!loading && error && (
-                    <p className="font-pixel text-xs text-red-400 text-center py-6">{error}</p>
+                    <p className="font-sans text-xs text-center py-6" style={{ color: 'var(--ws-crimson)' }}>
+                        {error}
+                    </p>
                 )}
 
                 {/* Empty state */}
                 {!loading && !error && filtered.length === 0 && (
                     <div className="text-center py-6">
-                        <div className="text-4xl mb-2">🌟</div>
-                        <p className="font-pixel text-xs text-gray-400">
+                        <p className="font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
                             {activeTab === 'all' ? 'Chưa có thành tựu nào.' : 'Không có thành tựu nào.'}
                         </p>
                     </div>
@@ -144,7 +165,7 @@ const AchievementGrid: React.FC = () => {
                 {/* Achievement grid */}
                 {!loading && !error && filtered.length > 0 && (
                     <motion.div
-                        className="grid grid-cols-2 gap-3"
+                        className="grid grid-cols-1 sm:grid-cols-2 gap-3"
                         layout
                     >
                         <AnimatePresence>

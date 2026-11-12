@@ -4,15 +4,25 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../../hooks/Auth/useAuth";
 import { extractApiError, type ValidationErrors } from "../../shared/errors";
 import { getLocalizedErrorMessage } from "../../utils/errorMapper";
+import SealedBookAuthShell from "./SealedBookAuthShell";
 
-const STARTER_NAMES: Record<string, string> = {
-  '1': 'Bulbasaur 🌿',
-  '4': 'Charmander 🔥',
-  '7': 'Squirtle 💧',
+const STARTERS: Record<string, { name: string; img: string }> = {
+  "1": {
+    name: "Bulbasaur",
+    img: "https://img.pokemondb.net/sprites/black-white/anim/normal/bulbasaur.gif",
+  },
+  "4": {
+    name: "Charmander",
+    img: "https://img.pokemondb.net/sprites/black-white/anim/normal/charmander.gif",
+  },
+  "7": {
+    name: "Squirtle",
+    img: "https://img.pokemondb.net/sprites/black-white/anim/normal/squirtle.gif",
+  },
 };
 
 const Register: React.FC = () => {
-  const { t } = useTranslation(['auth', 'common']);
+  const { t } = useTranslation(["auth", "common"]);
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -22,8 +32,8 @@ const Register: React.FC = () => {
   const { register } = useAuth();
   const navigate = useNavigate();
 
-  const starterPetRaw = localStorage.getItem('onboarding_starter_pet_id');
-  const starterPetName = starterPetRaw ? STARTER_NAMES[starterPetRaw] : null;
+  const starterPetRaw = localStorage.getItem("onboarding_starter_pet_id");
+  const starterPet = starterPetRaw ? STARTERS[starterPetRaw] : null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,10 +41,10 @@ const Register: React.FC = () => {
     setFieldErrors({});
     setIsLoading(true);
     try {
-      const petIdRaw = localStorage.getItem('onboarding_starter_pet_id');
-      const starterPetId = petIdRaw ? parseInt(petIdRaw) : undefined;
+      const petIdRaw = localStorage.getItem("onboarding_starter_pet_id");
+      const starterPetId = petIdRaw ? parseInt(petIdRaw, 10) : undefined;
       await register(username, email, password, starterPetId);
-      localStorage.removeItem('onboarding_starter_pet_id');
+      localStorage.removeItem("onboarding_starter_pet_id");
       navigate("/home");
     } catch (err: unknown) {
       const appError = extractApiError(err);
@@ -51,108 +61,113 @@ const Register: React.FC = () => {
     )?.[1]?.[0];
 
   return (
-    <div className="w-full h-screen bg-[url('https://res.cloudinary.com/dqpkxxzaf/image/upload/v1756565536/dark-cloud_rzn2xf.webp'),linear-gradient(to_bottom,rgb(3,7,33),rgb(5,11,75))] bg-cover bg-center flex items-center justify-center">
-      <div className="w-2/3 h-2/3 bg-[url('https://res.cloudinary.com/dqpkxxzaf/image/upload/v1756565537/sky-stars_xnmjpc.png')] bg-cover bg-center rounded-2xl flex items-center justify-center">
-        <div className="bg-white p-8 rounded-lg shadow-lg w-full max-w-md">
-          {/* Starter Pet banner (shown when coming from Onboarding flow) */}
-          {starterPetName && (
-            <div className="mb-4 px-3 py-2 rounded-lg bg-yellow-50 border border-yellow-300 flex items-center gap-2">
-              <span className="text-xl">
-                {starterPetName.includes('🌿') ? '🌿' : starterPetName.includes('🔥') ? '🔥' : '💧'}
-              </span>
-              <p className="text-xs text-yellow-700">
-                <span className="font-bold">{starterPetName.split(' ')[0]}</span> đang chờ bạn! Tạo tài khoản để nhận ngay.
-              </p>
-            </div>
-          )}
-
-          <h2 className="text-2xl font-bold mb-6 text-center text-gray-800">
-            {t('auth:register.title')}
-          </h2>
-          {error && (
-            <p className="text-red-500 text-sm mb-4 text-center">{error}</p>
-          )}
-          <form onSubmit={handleSubmit}>
-            <div className="mb-4">
-              <label
-                className="block text-sm font-medium text-gray-700 mb-2"
-                htmlFor="username"
-              >
-                {t('auth:register.username')}
-              </label>
-              <input
-                className="border rounded w-full py-2 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                id="username"
-                type="text"
-                placeholder={t('auth:register.username')}
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                disabled={isLoading}
-                required
-              />
-              {fieldError('username') && (
-                <p className="mt-1 text-xs text-red-500">{fieldError('username')}</p>
-              )}
-            </div>
-            <div className="mb-4">
-              <label
-                className="block text-sm font-medium text-gray-700 mb-2"
-                htmlFor="email"
-              >
-                {t('auth:register.email')}
-              </label>
-              <input
-                className="border rounded w-full py-2 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                id="email"
-                type="email"
-                placeholder={t('auth:register.email')}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={isLoading}
-                required
-              />
-              {fieldError('email') && (
-                <p className="mt-1 text-xs text-red-500">{fieldError('email')}</p>
-              )}
-            </div>
-            <div className="mb-6">
-              <label
-                className="block text-sm font-medium text-gray-700 mb-2"
-                htmlFor="password"
-              >
-                {t('auth:register.password')}
-              </label>
-              <input
-                className="border rounded w-full py-2 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                id="password"
-                type="password"
-                placeholder={t('auth:register.password')}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                disabled={isLoading}
-                required
-              />
-              {fieldError('password') && (
-                <p className="mt-1 text-xs text-red-500">{fieldError('password')}</p>
-              )}
-            </div>
-            <button
-              className="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded w-full disabled:bg-blue-300"
-              type="submit"
-              disabled={isLoading}
-            >
-              {isLoading ? t('common:buttons.loading') : t('auth:register.submit')}
-            </button>
-          </form>
-          <p className="text-center mt-4 text-sm text-gray-600">
-            {t('auth:register.already_have_account')}{" "}
-            <Link to="/login" className="text-blue-500 hover:underline">
-              {t('auth:register.login_now')}
-            </Link>
+    <SealedBookAuthShell title={t("auth:register.title")}>
+      {starterPet && (
+        <div className="ledger-box mb-4 px-3 py-2 flex items-center gap-3">
+          <img
+            src={starterPet.img}
+            alt={starterPet.name}
+            className="w-9 h-9 object-contain pixel-art shrink-0"
+          />
+          <p className="text-xs leading-snug">
+            {t("auth:cover.starter_stamp", { name: starterPet.name })}
           </p>
         </div>
-      </div>
-    </div>
+      )}
+
+      {error && (
+        <p
+          className="text-xs mb-4 text-center border px-3 py-2 font-sans"
+          style={{
+            color: "var(--ws-crimson)",
+            borderColor: "var(--ws-crimson)",
+            backgroundColor: "var(--ws-paper-alt)",
+          }}
+        >
+          {error}
+        </p>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="block font-pixel text-xs font-bold mb-1.5" htmlFor="username">
+            {t("auth:register.username")}
+          </label>
+          <input
+            className="pixel-frame-sunken w-full py-2 px-3 text-sm focus:outline-none"
+            id="username"
+            type="text"
+            placeholder={t("auth:register.username")}
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            disabled={isLoading}
+            required
+          />
+          {fieldError("username") && (
+            <p className="mt-1 text-xs" style={{ color: "var(--ws-crimson)" }}>
+              {fieldError("username")}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label className="block font-pixel text-xs font-bold mb-1.5" htmlFor="email">
+            {t("auth:register.email")}
+          </label>
+          <input
+            className="pixel-frame-sunken w-full py-2 px-3 text-sm focus:outline-none"
+            id="email"
+            type="email"
+            placeholder={t("auth:register.email")}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            disabled={isLoading}
+            required
+          />
+          {fieldError("email") && (
+            <p className="mt-1 text-xs" style={{ color: "var(--ws-crimson)" }}>
+              {fieldError("email")}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label className="block font-pixel text-xs font-bold mb-1.5" htmlFor="password">
+            {t("auth:register.password")}
+          </label>
+          <input
+            className="pixel-frame-sunken w-full py-2 px-3 text-sm focus:outline-none"
+            id="password"
+            type="password"
+            placeholder={t("auth:register.password")}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            disabled={isLoading}
+            required
+          />
+          {fieldError("password") && (
+            <p className="mt-1 text-xs" style={{ color: "var(--ws-crimson)" }}>
+              {fieldError("password")}
+            </p>
+          )}
+        </div>
+
+        <button
+          className="pixel-btn-base pixel-btn-amber w-full"
+          type="submit"
+          disabled={isLoading}
+        >
+          {isLoading ? t("common:buttons.loading") : t("auth:register.submit")}
+        </button>
+      </form>
+
+      <p className="text-center mt-5 text-xs" style={{ color: "var(--ws-ink-muted)" }}>
+        {t("auth:register.already_have_account")}{" "}
+        <Link to="/login" className="font-bold underline" style={{ color: "var(--ws-soul)" }}>
+          {t("auth:register.login_now")}
+        </Link>
+      </p>
+    </SealedBookAuthShell>
   );
 };
 

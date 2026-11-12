@@ -6,6 +6,7 @@ import { VocabularyDifficultyLevelEnum as difficultyValues } from '../../types/V
 import type { VocabularyDifficultyLevelEnum } from '../../types/VocabularyDto';
 import type { VocabularySetThemeEnum, AiCreateVocabularySetResultDto, VocabularyPreviewDto } from '../../types/VocabularySetDto';
 import LoadingScreen from '../learningSession/components/LoadingScreen';
+import { AppendixPageFrame } from '../../shared/components/book-shell';
 import { extractApiError } from '../../shared/errors';
 
 const MAX_TITLE_LENGTH = 100;
@@ -324,14 +325,19 @@ const CreateVocabularySet: React.FC = () => {
   };
 
   return (
-    <div className="background-color min-h-screen text-white flex justify-center items-start py-10 mt-10">
+    <AppendixPageFrame
+      title="Tạo bộ từ vựng"
+      subtitle={`Bước ${step} / 4`}
+      backPath="/vocabularySet"
+    >
       {loading && <LoadingScreen disableAudio={true} />}
 
-      <div className={step === 3 ? "w-11/12 max-w-[95%]" : "w-7/12"}>
-        <h1 className="text-3xl font-bold mb-6">Tạo bộ từ vựng</h1>
-
+      <div className={step === 3 ? "max-w-5xl mx-auto font-noto" : "max-w-2xl mx-auto font-noto"}>
         {error && (
-          <div className="mb-4 p-3 bg-red-500/20 border border-red-500 rounded-md">
+          <div
+            className="mb-4 p-3 border text-sm"
+            style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-crimson)', color: 'var(--ws-crimson)' }}
+          >
             {error.includes('\n') ? (
               <ul className="list-disc list-inside space-y-0.5 text-sm">
                 {error.split('\n').map((line, i) => <li key={i}>{line}</li>)}
@@ -342,13 +348,15 @@ const CreateVocabularySet: React.FC = () => {
 
         {/* BƯỚC 1: THÔNG TIN BỘ TỪ VỰNG */}
         {step === 1 && (
-          <div className="flex flex-col gap-4 bg-gray-800 p-6 rounded-md border border-gray-700 shadow-xl">
-            <h2 className="text-xl font-semibold border-b border-gray-700 pb-2">Bước 1: Thông tin bộ từ vựng</h2>
-            
+          <div className="double-ink p-5 sm:p-6 flex flex-col gap-4" style={{ background: 'var(--ws-paper-alt)', color: 'var(--ws-ink)' }}>
+            <h2 className="font-display-serif text-lg font-bold border-b pb-2" style={{ borderColor: 'var(--ws-border-soft)' }}>
+              Bước 1: Thông tin bộ từ vựng
+            </h2>
+
             <div>
               <div className="flex justify-between items-baseline mb-1">
-                <label className="text-sm font-medium">Tiêu đề <span className="text-red-400">*</span></label>
-                <span className={`text-xs ${title.length > MAX_TITLE_LENGTH ? 'text-red-400 font-semibold' : 'text-gray-500'}`}>
+                <label className="text-xs font-semibold">Tiêu đề <span style={{ color: 'var(--ws-crimson)' }}>*</span></label>
+                <span className="text-xs font-mono" style={{ color: title.length > MAX_TITLE_LENGTH ? 'var(--ws-crimson)' : 'var(--ws-ink-muted)' }}>
                   {title.length}/{MAX_TITLE_LENGTH}
                 </span>
               </div>
@@ -358,18 +366,22 @@ const CreateVocabularySet: React.FC = () => {
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Nhập tiêu đề bộ từ vựng"
                 maxLength={MAX_TITLE_LENGTH}
-                className={`w-full p-2 border rounded-md bg-gray-900 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  title.length > 0 && title.trim().length < 3 ? 'border-yellow-500' : 'border-gray-700'
-                }`}
+                className="w-full p-2 border text-sm focus:outline-none"
+                style={{
+                  background: 'var(--ws-paper)',
+                  borderColor: title.length > 0 && title.trim().length < 3 ? 'var(--ws-amber)' : 'var(--ws-border-soft)',
+                  color: 'var(--ws-ink)',
+                }}
               />
               {title.length > 0 && title.trim().length < 3 && (
-                <p className="text-xs text-yellow-400 mt-1">Tiêu đề phải có ít nhất 3 ký tự</p>
+                <p className="text-xs mt-1" style={{ color: 'var(--ws-amber)' }}>Tiêu đề phải có ít nhất 3 ký tự</p>
               )}
             </div>
+
             <div>
               <div className="flex justify-between items-baseline mb-1">
-                <label className="text-sm font-medium">Mô tả</label>
-                <span className={`text-xs ${description.length > MAX_SET_DESC_LENGTH ? 'text-red-400 font-semibold' : 'text-gray-500'}`}>
+                <label className="text-xs font-semibold">Mô tả</label>
+                <span className="text-xs font-mono" style={{ color: description.length > MAX_SET_DESC_LENGTH ? 'var(--ws-crimson)' : 'var(--ws-ink-muted)' }}>
                   {description.length}/{MAX_SET_DESC_LENGTH}
                 </span>
               </div>
@@ -378,28 +390,35 @@ const CreateVocabularySet: React.FC = () => {
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Nhập mô tả (không bắt buộc)"
                 maxLength={MAX_SET_DESC_LENGTH}
-                className={`w-full p-2 border rounded-md bg-gray-900 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  description.length > MAX_SET_DESC_LENGTH ? 'border-red-500' : 'border-gray-700'
-                }`}
+                className="w-full p-2 border text-sm focus:outline-none"
+                style={{
+                  background: 'var(--ws-paper)',
+                  borderColor: description.length > MAX_SET_DESC_LENGTH ? 'var(--ws-crimson)' : 'var(--ws-border-soft)',
+                  color: 'var(--ws-ink)',
+                }}
                 rows={3}
               />
             </div>
+
             <div>
-              <label className="block text-sm font-medium mb-1">Ảnh đại diện</label>
+              <label className="block text-xs font-semibold mb-1">Ảnh bìa bộ từ vựng</label>
               <input
                 type="file"
                 accept="image/*"
                 onChange={handleImageChange}
-                className="w-full p-2 border rounded-md bg-gray-900 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 border-gray-700"
+                className="w-full p-2 border text-xs focus:outline-none"
+                style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
               />
             </div>
+
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium mb-1">Chủ đề</label>
+                <label className="block text-xs font-semibold mb-1">Chủ đề</label>
                 <select
                   value={theme}
                   onChange={(e) => setTheme(Number(e.target.value) as VocabularySetThemeEnum)}
-                  className="w-full p-2 border rounded-md bg-gray-900 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 border-gray-700"
+                  className="w-full p-2 border text-sm focus:outline-none"
+                  style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                 >
                   {Object.entries(themeValues).map(([key, value]) => (
                     <option key={key} value={value}>{THEME_VI[key] ?? key}</option>
@@ -407,11 +426,12 @@ const CreateVocabularySet: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Độ khó</label>
+                <label className="block text-xs font-semibold mb-1">Độ khó</label>
                 <select
                   value={difficultyLevel}
                   onChange={(e) => setDifficultyLevel(Number(e.target.value) as VocabularyDifficultyLevelEnum)}
-                  className="w-full p-2 border rounded-md bg-gray-900 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 border-gray-700"
+                  className="w-full p-2 border text-sm focus:outline-none"
+                  style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                 >
                   <option value={difficultyValues.Beginner}>Dễ</option>
                   <option value={difficultyValues.Intermediate}>Vừa</option>
@@ -419,21 +439,25 @@ const CreateVocabularySet: React.FC = () => {
                 </select>
               </div>
             </div>
-            <div className="flex items-center gap-2 mt-2">
+
+            <label className="flex items-center gap-2 mt-1 cursor-pointer text-sm">
               <input
                 type="checkbox"
                 checked={isPublic}
                 onChange={(e) => setIsPublic(e.target.checked)}
-                className="h-5 w-5 text-blue-500"
+                className="h-4 w-4"
               />
-              <label className="text-sm font-medium">Công khai</label>
-            </div>
-            <div className="flex justify-end mt-4">
+              <span>Công khai cho mọi người học cùng</span>
+            </label>
+
+            <div className="flex justify-end mt-2">
               <button
+                type="button"
                 onClick={handleNextToStep2}
-                className="bg-blue-500 text-white px-6 py-2 rounded-md hover:bg-blue-600 font-medium transition-colors"
+                className="px-5 py-2 border font-pixel text-xs font-bold"
+                style={{ background: 'var(--ws-soul)', borderColor: 'var(--ws-border)', color: '#ffffff' }}
               >
-                Tiếp tục
+                Tiếp tục →
               </button>
             </div>
           </div>
@@ -441,29 +465,33 @@ const CreateVocabularySet: React.FC = () => {
 
         {/* BƯỚC 2: NHẬP TỪ VỰNG */}
         {step === 2 && (
-          <div className="flex flex-col gap-4 bg-gray-800 p-6 rounded-md border border-gray-700 shadow-xl">
-            <h2 className="text-xl font-semibold border-b border-gray-700 pb-2">Bước 2: Danh sách từ vựng</h2>
-            <p className="text-sm text-gray-300">
-              Nhập danh sách từ vựng. {useAi ? 'Hệ thống AI sẽ tự động phân tích và sinh nghĩa, IPA, định nghĩa và ví dụ cho các từ chưa có trong hệ thống.' : 'Các từ chưa có trong hệ thống sẽ được để trống để bạn tự điền.'}
+          <div className="double-ink p-5 sm:p-6 flex flex-col gap-4" style={{ background: 'var(--ws-paper-alt)', color: 'var(--ws-ink)' }}>
+            <h2 className="font-display-serif text-lg font-bold border-b pb-2" style={{ borderColor: 'var(--ws-border-soft)' }}>
+              Bước 2: Danh sách từ vựng
+            </h2>
+            <p className="text-xs leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
+              Nhập danh sách từ vựng. {useAi ? 'Hệ thống AI tự động tạo nghĩa, IPA, mô tả và câu ví dụ cho từ mới.' : 'Các từ chưa có sẵn sẽ để trống để bạn tự điền.'}
             </p>
 
             {/* Toggle AI */}
-            <div className="flex items-center justify-between p-3 bg-gray-900 rounded-md border border-gray-700">
+            <div className="flex items-center justify-between p-3 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
               <div className="flex flex-col">
-                <span className="text-sm font-semibold text-white">Sử dụng AI sinh thông tin</span>
-                <span className="text-xs text-gray-400 mt-0.5">
-                  {useAi ? 'AI sẽ tự động điền nghĩa, IPA, định nghĩa và câu ví dụ' : 'Bạn sẽ tự điền thông tin cho từng từ vựng'}
+                <span className="text-sm font-semibold">Sử dụng AI sinh thông tin</span>
+                <span className="text-xs mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                  {useAi ? 'AI sẽ tự động điền nghĩa, IPA, định nghĩa và câu ví dụ' : 'Bạn tự điền thông tin cho từng từ vựng'}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setUseAi(prev => !prev)}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-gray-900 ${
-                  useAi ? 'bg-blue-600' : 'bg-gray-600'
-                }`}
+                className="relative inline-flex h-6 w-11 items-center border transition-colors"
+                style={{
+                  backgroundColor: useAi ? 'var(--ws-soul)' : 'var(--ws-paper-deep)',
+                  borderColor: 'var(--ws-border-soft)',
+                }}
               >
                 <span
-                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-md transition-transform ${
+                  className={`inline-block h-4 w-4 transform bg-white shadow transition-transform ${
                     useAi ? 'translate-x-6' : 'translate-x-1'
                   }`}
                 />
@@ -474,13 +502,14 @@ const CreateVocabularySet: React.FC = () => {
               value={wordsInput}
               onChange={(e) => setWordsInput(e.target.value)}
               placeholder="Nhập danh sách từ vựng (cách nhau bởi dấu phẩy hoặc dòng mới, ví dụ: apple, banana)"
-              className="w-full p-3 border rounded-md bg-gray-900 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono border-gray-700"
-              rows={8}
+              className="w-full p-3 border font-mono text-sm focus:outline-none"
+              style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
+              rows={7}
             />
             {(() => {
               const count = wordsInput.split(/[\n,]+/).map(l => l.trim()).filter(l => l.length > 0).length;
               return count > 0 ? (
-                <p className={`text-xs mt-1 ${count > MAX_WORDS_PER_REQUEST ? 'text-red-400 font-semibold' : 'text-gray-400'}`}>
+                <p className="text-xs" style={{ color: count > MAX_WORDS_PER_REQUEST ? 'var(--ws-crimson)' : 'var(--ws-ink-muted)' }}>
                   {count} từ{count > MAX_WORDS_PER_REQUEST ? ` — vượt giới hạn ${MAX_WORDS_PER_REQUEST} từ` : ` / tối đa ${MAX_WORDS_PER_REQUEST}`}
                 </p>
               ) : null;
@@ -489,50 +518,55 @@ const CreateVocabularySet: React.FC = () => {
             {/* File upload */}
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-3">
-                <div className="flex-1 border-t border-gray-700" />
-                <span className="text-xs text-gray-500">hoặc tải lên file</span>
-                <div className="flex-1 border-t border-gray-700" />
+                <div className="flex-1 border-t" style={{ borderColor: 'var(--ws-border-soft)' }} />
+                <span className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>hoặc tải lên file</span>
+                <div className="flex-1 border-t" style={{ borderColor: 'var(--ws-border-soft)' }} />
               </div>
-              <label className="flex items-center gap-2 cursor-pointer w-fit px-4 py-2 bg-gray-700 hover:bg-gray-600 border border-gray-600 rounded-md text-sm text-white transition-colors">
-                <svg className="w-4 h-4 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <label
+                className="flex items-center gap-2 cursor-pointer w-fit px-3.5 py-2 border font-pixel text-xs"
+                style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
                 </svg>
                 Chọn file .txt / .csv
-                <input
-                  type="file"
-                  accept=".txt,.csv"
-                  onChange={handleFileUpload}
-                  className="hidden"
-                />
+                <input type="file" accept=".txt,.csv" onChange={handleFileUpload} className="hidden" />
               </label>
-              <p className="text-xs text-gray-500">.txt: mỗi dòng 1 từ &nbsp;|&nbsp; .csv: cột đầu tiên là từ (tối đa 20 từ)</p>
-              {fileError && <p className="text-xs text-yellow-400">{fileError}</p>}
+              <p className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>.txt: mỗi dòng 1 từ · .csv: cột đầu tiên là từ (tối đa 20 từ)</p>
+              {fileError && <p className="text-xs" style={{ color: 'var(--ws-amber)' }}>{fileError}</p>}
             </div>
-            <div className="flex justify-between mt-4">
+
+            <div className="flex justify-between mt-3">
               <button
+                type="button"
                 onClick={() => setStep(1)}
-                className="bg-gray-600 text-white px-6 py-2 rounded-md hover:bg-gray-500 font-medium transition-colors"
+                className="px-4 py-2 border font-pixel text-xs"
+                style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
               >
-                Quay lại
+                ← Quay lại
               </button>
               <div className="flex items-center gap-2">
                 <button
+                  type="button"
                   onClick={handleSkipToStep3}
-                  className="bg-gray-700 text-gray-300 px-4 py-2 rounded-md hover:bg-gray-600 font-medium transition-colors text-sm"
+                  className="px-4 py-2 border font-pixel text-xs"
+                  style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink-muted)' }}
                   title="Bỏ qua bước nhập từ, thêm từ thủ công ở bước sau"
                 >
                   Bỏ qua
                 </button>
                 <button
+                  type="button"
                   onClick={handlePreview}
-                  className={`text-white px-6 py-2 rounded-md font-medium transition-colors flex items-center gap-2 ${
-                    useAi
-                      ? 'bg-blue-500 hover:bg-blue-600'
-                      : 'bg-gray-500 hover:bg-gray-400'
-                  }`}
+                  className="px-5 py-2 border font-pixel text-xs font-bold"
+                  style={{
+                    background: useAi ? 'var(--ws-soul)' : 'var(--ws-amber)',
+                    borderColor: 'var(--ws-border)',
+                    color: '#ffffff',
+                  }}
                   disabled={loading}
                 >
-                  {useAi ? 'Phân tích bằng AI' : 'Tiếp tục'}
+                  {useAi ? 'Phân tích bằng AI' : 'Tiếp tục →'}
                 </button>
               </div>
             </div>
@@ -541,58 +575,64 @@ const CreateVocabularySet: React.FC = () => {
 
         {/* BƯỚC 3: LỌC & CHỈNH SỬA TỪ VỰNG */}
         {step === 3 && (
-          <div className="flex flex-col gap-4 bg-gray-800 p-6 rounded-md border border-gray-700 shadow-xl">
-            <div className="flex justify-between items-center border-b border-gray-700 pb-2">
-              <h2 className="text-xl font-semibold">Bước 3: Lọc & Chỉnh sửa từ vựng</h2>
-              <span className="text-pink-400 font-semibold bg-gray-900 px-3 py-1 rounded-full border border-gray-700">
+          <div className="double-ink p-5 flex flex-col gap-4" style={{ background: 'var(--ws-paper-alt)', color: 'var(--ws-ink)' }}>
+            <div className="flex flex-wrap justify-between items-center gap-2 border-b pb-2" style={{ borderColor: 'var(--ws-border-soft)' }}>
+              <h2 className="font-display-serif text-lg font-bold">Bước 3: Lọc &amp; Chỉnh sửa từ vựng</h2>
+              <span
+                className="font-pixel text-xs px-3 py-1 border"
+                style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-soul)' }}
+              >
                 Đã chọn: {selectedWordIndices.length} / {previewList.length} từ
               </span>
             </div>
-            <p className="text-sm text-gray-300 mb-2">
-              Dưới đây là kết quả AI tạo ra. Bạn có thể chỉnh sửa trực tiếp các nội dung trước khi lưu, hoặc bỏ chọn các từ không mong muốn.
-              Từ đánh dấu "Đã có sẵn" sẽ được tái sử dụng từ dữ liệu hệ thống.
+            <p className="text-xs leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
+              Chỉnh sửa trực tiếp nội dung trước khi lưu hoặc bỏ chọn các từ không cần thiết. Từ đánh dấu "Đã có sẵn" được tái sử dụng từ hệ thống.
             </p>
 
-            <div className="overflow-x-auto bg-gray-900 rounded-md border border-gray-700 max-h-[60vh] overflow-y-auto custom-scrollbar">
-              <table className="w-full text-left text-sm text-gray-300">
-                <thead className="text-xs text-gray-400 uppercase bg-gray-800 sticky top-0 z-10 shadow-sm border-b border-gray-700">
+            <div className="overflow-x-auto border max-h-[56vh] overflow-y-auto book-scroll" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
+              <table className="w-full text-left text-xs">
+                <thead
+                  className="font-pixel text-[11px] uppercase sticky top-0 z-10 border-b"
+                  style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink-muted)' }}
+                >
                   <tr>
-                    <th scope="col" className="p-3 w-12 text-center">
+                    <th scope="col" className="p-2.5 w-10 text-center">
                       <input
                         type="checkbox"
                         checked={selectedWordIndices.length === previewList.length && previewList.length > 0}
                         onChange={(e) => {
-                          if (e.target.checked) {
-                            setSelectedWordIndices(previewList.map((_, i) => i));
-                          } else {
-                            setSelectedWordIndices([]);
-                          }
+                          if (e.target.checked) setSelectedWordIndices(previewList.map((_, i) => i));
+                          else setSelectedWordIndices([]);
                         }}
-                        className="h-4 w-4 text-blue-500 rounded bg-gray-700 border-gray-600 focus:ring-blue-500"
+                        className="h-4 w-4"
                       />
                     </th>
-                    <th scope="col" className="p-3 w-32">Từ vựng</th>
-                    <th scope="col" className="p-3 w-40">Nghĩa VN</th>
-                    <th scope="col" className="p-3 w-32">Phát âm</th>
-                    <th scope="col" className="p-3 w-28">Loại từ</th>
-                    <th scope="col" className="p-3 min-w-[200px]">Mô tả (EN)</th>
-                    <th scope="col" className="p-3 min-w-[250px]">Câu ví dụ</th>
-                    <th scope="col" className="p-3 w-10"></th>
+                    <th scope="col" className="p-2.5 w-32">Từ vựng</th>
+                    <th scope="col" className="p-2.5 w-36">Nghĩa VN</th>
+                    <th scope="col" className="p-2.5 w-28">Phát âm</th>
+                    <th scope="col" className="p-2.5 w-28">Loại từ</th>
+                    <th scope="col" className="p-2.5 min-w-[180px]">Mô tả (EN)</th>
+                    <th scope="col" className="p-2.5 min-w-[200px]">Câu ví dụ</th>
+                    <th scope="col" className="p-2.5 w-10"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {previewList.map((item, index) => {
                     const isSelected = selectedWordIndices.includes(index);
                     const isExisting = item.isExisting;
-                    
+
                     return (
-                      <tr key={index} className={`border-b border-gray-800 hover:bg-gray-800/50 transition-colors ${!isSelected ? 'opacity-50' : ''}`}>
-                        <td className="p-3 text-center">
+                      <tr
+                        key={index}
+                        className={`border-b transition-colors ${!isSelected ? 'opacity-50' : ''}`}
+                        style={{ borderColor: 'var(--ws-border-soft)' }}
+                      >
+                        <td className="p-2 text-center">
                           <input
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => handleToggleSelectWord(index)}
-                            className="h-4 w-4 text-blue-500 rounded bg-gray-700 border-gray-600"
+                            className="h-4 w-4"
                           />
                         </td>
                         <td className="p-2">
@@ -604,12 +644,18 @@ const CreateVocabularySet: React.FC = () => {
                                 onChange={(e) => handleEditPreviewData(index, 'word', e.target.value)}
                                 disabled={!isSelected}
                                 placeholder="Nhập từ..."
-                                className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 focus:ring-1 focus:ring-blue-500 focus:outline-none disabled:opacity-50 text-white font-bold"
+                                className="w-full border px-2 py-1 focus:outline-none disabled:opacity-50 font-bold"
+                                style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                               />
                             ) : (
                               <>
-                                <span className="font-bold text-white">{item.word}</span>
-                                <span className="text-[10px] bg-green-900/50 text-green-400 border border-green-800 px-1 py-0.5 rounded-sm w-fit whitespace-nowrap">Đã có sẵn</span>
+                                <span className="font-bold" style={{ color: 'var(--ws-ink)' }}>{item.word}</span>
+                                <span
+                                  className="text-[10px] border px-1 py-0.5 w-fit whitespace-nowrap"
+                                  style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-emerald)', color: 'var(--ws-emerald)' }}
+                                >
+                                  Đã có sẵn
+                                </span>
                               </>
                             )}
                           </div>
@@ -620,7 +666,8 @@ const CreateVocabularySet: React.FC = () => {
                             value={item.meaning}
                             onChange={(e) => handleEditPreviewData(index, 'meaning', e.target.value)}
                             disabled={!isSelected}
-                            className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 focus:ring-1 focus:ring-blue-500 focus:outline-none disabled:opacity-50 text-white"
+                            className="w-full border px-2 py-1 focus:outline-none disabled:opacity-50"
+                            style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                           />
                         </td>
                         <td className="p-2">
@@ -629,35 +676,40 @@ const CreateVocabularySet: React.FC = () => {
                             value={item.pronunciation}
                             onChange={(e) => handleEditPreviewData(index, 'pronunciation', e.target.value)}
                             disabled={!isSelected}
-                            className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 focus:ring-1 focus:ring-blue-500 focus:outline-none disabled:opacity-50 text-blue-300 font-mono text-xs"
+                            className="w-full border px-2 py-1 focus:outline-none disabled:opacity-50 font-mono text-xs"
+                            style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-soul)' }}
                           />
                         </td>
                         <td className="p-2">
-                            {isExisting ? (
-                              <span className="inline-block px-2 py-0.5 bg-gray-700 border border-gray-600 rounded text-yellow-200 text-xs">
-                                {item.partOfSpeech || '—'}
-                              </span>
-                            ) : (
-                              <select
-                                value={item.partOfSpeech}
-                                onChange={(e) => handleEditPreviewData(index, 'partOfSpeech', e.target.value)}
-                                disabled={!isSelected}
-                                className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 focus:ring-1 focus:ring-blue-500 focus:outline-none disabled:opacity-50 text-yellow-200 text-xs"
-                              >
-                                <option value="">-- Chọn --</option>
-                                <option value="noun">Noun</option>
-                                <option value="verb">Verb</option>
-                                <option value="adjective">Adjective</option>
-                                <option value="adverb">Adverb</option>
-                                <option value="pronoun">Pronoun</option>
-                                <option value="preposition">Preposition</option>
-                                <option value="conjunction">Conjunction</option>
-                                <option value="interjection">Interjection</option>
-                                <option value="article">Article</option>
-                                <option value="phrasal verb">Phrasal Verb</option>
-                                <option value="idiom">Idiom</option>
-                              </select>
-                            )}
+                          {isExisting ? (
+                            <span
+                              className="inline-block px-2 py-0.5 border text-xs"
+                              style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
+                            >
+                              {item.partOfSpeech || '—'}
+                            </span>
+                          ) : (
+                            <select
+                              value={item.partOfSpeech}
+                              onChange={(e) => handleEditPreviewData(index, 'partOfSpeech', e.target.value)}
+                              disabled={!isSelected}
+                              className="w-full border px-2 py-1 focus:outline-none disabled:opacity-50 text-xs"
+                              style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
+                            >
+                              <option value="">-- Chọn --</option>
+                              <option value="noun">Noun</option>
+                              <option value="verb">Verb</option>
+                              <option value="adjective">Adjective</option>
+                              <option value="adverb">Adverb</option>
+                              <option value="pronoun">Pronoun</option>
+                              <option value="preposition">Preposition</option>
+                              <option value="conjunction">Conjunction</option>
+                              <option value="interjection">Interjection</option>
+                              <option value="article">Article</option>
+                              <option value="phrasal verb">Phrasal Verb</option>
+                              <option value="idiom">Idiom</option>
+                            </select>
+                          )}
                         </td>
                         <td className="p-2">
                           <textarea
@@ -665,7 +717,8 @@ const CreateVocabularySet: React.FC = () => {
                             onChange={(e) => handleEditPreviewData(index, 'description', e.target.value)}
                             disabled={!isSelected}
                             rows={2}
-                            className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 focus:ring-1 focus:ring-blue-500 focus:outline-none disabled:opacity-50 text-xs custom-scrollbar"
+                            className="w-full border px-2 py-1 focus:outline-none disabled:opacity-50 text-xs"
+                            style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                           />
                         </td>
                         <td className="p-2">
@@ -674,14 +727,16 @@ const CreateVocabularySet: React.FC = () => {
                             onChange={(e) => handleEditPreviewData(index, 'exampleSentence', e.target.value)}
                             disabled={!isSelected}
                             rows={2}
-                            className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 focus:ring-1 focus:ring-blue-500 focus:outline-none disabled:opacity-50 text-xs custom-scrollbar italic"
+                            className="w-full border px-2 py-1 focus:outline-none disabled:opacity-50 text-xs italic"
+                            style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                           />
                         </td>
                         <td className="p-2 text-center">
                           <button
                             type="button"
                             onClick={() => handleDeleteRow(index)}
-                            className="text-gray-600 hover:text-red-400 transition-colors"
+                            className="transition-colors"
+                            style={{ color: 'var(--ws-crimson)' }}
                             title="Xóa dòng này"
                           >
                             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -696,32 +751,33 @@ const CreateVocabularySet: React.FC = () => {
               </table>
             </div>
 
-            {/* Add new blank row */}
             <button
               type="button"
               onClick={handleAddNewRow}
-              className="flex items-center gap-2 text-sm text-blue-400 hover:text-blue-300 mt-2 transition-colors"
+              className="flex items-center gap-1.5 font-pixel text-xs w-fit"
+              style={{ color: 'var(--ws-soul)' }}
             >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-              Thêm từ mới
+              <span>+ Thêm từ mới</span>
             </button>
-            
-            <div className="flex justify-between mt-4">
+
+            <div className="flex justify-between mt-2">
               <button
+                type="button"
                 onClick={() => setStep(2)}
-                className="bg-gray-600 text-white px-6 py-2 rounded-md hover:bg-gray-500 font-medium transition-colors"
+                className="px-4 py-2 border font-pixel text-xs"
+                style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                 disabled={loading}
               >
-                Quay lại
+                ← Quay lại
               </button>
               <button
+                type="button"
                 onClick={handleCreateSet}
                 disabled={loading || selectedWordIndices.length === 0}
-                className="bg-green-600 text-white px-6 py-2 rounded-md hover:bg-green-500 disabled:bg-gray-600 font-bold transition-colors shadow-lg shadow-green-600/20"
+                className="px-5 py-2 border font-pixel text-xs font-bold disabled:opacity-50"
+                style={{ background: 'var(--ws-emerald)', borderColor: 'var(--ws-border)', color: '#ffffff' }}
               >
-                Hoàn tất & Lưu bộ từ vựng
+                Hoàn tất &amp; Lưu bộ từ vựng
               </button>
             </div>
           </div>
@@ -729,56 +785,70 @@ const CreateVocabularySet: React.FC = () => {
 
         {/* BƯỚC 4: KẾT QUẢ */}
         {step === 4 && result && (
-          <div className="flex flex-col gap-6 bg-gray-800 p-8 rounded-md border border-green-500 shadow-xl shadow-green-500/10">
+          <div className="double-ink p-6 flex flex-col gap-5" style={{ background: 'var(--ws-paper-alt)', color: 'var(--ws-ink)' }}>
             <div className="text-center">
-              <div className="w-20 h-20 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg shadow-green-500/50">
-                <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>
+              <div
+                className="w-14 h-14 border-2 flex items-center justify-center mx-auto mb-3 font-pixel text-2xl"
+                style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-emerald)', color: 'var(--ws-emerald)' }}
+              >
+                ✓
               </div>
-              <h2 className="text-2xl font-bold text-green-400">Tạo bộ từ vựng thành công!</h2>
-              <p className="text-gray-300 mt-2">
-                Bộ từ vựng <span className="font-bold text-white">{result.vocabularySet.title}</span> đã được lưu vào hệ thống.
+              <h2 className="font-display-serif text-xl font-bold" style={{ color: 'var(--ws-emerald)' }}>
+                Đã lưu bộ từ vựng mới.
+              </h2>
+              <p className="text-sm mt-1" style={{ color: 'var(--ws-ink-muted)' }}>
+                Bộ từ vựng <span className="font-bold" style={{ color: 'var(--ws-ink)' }}>{result.vocabularySet.title}</span> đã sẵn sàng.
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-4 text-center mt-4">
-              <div className="bg-gray-900 p-4 rounded-md border border-gray-700">
-                <p className="text-3xl font-bold text-blue-400">{result.totalWords}</p>
-                <p className="text-sm text-gray-400 uppercase tracking-wide mt-1">Tổng số từ</p>
+            <div className="grid grid-cols-3 gap-3 text-center">
+              <div className="p-3 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
+                <p className="font-pixel text-2xl font-bold" style={{ color: 'var(--ws-soul)' }}>{result.totalWords}</p>
+                <p className="text-xs mt-1" style={{ color: 'var(--ws-ink-muted)' }}>Tổng số từ</p>
               </div>
-              <div className="bg-gray-900 p-4 rounded-md border border-gray-700">
-                <p className="text-3xl font-bold text-green-400">{result.newlyCreated}</p>
-                <p className="text-sm text-gray-400 uppercase tracking-wide mt-1">Từ mới tạo (AI)</p>
+              <div className="p-3 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
+                <p className="font-pixel text-2xl font-bold" style={{ color: 'var(--ws-emerald)' }}>{result.newlyCreated}</p>
+                <p className="text-xs mt-1" style={{ color: 'var(--ws-ink-muted)' }}>Từ mới (AI)</p>
               </div>
-              <div className="bg-gray-900 p-4 rounded-md border border-gray-700">
-                <p className="text-3xl font-bold text-yellow-400">{result.alreadyExisted}</p>
-                <p className="text-sm text-gray-400 uppercase tracking-wide mt-1">Từ tái sử dụng</p>
+              <div className="p-3 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
+                <p className="font-pixel text-2xl font-bold" style={{ color: 'var(--ws-amber)' }}>{result.alreadyExisted}</p>
+                <p className="text-xs mt-1" style={{ color: 'var(--ws-ink-muted)' }}>Từ tái sử dụng</p>
               </div>
             </div>
 
             {result.failedWords.length > 0 && (
-              <div className="mt-4 p-4 bg-red-900/30 border border-red-500 rounded-md">
-                <h3 className="text-red-400 font-bold mb-2">Từ bị lỗi không xử lý được ({result.failedWords.length}):</h3>
-                <div className="flex flex-wrap gap-2">
+              <div className="p-3.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-crimson)' }}>
+                <h3 className="text-xs font-bold mb-2" style={{ color: 'var(--ws-crimson)' }}>
+                  Từ chưa xử lý được ({result.failedWords.length}):
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
                   {result.failedWords.map((word, i) => (
-                    <span key={i} className="bg-red-800 text-white text-xs px-2 py-1 rounded border border-red-700">{word}</span>
+                    <span
+                      key={i}
+                      className="text-xs px-2 py-0.5 border font-mono"
+                      style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-crimson)', color: 'var(--ws-ink)' }}
+                    >
+                      {word}
+                    </span>
                   ))}
                 </div>
               </div>
             )}
 
-            <div className="flex justify-center mt-6">
+            <div className="flex justify-center mt-2">
               <button
+                type="button"
                 onClick={() => navigate(`/vocabularySet/${result.vocabularySet.id}`)}
-                className="bg-blue-500 text-white px-8 py-3 rounded-md hover:bg-blue-600 font-bold transition-colors shadow-lg shadow-blue-500/30"
+                className="px-6 py-2.5 border font-pixel text-xs font-bold"
+                style={{ background: 'var(--ws-amber)', borderColor: 'var(--ws-border)', color: '#ffffff' }}
               >
-                Khám phá bộ từ vựng ngay
+                Mở trang chi tiết bộ từ vựng →
               </button>
             </div>
           </div>
         )}
-
       </div>
-    </div>
+    </AppendixPageFrame>
   );
 };
 

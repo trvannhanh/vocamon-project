@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { BattleResultDto } from '../../types/GymTypes';
+import { AppendixPageFrame } from '../../shared/components/book-shell';
 
 const THEME_COLORS: Record<number, string> = {
   1: '#a0c8f0', 2: '#a8b820', 3: '#a8a878', 4: '#705898',
@@ -55,116 +56,143 @@ export default function GymResult() {
           passRatePercent, xpEarned, badgeEarned, badgeName, badgeImageUrl, gymLeaderName,
           answerResults, bestScore } = result;
 
+  const accentColor = isVictory ? 'var(--ws-emerald)' : 'var(--ws-crimson)';
+
   return (
-    <div className="min-h-screen flex flex-col items-center justify-start py-10 px-4 text-white"
-      style={{ background: 'rgb(2,6,23)' }}>
+    <AppendixPageFrame
+      title="Kết quả đấu Hội Quán"
+      subtitle={gymLeaderName}
+      backPath={`/gym/${gymLeaderId}`}
+    >
+      <div className="max-w-lg mx-auto flex flex-col items-center gap-5 font-noto">
+        {/* Victory / Defeat card */}
+        <div
+          className={`w-full double-ink p-6 text-center transition-all duration-500 ${animate ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}
+          style={{ background: 'var(--ws-paper-alt)', borderColor: accentColor }}
+        >
+          <div className="text-4xl mb-2">{isVictory ? '🏆' : '⚔'}</div>
+          <h2 className="font-display-serif text-xl font-bold mb-1" style={{ color: accentColor }}>
+            {isVictory ? 'CHIẾN THẮNG' : 'CHƯA THẮNG'}
+          </h2>
+          <p className="text-xs mb-5" style={{ color: 'var(--ws-ink-muted)' }}>
+            {isVictory ? `Bạn đã vượt qua ${gymLeaderName}.` : `${gymLeaderName} vẫn giữ lợi thế trong trận này.`}
+          </p>
 
-      {/* Victory / Defeat card */}
-      <div className={`w-full max-w-md rounded-2xl border p-8 text-center transition-all duration-700 ${animate ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}
-        style={{
-          borderColor: isVictory ? `${color}66` : '#ff444466',
-          background: isVictory ? `${color}0d` : 'rgba(255,68,68,0.07)',
-          boxShadow: isVictory ? `0 0 50px ${color}44` : '0 0 50px #ff444422',
-        }}>
-
-        {/* Result headline */}
-        <div className="text-6xl mb-4">{isVictory ? '🏆' : '💀'}</div>
-        <h1 className="font-press text-xl mb-1" style={{ color: isVictory ? color : '#fc8181' }}>
-          {isVictory ? 'VICTORY!' : 'DEFEATED'}
-        </h1>
-        <p className="text-gray-400 font-noto text-sm mb-6">
-          {isVictory ? `You conquered ${gymLeaderName}!` : `${gymLeaderName} was too strong...`}
-        </p>
-
-        {/* Score ring */}
-        <div className="relative mx-auto w-28 h-28 mb-6">
-          <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-            <circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="8" />
-            <circle cx="50" cy="50" r="44" fill="none"
-              stroke={isVictory ? color : '#fc8181'} strokeWidth="8"
-              strokeDasharray={`${2 * Math.PI * 44}`}
-              strokeDashoffset={`${2 * Math.PI * 44 * (1 - scorePercent / 100)}`}
-              strokeLinecap="round"
-              style={{ transition: 'stroke-dashoffset 1.5s ease', filter: `drop-shadow(0 0 6px ${isVictory ? color : '#fc8181'})` }} />
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="font-press text-xl" style={{ color: isVictory ? color : '#fc8181' }}>{scorePercent}%</span>
-            <span className="text-gray-500 text-xs font-noto">{correctAnswers}/{totalQuestions}</span>
+          {/* Score ring */}
+          <div className="relative mx-auto w-28 h-28 mb-4">
+            <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="44" fill="none" stroke="var(--ws-border-soft)" strokeWidth="8" />
+              <circle
+                cx="50"
+                cy="50"
+                r="44"
+                fill="none"
+                stroke={accentColor}
+                strokeWidth="8"
+                strokeDasharray={`${2 * Math.PI * 44}`}
+                strokeDashoffset={`${2 * Math.PI * 44 * (1 - scorePercent / 100)}`}
+                strokeLinecap="square"
+                style={{ transition: 'stroke-dashoffset 1.2s ease' }}
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <span className="font-pixel text-lg font-bold" style={{ color: accentColor }}>{scorePercent}%</span>
+              <span className="text-xs font-mono" style={{ color: 'var(--ws-ink-muted)' }}>{correctAnswers}/{totalQuestions}</span>
+            </div>
           </div>
-        </div>
 
-        <p className="text-gray-500 text-xs font-noto mb-6">Pass rate: {passRatePercent}% — Best: {bestScore}%</p>
+          <p className="text-xs mb-4" style={{ color: 'var(--ws-ink-muted)' }}>
+            Mức đạt: {passRatePercent}% · Kỷ lục cá nhân: {bestScore}%
+          </p>
 
-        {/* Rewards */}
-        {isVictory && (
-          <div className="space-y-3 mb-6">
-            {xpEarned > 0 && (
-              <div className="flex items-center justify-center gap-2 py-2 px-4 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
-                <span className="text-yellow-400 font-pixel text-sm">+{xpEarned} XP</span>
-              </div>
-            )}
-            {badgeEarned && (
-              <div className="flex items-center justify-center gap-2 py-2 px-4 rounded-lg border"
-                style={{ background: `${color}15`, borderColor: `${color}40` }}>
-                {badgeImageUrl ? (
+          {/* Rewards */}
+          {isVictory && (
+            <div className="space-y-2 mb-2">
+              {xpEarned > 0 && (
+                <div className="flex items-center justify-center gap-2 py-2 px-4 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-amber)' }}>
+                  <span className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-amber)' }}>+{xpEarned} XP</span>
+                </div>
+              )}
+              {badgeEarned && (
+                <div className="flex items-center justify-center gap-2 py-2 px-4 border" style={{ background: 'var(--ws-paper)', borderColor: color }}>
+                  {badgeImageUrl ? (
                     <img src={badgeImageUrl} alt={badgeName} className="w-6 h-6 object-contain pixel-art" />
-                ) : (
-                    <span className="text-2xl">🏅</span>
-                )}
-                <span className="font-pixel text-xs" style={{ color }}>{badgeName} earned!</span>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Cooldown */}
-        {!isVictory && result.isOnCooldown && cooldown && (
-          <div className="mb-6 py-3 px-4 rounded-lg bg-red-500/10 border border-red-500/20">
-            <p className="text-red-400 font-pixel text-xs mb-1">⏳ COOLDOWN</p>
-            <p className="font-press text-lg text-red-300">{cooldown}</p>
-          </div>
-        )}
-      </div>
-
-      {/* Actions */}
-      <div className="mt-6 w-full max-w-md flex flex-col gap-3">
-        <button onClick={() => setShowReview(r => !r)}
-          className="w-full py-3 rounded-xl border border-white/10 font-pixel text-xs text-gray-300 hover:bg-white/5 transition-colors">
-          {showReview ? '▲ Hide Review' : '▼ Review Answers'}
-        </button>
-        <button onClick={() => navigate(`/gym/${gymLeaderId}`)}
-          className="w-full py-3 rounded-xl font-pixel text-xs transition-all hover:scale-105"
-          style={{ background: color, color: '#000' }}>
-          ← Back to Gym
-        </button>
-        <button onClick={() => navigate('/gym')}
-          className="w-full py-3 rounded-xl border border-white/10 font-pixel text-xs text-gray-400 hover:bg-white/5 transition-colors">
-          🗺️ Gym Map
-        </button>
-      </div>
-
-      {/* Answer review */}
-      {showReview && (
-        <div className="mt-6 w-full max-w-md space-y-2">
-          <h2 className="font-pixel text-xs text-gray-400 mb-3">ANSWER REVIEW</h2>
-          {answerResults.map((ar) => (
-            <div key={ar.vocabularyId}
-              className={`flex items-center gap-3 p-3 rounded-lg border text-sm font-noto ${
-                ar.isCorrect ? 'border-green-500/20 bg-green-500/5' : 'border-red-500/20 bg-red-500/5'}`}>
-              <span className={ar.isCorrect ? 'text-green-400' : 'text-red-400'}>
-                {ar.isCorrect ? '✓' : '✗'}
-              </span>
-              <div className="flex-1 min-w-0">
-                <p className="font-pixel text-xs text-white truncate">{ar.word}</p>
-                <p className="text-gray-500 text-xs truncate">{ar.meaning}</p>
-              </div>
-              {!ar.isCorrect && ar.userAnswer && (
-                <span className="text-red-400 text-xs truncate ml-1">"{ar.userAnswer}"</span>
+                  ) : (
+                    <span className="text-xl">🏅</span>
+                  )}
+                  <span className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-ink)' }}>Nhận huy hiệu {badgeName}</span>
+                </div>
               )}
             </div>
-          ))}
+          )}
+
+          {/* Cooldown */}
+          {!isVictory && result.isOnCooldown && cooldown && (
+            <div className="mt-3 py-2.5 px-4 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-crimson)' }}>
+              <p className="font-pixel text-[11px]" style={{ color: 'var(--ws-crimson)' }}>THỜI GIAN CHỜ TÁI ĐẤU</p>
+              <p className="font-pixel text-base font-bold mt-0.5" style={{ color: 'var(--ws-crimson)' }}>{cooldown}</p>
+            </div>
+          )}
         </div>
-      )}
-    </div>
+
+        {/* Actions */}
+        <div className="w-full flex flex-col gap-2.5">
+          <button
+            type="button"
+            onClick={() => setShowReview(r => !r)}
+            className="w-full py-2.5 border font-pixel text-xs transition-colors"
+            style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
+          >
+            {showReview ? '▲ Ẩn đáp án chi tiết' : '▼ Xem lại đáp án'}
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate(`/gym/${gymLeaderId}`)}
+            className="w-full py-2.5 border font-pixel text-xs font-bold text-white"
+            style={{ background: 'var(--ws-amber)', borderColor: 'var(--ws-border)' }}
+          >
+            ← Quay lại Hội Quán
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/gym')}
+            className="w-full py-2.5 border font-pixel text-xs"
+            style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink-muted)' }}
+          >
+            Về Chương V · Đấu trường
+          </button>
+        </div>
+
+        {/* Answer review */}
+        {showReview && (
+          <div className="w-full space-y-2">
+            <h3 className="font-pixel text-xs font-bold uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
+              Danh sách câu trả lời
+            </h3>
+            {answerResults.map((ar) => (
+              <div
+                key={ar.vocabularyId}
+                className="flex items-center gap-3 p-3 border text-sm"
+                style={{
+                  background: 'var(--ws-paper-alt)',
+                  borderColor: ar.isCorrect ? 'var(--ws-emerald)' : 'var(--ws-crimson)',
+                }}
+              >
+                <span className="font-bold" style={{ color: ar.isCorrect ? 'var(--ws-emerald)' : 'var(--ws-crimson)' }}>
+                  {ar.isCorrect ? '✓' : '✗'}
+                </span>
+                <div className="flex-1 min-w-0">
+                  <p className="font-display-serif text-sm font-bold truncate" style={{ color: 'var(--ws-ink)' }}>{ar.word}</p>
+                  <p className="text-xs truncate" style={{ color: 'var(--ws-ink-muted)' }}>{ar.meaning}</p>
+                </div>
+                {!ar.isCorrect && ar.userAnswer && (
+                  <span className="text-xs truncate ml-1" style={{ color: 'var(--ws-crimson)' }}>"{ar.userAnswer}"</span>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </AppendixPageFrame>
   );
 }

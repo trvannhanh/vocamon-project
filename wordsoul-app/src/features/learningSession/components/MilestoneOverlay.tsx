@@ -10,30 +10,24 @@ interface MilestoneOverlayProps {
 const milestoneConfig = {
     25: {
         label: "25%",
-        emoji: "🌱",
-        text: "Khởi đầu tốt! Tiếp tục nào!",
-        subText: "Bạn đã hoàn thành ¼ chặng đường!",
-        color: "from-green-900/90 to-gray-900/90",
-        border: "border-green-400",
-        textColor: "text-green-400",
+        tag: "Chặng I",
+        text: "Khởi đầu vững vàng",
+        subText: "Đã hoàn thành 1/4 lộ trình ghi chép.",
+        accentColor: "var(--ws-emerald)",
     },
     50: {
         label: "50%",
-        emoji: "⚡",
-        text: "Đã đi được nửa đường!",
-        subText: "Bạn đang làm rất tốt!",
-        color: "from-yellow-900/90 to-gray-900/90",
-        border: "border-yellow-400",
-        textColor: "text-yellow-400",
+        tag: "Chặng II",
+        text: "Đi qua nửa chặng",
+        subText: "Nhịp độ ổn định, tiếp tục giữ vững.",
+        accentColor: "var(--ws-soul)",
     },
     75: {
         label: "75%",
-        emoji: "🔥",
-        text: "Sắp hoàn thành rồi!",
-        subText: "Cố lên — gần bắt được rồi!",
-        color: "from-orange-900/90 to-gray-900/90",
-        border: "border-orange-400",
-        textColor: "text-orange-400",
+        tag: "Chặng III",
+        text: "Sắp hoàn tất phiên học",
+        subText: "Chỉ còn vài mục nữa để khép lại trang này.",
+        accentColor: "var(--ws-brass)",
     },
 };
 
@@ -56,36 +50,48 @@ const MilestoneOverlay: React.FC<MilestoneOverlayProps> = ({
     return (
         <AnimatePresence>
             <motion.div
-                className="fixed inset-0 z-[70] flex items-center justify-center"
-                style={{ backdropFilter: "blur(4px)", backgroundColor: "rgba(0,0,0,0.55)" }}
+                className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+                style={{ backdropFilter: "blur(3px)", backgroundColor: "rgba(10, 12, 18, 0.55)" }}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.3 }}
             >
                 <motion.div
-                    className={`bg-gradient-to-b ${config.color} border-2 ${config.border} rounded-2xl px-10 py-8 flex flex-col items-center text-center max-w-xs w-full mx-4 shadow-2xl`}
+                    className="double-ink rounded-lg px-8 py-7 flex flex-col items-center text-center max-w-xs w-full shadow-2xl"
                     initial={{ scale: 0.5, y: 40, opacity: 0 }}
                     animate={{ scale: 1, y: 0, opacity: 1 }}
                     exit={{ scale: 0.8, y: -20, opacity: 0 }}
                     transition={{ type: "spring", stiffness: 260, damping: 22 }}
                 >
+                    <span
+                        className="font-pixel text-[11px] uppercase tracking-widest px-2.5 py-0.5 rounded border mb-2"
+                        style={{
+                            borderColor: config.accentColor,
+                            color: config.accentColor,
+                            backgroundColor: "var(--ws-paper-alt)",
+                        }}
+                    >
+                        {config.tag}
+                    </span>
+
                     {/* Milestone badge */}
                     <motion.div
-                        className={`font-pixel text-4xl font-bold ${config.textColor} mb-2`}
+                        className="font-press text-3xl font-bold mb-2"
+                        style={{ color: config.accentColor }}
                         initial={{ scale: 0 }}
-                        animate={{ scale: [0, 1.3, 1] }}
+                        animate={{ scale: [0, 1.25, 1] }}
                         transition={{ delay: 0.15, duration: 0.5 }}
                     >
-                        {config.emoji} {config.label}
+                        {config.label}
                     </motion.div>
 
-                    {/* Pokemon sprite */}
+                    {/* Creature sprite */}
                     {petImageUrl && (
                         <motion.img
                             src={petImageUrl}
                             alt={encounteredPet?.name}
-                            className="w-28 h-28 object-contain pixel-art my-3"
+                            className="w-24 h-24 object-contain pixel-art my-3"
                             onError={(e) => {
                                 e.currentTarget.src = encounteredPet?.imageUrl ?? "";
                             }}
@@ -105,7 +111,8 @@ const MilestoneOverlay: React.FC<MilestoneOverlayProps> = ({
 
                     {/* Message */}
                     <motion.p
-                        className="font-pixel text-white text-base mb-1"
+                        className="font-pixel text-base font-bold mb-1"
+                        style={{ color: "var(--ws-ink)" }}
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.3 }}
@@ -113,7 +120,8 @@ const MilestoneOverlay: React.FC<MilestoneOverlayProps> = ({
                         {config.text}
                     </motion.p>
                     <motion.p
-                        className={`font-pixel ${config.textColor} text-xs`}
+                        className="font-noto text-xs"
+                        style={{ color: "var(--ws-ink-muted)" }}
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         transition={{ delay: 0.45 }}
@@ -122,14 +130,13 @@ const MilestoneOverlay: React.FC<MilestoneOverlayProps> = ({
                     </motion.p>
 
                     {/* Auto-close progress bar */}
-                    <div className="w-full bg-gray-700 rounded-full h-1 mt-5 overflow-hidden">
+                    <div
+                        className="w-full rounded-full h-1.5 mt-5 overflow-hidden border"
+                        style={{ backgroundColor: "var(--ws-paper-back)", borderColor: "var(--ws-border-soft)" }}
+                    >
                         <motion.div
-                            className={`h-full rounded-full bg-gradient-to-r ${milestone === 25
-                                ? "from-green-400 to-green-300"
-                                : milestone === 50
-                                    ? "from-yellow-400 to-yellow-300"
-                                    : "from-orange-400 to-orange-300"
-                                }`}
+                            className="h-full rounded-full"
+                            style={{ backgroundColor: config.accentColor }}
                             initial={{ width: "100%" }}
                             animate={{ width: "0%" }}
                             transition={{ duration: 2.5, ease: "linear" }}

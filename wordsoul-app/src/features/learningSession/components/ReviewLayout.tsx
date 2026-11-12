@@ -92,11 +92,11 @@ interface ReviewLayoutProps {
 // Reaction messages
 // ─────────────────────────────────────────────────────────────────────────────
 const REACTION: Record<PetMood, string[]> = {
-    idle: ["Đang chờ...", "Cùng ôn bài nào!", "Sẵn sàng chưa?"],
-    happy: ["Tuyệt vời!", "Chính xác!", "Xuất sắc!", "Làm tốt lắm!"],
-    sad: ["Cố lên nào...", "Thử lại nhé!", "Đừng bỏ cuộc!"],
-    excited: ["Streak! 🔥", "Liên tiếp rồi!", "Không thể dừng!"],
-    eating: ["Ngon quá!", "Thêm berry nữa!", "Ăn ngon!", "Yummy!"],
+    idle: ["Đang chờ...", "Cùng ôn tập.", "Sẵn sàng."],
+    happy: ["Chính xác", "Ghi nhớ tốt", "Tuyệt vời", "Rất chuẩn xác"],
+    sad: ["Cần xem lại", "Thử lại nhé", "Bình tĩnh nào"],
+    excited: ["Chuỗi liên tiếp", "Phong độ ổn định", "Ghi nhận nhanh"],
+    eating: ["Hương vị tươi", "Thêm trái mọng", "Bổ sung năng lượng", "Rất ngon"],
 };
 
 const BERRY_TYPES: BerryType[] = ["oran", "sitrus", "pecha"];
@@ -137,7 +137,7 @@ const FallingBerry: React.FC<{
                 <img
                     src={BERRY_SRCS[particle.type]}
                     alt={particle.type}
-                    className="w-12 h-12 sm:w-50 sm:h-50 object-contain"
+                    className="w-10 h-10 sm:w-12 sm:h-12 object-contain"
                     style={{ imageRendering: "pixelated" }}
                     onError={() => setImgErr(true)}
                 />
@@ -173,20 +173,31 @@ const EatBurst: React.FC<{ active: boolean }> = ({ active }) => (
 // PetMoodPill
 // ─────────────────────────────────────────────────────────────────────────────
 const PetMoodPill: React.FC<{ mood: PetMood }> = ({ mood }) => {
-    const cfg: Record<PetMood, { pill: string; dot: string; label: string }> = {
-        idle: { pill: "bg-gray-700 border-gray-600", dot: "bg-gray-400", label: "chờ" },
-        happy: { pill: "bg-emerald-900 border-emerald-600", dot: "bg-emerald-400", label: "vui" },
-        sad: { pill: "bg-red-950 border-red-800", dot: "bg-red-400", label: "buồn" },
-        excited: { pill: "bg-amber-900 border-amber-600", dot: "bg-amber-400", label: "hứng khởi" },
-        eating: { pill: "bg-pink-950 border-pink-700", dot: "bg-pink-400", label: "đang ăn" },
+    const cfg: Record<PetMood, { accent: string; label: string }> = {
+        idle: { accent: "var(--ws-ink-muted)", label: "chờ" },
+        happy: { accent: "var(--ws-emerald)", label: "vui" },
+        sad: { accent: "var(--ws-crimson)", label: "cần ôn" },
+        excited: { accent: "var(--ws-brass)", label: "hứng khởi" },
+        eating: { accent: "var(--ws-soul)", label: "đang ăn" },
     };
-    const { pill, dot, label } = cfg[mood];
+    const { accent, label } = cfg[mood];
     return (
-        <div className={`flex items-center gap-1.5 px-2 py-1 rounded-full border font-pixel ${pill}`}
-            style={{ fontSize: "10px" }}>
-            <motion.div className={`w-1.5 h-1.5 rounded-full ${dot}`}
-                animate={{ scale: [1, 1.5, 1] }} transition={{ duration: 1, repeat: Infinity }} />
-            <span className="text-gray-300">{label}</span>
+        <div
+            className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border font-pixel"
+            style={{
+                fontSize: "10px",
+                backgroundColor: "var(--ws-paper)",
+                borderColor: accent,
+                color: accent,
+            }}
+        >
+            <motion.div
+                className="w-1.5 h-1.5 rounded-full"
+                style={{ backgroundColor: accent }}
+                animate={{ scale: [1, 1.5, 1] }}
+                transition={{ duration: 1, repeat: Infinity }}
+            />
+            <span>{label}</span>
         </div>
     );
 };
@@ -244,8 +255,7 @@ const PetSprite: React.FC<{
             key={`${petName}-${stage}-${mood}`}
             src={src}
             alt={petName}
-            // Larger: mobile w-28 h-28, sm+ w-36 h-36
-            className="w-28 h-28 sm:w-100 sm:h-130 object-contain"
+            className="w-24 h-24 sm:w-44 sm:h-44 object-contain"
             style={{ imageRendering: "pixelated" }}
             animate={mood}
             variants={PET_VARIANTS}
@@ -274,7 +284,7 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
     comboCount = 0,
 }, ref) => {
     const [petMood, setPetMood] = useState<PetMood>("idle");
-    const [reactionText, setReactionText] = useState("Cùng ôn bài nào!");
+    const [reactionText, setReactionText] = useState("Cùng ôn tập.");
     const [streak, setStreak] = useState(0);
     const [, setTotal] = useState(0);
     const [berries, setBerries] = useState<BerryParticle[]>([]);
@@ -408,26 +418,12 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
     }), [dropBerries]);
 
     // Mood → style tokens
-    const borderColor: Record<PetMood, string> = {
-        idle: "border-gray-600",
-        happy: "border-emerald-500",
-        sad: "border-red-700",
-        excited: "border-amber-500",
-        eating: "border-pink-500",
-    };
-    const cardBg: Record<PetMood, string> = {
-        idle: "bg-gray-900",
-        happy: "bg-emerald-950",
-        sad: "bg-red-950",
-        excited: "bg-amber-950",
-        eating: "bg-pink-950",
-    };
-    const reactionCls: Record<PetMood, string> = {
-        idle: "text-gray-400 border-gray-700 bg-gray-900",
-        happy: "text-emerald-300 border-emerald-700 bg-emerald-950",
-        sad: "text-red-300 border-red-800 bg-red-950",
-        excited: "text-amber-300 border-amber-700 bg-amber-950",
-        eating: "text-pink-300 border-pink-700 bg-pink-950",
+    const moodAccent: Record<PetMood, string> = {
+        idle: "var(--ws-border-soft)",
+        happy: "var(--ws-emerald)",
+        sad: "var(--ws-crimson)",
+        excited: "var(--ws-brass)",
+        eating: "var(--ws-soul)",
     };
 
     return (
@@ -439,22 +435,22 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
         <div className="w-full h-full flex flex-col sm:flex-row overflow-hidden">
 
             {/* ════════════════════════════════════════════════════════
-          PET PANEL
+          COMPANION SANCTUARY PANEL
           — mobile: horizontal strip at top (fixed height)
           — sm+:    left column (40% width, full height)
       ════════════════════════════════════════════════════════ */}
             <div
                 className={[
-                    // shared
-                    "flex items-center bg-gray-800 transition-colors duration-500",
-                    borderColor[petMood],
-                    // mobile: row layout, compact
+                    "flex items-center transition-colors duration-500",
                     "flex-row gap-3 px-3 py-2 border-b-2",
-                    "sm:flex-col sm:justify-between sm:py-4 sm:px-3 sm:border-b-0 sm:border-r-2",
-                    // width / height
+                    "sm:flex-col sm:justify-between sm:py-4 sm:px-4 sm:border-b-0 sm:border-r-2",
                     "w-full sm:w-2/5",
                     "h-auto sm:h-full",
                 ].join(" ")}
+                style={{
+                    backgroundColor: "var(--ws-paper-alt)",
+                    borderColor: "var(--ws-border-soft)",
+                }}
             >
                 {/* ── TOP ROW (mood pill + streak) ── */}
                 <div className="hidden sm:flex items-center justify-between w-full">
@@ -463,20 +459,25 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
                         {streak >= 2 && (
                             <motion.div
                                 key={streak}
-                                className="font-pixel text-amber-300 bg-amber-950 border border-amber-700 px-2 py-0.5 rounded-full"
-                                style={{ fontSize: "10px" }}
+                                className="font-pixel font-bold px-2.5 py-0.5 rounded-full border"
+                                style={{
+                                    fontSize: "10px",
+                                    backgroundColor: "var(--ws-paper)",
+                                    borderColor: "var(--ws-brass)",
+                                    color: "var(--ws-brass)",
+                                }}
                                 initial={{ scale: 0, opacity: 0 }}
                                 animate={{ scale: 1, opacity: 1 }}
                                 exit={{ scale: 0, opacity: 0 }}
                             >
-                                🔥 ×{streak}
+                                Chuỗi ×{streak}
                             </motion.div>
                         )}
                     </AnimatePresence>
                 </div>
 
-                {/* ── PET SPRITE (center) ── */}
-                <div className="relative  flex justify-center items-center flex-shrink-0">
+                {/* ── COMPANION SPRITE (center) ── */}
+                <div className="relative flex justify-center items-center flex-shrink-0">
                     {/* Berry drop zone */}
                     <div className="absolute inset-0 overflow-hidden pointer-events-none z-10">
                         <AnimatePresence>
@@ -487,22 +488,23 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
                     </div>
 
                     {userPet ? (
-                        <div className={[
-                            "relative rounded-xl border-2 transition-colors duration-400",
-                            borderColor[petMood], cardBg[petMood],
-                            // mobile: smaller card
-                            "p-2 sm:p-3",
-                        ].join(" ")}>
+                        <div
+                            className="relative rounded-lg border-2 transition-colors duration-400 p-2 sm:p-4"
+                            style={{
+                                backgroundColor: "var(--ws-paper)",
+                                borderColor: moodAccent[petMood],
+                            }}
+                        >
                             <EatBurst active={eatBurst} />
 
-                            {/* Excited confetti */}
+                            {/* Excited sparkles */}
                             <AnimatePresence>
                                 {petMood === "excited" &&
                                     [...Array(5)].map((_, i) => (
                                         <motion.div
                                             key={i}
-                                            className="absolute w-1 h-1 rounded-full bg-amber-400 pointer-events-none"
-                                            style={{ top: "50%", left: "50%" }}
+                                            className="absolute w-1.5 h-1.5 rounded-full pointer-events-none"
+                                            style={{ top: "50%", left: "50%", backgroundColor: "var(--ws-amber)" }}
                                             initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
                                             animate={{
                                                 x: (i % 2 === 0 ? 1 : -1) * (22 + i * 9),
@@ -524,18 +526,27 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
                             />
                         </div>
                     ) : (
-                        <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-xl bg-gray-900 border-2 border-gray-700 flex items-center justify-center">
-                            <span style={{ fontSize: "40px" }}>🐾</span>
+                        <div
+                            className="w-24 h-24 sm:w-36 sm:h-36 rounded-lg border-2 flex items-center justify-center"
+                            style={{
+                                backgroundColor: "var(--ws-paper)",
+                                borderColor: "var(--ws-border-soft)",
+                                color: "var(--ws-ink-muted)",
+                            }}
+                        >
+                            <span className="font-pixel text-xs">Chưa chọn đồng hành</span>
                         </div>
                     )}
                 </div>
 
-                {/* ── PET NAME + REACTION + CONTROLS (right of pet on mobile, below on sm+) ── */}
-                <div className="flex flex-col gap-1.5 flex-1 sm:items-center sm:w-full min-w-0">
+                {/* ── COMPANION NAME + REACTION (right of sprite on mobile, below on sm+) ── */}
+                <div className="flex flex-col gap-2 flex-1 sm:items-center sm:w-full min-w-0">
                     {/* Name */}
                     {userPet && (
                         <div className="flex items-center gap-2 flex-wrap">
-                            <p className="font-pixel text-white" style={{ fontSize: "12px" }}>{userPet.name}</p>
+                            <p className="font-pixel text-sm font-bold" style={{ color: "var(--ws-ink)" }}>
+                                {userPet.name}
+                            </p>
                             {/* Mobile: mood pill inline */}
                             <div className="sm:hidden">
                                 <PetMoodPill mood={petMood} />
@@ -543,10 +554,15 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
                             {/* Mobile: streak badge */}
                             {streak >= 2 && (
                                 <span
-                                    className="font-pixel text-amber-300 bg-amber-950 border border-amber-700 px-1.5 py-0.5 rounded-full sm:hidden"
-                                    style={{ fontSize: "10px" }}
+                                    className="font-pixel font-bold px-2 py-0.5 rounded-full border sm:hidden"
+                                    style={{
+                                        fontSize: "10px",
+                                        backgroundColor: "var(--ws-paper)",
+                                        borderColor: "var(--ws-brass)",
+                                        color: "var(--ws-brass)",
+                                    }}
                                 >
-                                    🔥 ×{streak}
+                                    Chuỗi ×{streak}
                                 </span>
                             )}
                         </div>
@@ -556,8 +572,12 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
                     <AnimatePresence mode="wait">
                         <motion.div
                             key={reactionText}
-                            className={`font-pixel px-2 py-0.5 rounded-full border text-center w-fit max-w-full ${reactionCls[petMood]}`}
-                            style={{ fontSize: "30px" }}
+                            className="font-pixel text-xs sm:text-sm px-3 py-1 rounded-full border text-center w-fit max-w-full"
+                            style={{
+                                backgroundColor: "var(--ws-paper)",
+                                borderColor: moodAccent[petMood],
+                                color: moodAccent[petMood] === "var(--ws-border-soft)" ? "var(--ws-ink-muted)" : moodAccent[petMood],
+                            }}
                             initial={{ opacity: 0, y: 4, scale: 0.88 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: -4, scale: 0.88 }}
@@ -571,30 +591,32 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
                     <AnimatePresence>
                         {berries.length > 0 && (
                             <motion.div
-                                className="flex items-center gap-1 text-pink-400 font-pixel"
-                                style={{ fontSize: "10px" }}
+                                className="flex items-center gap-1 font-pixel"
+                                style={{ fontSize: "10px", color: "var(--ws-soul)" }}
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 0.85 }}
                                 exit={{ opacity: 0 }}
                             >
                                 <BerrySvg type="pecha" size={11} />
-                                <span>berry!</span>
+                                <span>trái mọng</span>
                             </motion.div>
                         )}
                     </AnimatePresence>
-
                 </div>
             </div>
 
             {/* ════════════════════════════════════════════════════════
           QUESTION + ANSWER PANEL
-          — mobile: fills remaining height below pet strip
+          — mobile: fills remaining height below companion strip
           — sm+:    60% right column
       ════════════════════════════════════════════════════════ */}
-            <div className="flex-1 flex flex-col overflow-hidden min-h-0">
+            <div className="flex-1 flex flex-col overflow-hidden min-h-0" style={{ backgroundColor: "var(--ws-paper)" }}>
                 {/* Question zone */}
-                <div className="flex-1 border-b-2 border-gray-700 p-2 sm:p-3 min-h-0">
-                    <div className="h-full bg-gray-900 border border-gray-700 rounded-lg flex items-center justify-center">
+                <div
+                    className="flex-1 border-b-2 p-2 sm:p-3 min-h-0"
+                    style={{ borderColor: "var(--ws-border-soft)" }}
+                >
+                    <div className="h-full ledger-box rounded flex items-center justify-center">
                         <GameScreen
                             question={question}
                             loading={loading}
@@ -605,8 +627,14 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
                 </div>
 
                 {/* Answer zone */}
-                <div className="flex-1 p-2 sm:p-3 bg-gray-800 min-h-0">
-                    <div className="h-full bg-gray-900 border border-gray-700 rounded-lg flex items-center justify-center overflow-hidden">
+                <div className="flex-1 p-2 sm:p-3 min-h-0">
+                    <div
+                        className="h-full rounded border flex items-center justify-center overflow-hidden"
+                        style={{
+                            backgroundColor: "var(--ws-paper)",
+                            borderColor: "var(--ws-border-soft)",
+                        }}
+                    >
                         <AnswerScreen
                             question={question}
                             loading={loading}

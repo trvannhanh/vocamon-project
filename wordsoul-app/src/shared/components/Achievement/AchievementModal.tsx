@@ -54,8 +54,11 @@ const AchievementModal: React.FC<AchievementModalProps> = ({
             >
                 {/* Modal panel */}
                 <motion.div
-                    className="relative pixel-border rounded-2xl p-6 w-full max-w-sm z-50 overflow-hidden"
-                    style={{ background: 'var(--background-color)' }}
+                    className="relative p-5 sm:p-6 w-full max-w-sm z-50 overflow-hidden double-ink"
+                    style={{
+            backgroundColor: 'var(--ws-paper)',
+            color: 'var(--ws-ink)',
+          }}
                     initial={{ y: 40, opacity: 0, scale: 0.9 }}
                     animate={{ y: 0, opacity: 1, scale: 1 }}
                     exit={{ y: 40, opacity: 0, scale: 0.9 }}
@@ -106,31 +109,31 @@ const AchievementModal: React.FC<AchievementModalProps> = ({
                     {/* Close button */}
                     <button
                         onClick={onClose}
-                        className="absolute top-3 right-4 text-gray-400 hover:text-white font-pixel text-lg leading-none"
+                        className="absolute top-3 right-4 font-pixel text-lg leading-none cursor-pointer"
+                        style={{ color: 'var(--ws-ink-muted)' }}
+                        aria-label="Đóng"
                     >
                         ✕
                     </button>
 
                     {/* Lock / trophy icon */}
-                    <div className="text-center mb-4">
-                        <span className="text-5xl">
+                    <div className="text-center mb-3">
+                        <span className="text-4xl">
                             {achievement.isCompleted ? '🏆' : '🔒'}
                         </span>
                     </div>
 
                     {/* Title */}
                     <h2
-                        className={
-                            'font-pixel text-sm text-center mb-2 ' +
-                            (achievement.isCompleted ? 'text-yellow-300' : 'text-gray-400')
-                        }
+                        className="font-pixel text-sm font-bold text-center mb-2"
+                        style={{ color: achievement.isCompleted ? 'var(--ws-brass)' : 'var(--ws-ink-muted)' }}
                     >
                         {achievement.name}
                     </h2>
 
                     {/* Description */}
                     {achievement.description && (
-                        <p className="text-gray-400 text-xs text-center mb-4 leading-relaxed">
+                        <p className="text-xs text-center mb-4 leading-relaxed font-sans" style={{ color: 'var(--ws-ink-muted)' }}>
                             {achievement.description}
                         </p>
                     )}
@@ -138,28 +141,34 @@ const AchievementModal: React.FC<AchievementModalProps> = ({
                     {/* Progress */}
                     <div className="mb-4">
                         <div className="flex justify-between mb-1">
-                            <span className="text-xs text-gray-500 font-pixel">Tiến trình</span>
-                            <span className="text-xs font-pixel text-color">
+                            <span className="text-xs font-sans" style={{ color: 'var(--ws-ink-muted)' }}>Tiến trình</span>
+                            <span className="text-xs font-mono font-bold" style={{ color: 'var(--ws-ink)' }}>
                                 {achievement.progressValue} / {achievement.targetValue}
                             </span>
                         </div>
-                        <div className="w-full h-3 bg-gray-700 rounded-full overflow-hidden border border-gray-600">
+                        <div
+                            className="w-full h-3 overflow-hidden border"
+                            style={{
+                                backgroundColor: 'var(--ws-bg-inset)',
+                                borderColor: 'var(--ws-border-soft)',
+                            }}
+                        >
                             <motion.div
-                                className={
-                                    'h-full rounded-full ' +
-                                    (isClaimed
-                                        ? 'bg-gray-500'
+                                className="h-full"
+                                style={{
+                                    backgroundColor: isClaimed
+                                        ? 'var(--ws-ink-muted)'
                                         : achievement.isCompleted
-                                            ? 'bg-yellow-400'
-                                            : 'bg-purple-500')
-                                }
+                                            ? 'var(--ws-emerald)'
+                                            : 'var(--ws-soul)',
+                                }}
                                 initial={{ width: 0 }}
                                 animate={{ width: `${percent}%` }}
-                                transition={{ duration: 0.8, ease: 'easeOut' }}
+                                transition={{ duration: 0.7, ease: 'easeOut' }}
                             />
                         </div>
                         {!achievement.isCompleted && (
-                            <p className="text-xs text-gray-500 font-pixel mt-1 text-right">
+                            <p className="text-xs font-sans mt-1 text-right" style={{ color: 'var(--ws-ink-muted)' }}>
                                 Còn {achievement.remaining} nữa
                             </p>
                         )}
@@ -168,29 +177,37 @@ const AchievementModal: React.FC<AchievementModalProps> = ({
                     {/* Status badges */}
                     {isClaimed && (
                         <div className="text-center mb-3">
-                            <span className="inline-block bg-gray-700 text-gray-300 font-pixel text-xs px-3 py-1 rounded-full">
-                                ★ Đã nhận phần thưởng
+                            <span
+                                className="inline-block font-pixel text-xs px-3 py-1 border"
+                                style={{
+                                    backgroundColor: 'var(--ws-paper-alt)',
+                                    borderColor: 'var(--ws-border-soft)',
+                                    color: 'var(--ws-ink-muted)',
+                                }}
+                            >
+                                Đã nhận phần thưởng
                             </span>
                         </div>
                     )}
 
                     {/* Error */}
                     {errorMsg && (
-                        <p className="text-red-400 text-xs font-pixel text-center mb-2">{errorMsg}</p>
+                        <p className="text-xs font-sans text-center mb-2" style={{ color: 'var(--ws-crimson)' }}>{errorMsg}</p>
                     )}
 
                     {/* Claim button */}
-                    <motion.button
+                    <button
+                        type="button"
                         onClick={handleClaim}
                         disabled={!canClaim || claiming}
-                        className={
-                            'w-full font-pixel text-xs py-2.5 rounded pixel-border transition-opacity ' +
-                            (canClaim
-                                ? 'bg-yellow-400 text-black hover:bg-yellow-300 cursor-pointer'
-                                : 'bg-gray-700 text-gray-500 opacity-50 cursor-not-allowed')
-                        }
-                        whileHover={canClaim ? { scale: 1.04 } : {}}
-                        whileTap={canClaim ? { scale: 0.96 } : {}}
+                        className="w-full font-pixel text-xs font-bold py-2.5 border-2 transition-opacity"
+                        style={{
+                            backgroundColor: canClaim ? 'var(--ws-amber)' : 'var(--ws-paper-back)',
+                            borderColor: canClaim ? 'var(--ws-border)' : 'var(--ws-border-soft)',
+                            color: canClaim ? '#14171f' : 'var(--ws-ink-muted)',
+                            cursor: canClaim ? 'pointer' : 'not-allowed',
+                            opacity: canClaim ? 1 : 0.6,
+                        }}
                     >
                         {claiming
                             ? 'Đang xử lý...'
@@ -199,7 +216,7 @@ const AchievementModal: React.FC<AchievementModalProps> = ({
                                 : achievement.isCompleted
                                     ? 'Nhận phần thưởng 🎁'
                                     : `Chưa hoàn thành`}
-                    </motion.button>
+                    </button>
                 </motion.div>
             </motion.div>
         </AnimatePresence>

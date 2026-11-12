@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import type { RoundResultDto } from '../types';
 
 export function RoundResultOverlay({
-    result, onDone, opponentLabel = 'GYM',
+    result, onDone, opponentLabel = 'HỘI QUÁN',
 }: {
     result: RoundResultDto; onDone: () => void; opponentLabel?: string;
 }) {
@@ -13,57 +13,81 @@ export function RoundResultOverlay({
 
     const youHit = result.damagedPlayer === 2;
     const draw = result.damagedPlayer === 0;
+    const bannerColor = youHit ? 'var(--ws-emerald)' : draw ? 'var(--ws-ink-muted)' : 'var(--ws-crimson)';
 
     return (
-        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-3"
-            style={{ background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(4px)' }}>
-
-            {/* Result banner */}
-            <div
-                className={`
-          font-press text-xl sm:text-2xl px-6 py-2 rounded border-2
-          ${youHit ? 'text-yellow-300 border-yellow-400 bg-yellow-900/40' :
-                        draw ? 'text-gray-300 border-gray-500 bg-gray-800/40' :
-                            'text-red-400 border-red-500 bg-red-900/40'}\n        `}
-                style={{ textShadow: `0 0 12px ${youHit ? '#facc15' : draw ? '#888' : '#f87171'}` }}
-            >
-                {youHit ? '⚔️ HIT!' : draw ? '🤝 DRAW!' : '💥 OUCH!'}
-            </div>
-
-            {/* Damage */}
-            {result.damageDealt > 0 && (
-                <div className={`font-press text-sm ${youHit ? 'text-green-400' : 'text-red-400'}`}>
-                    {result.damageDealt} DMG
-                    {result.typeEffectivenessText && (
-                        <span className="font-pixel text-[10px] ml-2 text-yellow-300">
-                            {result.typeEffectivenessText}
-                        </span>
-                    )}
+        <div
+            className="absolute inset-0 z-50 flex flex-col items-center justify-center p-4"
+            style={{ background: 'rgba(10, 12, 18, 0.55)', backdropFilter: 'blur(3px)' }}
+        >
+            <div className="double-ink rounded-lg p-6 sm:p-8 flex flex-col items-center gap-3 max-w-sm w-full text-center">
+                {/* Result banner */}
+                <div
+                    className="font-press text-lg sm:text-xl px-5 py-2 rounded border-2"
+                    style={{
+                        color: bannerColor,
+                        borderColor: bannerColor,
+                        backgroundColor: 'var(--ws-paper-alt)',
+                    }}
+                >
+                    {youHit ? 'ĐÁNH TRÚNG' : draw ? 'HÒA LƯỢT' : 'TRÚNG ĐÒN'}
                 </div>
-            )}
 
-            {/* Scores comparison */}
-            <div className="grid grid-cols-2 gap-6 text-center mt-1">
-                <div>
-                    <div className="font-pixel text-[9px] text-blue-300 mb-1">YOU</div>
-                    <div className={`font-press text-lg ${result.p1Correct ? 'text-green-400' : 'text-red-400'}`}>
-                        {result.p1Score}
+                {/* Damage */}
+                {result.damageDealt > 0 && (
+                    <div className="font-press text-xs" style={{ color: bannerColor }}>
+                        {result.damageDealt} SÁT THƯƠNG
+                        {result.typeEffectivenessText && (
+                            <span className="font-pixel text-[11px] ml-2" style={{ color: 'var(--ws-brass)' }}>
+                                {result.typeEffectivenessText}
+                            </span>
+                        )}
                     </div>
-                    <div className="font-pixel text-[8px] text-gray-500 mt-0.5">{result.p1AnswerMs}ms</div>
-                </div>
-                <div>
-                    <div className="font-pixel text-[9px] text-red-300 mb-1">{opponentLabel}</div>
-                    <div className={`font-press text-lg ${result.p2Correct ? 'text-green-400' : 'text-red-400'}`}>
-                        {result.p2Score}
-                    </div>
-                    <div className="font-pixel text-[8px] text-gray-500 mt-0.5">{result.p2AnswerMs}ms</div>
-                </div>
-            </div>
+                )}
 
-            {/* Correct answer */}
-            <div className="mt-2 px-4 py-1.5 rounded border border-green-500/40 bg-green-900/20">
-                <span className="font-pixel text-[9px] text-gray-400">CORRECT: </span>
-                <span className="font-noto text-green-300 text-xs">{result.correctAnswer}</span>
+                {/* Scores comparison */}
+                <div className="grid grid-cols-2 gap-6 w-full pt-1">
+                    <div className="ledger-box rounded p-2.5">
+                        <div className="font-pixel text-[10px] mb-1" style={{ color: 'var(--ws-soul)' }}>BẠN</div>
+                        <div
+                            className="font-press text-base"
+                            style={{ color: result.p1Correct ? 'var(--ws-emerald)' : 'var(--ws-crimson)' }}
+                        >
+                            {result.p1Score}
+                        </div>
+                        <div className="font-pixel text-[10px] mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                            {result.p1AnswerMs}ms
+                        </div>
+                    </div>
+                    <div className="ledger-box rounded p-2.5">
+                        <div className="font-pixel text-[10px] mb-1" style={{ color: 'var(--ws-crimson)' }}>
+                            {opponentLabel}
+                        </div>
+                        <div
+                            className="font-press text-base"
+                            style={{ color: result.p2Correct ? 'var(--ws-emerald)' : 'var(--ws-crimson)' }}
+                        >
+                            {result.p2Score}
+                        </div>
+                        <div className="font-pixel text-[10px] mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                            {result.p2AnswerMs}ms
+                        </div>
+                    </div>
+                </div>
+
+                {/* Correct answer */}
+                <div
+                    className="w-full px-3 py-2 rounded border text-xs"
+                    style={{
+                        borderColor: 'var(--ws-emerald)',
+                        backgroundColor: 'var(--ws-paper-alt)',
+                    }}
+                >
+                    <span className="font-pixel text-[10px]" style={{ color: 'var(--ws-ink-muted)' }}>ĐÁP ÁN: </span>
+                    <span className="font-noto font-semibold" style={{ color: 'var(--ws-emerald)' }}>
+                        {result.correctAnswer}
+                    </span>
+                </div>
             </div>
         </div>
     );

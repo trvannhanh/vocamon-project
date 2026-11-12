@@ -1,5 +1,4 @@
 import { Bar } from 'react-chartjs-2';
-
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -10,8 +9,8 @@ import {
   Legend,
 } from 'chart.js';
 import type { UserProgressDto } from '../../../types/UserDto';
+import { useSettings } from '../../../store/SettingsContext';
 
-// Đăng ký ChartJS components
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
 interface StatsChartProps {
@@ -19,49 +18,63 @@ interface StatsChartProps {
 }
 
 const StatsChart: React.FC<StatsChartProps> = ({ progress }) => {
+  const { isDarkMode } = useSettings();
+  const inkColor = isDarkMode ? '#f3ead8' : '#1e232c';
+  const gridColor = isDarkMode ? 'rgba(243, 234, 216, 0.14)' : 'rgba(30, 35, 44, 0.14)';
+  const barBg = isDarkMode ? 'rgba(245, 158, 11, 0.75)' : 'rgba(217, 119, 6, 0.78)';
+  const barBorder = isDarkMode ? '#f59e0b' : '#b45309';
+
   return (
-    <div className="pokemon-background pixel-border rounded-xl p-6 mt-6">
-      <h3 className="font-pixel text-xl mb-4 text-yellow-300">Thống kê từ vựng</h3>
+    <div className="ledger-box p-4 sm:p-5">
+      <h3
+        className="font-pixel text-sm sm:text-base font-bold mb-3 pb-2 border-b"
+        style={{ color: 'var(--ws-brass)', borderColor: 'var(--ws-border-soft)' }}
+      >
+        Thống kê cấp độ từ vựng
+      </h3>
       {progress && (
-        <Bar
-          data={{
-            labels: progress.vocabularyStats.map((s) => `Lv ${s.level}`),
-            datasets: [
-              {
-                label: 'Số lượng từ',
-                data: progress.vocabularyStats.map((s) => s.count),
-                backgroundColor: 'rgba(255, 204, 0, 0.7)', // Màu vàng Pokémon
-                borderColor: 'rgba(255, 204, 0, 1)',
-                borderWidth: 2,
-              },
-            ],
-          }}
-          options={{
-            responsive: true,
-            plugins: {
-              legend: { display: false },
-              title: { display: false },
-            },
-            scales: {
-              y: {
-                beginAtZero: true,
-                ticks: {
-                  stepSize: 1,
-                  color: '#fff',
-                  font: { family: 'PokemonClassic', size: 12 },
+        <div className="h-52">
+          <Bar
+            data={{
+              labels: progress.vocabularyStats.map((s) => `Lv ${s.level}`),
+              datasets: [
+                {
+                  label: 'Số lượng từ',
+                  data: progress.vocabularyStats.map((s) => s.count),
+                  backgroundColor: barBg,
+                  borderColor: barBorder,
+                  borderWidth: 2,
                 },
-                grid: { color: 'rgba(255, 255, 255, 0.2)' },
+              ],
+            }}
+            options={{
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                title: { display: false },
               },
-              x: {
-                ticks: {
-                  color: '#fff',
-                  font: { family: 'PokemonClassic', size: 12 },
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  ticks: {
+                    stepSize: 1,
+                    color: inkColor,
+                    font: { family: "'Noto Sans', sans-serif", size: 11 },
+                  },
+                  grid: { color: gridColor },
                 },
-                grid: { display: false },
+                x: {
+                  ticks: {
+                    color: inkColor,
+                    font: { family: "'Noto Sans', sans-serif", size: 11 },
+                  },
+                  grid: { display: false },
+                },
               },
-            },
-          }}
-        />
+            }}
+          />
+        </div>
       )}
     </div>
   );

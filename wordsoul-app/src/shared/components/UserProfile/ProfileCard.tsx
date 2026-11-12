@@ -44,7 +44,7 @@ const ProfileCard: React.FC = () => {
           />
         </div>
         <div className="min-w-0 flex-1">
-          <h4 className="font-pixel text-sm sm:text-base text-amber-500 dark:text-amber-300 truncate">
+          <h4 className="font-pixel text-sm sm:text-base font-bold text-[var(--ws-brass)] truncate">
             {user?.username ?? 'Trainer'}
           </h4>
           <span className="text-xs text-[var(--ws-text-secondary)] font-sans">
@@ -57,40 +57,40 @@ const ProfileCard: React.FC = () => {
       <div className="grid grid-cols-2 gap-2 text-xs">
         <div className="p-2 bg-[var(--ws-bg-inset)] border border-[var(--ws-border-color)]">
           <div className="flex items-center gap-1 text-[11px] text-[var(--ws-text-secondary)] mb-0.5">
-            <Award className="w-3 h-3 text-amber-500 dark:text-amber-400" />
+            <Award className="w-3 h-3 text-[var(--ws-brass)]" />
             <span>{t('dashboard:profile.xp')}</span>
           </div>
-          <div className="font-pixel text-sm text-amber-500 dark:text-amber-300">
+          <div className="font-pixel text-sm font-bold text-[var(--ws-brass)]">
             {user?.totalXP?.toLocaleString() ?? 0}
           </div>
         </div>
 
         <div className="p-2 bg-[var(--ws-bg-inset)] border border-[var(--ws-border-color)]">
           <div className="flex items-center gap-1 text-[11px] text-[var(--ws-text-secondary)] mb-0.5">
-            <Shield className="w-3 h-3 text-cyan-500 dark:text-cyan-400" />
+            <Shield className="w-3 h-3 text-[var(--ws-soul)]" />
             <span>{t('dashboard:profile.ap')}</span>
           </div>
-          <div className="font-pixel text-sm text-cyan-600 dark:text-cyan-300">
+          <div className="font-pixel text-sm font-bold text-[var(--ws-soul)]">
             {user?.totalAP?.toLocaleString() ?? 0}
           </div>
         </div>
 
         <div className="p-2 bg-[var(--ws-bg-inset)] border border-[var(--ws-border-color)]">
           <div className="flex items-center gap-1 text-[11px] text-[var(--ws-text-secondary)] mb-0.5">
-            <UserCheck className="w-3 h-3 text-purple-500 dark:text-purple-400" />
+            <UserCheck className="w-3 h-3 text-[var(--ws-emerald)]" />
             <span>{t('dashboard:profile.pets')}</span>
           </div>
-          <div className="font-pixel text-sm text-purple-600 dark:text-purple-300">
+          <div className="font-pixel text-sm font-bold text-[var(--ws-emerald)]">
             {user?.petCount ?? 0}
           </div>
         </div>
 
         <div className="p-2 bg-[var(--ws-bg-inset)] border border-[var(--ws-border-color)]">
           <div className="flex items-center gap-1 text-[11px] text-[var(--ws-text-secondary)] mb-0.5">
-            <Flame className="w-3 h-3 text-amber-500 dark:text-amber-400" />
+            <Flame className="w-3 h-3 text-[var(--ws-amber)]" />
             <span>{t('dashboard:profile.streak')}</span>
           </div>
-          <div className="font-pixel text-sm text-amber-500 dark:text-amber-400">
+          <div className="font-pixel text-sm font-bold text-[var(--ws-amber)]">
             {user?.streakDays ?? 0}
           </div>
         </div>

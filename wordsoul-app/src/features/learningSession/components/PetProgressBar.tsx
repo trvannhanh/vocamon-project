@@ -27,24 +27,30 @@ const PokemonProgressBar: React.FC<PokemonProgressBarProps> = ({
     const catchRatePercent = Math.round(catchRate * 100);
     const catchRateColor =
         catchRatePercent >= 70
-            ? "text-green-400"
+            ? "var(--ws-emerald)"
             : catchRatePercent >= 40
-                ? "text-yellow-400"
-                : "text-red-400";
+                ? "var(--ws-brass)"
+                : "var(--ws-crimson)";
 
     return (
-        <div className="w-full px-4 pt-3 pb-2">
+        <div
+            className="w-full px-4 pt-3 pb-5 border-b-2"
+            style={{ backgroundColor: "var(--ws-paper-alt)", borderColor: "var(--ws-border-soft)" }}
+        >
             {/* Header row: label + catch rate */}
-            <div className="flex items-center justify-between mb-1">
-                <p className="text-white font-pixel text-xs">
-                    {currentCorrectAnswered} / {maxQuestions}
+            <div className="flex items-center justify-between mb-1.5">
+                <p className="font-pixel text-xs font-bold" style={{ color: "var(--ws-ink)" }}>
+                    Tiến độ: {currentCorrectAnswered} / {maxQuestions}
                 </p>
                 {encounteredPet && (
-                    <div className="flex items-center gap-1">
-                        <span className="font-pixel text-gray-400 text-xs">Catch:</span>
+                    <div className="flex items-center gap-1.5">
+                        <span className="font-pixel text-xs" style={{ color: "var(--ws-ink-muted)" }}>
+                            Tỷ lệ bắt:
+                        </span>
                         <motion.span
                             key={catchRatePercent}
-                            className={`font-pixel text-xs font-bold ${catchRateColor}`}
+                            className="font-pixel text-xs font-bold"
+                            style={{ color: catchRateColor }}
                             initial={{ scale: 1.4, opacity: 0.6 }}
                             animate={{ scale: 1, opacity: 1 }}
                             transition={{ duration: 0.3 }}
@@ -56,10 +62,14 @@ const PokemonProgressBar: React.FC<PokemonProgressBarProps> = ({
             </div>
 
             {/* Progress bar */}
-            <div className="relative w-full bg-gray-700 rounded-full h-5 border-2 border-gray-600 overflow-visible">
+            <div
+                className="relative w-full rounded-full h-4 border-2 overflow-visible"
+                style={{ backgroundColor: "var(--ws-paper-back)", borderColor: "var(--ws-border)" }}
+            >
                 {/* Filled bar */}
                 <motion.div
-                    className="absolute top-0 left-0 h-full rounded-full bg-gradient-to-r from-green-600 to-green-400"
+                    className="absolute top-0 left-0 h-full rounded-full"
+                    style={{ backgroundColor: "var(--ws-emerald)" }}
                     initial={{ width: "0%" }}
                     animate={{ width: `${progressPercent}%` }}
                     transition={{ duration: 0.5, ease: "easeInOut" }}
@@ -75,13 +85,14 @@ const PokemonProgressBar: React.FC<PokemonProgressBarProps> = ({
                             style={{ left: `${pct}%`, transform: "translateX(-50%)" }}
                         >
                             <div
-                                className={`w-0.5 h-full ${reached ? "bg-green-200" : "bg-gray-500"}`}
+                                className="w-0.5 h-full"
+                                style={{ backgroundColor: reached ? "var(--ws-paper)" : "var(--ws-border-soft)" }}
                             />
                         </div>
                     );
                 })}
 
-                {/* Pokemon mini-icon riding the bar */}
+                {/* Companion / Encountered sprite riding the bar */}
                 {petImageUrl && (
                     <motion.div
                         className="absolute top-1/2 -translate-y-1/2 pointer-events-none"
@@ -110,9 +121,11 @@ const PokemonProgressBar: React.FC<PokemonProgressBarProps> = ({
                     return (
                         <span
                             key={pct}
-                            className={`absolute font-pixel text-[9px] -translate-x-1/2 ${reached ? "text-green-300" : "text-gray-500"
-                                }`}
-                            style={{ left: `${pct}%` }}
+                            className="absolute font-pixel text-[10px] font-bold -translate-x-1/2"
+                            style={{
+                                left: `${pct}%`,
+                                color: reached ? "var(--ws-emerald)" : "var(--ws-ink-muted)",
+                            }}
                         >
                             {reached ? "✓" : `${pct}%`}
                         </span>

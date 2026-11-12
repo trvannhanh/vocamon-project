@@ -44,24 +44,34 @@ const WorldMap: React.FC<WorldMapProps> = ({ activeTheme, onSelect }) => {
     return (
         <div className="w-full mb-6">
             {/* Map label */}
-            <div className="flex items-center gap-2 mb-3">
-                <span className="text-lg font-bold">Bản đồ thế giới</span>
-                {activeTheme && (
-                    <span
-                        className="text-xs px-2 py-0.5 rounded-full font-semibold"
-                        style={{
-                            backgroundColor: HOTSPOTS.find(h => h.theme === activeTheme)?.color + '33',
-                            color: HOTSPOTS.find(h => h.theme === activeTheme)?.color,
-                            border: `1px solid ${HOTSPOTS.find(h => h.theme === activeTheme)?.color}`,
-                        }}
-                    >
-                        {HOTSPOTS.find(h => h.theme === activeTheme)?.viLabel}
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-2">
+                    <span className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
+                        Bản đồ vùng chủ đề
                     </span>
-                )}
+                    {activeTheme && (
+                        <span
+                            className="text-xs px-2 py-0.5 font-semibold border"
+                            style={{
+                                backgroundColor: (HOTSPOTS.find(h => h.theme === activeTheme)?.color ?? '#94a3b8') + '22',
+                                color: 'var(--ws-ink)',
+                                borderColor: HOTSPOTS.find(h => h.theme === activeTheme)?.color ?? 'var(--ws-border)',
+                            }}
+                        >
+                            {HOTSPOTS.find(h => h.theme === activeTheme)?.viLabel}
+                        </span>
+                    )}
+                </div>
                 {activeTheme && (
                     <button
+                        type="button"
                         onClick={() => onSelect(null)}
-                        className="text-xs text-gray-400 hover:text-gray-200 underline ml-1"
+                        className="text-xs font-pixel px-2 py-0.5 border cursor-pointer"
+                        style={{
+                            borderColor: 'var(--ws-border-soft)',
+                            color: 'var(--ws-ink-muted)',
+                            backgroundColor: 'var(--ws-paper-alt)',
+                        }}
                     >
                         Bỏ chọn
                     </button>
@@ -70,8 +80,8 @@ const WorldMap: React.FC<WorldMapProps> = ({ activeTheme, onSelect }) => {
 
             {/* Map container */}
             <div
-                className="relative w-full overflow-hidden rounded-xl border border-gray-600 shadow-2xl"
-                style={{ aspectRatio: '1050 / 640' }}
+                className="relative w-full overflow-hidden border-2 double-ink"
+                style={{ aspectRatio: '1050 / 640', borderColor: 'var(--ws-border)' }}
             >
                 {/* Map image */}
                 <img

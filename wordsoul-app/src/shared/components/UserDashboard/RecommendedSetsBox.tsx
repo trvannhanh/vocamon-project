@@ -4,125 +4,167 @@ import { registerVocabularySet } from '../../../services/user';
 import type { RecommendedSetDto } from '../../../types/UserDto';
 
 const themeEmoji: Record<string, string> = {
-    DailyLife: '🏠', Nature: '🌿', Weather: '❄️', Food: '🍜',
-    Technology: '⚡', Travel: '✈️', Health: '💖', Sports: '🥊',
-    Business: '⚙️', Science: '🔮', Art: '🐉', Mystery: '👻',
-    Dark: '🌑', Custom: '🔥', Challenge: '🪨', Poison: '☠️',
+  DailyLife: '🏠', Nature: '🌿', Weather: '❄️', Food: '🍜',
+  Technology: '⚡', Travel: '✈️', Health: '💖', Sports: '🥊',
+  Business: '⚙️', Science: '🔮', Art: '🐉', Mystery: '👻',
+  Dark: '🌑', Custom: '🔥', Challenge: '🪨', Poison: '☠️',
 };
 
-const difficultyColor: Record<string, string> = {
-    Beginner: 'text-green-400 border-green-600',
-    Elementary: 'text-yellow-300 border-yellow-600',
-    Intermediate: 'text-orange-400 border-orange-600',
-    Advanced: 'text-red-400 border-red-600',
-    Expert: 'text-purple-400 border-purple-600',
+const difficultyStyle: Record<string, { color: string; borderColor: string }> = {
+  Beginner: { color: 'var(--ws-emerald)', borderColor: 'var(--ws-emerald)' },
+  Elementary: { color: 'var(--ws-soul)', borderColor: 'var(--ws-soul)' },
+  Intermediate: { color: 'var(--ws-brass)', borderColor: 'var(--ws-brass)' },
+  Advanced: { color: 'var(--ws-amber)', borderColor: 'var(--ws-amber)' },
+  Expert: { color: 'var(--ws-crimson)', borderColor: 'var(--ws-crimson)' },
 };
 
 interface RecommendedSetsBoxProps {
-    recommendedSets: RecommendedSetDto[];
-    onAdded?: () => void;
+  recommendedSets: RecommendedSetDto[];
+  onAdded?: () => void;
 }
 
 const RecommendedSetsBox: React.FC<RecommendedSetsBoxProps> = ({ recommendedSets, onAdded }) => {
-    const [addingId, setAddingId] = useState<number | null>(null);
-    const [addedIds, setAddedIds] = useState<Set<number>>(new Set());
-    const [error, setError] = useState<string | null>(null);
+  const [addingId, setAddingId] = useState<number | null>(null);
+  const [addedIds, setAddedIds] = useState<Set<number>>(new Set());
+  const [error, setError] = useState<string | null>(null);
 
-    if (!recommendedSets || recommendedSets.length === 0) return null;
+  if (!recommendedSets || recommendedSets.length === 0) return null;
 
-    const handleAdd = async (setId: number) => {
-        if (addedIds.has(setId) || addingId === setId) return;
-        setAddingId(setId);
-        setError(null);
-        try {
-            await registerVocabularySet(setId);
-            setAddedIds(prev => new Set([...prev, setId]));
-            onAdded?.();
-        } catch {
-            setError('Không thể thêm bộ từ, hãy thử lại!');
-        } finally {
-            setAddingId(null);
-        }
-    };
+  const handleAdd = async (setId: number) => {
+    if (addedIds.has(setId) || addingId === setId) return;
+    setAddingId(setId);
+    setError(null);
+    try {
+      await registerVocabularySet(setId);
+      setAddedIds((prev) => new Set([...prev, setId]));
+      onAdded?.();
+    } catch {
+      setError('Không thể thêm bộ từ, hãy thử lại.');
+    } finally {
+      setAddingId(null);
+    }
+  };
 
-    return (
-        <div className="pokemon-background pixel-border rounded-xl p-6 mt-6">
-            <h3 className="font-pixel text-xl mb-1 text-yellow-300">Gợi ý cho bạn</h3>
-            <p className="font-pixel text-gray-400 text-xs mb-4">
-                Dựa trên sở thích chủ đề của bạn
-            </p>
+  return (
+    <div className="ledger-box p-4 space-y-3">
+      <div>
+        <h3 className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-brass)' }}>
+          Gợi ý cho bạn
+        </h3>
+        <p className="font-sans text-xs mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+          Dựa trên các chủ đề bạn đã thực hành
+        </p>
+      </div>
 
-            {error && (
-                <p className="font-pixel text-red-400 text-xs mb-3">{error}</p>
-            )}
+      {error && (
+        <p className="font-sans text-xs" style={{ color: 'var(--ws-crimson)' }}>
+          {error}
+        </p>
+      )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <AnimatePresence>
-                    {recommendedSets.map((set, i) => {
-                        const emoji = themeEmoji[set.theme] ?? '📚';
-                        const isAdded = addedIds.has(set.id);
-                        const isAdding = addingId === set.id;
-                        const diffClass = difficultyColor[set.difficultyLevel] ?? 'text-gray-400 border-gray-600';
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <AnimatePresence>
+          {recommendedSets.map((set, i) => {
+            const emoji = themeEmoji[set.theme] ?? '📚';
+            const isAdded = addedIds.has(set.id);
+            const isAdding = addingId === set.id;
+            const diffStyle = difficultyStyle[set.difficultyLevel] ?? {
+              color: 'var(--ws-ink-muted)',
+              borderColor: 'var(--ws-border-soft)',
+            };
 
-                        return (
-                            <motion.div
-                                key={set.id}
-                                className="bg-gray-800 border border-gray-700 rounded-lg p-3 flex flex-col gap-2 hover:border-yellow-500 transition-colors"
-                                initial={{ opacity: 0, y: 12 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: i * 0.07 }}
-                            >
-                                {/* Thumbnail */}
-                                <div className="h-20 rounded-md overflow-hidden bg-gray-900 flex items-center justify-center">
-                                    {set.imageUrl ? (
-                                        <img
-                                            src={set.imageUrl}
-                                            alt={set.title}
-                                            className="w-full h-full object-cover opacity-80"
-                                        />
-                                    ) : (
-                                        <span className="text-4xl">{emoji}</span>
-                                    )}
-                                </div>
+            return (
+              <motion.div
+                key={set.id}
+                className="p-3 border flex flex-col gap-2 transition-colors"
+                style={{
+                  backgroundColor: 'var(--ws-paper-alt)',
+                  borderColor: 'var(--ws-border-soft)',
+                }}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.05 }}
+              >
+                {/* Thumbnail */}
+                <div
+                  className="h-20 overflow-hidden border flex items-center justify-center"
+                  style={{
+                    backgroundColor: 'var(--ws-bg-inset)',
+                    borderColor: 'var(--ws-border-soft)',
+                  }}
+                >
+                  {set.imageUrl ? (
+                    <img
+                      src={set.imageUrl}
+                      alt={set.title}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-3xl">{emoji}</span>
+                  )}
+                </div>
 
-                                {/* Meta */}
-                                <div className="flex items-start justify-between gap-2">
-                                    <div className="flex-1 min-w-0">
-                                        <p className="font-pixel text-white text-xs truncate">{set.title}</p>
-                                        <p className="font-pixel text-gray-400 text-xs mt-0.5">
-                                            {emoji} {set.theme}
-                                        </p>
-                                    </div>
-                                    <span className={`font-pixel text-xs border px-1.5 py-0.5 rounded shrink-0 ${diffClass}`}>
-                                        {set.difficultyLevel}
-                                    </span>
-                                </div>
+                {/* Meta */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex-1 min-w-0">
+                    <p
+                      className="font-pixel text-xs font-bold truncate"
+                      style={{ color: 'var(--ws-ink)' }}
+                    >
+                      {set.title}
+                    </p>
+                    <p className="font-sans text-[11px] mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                      {emoji} {set.theme}
+                    </p>
+                  </div>
+                  <span
+                    className="font-pixel text-[10px] border px-1.5 py-0.5 shrink-0"
+                    style={diffStyle}
+                  >
+                    {set.difficultyLevel}
+                  </span>
+                </div>
 
-                                {set.description && (
-                                    <p className="font-pixel text-gray-500 text-xs line-clamp-2 leading-relaxed">
-                                        {set.description}
-                                    </p>
-                                )}
+                {set.description && (
+                  <p
+                    className="font-sans text-[11px] line-clamp-2 leading-relaxed"
+                    style={{ color: 'var(--ws-ink-muted)' }}
+                  >
+                    {set.description}
+                  </p>
+                )}
 
-                                {/* Add button */}
-                                <motion.button
-                                    onClick={() => handleAdd(set.id)}
-                                    disabled={isAdded || isAdding}
-                                    className={`mt-auto font-pixel text-xs rounded px-3 py-1.5 transition-all border ${isAdded
-                                        ? 'bg-green-900 border-green-600 text-green-300 cursor-default'
-                                        : 'bg-yellow-600 border-yellow-500 text-black hover:bg-yellow-400 disabled:opacity-50'
-                                        }`}
-                                    whileTap={isAdded ? {} : { scale: 0.96 }}
-                                >
-                                    {isAdding ? '...' : isAdded ? 'Đã thêm' : 'Thêm vào thư viện'}
-                                </motion.button>
-                            </motion.div>
-                        );
-                    })}
-                </AnimatePresence>
-            </div>
-        </div>
-    );
+                {/* Add button */}
+                <button
+                  type="button"
+                  onClick={() => handleAdd(set.id)}
+                  disabled={isAdded || isAdding}
+                  className="mt-auto font-pixel text-xs font-bold px-3 py-1.5 border transition-colors cursor-pointer"
+                  style={
+                    isAdded
+                      ? {
+                          backgroundColor: 'var(--ws-paper-back)',
+                          borderColor: 'var(--ws-emerald)',
+                          color: 'var(--ws-emerald)',
+                          cursor: 'default',
+                        }
+                      : {
+                          backgroundColor: 'var(--ws-amber)',
+                          borderColor: 'var(--ws-border)',
+                          color: '#14171f',
+                          opacity: isAdding ? 0.6 : 1,
+                        }
+                  }
+                >
+                  {isAdding ? '...' : isAdded ? 'Đã thêm' : 'Thêm vào thư viện'}
+                </button>
+              </motion.div>
+            );
+          })}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
 };
 
 export default RecommendedSetsBox;

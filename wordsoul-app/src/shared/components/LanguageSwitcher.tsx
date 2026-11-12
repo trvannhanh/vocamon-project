@@ -15,11 +15,10 @@ export const LanguageSwitcher: React.FC<{ className?: string }> = ({ className =
   return (
     <button
       onClick={toggleLanguage}
-      className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-pixel font-semibold rounded border border-gray-300 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors custom-cursor ${className}`}
+      className={`desk-tool inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-pixel font-bold cursor-pointer select-none ${className}`}
       title={isVi ? 'Switch to English' : 'Chuyển sang Tiếng Việt'}
       type="button"
     >
-      <span className="text-sm">{isVi ? '🇻🇳' : '🇬🇧'}</span>
       <span>{isVi ? 'VI' : 'EN'}</span>
     </button>
   );

@@ -25,5 +25,79 @@
     "unauthorized": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
     "forbidden": "Bạn không có quyền thực hiện thao tác này.",
     "not_found": "Không tìm thấy dữ liệu yêu cầu."
+  },
+  "book": {
+    "atlas_title": "Sổ Thực Địa WordSoul",
+    "back_to_chapter": "Quay lại chương",
+    "prev_page": "Trang trước",
+    "next_page": "Trang sau",
+    "chapters": {
+      "station": {
+        "roman": "I",
+        "title": "Trạm chính",
+        "short": "I. Trạm"
+      },
+      "journal": {
+        "roman": "II",
+        "title": "Nhật ký học",
+        "short": "II. Nhật ký"
+      },
+      "atlas": {
+        "roman": "III",
+        "title": "Cổ thư & Bản đồ",
+        "short": "III. Cổ thư"
+      },
+      "vocadex": {
+        "roman": "IV",
+        "title": "Sinh vật",
+        "short": "IV. Sinh vật"
+      },
+      "arena": {
+        "roman": "V",
+        "title": "Đấu trường",
+        "short": "V. Đấu trường"
+      }
+    },
+    "controls": {
+      "theme_daylight": "Chuyển sang Chế độ Đêm",
+      "theme_midnight": "Chuyển sang Giấy Sáng",
+      "notifications": "Thông báo",
+      "profile": "Hồ sơ",
+      "logout": "Đóng sổ",
+      "appendix": "Phụ lục"
+    }
+  },
+  "landing": {
+    "eyebrow": "Cẩm nang Ngôn ngữ Thực địa",
+    "headline": "Học từ vựng theo nhịp ôn thông minh, ghi chép sinh vật và thi đấu tri thức.",
+    "subline": "Chọn chủ đề thực địa để bắt đầu làm quen với những sinh vật đầu tiên trước khi mở khóa cuốn sổ cá nhân.",
+    "cta_field": "Ra thực địa ngay",
+    "cta_open_atlas": "Mở sổ đã có",
+    "cta_enter_book": "Vào Sổ Thực Địa",
+    "catalog_title": "Chủ đề từ vựng hiện có",
+    "catalog_subtitle": "Khám phá trước các vùng chủ đề trên bản đồ trước khi đăng ký.",
+    "guest_preview": "Khách thực địa"
+  },
+  "onboarding": {
+    "speaker": "Prof. Lexi",
+    "step_field": "Tiếp xúc thực địa ({{current}}/{{total}})",
+    "skip": "Bỏ qua",
+    "exit": "Thoát",
+    "tap_continue": "Nhấp để tiếp tục",
+    "start_encounter": "Bắt đầu tiếp cận",
+    "finish_field": "Hoàn thành lượt làm quen.",
+    "intro_lines": [
+      "Chào mừng đến khu thực địa đầu tiên của WordSoul.",
+      "Mỗi vùng đất gắn với một chủ đề ngôn ngữ riêng, nơi các Vocamon sinh sống.",
+      "Thử giải đúng vài thẻ từ trước mặt để tiếp cận sinh vật đang xuất hiện gần đây."
+    ],
+    "starter_title": "Chọn bạn đồng hành đầu tiên",
+    "starter_subtitle": "Sinh vật bạn chọn sẽ đi cùng qua các phiên ôn tập và tích lũy kinh nghiệm.",
+    "atlas_gift_lines": [
+      "Bạn vừa thu phục thành công người bạn đồng hành đầu tiên của mình.",
+      "Đây là Cuốn Sổ Thực Địa dùng để lưu bản đồ, hồ sơ sinh vật và lịch ôn tập SRS.",
+      "Ghi tên lên bìa sổ ở bước tiếp theo để mở khóa trang đầu tiên."
+    ],
+    "cta_sign_cover": "Ghi tên lên bìa sổ"
   }
 }

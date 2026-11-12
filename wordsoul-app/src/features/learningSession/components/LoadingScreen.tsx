@@ -16,27 +16,32 @@ const LoadingScreen: React.FC<LoadingScreenProps> = ({ disableAudio = false }) =
   }, [disableAudio]);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center background-color pixelated font-mono">
+    <div className="fixed inset-0 z-50 desk-bg flex flex-col items-center justify-center p-4 font-pixel">
       {/* Audio element for battle intro sound */}
       <audio
         ref={audioRef}
         src="https://res.cloudinary.com/dqpkxxzaf/video/upload/v1759229095/tmpq91k5v_6_cz3e3l.mp3"
       />
 
-      {/* Logo / Hình ảnh */}
-      <img
-        src="https://res.cloudinary.com/dqpkxxzaf/image/upload/v1759229729/wooper-pokemon_xn87cu.gif"
-        alt="loading"
-        className="w-52 h-52 mb-8"
-      />
+      <div className="double-ink rounded-lg p-8 sm:p-10 flex flex-col items-center max-w-sm w-full text-center">
+        {/* Creature sprite */}
+        <img
+          src="https://res.cloudinary.com/dqpkxxzaf/image/upload/v1759229729/wooper-pokemon_xn87cu.gif"
+          alt="Đang tải phiên thực địa"
+          className="w-36 h-36 sm:w-44 sm:h-44 object-contain pixel-art mb-6"
+        />
 
-      {/* Spinner */}
-      <div className="w-16 h-16 border-4 border-pink-500 border-dashed rounded-full animate-spin mb-4" />
+        {/* Spinner */}
+        <div
+          className="w-12 h-12 border-4 border-dashed rounded-full animate-spin mb-4"
+          style={{ borderColor: "var(--ws-soul)" }}
+        />
 
-      {/* Loading text */}
-      <p className="text-pink-400 text-xl animate-pulse tracking-widest">
-        Loading...
-      </p>
+        {/* Loading text */}
+        <p className="text-base sm:text-lg tracking-wider" style={{ color: "var(--ws-ink)" }}>
+          Đang mở trang thực địa...
+        </p>
+      </div>
     </div>
   );
 };

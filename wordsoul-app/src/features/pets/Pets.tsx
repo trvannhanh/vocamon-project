@@ -1,8 +1,12 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useDebounce } from 'use-debounce';
 import { useTranslation } from 'react-i18next';
 import { fetchPetCollection, fetchPets, reorderPetCollection, setPetFavorite } from '../../services/pet';
 import PetCard from '../../shared/components/PetCard/PetCard';
+import { PetDetailPanel } from './PetDetailPage';
+import { BOOK_CHAPTERS, BookSpread } from '../../shared/components/book-shell';
+import { useAuth } from '../../hooks/Auth/useAuth';
 import type { PetDto } from '../../types/PetDto';
 import type { PetCollectionDto } from '../../types/PetDto';
 import { extractApiError } from '../../shared/errors';
@@ -11,6 +15,12 @@ const rarityOptions = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
 const typeOptions = ['Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'];
 
 const Pets: React.FC = () => {
+  const { id: routePetId } = useParams<{ id?: string }>();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [selectedPetId, setSelectedPetId] = useState<number | null>(
+    routePetId ? Number(routePetId) : user?.petActiveId ?? null,
+  );
   const { t } = useTranslation(['pets', 'common']);
   const [pets, setPets] = useState<PetDto[]>([]);
   const [searchName, setSearchName] = useState<string>('');
@@ -23,7 +33,6 @@ const Pets: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [pageNumber, setPageNumber] = useState<number>(1);
   const [hasMore, setHasMore] = useState<boolean>(true);
-  const [showBackToTop, setShowBackToTop] = useState<boolean>(false);
   const [collectionRevision, setCollectionRevision] = useState<number>(0);
   const [collectionNotice, setCollectionNotice] = useState<string | null>(null);
   const [isCollectionSaving, setIsCollectionSaving] = useState<boolean>(false);
@@ -142,190 +151,230 @@ const Pets: React.FC = () => {
     loadPets(pageNumber, pageNumber === 1);
   }, [pageNumber, loadPets]);
 
-  useEffect(() => {
-    const handleScroll = () => {
-      setShowBackToTop(window.scrollY > 300);
-    };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  const resolvedSelectedId = routePetId ? Number(routePetId) : (selectedPetId ?? pets[0]?.id ?? null);
 
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const handleSelectPet = (pet: PetDto) => {
+    setSelectedPetId(pet.id);
+    navigate(`/pets/${pet.id}`);
   };
 
-  if (loading && pageNumber === 1) {
-    return <div className="text-center py-8">{t('common:buttons.loading')}</div>;
-  }
+  const chapter = BOOK_CHAPTERS[3];
 
-  if (error) {
-    return <div className="text-center py-8 text-red-500">{error}</div>;
-  }
-
-  return (
-    <div className="review-box-background bg-fixed font-pixel text-color mt-12 min-h-screen">
-      <div className="container mx-auto p-4 w-7/12">
-        <div className="mb-8">
-          <div className="relative mb-4">
-            <input
-              type="text"
-              value={searchName}
-              onChange={(e) => setSearchName(e.target.value)}
-              placeholder={t('pets:search_placeholder')}
-              className="w-full p-2 border background-color rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-            {isSearching && (
-              <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
-                <svg
-                  className="animate-spin h-5 w-5 text-blue-500"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                  />
-                </svg>
-              </div>
-            )}
+  const leftFilterControls = (
+    <div className="space-y-2.5 mb-4">
+      <div className="relative">
+        <input
+          type="text"
+          value={searchName}
+          onChange={(e) => setSearchName(e.target.value)}
+          placeholder={t('pets:search_placeholder')}
+          className="w-full py-2 px-3 border-2 text-xs font-sans focus:outline-none"
+          style={{
+            backgroundColor: 'var(--ws-paper-alt)',
+            borderColor: 'var(--ws-border)',
+            color: 'var(--ws-ink)',
+          }}
+        />
+        {isSearching && (
+          <div className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono" style={{ color: 'var(--ws-ink-muted)' }}>
+            ...
           </div>
+        )}
+      </div>
 
-          <div className="flex items-center mb-4">
-            <label className="flex items-center cursor-pointer">
-              <div className="relative custom-cursor">
-                <input
-                  type="checkbox"
-                  checked={ownedOnly}
-                  onChange={(e) => setOwnedOnly(e.target.checked)}
-                  className="sr-only "
-                />
-                <div className={`w-10 h-4 bg-gray-400 rounded-full shadow-inner ${ownedOnly ? 'bg-blue-500' : ''}`}></div>
-                <div
-                  className={`dot absolute w-6 h-6 bg-white rounded-full shadow -left-1 -top-1 transition ${ownedOnly ? 'transform translate-x-full' : ''}`}
-                ></div>
-              </div>
-              <span className="ml-2 text-color ">{t('pets:filter_owned_only')}</span>
-            </label>
-          </div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center">
+        <label
+          className="flex items-center gap-2 px-2.5 py-1.5 border cursor-pointer text-xs font-sans"
+          style={{
+            backgroundColor: ownedOnly ? 'var(--ws-paper)' : 'var(--ws-paper-alt)',
+            borderColor: ownedOnly ? 'var(--ws-amber)' : 'var(--ws-border-soft)',
+            color: 'var(--ws-ink)',
+          }}
+        >
+          <input
+            type="checkbox"
+            checked={ownedOnly}
+            onChange={(e) => setOwnedOnly(e.target.checked)}
+            className="accent-[var(--ws-amber)]"
+          />
+          <span className="truncate">{t('pets:filter_owned_only')}</span>
+        </label>
 
-          <div className="mb-4">
-            <select
-              value={rarityFilter}
-              onChange={(e) => setRarityFilter(e.target.value)}
-              className="p-2 border rounded-md w-full background-color custom-cursor"
-            >
-              <option value="">{t('pets:select_rarity_placeholder')}</option>
-              {rarityOptions.map((rarity) => (
-                <option key={rarity} value={rarity}>
-                  {t(`pets:rarity.${rarity}`, rarity)}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <select
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-              className="p-2 border rounded-md w-full background-color custom-cursor"
-            >
-              <option value="">{t('pets:select_type_placeholder')}</option>
-              {typeOptions.map((type) => (
-                <option key={type} value={type}>
-                  {t(`pets:type.${type}`, type)}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-4">
-          {pets.map((pet, index) => (
-            <div
-              key={pet.id}
-              ref={index === pets.length - 1 ? lastPetElementRef : null}
-              className="pet-card-container custom-cursor relative"
-            >
-              <PetCard pet={pet} />
-              {ownedOnly && (
-                <div className="mt-2 flex items-center justify-center gap-2">
-                  <button
-                    type="button"
-                    disabled={isCollectionSaving}
-                    aria-label={pet.isFavorite ? 'Bỏ yêu thích' : 'Yêu thích'}
-                    onClick={() => void mutateFavorite(pet)}
-                    className="rounded bg-slate-800 px-2 py-1 text-yellow-300 disabled:opacity-50"
-                  >
-                    {pet.isFavorite ? '★' : '☆'}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={index === 0 || isCollectionSaving}
-                    aria-label="Di chuyển lên"
-                    onClick={() => void movePet(index, -1)}
-                    className="rounded bg-slate-800 px-2 py-1 disabled:opacity-30"
-                  >↑</button>
-                  <button
-                    type="button"
-                    disabled={index === pets.length - 1 || isCollectionSaving}
-                    aria-label="Di chuyển xuống"
-                    onClick={() => void movePet(index, 1)}
-                    className="rounded bg-slate-800 px-2 py-1 disabled:opacity-30"
-                  >↓</button>
-                </div>
-              )}
-            </div>
+        <select
+          value={rarityFilter}
+          onChange={(e) => setRarityFilter(e.target.value)}
+          className="py-1.5 px-2 border text-xs font-sans cursor-pointer"
+          style={{
+            backgroundColor: 'var(--ws-paper-alt)',
+            borderColor: 'var(--ws-border-soft)',
+            color: 'var(--ws-ink)',
+          }}
+        >
+          <option value="">{t('pets:select_rarity_placeholder')}</option>
+          {rarityOptions.map((rarity) => (
+            <option key={rarity} value={rarity}>
+              {t(`pets:rarity.${rarity}`, rarity)}
+            </option>
           ))}
+        </select>
+
+        <select
+          value={typeFilter}
+          onChange={(e) => setTypeFilter(e.target.value)}
+          className="py-1.5 px-2 border text-xs font-sans cursor-pointer"
+          style={{
+            backgroundColor: 'var(--ws-paper-alt)',
+            borderColor: 'var(--ws-border-soft)',
+            color: 'var(--ws-ink)',
+          }}
+        >
+          <option value="">{t('pets:select_type_placeholder')}</option>
+          {typeOptions.map((type) => (
+            <option key={type} value={type}>
+              {t(`pets:type.${type}`, type)}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  );
+
+  const renderLeftList = () => {
+    if (error) {
+      return (
+        <div>
+          {leftFilterControls}
+          <div className="ledger-box p-4 text-center text-xs font-sans" style={{ color: 'var(--ws-crimson)' }}>
+            {error}
+          </div>
         </div>
+      );
+    }
+
+    if (loading && pageNumber === 1) {
+      return (
+        <div>
+          {leftFilterControls}
+          <div className="ledger-box p-6 text-center text-xs font-sans" style={{ color: 'var(--ws-ink-muted)' }}>
+            {t('common:buttons.loading')}
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div>
+        {leftFilterControls}
+
+        {pets.length === 0 ? (
+          <div className="ledger-box p-6 text-center text-xs font-sans" style={{ color: 'var(--ws-ink-muted)' }}>
+            {t('pets:no_more_pets')}
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            {pets.map((pet, index) => (
+              <div
+                key={pet.id}
+                ref={index === pets.length - 1 ? lastPetElementRef : null}
+                className="relative flex flex-col gap-1"
+              >
+                <PetCard
+                  pet={pet}
+                  onSelect={handleSelectPet}
+                  isSelected={pet.id === resolvedSelectedId}
+                />
+                {ownedOnly && (
+                  <div className="flex items-center justify-center gap-1">
+                    <button
+                      type="button"
+                      disabled={isCollectionSaving}
+                      aria-label={pet.isFavorite ? 'Bỏ yêu thích' : 'Yêu thích'}
+                      onClick={() => void mutateFavorite(pet)}
+                      className="px-2 py-0.5 text-xs border cursor-pointer disabled:opacity-50"
+                      style={{
+                        backgroundColor: 'var(--ws-paper)',
+                        borderColor: 'var(--ws-border-soft)',
+                        color: 'var(--ws-brass)',
+                      }}
+                    >
+                      {pet.isFavorite ? '★' : '☆'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={index === 0 || isCollectionSaving}
+                      aria-label="Di chuyển lên"
+                      onClick={() => void movePet(index, -1)}
+                      className="px-2 py-0.5 text-xs border cursor-pointer disabled:opacity-30"
+                      style={{
+                        backgroundColor: 'var(--ws-paper)',
+                        borderColor: 'var(--ws-border-soft)',
+                        color: 'var(--ws-ink)',
+                      }}
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      disabled={index === pets.length - 1 || isCollectionSaving}
+                      aria-label="Di chuyển xuống"
+                      onClick={() => void movePet(index, 1)}
+                      className="px-2 py-0.5 text-xs border cursor-pointer disabled:opacity-30"
+                      style={{
+                        backgroundColor: 'var(--ws-paper)',
+                        borderColor: 'var(--ws-border-soft)',
+                        color: 'var(--ws-ink)',
+                      }}
+                    >
+                      ↓
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
 
         {collectionNotice && (
-          <div role="status" className="mt-4 text-center text-amber-300">{collectionNotice}</div>
+          <div role="status" className="mt-3 text-center text-xs font-sans" style={{ color: 'var(--ws-brass)' }}>
+            {collectionNotice}
+          </div>
         )}
 
         {isSearching && pageNumber > 1 && (
-          <div className="text-center py-4">
-            <svg
-              className="animate-spin h-8 w-8 text-blue-500 mx-auto"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path
-                className="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-              />
-            </svg>
+          <div className="text-center py-3 text-xs font-sans" style={{ color: 'var(--ws-ink-muted)' }}>
+            {t('common:buttons.loading')}
           </div>
         )}
 
         {!hasMore && pets.length > 0 && (
-          <div className="text-center py-4 text-gray-400">{t('pets:no_more_pets')}</div>
-        )}
-
-        {/* Back to Top button */}
-        {showBackToTop && (
-          <button
-            onClick={scrollToTop}
-            className="fixed bottom-4 right-4 sm:hidden bg-blue-500 text-white p-3 rounded-full shadow-lg hover:bg-blue-600 transition-opacity duration-300 z-50"
-          >
-            <svg
-              className="w-6 h-6"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" />
-            </svg>
-          </button>
+          <div className="text-center py-3 text-[11px] font-sans" style={{ color: 'var(--ws-ink-muted)' }}>
+            {t('pets:no_more_pets')}
+          </div>
         )}
       </div>
-    </div>
+    );
+  };
+
+  return (
+    <BookSpread
+      chapter={chapter}
+      leftTitle="Danh mục sinh vật"
+      leftSubtitle="Tìm kiếm, lọc thuộc tính và quản lý bộ sưu tập"
+      rightTitle="Hồ sơ sinh vật"
+      rightSubtitle="Cho ăn tăng cấp, tiến hóa và chọn bạn đồng hành"
+      mobileLeftTabLabel="Danh mục"
+      mobileRightTabLabel="Hồ sơ"
+      leftContent={renderLeftList()}
+      rightContent={
+        resolvedSelectedId ? (
+          <PetDetailPanel embedded petId={resolvedSelectedId} />
+        ) : (
+          <div className="ledger-box p-6 text-center text-xs font-sans" style={{ color: 'var(--ws-ink-muted)' }}>
+            Chọn một sinh vật ở trang bên trái để xem hồ sơ chi tiết.
+          </div>
+        )
+      }
+    />
   );
 };
 

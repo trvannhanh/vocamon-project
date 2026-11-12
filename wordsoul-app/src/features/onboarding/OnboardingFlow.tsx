@@ -1,81 +1,75 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import PrologueIntro from './PrologueIntro';
 import TrialQuiz from './TrialQuiz';
 import StarterPicker from './StarterPicker';
 
-type Step = 'intro' | 'quiz' | 'outro' | 'pick';
-
-// ── Dialogs ────────────────────────────────────────────────────────────────
-const INTRO_DIALOG = [
-    "Chào mừng đến với WordSoul...",
-    "Nơi ngôn ngữ và các sinh vật huyền bí hòa làm một.",
-    "Ta là Giáo sư Oak, người đã dành cả đời nghiên cứu các từ ngữ kỳ diệu.",
-    "Trước khi bắt đầu hành trình, hãy để ta kiểm tra khả năng của bạn!",
-];
-
-const OUTRO_DIALOG = [
-    "Khá lắm! Bạn vừa vượt qua bài kiểm tra tân thủ một cách xuất sắc.",
-    "Ta thấy ở bạn tiềm năng của một nhà thám hiểm từ vựng thực thụ...Nhưng hành trình thực sự chỉ mới bắt đầu.",
-    "Pokemon, sinh vật kì diệu sẽ là người bạn đồng hành trên con đường chinh phục từ vựng của bạn. Mỗi người bạn đồng hành sẽ mang lại một buff đặc biệt trong mỗi phiên học của bạn:",
-    "Hãy chọn cho mình một người bạn đồng hành đầu tiên nhé!",
-];
+type Step = 'intro' | 'quiz' | 'pick' | 'atlas_gift';
 
 interface OnboardingFlowProps {
-    onClose?: () => void;
+  onClose?: () => void;
 }
 
 const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onClose }) => {
-    const navigate = useNavigate();
-    const [step, setStep] = useState<Step>('intro');
+  const { t } = useTranslation('common');
+  const navigate = useNavigate();
+  const [step, setStep] = useState<Step>('intro');
+  const [pickedPetId, setPickedPetId] = useState<number | null>(null);
 
-    const handlePickComplete = (petId: number) => {
-        localStorage.setItem('onboarding_starter_pet_id', String(petId));
-        setTimeout(() => navigate('/register'), 1200);
-    };
+  const introDialog = t('onboarding.intro_lines', { returnObjects: true }) as string[];
+  const atlasGiftDialog = t('onboarding.atlas_gift_lines', { returnObjects: true }) as string[];
 
-    return (
-        <AnimatePresence mode="wait">
-            <motion.div
-                key={step}                          // re-animate on step change
-                className="fixed inset-0 z-[9999]"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
-            >
-                {step === 'intro' && (
-                    <PrologueIntro
-                        dialog={INTRO_DIALOG}
-                        onStart={() => setStep('quiz')}
-                        onStartLabel="⚡ Bắt đầu kiểm tra!"
-                        onExit={onClose}
-                    />
-                )}
+  const handlePickComplete = (petId: number) => {
+    localStorage.setItem('onboarding_starter_pet_id', String(petId));
+    setPickedPetId(petId);
+    setStep('atlas_gift');
+  };
 
-                {step === 'quiz' && (
-                    <TrialQuiz
-                        onComplete={() => setStep('outro')}   // ← outro sau quiz
-                        onExit={onClose}
-                    />
-                )}
+  return (
+    <AnimatePresence mode="wait">
+      <motion.div
+        key={step}
+        className="fixed inset-0 z-[9999]"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.25 }}
+      >
+        {step === 'intro' && (
+          <PrologueIntro
+            dialog={Array.isArray(introDialog) ? introDialog : []}
+            speakerName={t('onboarding.speaker')}
+            onStart={() => setStep('quiz')}
+            onStartLabel={t('onboarding.start_encounter')}
+            onExit={onClose}
+          />
+        )}
 
-                {step === 'outro' && (
-                    <PrologueIntro
-                        dialog={OUTRO_DIALOG}
-                        onStart={() => setStep('pick')}
-                        onStartLabel="🎒 Chọn người bạn đồng hành!"
-                        onExit={onClose}
-                    />
-                )}
+        {step === 'quiz' && (
+          <TrialQuiz
+            onComplete={() => setStep('pick')}
+            onExit={onClose}
+          />
+        )}
 
-                {step === 'pick' && (
-                    <StarterPicker onPicked={handlePickComplete} />
-                )}
-            </motion.div>
-        </AnimatePresence>
-    );
+        {step === 'pick' && <StarterPicker onPicked={handlePickComplete} />}
+
+        {step === 'atlas_gift' && (
+          <PrologueIntro
+            dialog={Array.isArray(atlasGiftDialog) ? atlasGiftDialog : []}
+            speakerName={t('onboarding.speaker')}
+            showAtlasToken
+            pickedPetId={pickedPetId}
+            onStart={() => navigate('/register')}
+            onStartLabel={t('onboarding.cta_sign_cover')}
+            onExit={onClose}
+          />
+        )}
+      </motion.div>
+    </AnimatePresence>
+  );
 };
 
 export default OnboardingFlow;

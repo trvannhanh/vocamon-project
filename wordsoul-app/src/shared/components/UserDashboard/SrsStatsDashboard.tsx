@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useSettings } from '../../../store/SettingsContext';
 import { Doughnut, Bar } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
@@ -45,10 +46,15 @@ const LEVEL_LABELS: Record<number, string> = {
 };
 
 const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
+  const { isDarkMode } = useSettings();
+  const chartTextColor = isDarkMode ? '#f3ead8' : '#1e232c';
+  const chartGridColor = isDarkMode ? 'rgba(243, 234, 216, 0.14)' : 'rgba(30, 35, 44, 0.14)';
+  const chartSliceBorder = isDarkMode ? '#14171f' : '#efe3c6';
+
   if (!progress) {
     return (
-      <div className="pokemon-background pixel-border rounded-xl p-6 mt-6 animate-pulse">
-        <p className="font-pixel text-xs text-gray-400 text-center">Đang tải dữ liệu học...</p>
+      <div className="ledger-box p-4 sm:p-5 animate-pulse">
+        <p className="font-sans text-xs text-center" style={{ color: 'var(--ws-ink-muted)' }}>Đang tải dữ liệu học...</p>
       </div>
     );
   }
@@ -67,19 +73,29 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
 
   if (totalWords === 0) {
     return (
-      <div className="pokemon-background pixel-border rounded-xl p-5 mt-6 text-center space-y-4">
-        <h3 className="font-pixel text-lg text-yellow-300 border-b border-gray-700 pb-2 text-left">
-          TIẾN TRÌNH HỌC TẬP
+      <div className="ledger-box p-4 sm:p-5 text-center space-y-4">
+        <h3
+          className="font-pixel text-sm sm:text-base font-bold border-b pb-2 text-left"
+          style={{ color: 'var(--ws-brass)', borderColor: 'var(--ws-border-soft)' }}
+        >
+          Tiến trình học tập (SRS)
         </h3>
-        <div className="py-6 flex flex-col items-center">
-          <span className="text-4xl mb-3 animate-pulse">📚</span>
-          <p className="font-pixel text-xs text-yellow-400">CHƯA CÓ TIẾN TRÌNH HỌC TẬP</p>
-          <p className="font-pixel text-[9px] text-gray-400 mt-2 max-w-sm leading-relaxed">
-            Hệ thống lặp lại ngắt quãng của Vocamon sẽ phân tích độ khó từ vựng, chuỗi nhớ đúng và tốc độ phản xạ của bạn khi bạn bắt đầu học để vẽ biểu đồ não bộ!
+        <div className="py-5 flex flex-col items-center">
+          <p className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-ink)' }}>CHƯA CÓ TIẾN TRÌNH HỌC TẬP</p>
+          <p className="font-sans text-xs mt-2 max-w-sm leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
+            Hệ thống lặp lại ngắt quãng SM-2 ghi nhận độ ổn định từng từ và tốc độ phản xạ sau mỗi phiên học.
           </p>
           <Link to="/vocabularySet" className="mt-4">
-            <button className="bg-yellow-500 hover:bg-yellow-400 text-black px-4 py-2 rounded font-pixel text-xs border border-black hover:shadow-lg transition-transform hover:scale-105 active:translate-y-0.5">
-              HỌC TỪ VỰNG NGAY
+            <button
+              type="button"
+              className="px-4 py-2 font-pixel text-xs font-bold border-2 cursor-pointer"
+              style={{
+                backgroundColor: 'var(--ws-amber)',
+                borderColor: 'var(--ws-border)',
+                color: '#14171f',
+              }}
+            >
+              Mở Cổ thư từ vựng
             </button>
           </Link>
         </div>
@@ -106,7 +122,7 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
       {
         data: chartData,
         backgroundColor: chartColors,
-        borderColor: '#000',
+        borderColor: chartSliceBorder,
         borderWidth: 2,
       },
     ],
@@ -119,8 +135,8 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
       legend: {
         position: 'bottom' as const,
         labels: {
-          color: '#fff',
-          font: { family: 'PokemonClassic', size: 8 },
+          color: chartTextColor,
+          font: { family: "'Noto Sans', sans-serif", size: 11 },
           padding: 10,
         },
       },
@@ -140,8 +156,8 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
       {
         label: 'Số từ đã ôn',
         data: weeklyActivities.map((a) => a.count),
-        backgroundColor: 'rgba(255, 215, 0, 0.8)',
-        borderColor: '#FFD700',
+        backgroundColor: isDarkMode ? 'rgba(245, 158, 11, 0.78)' : 'rgba(217, 119, 6, 0.78)',
+        borderColor: isDarkMode ? '#f59e0b' : '#b45309',
         borderWidth: 1.5,
       },
     ],
@@ -158,15 +174,15 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
         beginAtZero: true,
         ticks: {
           stepSize: 1,
-          color: '#fff',
-          font: { family: 'PokemonClassic', size: 9 },
+          color: chartTextColor,
+          font: { family: "'Noto Sans', sans-serif", size: 11 },
         },
-        grid: { color: 'rgba(255, 255, 255, 0.1)' },
+        grid: { color: chartGridColor },
       },
       x: {
         ticks: {
-          color: '#fff',
-          font: { family: 'PokemonClassic', size: 9 },
+          color: chartTextColor,
+          font: { family: "'Noto Sans', sans-serif", size: 11 },
         },
         grid: { display: false },
       },
@@ -174,13 +190,16 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
   };
 
   return (
-    <div className="pokemon-background pixel-border rounded-xl p-5 mt-6 space-y-6">
-      <h3 className="font-pixel text-lg text-yellow-300 border-b border-gray-700 pb-2">
-        TIẾN TRÌNH HỌC TẬP
+    <div className="ledger-box p-4 sm:p-5 space-y-5">
+      <h3
+        className="font-pixel text-sm sm:text-base font-bold border-b pb-2"
+        style={{ color: 'var(--ws-brass)', borderColor: 'var(--ws-border-soft)' }}
+      >
+        Tiến trình học tập (SRS)
       </h3>
 
       {/* Top row: Memory distribution circle vs Statistics text cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
         {/* Doughnut Chart representing memory segments */}
         <div className="relative flex flex-col items-center">
           <div className="w-full h-44 sm:h-48">
@@ -188,43 +207,55 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
           </div>
           {/* Centered count label inside the doughnut hole */}
           <div className="absolute top-[38%] left-1/2 -translate-y-1/2 -translate-x-1/2 flex flex-col items-center pointer-events-none">
-            <span className="font-press text-xs text-yellow-400">{totalWords}</span>
-            <span className="font-pixel text-[8px] text-gray-400 mt-0.5">TỪ HỌC</span>
+            <span className="font-mono text-sm font-bold" style={{ color: 'var(--ws-brass)' }}>{totalWords}</span>
+            <span className="font-sans text-[10px]" style={{ color: 'var(--ws-ink-muted)' }}>Từ học</span>
           </div>
         </div>
 
         {/* Cognitive Metric Cards */}
         <div className="grid grid-cols-2 md:grid-cols-1 gap-3">
           {/* Retention score card */}
-          <div className="bg-black/60 p-3 rounded-lg border border-gray-700">
-            <span className="font-pixel text-[9px] text-gray-400 block uppercase">
+          <div
+            className="p-3 border"
+            style={{
+              backgroundColor: 'var(--ws-paper-alt)',
+              borderColor: 'var(--ws-border-soft)',
+            }}
+          >
+            <span className="font-pixel text-[10px] font-bold block uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
               Tỉ lệ ghi nhớ
             </span>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="font-press text-sm text-green-400">
+              <span className="font-mono text-base font-bold" style={{ color: 'var(--ws-emerald)' }}>
                 {retentionRate}%
               </span>
-              <span className="font-pixel text-[8px] text-gray-500">SM-2</span>
+              <span className="font-mono text-[10px]" style={{ color: 'var(--ws-ink-muted)' }}>SM-2</span>
             </div>
-            <p className="font-pixel text-[8px] text-gray-400 mt-1 leading-normal">
+            <p className="font-sans text-[11px] mt-1 leading-snug" style={{ color: 'var(--ws-ink-muted)' }}>
               {retentionRate > 85
-                ? 'Tốt! Độ giữ chân từ ổn định.'
-                : 'Cần ôn tập đúng hẹn để cải thiện.'}
+                ? 'Độ giữ chân từ ổn định.'
+                : 'Cần ôn tập đúng hạn để cải thiện.'}
             </p>
           </div>
 
           {/* Recall response time card */}
-          <div className="bg-black/60 p-3 rounded-lg border border-gray-700">
-            <span className="font-pixel text-[9px] text-gray-400 block uppercase">
+          <div
+            className="p-3 border"
+            style={{
+              backgroundColor: 'var(--ws-paper-alt)',
+              borderColor: 'var(--ws-border-soft)',
+            }}
+          >
+            <span className="font-pixel text-[10px] font-bold block uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
               Tốc độ phản xạ
             </span>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="font-press text-sm text-cyan-400">
+              <span className="font-mono text-base font-bold" style={{ color: 'var(--ws-soul)' }}>
                 {averageRecallSpeed}s
               </span>
-              <span className="font-pixel text-[8px] text-gray-500">giây</span>
+              <span className="font-sans text-[10px]" style={{ color: 'var(--ws-ink-muted)' }}>giây</span>
             </div>
-            <p className="font-pixel text-[8px] text-gray-400 mt-1 leading-normal">
+            <p className="font-sans text-[11px] mt-1 leading-snug" style={{ color: 'var(--ws-ink-muted)' }}>
               Thời gian trung bình để đưa ra đáp án.
             </p>
           </div>
@@ -232,8 +263,8 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
       </div>
 
       {/* Bottom Section: Weekly review activity frequency */}
-      <div className="border-t border-gray-700/60 pt-4">
-        <h4 className="font-pixel text-xs text-gray-300 mb-2">
+      <div className="border-t pt-4" style={{ borderColor: 'var(--ws-border-soft)' }}>
+        <h4 className="font-pixel text-xs font-bold mb-2" style={{ color: 'var(--ws-ink)' }}>
           Tần suất ôn tập (7 ngày qua)
         </h4>
         <div className="w-full h-36">

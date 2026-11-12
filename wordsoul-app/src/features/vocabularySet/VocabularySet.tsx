@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDebounce } from 'use-debounce';
 import { useTranslation } from 'react-i18next';
 import { deleteVocabularySet, fetchGroupedVocabularySets, fetchUserVocabularySets, fetchVocabularySets } from '../../services/vocabularySet';
@@ -11,8 +11,8 @@ import WorldMap, { HOTSPOTS } from './WorldMap';
 import RecommendedSetsBox from '../../shared/components/UserDashboard/RecommendedSetsBox';
 import { getUserProgress } from '../../services/user';
 import type { RecommendedSetDto } from '../../types/UserDto';
-
-type ViewTab = 'list' | 'map';
+import { BOOK_CHAPTERS, BookSpread } from '../../shared/components/book-shell';
+import { Plus, Search, X } from 'lucide-react';
 
 const Spinner = () => (
     <div className="absolute right-2 top-1/2 -translate-y-1/2">
@@ -30,93 +30,29 @@ const CardSlider = ({ items, onDelete, prefixSlot, currentUserId }: {
     prefixSlot?: React.ReactNode;
     currentUserId?: number;
 }) => {
-    const trackRef = useRef<HTMLDivElement>(null);
-    const [canPrev, setCanPrev] = useState(false);
-    const [canNext, setCanNext] = useState(false);
-
-    const CARD_W = 288; // card width
-
-    const scroll = (dir: 1 | -1) => {
-        trackRef.current?.scrollBy({ left: dir * CARD_W * 2, behavior: 'smooth' });
-    };
-
-    const checkScroll = () => {
-        const el = trackRef.current;
-        if (!el) return;
-        setCanPrev(el.scrollLeft > 4);
-        setCanNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-    };
-
-    useEffect(() => {
-        const el = trackRef.current;
-        if (!el) return;
-        // defer so layout is complete
-        const t = setTimeout(checkScroll, 50);
-        el.addEventListener('scroll', checkScroll, { passive: true });
-        return () => { clearTimeout(t); el.removeEventListener('scroll', checkScroll); };
-    }, [items]);
-
-    const NavBtn = ({ dir }: { dir: 1 | -1 }) => {
-        const active = dir === -1 ? canPrev : canNext;
-        return (
-            <button
-                onClick={() => scroll(dir)}
-                disabled={!active}
-                className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center border transition-all self-center
-                    ${active
-                        ? 'bg-gray-700 hover:bg-gray-600 border-gray-500 text-white custom-cursor shadow'
-                        : 'bg-gray-900 border-gray-700 text-gray-600 cursor-default'}`}
-            >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                        d={dir === -1 ? 'M15 19l-7-7 7-7' : 'M9 5l7 7-7 7'} />
-                </svg>
-            </button>
-        );
-    };
-
     return (
-        <div className="flex items-center gap-2">
-            <NavBtn dir={-1} />
-            {/* Track */}
-            <div
-                ref={trackRef}
-                className="flex-1 flex gap-4 overflow-x-auto pb-2 items-stretch"
-                style={{ scrollSnapType: 'x mandatory', scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-            >
-                {prefixSlot}
-                {items.map((item, idx) => (
-                    <div
-                        key={item.id}
-                        className="flex-shrink-0 w-64 sm:w-72 self-stretch"
-                        style={{
-                            scrollSnapAlign: 'start',
-                            animation: `fadeSlideIn 0.3s ease both`,
-                            animationDelay: `${idx * 0.05}s`,
-                        }}
-                    >
-                        <Card
-                            title={item.title}
-                            description={item.description || 'Không có mô tả'}
-                            theme={item.theme}
-                            difficultyLevel={item.difficultyLevel}
-                            image={item.imageUrl || ''}
-                            vocabularySetid={item.id}
-                            isPublic={item.isPublic}
-                            isOwned={item.isOwned}
-                            createdByUsername={item.createdByUsername || 'Unknown'}
-                            onDelete={onDelete && item.createdById != null && item.createdById === currentUserId ? () => onDelete(item.id) : undefined}
-                        />
-                    </div>
-                ))}
-            </div>
-            <NavBtn dir={1} />
-            <style>{`
-                @keyframes fadeSlideIn {
-                    from { opacity: 0; transform: translateX(20px); }
-                    to   { opacity: 1; transform: translateX(0); }
-                }
-            `}</style>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
+            {prefixSlot}
+            {items.map((item) => (
+                <div key={item.id} className="h-full">
+                    <Card
+                        title={item.title}
+                        description={item.description || 'Không có mô tả'}
+                        theme={item.theme}
+                        difficultyLevel={item.difficultyLevel}
+                        image={item.imageUrl || ''}
+                        vocabularySetid={item.id}
+                        isPublic={item.isPublic}
+                        isOwned={item.isOwned}
+                        createdByUsername={item.createdByUsername || 'Unknown'}
+                        onDelete={
+                            onDelete && item.createdById != null && item.createdById === currentUserId
+                                ? () => onDelete(item.id)
+                                : undefined
+                        }
+                    />
+                </div>
+            ))}
         </div>
     );
 };
@@ -137,9 +73,6 @@ const VocabularySetsPage = () => {
     const { user } = useAuth();
     const navigate = useNavigate();
 
-    const [activeTab, setActiveTab] = useState<ViewTab>('list');
-
-    // --- List tab state ---
     const [tierSets, setTierSets] = useState<Record<string, VocabularySetDto[]>>({});
     const [mySets, setMySets] = useState<VocabularySetDto[]>([]);
     const [refreshKey, setRefreshKey] = useState(0);
@@ -185,7 +118,6 @@ const VocabularySetsPage = () => {
     const [loading, setLoading] = useState(true);
     const [isSearching, setIsSearching] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [showBackToTop, setShowBackToTop] = useState(false);
 
     // Load list-view data
     useEffect(() => {
@@ -239,196 +171,291 @@ const VocabularySetsPage = () => {
         load();
     }, [activeTheme, debouncedSearchTitle]);
 
-    useEffect(() => {
-        const h = () => setShowBackToTop(window.scrollY > 300);
-        window.addEventListener('scroll', h);
-        return () => window.removeEventListener('scroll', h);
-    }, []);
-
     const activeSpot = HOTSPOTS.find(h => h.theme === activeTheme);
+    const chapter = BOOK_CHAPTERS[2];
 
-    const SearchBar = (
-        <div className="mb-6 relative flex-grow">
-            <input
-                type="text"
-                value={searchTitle}
-                onChange={e => setSearchTitle(e.target.value)}
-                placeholder={t('vocabulary:search_placeholder')}
-                className="w-full p-2 sm:p-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-            {isSearching && <Spinner />}
-        </div>
-    );
-
-    if (loading) {
-        return (
-            <div className="background-color pt-13 text-color min-h-screen overflow-auto">
-                <div className="container mx-auto p-4 sm:p-6 lg:p-8 w-full sm:w-10/12 lg:w-7/12">
-                    {SearchBar}
-                    <Skeleton type="cards" />
-                </div>
-            </div>
-        );
-    }
-
-    if (error) {
-        return (
-            <div className="background-color pt-13 text-white min-h-screen overflow-auto">
-                <div className="container mx-auto p-4 sm:p-6 lg:p-8 w-full sm:w-10/12 lg:w-7/12 text-center py-8">
-                    <p className="text-base sm:text-lg text-red-500">{error}</p>
-                    <button onClick={() => window.location.reload()} className="mt-2 text-blue-500 hover:text-blue-400">{t('common:buttons.retry')}</button>
-                </div>
-            </div>
-        );
-    }
-
-    return (
-        <div className="review-box-background bg-fixed pt-13 text-color min-h-screen overflow-auto">
-            <div className="container mx-auto p-4 sm:p-6 lg:p-8 w-full sm:w-10/12 lg:w-7/12">
-                {SearchBar}
-
-                {/* Tab switcher */}
-                <div className="flex gap-1 mb-6 border-b border-gray-600">
-                    {(['list', 'map'] as ViewTab[]).map(tab => (
-                        <button
-                            key={tab}
-                            onClick={() => setActiveTab(tab)}
-                            className={`px-5 py-2 text-sm font-semibold rounded-t-lg transition-all duration-150 ${activeTab === tab
-                                ? 'bg-blue-600 text-white border border-b-0 border-blue-600'
-                                : 'text-gray-400 hover:text-white hover:bg-gray-700'
-                                }`}
-                        >
-                            {tab === 'list' ? t('vocabulary:title') : 'Map'}
-                        </button>
-                    ))}
-                </div>
-
-                {/* ── LIST TAB ─────────────────────────────────── */}
-                {activeTab === 'list' && (
-                    <>
-                        {/* Gợi ý cho bạn */}
-                        {user && recommendedSets.length > 0 && (
-                            <section className="mb-10 animate-fade-in">
-                                <RecommendedSetsBox
-                                    recommendedSets={recommendedSets}
-                                    onAdded={() => {
-                                        setRefreshKey(k => k + 1);
-                                    }}
-                                />
-                            </section>
-                        )}
-
-                        {/* My Sets */}
-                        {user && (
-                            <section className="mb-10">
-                                <div className="flex items-center gap-3 mb-4 flex-wrap">
-                                    <h2 className="pixel-text-outline font-pixel text-xl sm:text-2xl font-bold">Bộ từ vựng của tôi</h2>
-                                    <div className="flex rounded-lg font-pixel overflow-hidden border border-gray-600 text-xs">
-                                        <button
-                                            onClick={() => setMySetFilter('all')}
-                                            className={`px-3 py-1 transition-colors ${mySetFilter === 'all' ? 'bg-blue-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}`}
-                                        >Tất cả</button>
-                                        <button
-                                            onClick={() => setMySetFilter('owned')}
-                                            className={`px-3 py-1 transition-colors ${mySetFilter === 'owned' ? 'bg-blue-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}`}
-                                        >Do tôi tạo</button>
-                                    </div>
-                                </div>
-                                {(() => {
-                                    const displayedSets = mySetFilter === 'owned'
-                                        ? mySets.filter(s => s.createdById != null && s.createdById === user.id)
-                                        : mySets;
-                                    return displayedSets.length === 0 ? (
-                                        <div
-                                            onClick={() => navigate('/vocabulary-sets/create')}
-                                            className="inline-flex items-center gap-2 border border-dashed border-gray-500 rounded-xl px-6 py-4 cursor-pointer hover:border-blue-500 hover:text-blue-400 transition-all"
-                                        >
-                                            <span className="text-2xl">+</span>
-                                            <span className="text-sm text-gray-400">Tạo bộ từ vựng mới</span>
-                                        </div>
-                                    ) : (
-                                        <CardSlider
-                                            items={displayedSets}
-                                            currentUserId={user.id}
-                                            onDelete={(id) => handleDeleteSet(id)}
-                                            prefixSlot={
-                                                <div
-                                                    onClick={() => navigate('/vocabulary-sets/create')}
-                                                    className="flex-shrink-0 w-64 sm:w-72 border border-dashed border-gray-500 rounded-xl flex items-center justify-center gap-2 cursor-pointer hover:border-blue-500 hover:text-blue-400 transition-all min-h-[160px]"
-                                                    style={{ scrollSnapAlign: 'start' }}
-                                                >
-                                                    <span className="text-2xl">+</span>
-                                                </div>
-                                            }
-                                        />
-                                    );
-                                })()}
-                            </section>
-                        )}
-
-                        {/* Per-theme sections */}
-                        {Object.keys(tierSets).map(theme => {
-                            const sets = tierSets[theme] ?? [];
-                            if (sets.length === 0) return null;
-                            return (
-                                <section key={theme} className="mb-10">
-                                    <h2 className="pixel-text-outline font-pixel text-lg sm:text-xl font-bold mb-3">
-                                        {THEME_LABELS[theme] ?? theme}
-                                    </h2>
-                                    <CardSlider
-                                        items={sets}
-                                        currentUserId={user?.id}
-                                        onDelete={user ? (id) => handleDeleteSet(id) : undefined}
-                                    />
-                                </section>
-                            );
-                        })}
-                    </>
+    const searchAndCreateBar = (
+        <div className="flex flex-col sm:flex-row gap-2 mb-4">
+            <div className="relative flex-1">
+                <Search
+                    className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    style={{ color: 'var(--ws-ink-muted)' }}
+                />
+                <input
+                    type="text"
+                    value={searchTitle}
+                    onChange={e => setSearchTitle(e.target.value)}
+                    placeholder={t('vocabulary:search_placeholder')}
+                    className="w-full py-2 pl-9 pr-8 border-2 text-xs sm:text-sm font-sans focus:outline-none"
+                    style={{
+                        backgroundColor: 'var(--ws-paper-alt)',
+                        borderColor: 'var(--ws-border)',
+                        color: 'var(--ws-ink)',
+                    }}
+                />
+                {searchTitle && (
+                    <button
+                        type="button"
+                        onClick={() => setSearchTitle('')}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                        style={{ color: 'var(--ws-ink-muted)' }}
+                        aria-label={t('common:buttons.close')}
+                    >
+                        <X className="w-3.5 h-3.5" />
+                    </button>
                 )}
-
-                {/* ── MAP TAB ──────────────────────────────────── */}
-                {activeTab === 'map' && (
-                    <>
-                        <WorldMap activeTheme={activeTheme} onSelect={setActiveTheme} />
-
-                        <section className="mt-6">
-                            {activeTheme && activeSpot ? (
-                                <>
-                                    <h2 className="text-xl sm:text-2xl font-bold mb-1 flex items-center gap-2">
-                                        <span className="inline-block w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: activeSpot.color }} />
-                                        {activeSpot.viLabel}
-                                        <span className="text-sm font-normal text-gray-400">— {activeSpot.label}</span>
-                                    </h2>
-                                    <p className="text-xs text-gray-500 mb-4">Theme: {activeTheme}</p>
-                                    {themeLoading
-                                        ? <Skeleton type="cards" />
-                                        : themeSets.length === 0
-                                            ? <p className="text-sm text-gray-500">Chưa có bộ từ vựng nào ở khu vực này.</p>
-                                            : <CardSlider items={themeSets} />
-                                    }
-                                </>
-                            ) : (
-                                <div className="text-center py-12 text-gray-500">
-                                    <p className="text-5xl mb-3">🗺️</p>
-                                    <p className="text-base">Chọn một khu vực trên bản đồ để xem bộ từ vựng</p>
-                                </div>
-                            )}
-                        </section>
-                    </>
+                {isSearching && (
+                    <div className="absolute right-8 top-1/2 -translate-y-1/2">
+                        <Spinner />
+                    </div>
                 )}
             </div>
 
-            {showBackToTop && (
+            {user && (
                 <button
-                    onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                    className="fixed bottom-4 right-4 sm:hidden bg-blue-500 text-white p-3 rounded-full shadow-lg hover:bg-blue-600 z-50"
+                    type="button"
+                    onClick={() => navigate('/vocabulary-sets/create')}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 font-pixel text-xs font-bold border-2 shrink-0 cursor-pointer"
+                    style={{
+                        backgroundColor: 'var(--ws-amber)',
+                        borderColor: 'var(--ws-border)',
+                        color: '#14171f',
+                    }}
                 >
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" />
-                    </svg>
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Tạo bộ từ</span>
                 </button>
             )}
         </div>
+    );
+
+    const renderLeftMapPage = () => (
+        <div className="space-y-4">
+            <WorldMap activeTheme={activeTheme} onSelect={setActiveTheme} />
+
+            {activeTheme && activeSpot ? (
+                <div
+                    className="ledger-box p-3 flex items-center justify-between gap-2"
+                    style={{ borderColor: activeSpot.color }}
+                >
+                    <div className="flex items-center gap-2 min-w-0">
+                        <span
+                            className="inline-block w-3 h-3 rounded-full shrink-0"
+                            style={{ backgroundColor: activeSpot.color }}
+                        />
+                        <div className="min-w-0">
+                            <div className="font-pixel text-xs font-bold truncate" style={{ color: 'var(--ws-ink)' }}>
+                                {activeSpot.viLabel} · {activeSpot.label}
+                            </div>
+                            <p className="font-sans text-[11px] truncate" style={{ color: 'var(--ws-ink-muted)' }}>
+                                Đang lọc bộ từ thuộc vùng {activeSpot.viLabel}
+                            </p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setActiveTheme(null)}
+                        className="px-2.5 py-1 font-pixel text-[11px] border shrink-0 cursor-pointer"
+                        style={{
+                            backgroundColor: 'var(--ws-paper)',
+                            borderColor: 'var(--ws-border-soft)',
+                            color: 'var(--ws-ink)',
+                        }}
+                    >
+                        Xem tất cả
+                    </button>
+                </div>
+            ) : (
+                <div className="ledger-box p-3">
+                    <p className="font-sans text-xs leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
+                        Chọn một vùng chủ đề trên bản đồ để lọc nhanh các bộ từ tương ứng ở trang bên cạnh.
+                    </p>
+                </div>
+            )}
+        </div>
+    );
+
+    const renderRightCatalogPage = () => {
+        if (loading) {
+            return (
+                <div>
+                    {searchAndCreateBar}
+                    <Skeleton type="cards" />
+                </div>
+            );
+        }
+
+        if (error) {
+            return (
+                <div>
+                    {searchAndCreateBar}
+                    <div className="ledger-box p-5 text-center space-y-3">
+                        <p className="text-sm font-sans" style={{ color: 'var(--ws-crimson)' }}>{error}</p>
+                        <button
+                            type="button"
+                            onClick={() => window.location.reload()}
+                            className="px-4 py-1.5 font-pixel text-xs font-bold border-2 cursor-pointer"
+                            style={{
+                                backgroundColor: 'var(--ws-amber)',
+                                borderColor: 'var(--ws-border)',
+                                color: '#14171f',
+                            }}
+                        >
+                            {t('common:buttons.retry')}
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
+        if (activeTheme && activeSpot) {
+            return (
+                <div className="space-y-4">
+                    {searchAndCreateBar}
+                    <div className="flex items-center justify-between gap-2 pb-2 border-b" style={{ borderColor: 'var(--ws-border-soft)' }}>
+                        <div className="flex items-center gap-2 min-w-0">
+                            <span className="inline-block w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: activeSpot.color }} />
+                            <h3 className="font-pixel text-sm font-bold truncate" style={{ color: 'var(--ws-ink)' }}>
+                                {activeSpot.viLabel} ({themeSets.length})
+                            </h3>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setActiveTheme(null)}
+                            className="text-xs font-pixel underline cursor-pointer shrink-0"
+                            style={{ color: 'var(--ws-brass)' }}
+                        >
+                            Bỏ lọc vùng
+                        </button>
+                    </div>
+
+                    {themeLoading ? (
+                        <Skeleton type="cards" />
+                    ) : themeSets.length === 0 ? (
+                        <div className="ledger-box p-5 text-center text-xs font-sans" style={{ color: 'var(--ws-ink-muted)' }}>
+                            Chưa có bộ từ vựng nào ở khu vực này.
+                        </div>
+                    ) : (
+                        <CardSlider
+                            items={themeSets}
+                            currentUserId={user?.id}
+                            onDelete={user ? (id) => handleDeleteSet(id) : undefined}
+                        />
+                    )}
+                </div>
+            );
+        }
+
+        const displayedMySets = mySetFilter === 'owned' && user
+            ? mySets.filter(s => s.createdById != null && s.createdById === user.id)
+            : mySets;
+
+        return (
+            <div className="space-y-5">
+                {searchAndCreateBar}
+
+                {user && recommendedSets.length > 0 && (
+                    <RecommendedSetsBox
+                        recommendedSets={recommendedSets}
+                        onAdded={() => {
+                            setRefreshKey(k => k + 1);
+                        }}
+                    />
+                )}
+
+                {user && (
+                    <section className="space-y-3">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <h3 className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-brass)' }}>
+                                Bộ từ vựng của tôi
+                            </h3>
+                            <div className="flex font-pixel border text-[11px]" style={{ borderColor: 'var(--ws-border)' }}>
+                                <button
+                                    type="button"
+                                    onClick={() => setMySetFilter('all')}
+                                    className="px-2.5 py-1 cursor-pointer transition-colors"
+                                    style={{
+                                        backgroundColor: mySetFilter === 'all' ? 'var(--ws-amber)' : 'var(--ws-paper-alt)',
+                                        color: mySetFilter === 'all' ? '#14171f' : 'var(--ws-ink-muted)',
+                                        fontWeight: mySetFilter === 'all' ? 700 : 400,
+                                    }}
+                                >
+                                    Tất cả
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setMySetFilter('owned')}
+                                    className="px-2.5 py-1 cursor-pointer transition-colors"
+                                    style={{
+                                        backgroundColor: mySetFilter === 'owned' ? 'var(--ws-amber)' : 'var(--ws-paper-alt)',
+                                        color: mySetFilter === 'owned' ? '#14171f' : 'var(--ws-ink-muted)',
+                                        fontWeight: mySetFilter === 'owned' ? 700 : 400,
+                                    }}
+                                >
+                                    Do tôi tạo
+                                </button>
+                            </div>
+                        </div>
+
+                        {displayedMySets.length === 0 ? (
+                            <button
+                                type="button"
+                                onClick={() => navigate('/vocabulary-sets/create')}
+                                className="w-full py-4 border-2 border-dashed flex items-center justify-center gap-2 text-xs font-pixel cursor-pointer"
+                                style={{
+                                    borderColor: 'var(--ws-border-soft)',
+                                    color: 'var(--ws-ink-muted)',
+                                    backgroundColor: 'var(--ws-paper-alt)',
+                                }}
+                            >
+                                <Plus className="w-4 h-4" />
+                                <span>Tạo bộ từ vựng mới</span>
+                            </button>
+                        ) : (
+                            <CardSlider
+                                items={displayedMySets}
+                                currentUserId={user.id}
+                                onDelete={(id) => handleDeleteSet(id)}
+                            />
+                        )}
+                    </section>
+                )}
+
+                {Object.keys(tierSets).map(theme => {
+                    const sets = tierSets[theme] ?? [];
+                    if (sets.length === 0) return null;
+                    return (
+                        <section key={theme} className="space-y-2.5">
+                            <h3
+                                className="font-pixel text-sm font-bold pb-1 border-b"
+                                style={{ color: 'var(--ws-ink)', borderColor: 'var(--ws-border-soft)' }}
+                            >
+                                {THEME_LABELS[theme] ?? theme}
+                            </h3>
+                            <CardSlider
+                                items={sets}
+                                currentUserId={user?.id}
+                                onDelete={user ? (id) => handleDeleteSet(id) : undefined}
+                            />
+                        </section>
+                    );
+                })}
+            </div>
+        );
+    };
+
+    return (
+        <BookSpread
+            chapter={chapter}
+            leftTitle="Bản đồ thực địa"
+            leftSubtitle="16 vùng chủ đề từ vựng trên bản đồ"
+            rightTitle={t('vocabulary:title')}
+            rightSubtitle="Bộ từ cá nhân, gợi ý và kho chủ đề"
+            mobileLeftTabLabel="Bản đồ"
+            mobileRightTabLabel="Cổ thư"
+            leftContent={renderLeftMapPage()}
+            rightContent={renderRightCatalogPage()}
+        />
     );
 };
 
