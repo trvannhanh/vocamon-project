@@ -19,6 +19,7 @@ Trạng thái hợp lệ: `Chưa bắt đầu`, `Đang thực hiện`, `Bị ch�
 | **FND-002** | Database | Xử lý lỗi Check Constraint & Trigger trên bảng `BattleSessions` | **Hoàn thành** | Backfill dữ liệu legacy trong migration, cấu hình `table.HasTrigger(...)` trong DbContext, xử lý an toàn khi hết hạn từ `MatchInit` (commit `596ae60`). |
 | **FND-003** | Quy trình | Làm sạch tài liệu, quy trình làm việc và kế hoạch dự án | **Hoàn thành** | Lưu trữ 500+ file thủ tục vào `docs/archive/`, xây dựng bộ Core Docs (`ARCHITECTURE`, `DEVELOPMENT_GUIDE`, `ROADMAP`, `TASKS`, `DECISIONS`), chuẩn hóa Developer Workflow. |
 | **FND-004** | Web (`wordsoul-app`) | Triển khai kiến trúc giao diện **Grimoire Book OS** (ADR-008) | **Hoàn thành** | Chuyển toàn bộ Layer 0 (Thực địa ➔ Bìa sách Login), Layer 1 (`BookShellLayout` Chương I–V + Phụ lục), Layer 2 (Phiên học/Phát âm/Đấu trường) sang dual-theme Daylight Parchment / Midnight Grimoire, loại bỏ Header/Footer cũ; `vitest` (39/39), `eslint` (0 lỗi), `tsc -b && vite build` đạt chuẩn. |
+| **FND-005** | Web (`wordsoul-app`) | Chuẩn hóa đa ngôn ngữ VI/EN đồng bộ và tinh gọn điều hướng sách | **Hoàn thành** | Bổ sung namespace `learning`, chuẩn hóa 10/10 file locale `vi`/`en` (khớp 100% khóa), i18n hóa toàn bộ các phân hệ học tập, phát âm, PvP, Gym, cộng đồng, từ vựng, thú cưng và quản trị cùng phần tinh gọn bookmark/bố cục `book-shell`; `eslint` (0 lỗi), `tsc -b && vite build`, `vitest` (39/39) đạt chuẩn. |
 
 ---
 
