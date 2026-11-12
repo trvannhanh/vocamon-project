@@ -26,8 +26,9 @@ Toàn bộ tài liệu vận hành và phát triển của dự án được t�
 3. 🗺️ **[ROADMAP.md](./ROADMAP.md)**: Lộ trình phát triển sản phẩm theo các Milestone thực tế (Core Learning Loop, Pet System, Battle Arena, Gamification & AI Integration).
 4. 📋 **[TASKS.md](./TASKS.md)**: Bảng theo dõi công việc và Backlog tính năng đang thực hiện.
 5. ⚖️ **[DECISIONS.md](./DECISIONS.md)**: Sổ ghi nhận các quyết định kiến trúc cốt lõi (Architecture Decision Records - ADR) có hiệu lực lâu dài.
-6. 📖 **[specs/](./specs/README.md)**: Đặc tả chi tiết các module nghiệp vụ (Học từ vựng, SRS SM-2, Pet & Tiến hóa, Đấu trường, Daily Quest, Thành tựu).
-7. 📦 **[archive/](./archive/)**: Kho lưu trữ các tài liệu, biên bản và báo cáo của các giai đoạn trước đây.
+6. 🎨 **[UI_GRIMOIRE_SYSTEM.md](./UI_GRIMOIRE_SYSTEM.md)**: Đặc tả kiến trúc giao diện **Grimoire Book OS**, mạch cốt truyện 6 bước (Bắt đầu từ thực địa ➔ Nhận sổ ➔ Mở bìa), cấu trúc 3 tầng không gian, quy chuẩn mở rộng tính năng và ngôn ngữ văn bản.
+7. 📖 **[specs/](./specs/README.md)**: Đặc tả chi tiết các module nghiệp vụ (Học từ vựng, SRS SM-2, Pet & Tiến hóa, Đấu trường, Daily Quest, Thành tựu).
+8. 📦 **[archive/](./archive/)**: Kho lưu trữ các tài liệu, biên bản và báo cáo của các giai đoạn trước đây.
 
 ---
 

@@ -18,6 +18,7 @@ Tập hợp các quyết định kiến trúc cốt lõi có hiệu lực lâu d
 | **ADR-005** | Nguyên tắc Server-side Source of Truth cho toàn bộ chỉ số Game | **Đã áp dụng** | 2026-08-15 | Combat, Pet, Leveling, Quests |
 | **ADR-006** | Chuẩn hóa Phản hồi Lỗi qua RFC 7807 Problem Details | **Đã áp dụng** | 2026-08-20 | `WordSoul.Api`, Middleware |
 | **ADR-007** | Phân định ranh giới giữa SQL Server (Bền vững) và Redis (Tạm thời) | **Đã áp dụng** | 2026-09-03 | Infrastructure, Caching, Limiting |
+| **ADR-008** | Chuẩn hóa kiến trúc Frontend theo mô hình Grimoire Book OS & 3 tầng không gian | **Đã phê duyệt hướng** | 2026-11-12 | `wordsoul-app` (UI/UX, Routing, i18n) |
 
 ---
 
@@ -90,3 +91,15 @@ Tập hợp các quyết định kiến trúc cốt lõi có hiệu lực lâu d
   - **Redis (Transient Cache & Coordination)**: Chỉ sử dụng cho Cache kết quả AI (`VocabularyAiCacheService`), Distributed Rate Limiter cho các API tốn phí, và Pub/Sub.
   - Nếu Redis gặp sự cố, hệ thống chuyển sang chế độ suy giảm (degraded mode) hoặc fallback bộ nhớ trong, không được làm hỏng dữ liệu gốc.
 - **Hệ quả**: Đảm bảo an toàn dữ liệu 100%, đồng thời giữ được tốc độ phản hồi cao cho các tác vụ nhạy cảm hiệu năng.
+
+---
+
+### ADR-008: Chuẩn hóa kiến trúc Frontend theo mô hình Grimoire Book OS & 3 tầng không gian
+
+- **Bối cảnh**: Giao diện web hiện tại của `wordsoul-app` mang tính "chức năng thuần túy", thiếu bản sắc nghệ thuật kết nối giữa việc học từ vựng và thu phục sinh vật; thanh Header cố định gây trùng lặp điều hướng và tình trạng tab lồng tab.
+- **Quyết định**:
+  - Áp dụng **Grimoire Book OS** làm giao diện trung tâm với 2 chế độ **Daylight Parchment / Midnight Grimoire**, loại bỏ thanh Header truyền thống bên trong Sổ và tổ chức nội dung thành **5 Chương cặp trang đôi (Master–Detail)** kèm 1 cột 5 tai chỉ mục cố định bên mép phải.
+  - Chuẩn hóa **mạch cốt truyện 5 bước** từ Landing `/` ➔ Tiếp xúc thực địa (`Prof. Lexi` & `TrialQuiz`) ➔ Thu phục bạn đầu tiên & nhận Sổ Thực Địa (`StarterPicker`) ➔ Bìa Sổ đóng kín (`Register`/`Login` có nameplate và huy hiệu starter) ➔ Mở bìa vào trong Sổ (`/home`).
+  - Phân tách hệ thống thành **3 tầng không gian** (Lớp 0 Cổng vào & Bìa, Lớp 1 Bên trong Sổ `BookShellLayout`, Lớp 2 Thực địa & Đấu trường toàn màn hình) và giữ nguyên quy tắc chứa tối đa 5–6 tai bookmark ngoài khi mở rộng tính năng (`ROADMAP.md` / `TASKS.md`).
+  - Đặc tả đầy đủ được lưu trữ tại [`UI_GRIMOIRE_SYSTEM.md`](./UI_GRIMOIRE_SYSTEM.md).
+- **Hệ quả**: Giữ nguyên toàn bộ tầng dịch vụ, API client, SignalR (`BattleHub`), Auth và cấu trúc clean code của `wordsoul-app`, chỉ tái cấu trúc có kiểm soát ở tầng Layout/UI/Routing/i18n.
