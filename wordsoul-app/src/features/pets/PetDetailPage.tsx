@@ -496,7 +496,7 @@ export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded 
                       backgroundColor: 'var(--ws-paper)',
                       borderColor: 'var(--ws-border)',
                       color: 'var(--ws-ink)',
-                      cursor: 'pointer',
+                      cursor: 'var(--ws-cursor-pointer)',
                     }
               }
             >

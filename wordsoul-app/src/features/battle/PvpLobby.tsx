@@ -396,7 +396,7 @@ export default function PvpLobby() {
                                         background: 'var(--ws-soul)',
                                         borderColor: 'var(--ws-border)',
                                         color: '#ffffff',
-                                        cursor: 'pointer',
+                                        cursor: 'var(--ws-cursor-pointer)',
                                     }
                                     : {
                                         background: 'var(--ws-paper-deep)',

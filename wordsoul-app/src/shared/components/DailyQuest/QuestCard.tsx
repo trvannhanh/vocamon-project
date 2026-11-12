@@ -140,7 +140,7 @@ const QuestCard: React.FC<QuestCardProps> = ({ quest, onClaimed }) => {
                                     backgroundColor: 'var(--ws-amber)',
                                     borderColor: 'var(--ws-border)',
                                     color: '#14171f',
-                                    cursor: 'pointer',
+                                    cursor: 'var(--ws-cursor-pointer)',
                                 }
                               : {
                                     backgroundColor: 'var(--ws-paper-back)',

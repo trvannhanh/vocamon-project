@@ -10,6 +10,8 @@
 @import "./styles/book.css";
 
 :root {
+  --ws-cursor-default: url('https://res.cloudinary.com/dqpkxxzaf/image/upload/v1759217023/download_1_keit9n.png'), auto;
+  --ws-cursor-pointer: url('https://res.cloudinary.com/dqpkxxzaf/image/upload/v1758712042/cursor_u4b8ir.png'), pointer;
   --background-color: var(--ws-desk);
   --text-color: var(--ws-ink);
   --hover-bg: var(--ws-paper-back);
@@ -30,10 +32,36 @@
 }
 
 body {
-  cursor: url('https://res.cloudinary.com/dqpkxxzaf/image/upload/v1759217023/download_1_keit9n.png'), auto;
+  cursor: var(--ws-cursor-default);
   background-color: var(--ws-desk);
   color: var(--ws-ink);
   font-family: var(--font-sans);
+}
+
+@layer base {
+  a[href]:not([aria-disabled="true"]),
+  button:not(:disabled):not([aria-disabled="true"]),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  input[type="button"]:not(:disabled),
+  input[type="submit"]:not(:disabled),
+  input[type="reset"]:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="file"]:not(:disabled),
+  select:not(:disabled),
+  label[for]:not([aria-disabled="true"]),
+  summary {
+    cursor: var(--ws-cursor-pointer);
+  }
+
+  button:disabled,
+  input:disabled,
+  select:disabled,
+  textarea:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
 }
 
 .background-color {
@@ -115,10 +143,10 @@ body {
   --font-noto: "Noto Sans", system-ui, sans-serif;
 }
 
-/* Custom class */
-.custom-cursor {
-  cursor: url("https://res.cloudinary.com/dqpkxxzaf/image/upload/v1758712042/cursor_u4b8ir.png"), auto;
-  
+/* Custom interactive pointer class + override Tailwind cursor-pointer utility */
+.custom-cursor,
+.cursor-pointer:not(:disabled):not([aria-disabled="true"]):not(.cursor-not-allowed) {
+  cursor: var(--ws-cursor-pointer);
 }
 
 

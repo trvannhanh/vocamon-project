@@ -207,7 +207,7 @@ const AchievementModal: React.FC<AchievementModalProps> = ({
                             backgroundColor: canClaim ? 'var(--ws-amber)' : 'var(--ws-paper-back)',
                             borderColor: canClaim ? 'var(--ws-border)' : 'var(--ws-border-soft)',
                             color: canClaim ? '#14171f' : 'var(--ws-ink-muted)',
-                            cursor: canClaim ? 'pointer' : 'not-allowed',
+                            cursor: canClaim ? 'var(--ws-cursor-pointer)' : 'not-allowed',
                             opacity: canClaim ? 1 : 0.6,
                         }}
                     >
