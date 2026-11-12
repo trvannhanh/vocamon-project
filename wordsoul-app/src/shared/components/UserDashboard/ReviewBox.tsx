@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Flame, BookOpen, Utensils, ArrowRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../../hooks/Auth/useAuth';
 import { fetchPetDetailById } from '../../../services/pet';
-import { typeBackgrounds, type PetDetailDto } from '../../../types/PetDto';
+import type { PetDetailDto } from '../../../types/PetDto';
 import type { UserProgressDto } from '../../../types/UserDto';
 import { SoulButton } from '../soul-ui/SoulButton';
 import { SoulCard } from '../soul-ui/SoulCard';
 import { SoulBadge } from '../soul-ui/SoulBadge';
+import { PixelArrowIcon, PixelBookIcon, PixelFlameIcon } from '../pixel-icons/PixelIcons';
 
 interface ReviewBoxProps {
   progress: UserProgressDto | null;
@@ -55,7 +55,7 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
       className="relative overflow-hidden"
     >
       {/* Header status bar */}
-      <div className="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-[var(--ws-border-color)]">
+      <div className="flex items-center justify-between gap-3 mb-4 pb-2.5 journal-divider">
         <div className="flex items-center gap-2">
           <span className="w-2.5 h-2.5 bg-[var(--ws-emerald)] animate-pulse" />
           <span className="font-pixel text-xs font-bold text-[var(--ws-brass)] uppercase tracking-wider">
@@ -73,25 +73,20 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
         )}
       </div>
 
-      {/* Pet Companion Section */}
+      {/* Compact Companion Field Dispatch */}
       {petLoading ? (
-        <div className="flex justify-center items-center h-24 mb-4 animate-pulse">
-          <span className="font-pixel text-xs text-amber-500 dark:text-amber-300">
+        <div className="flex justify-center items-center h-16 mb-4 animate-pulse">
+          <span className="font-pixel text-xs text-amber-600 dark:text-amber-300">
             {t('dashboard:hero.pet_loading')}
           </span>
         </div>
       ) : pet ? (
-        <div className="flex flex-col sm:flex-row items-center gap-4 p-3.5 bg-[var(--ws-bg-elevated)] border border-[var(--ws-border-color)] mb-4 pixel-notched">
-          {/* Pet Sprite Box */}
-          <div
-            className={`w-16 h-16 shrink-0 border-2 border-[var(--ws-border-color)] flex items-center justify-center overflow-hidden bg-cover bg-center ${
-              typeBackgrounds[pet.type] || 'bg-[var(--ws-bg-inset)]'
-            }`}
-          >
+        <div className="flex items-center gap-3 mb-4">
+          <div className="w-12 h-12 shrink-0 border-2 border-[var(--ws-border-color)] bg-[var(--ws-bg-inset)] pixel-frame-sunken flex items-center justify-center">
             <img
               src={imgSrc}
               alt={pet.name}
-              className="w-14 h-14 object-contain pixel-art transform hover:scale-115 transition-transform"
+              className="w-10 h-10 object-contain pixel-art sprite-bob"
               style={{ imageRendering: 'pixelated' }}
               onError={() => {
                 if (imgSrc !== pet.imageUrl) setImgSrc(pet.imageUrl);
@@ -99,34 +94,22 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
             />
           </div>
 
-          {/* Pet Info */}
-          <div className="flex-1 min-w-0 text-center sm:text-left w-full">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h4 className="font-pixel text-sm sm:text-base text-amber-500 dark:text-amber-300 truncate">
+          <div className="flex-1 min-w-0 relative px-3 py-2 border-2 border-[var(--ws-border-color)] bg-[var(--ws-paper-alt)]">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <span className="font-pixel text-xs sm:text-sm font-bold text-[var(--ws-brass)] truncate">
                 {pet.name.toUpperCase()}
-              </h4>
-              <SoulBadge variant="b1" size="sm">
-                LV. {pet.level ?? 1}
-              </SoulBadge>
+              </span>
+              <span className="font-bitmap text-[10px] text-[var(--ws-ink-muted)]">
+                LV.{pet.level ?? 1} · {pet.experience ?? 0}/100 EXP
+              </span>
             </div>
-
-            {/* EXP Bar */}
-            <div className="mt-2">
-              <div className="flex justify-between text-xs font-mono text-[var(--ws-text-secondary)] mb-1">
-                <span>{t('dashboard:hero.pet_exp')}</span>
-                <span className="text-amber-500 dark:text-amber-400 font-bold">{pet.experience ?? 0} / 100</span>
-              </div>
-              <div className="pixel-bar-track h-3">
-                <div
-                  className="pixel-bar-fill-exp"
-                  style={{ width: `${Math.min(100, Math.max(0, pet.experience ?? 0))}%` }}
-                />
-              </div>
-            </div>
+            <p className="text-xs font-sans text-[var(--ws-text-secondary)] mt-0.5 truncate">
+              {t('dashboard:hero.pet_exp')} · {pet.experience ?? 0}%
+            </p>
           </div>
         </div>
       ) : (
-        <div className="flex flex-col items-center p-3 bg-[var(--ws-bg-elevated)] border border-[var(--ws-border-color)] mb-4 text-center">
+        <div className="flex flex-col items-center p-3 bg-[var(--ws-bg-elevated)] border border-dashed border-[var(--ws-border-color)] mb-4 text-center">
           <img
             src="https://res.cloudinary.com/dqpkxxzaf/image/upload/v1756453095/boy_c1k3lt.gif"
             alt={t('common:fallbacks.trainer')}
@@ -136,7 +119,7 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
             {t('dashboard:hero.pet_empty')}
           </p>
           <Link to="/pets">
-            <SoulButton size="sm" variant="soul" rightIcon={<ArrowRight className="w-3.5 h-3.5" />}>
+            <SoulButton size="sm" variant="soul" rightIcon={<PixelArrowIcon size={12} />}>
               {t('dashboard:hero.pet_select')}
             </SoulButton>
           </Link>
@@ -166,7 +149,7 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
                 size="lg"
                 isLoading={loading}
                 onClick={onCreateReviewSession}
-                leftIcon={pet ? <Utensils className="w-5 h-5 fill-amber-950 text-amber-950" strokeWidth={2.5} /> : <Flame className="w-5 h-5 fill-amber-950 text-amber-950" strokeWidth={2.5} />}
+                leftIcon={<PixelFlameIcon size={16} />}
               >
                 {pet ? t('dashboard:hero.review_feed_btn') : t('dashboard:hero.review_btn')}
               </SoulButton>
@@ -191,7 +174,7 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
                 <SoulButton
                   variant="soul"
                   size="md"
-                  leftIcon={<BookOpen className="w-4 h-4 text-black" strokeWidth={2.5} />}
+                  leftIcon={<PixelBookIcon size={15} />}
                 >
                   {t('dashboard:hero.learn_new_btn')}
                 </SoulButton>

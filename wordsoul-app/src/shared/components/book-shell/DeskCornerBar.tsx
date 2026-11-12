@@ -1,7 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Bell, BookOpen, LogIn, LogOut, Moon, Sun, User, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import {
+  PixelArrowIcon,
+  PixelBellIcon,
+  PixelBookIcon,
+  PixelCloseBookIcon,
+  PixelMoonIcon,
+  PixelSunIcon,
+  PixelUserIcon,
+} from '../pixel-icons/PixelIcons';
 import { useAuth } from '../../../hooks/Auth/useAuth';
 import { useSettings } from '../../../store/SettingsContext';
 import { useNotifications } from '../../../hooks/Notification/useNotifications';
@@ -98,39 +107,41 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
   return (
     <>
       <div className="shrink-0 w-full px-2.5 sm:px-4 pt-1.5 pb-1 flex items-center justify-between gap-2 z-40">
-        {/* Top-Left Desk Corner: Crest + Current Chapter Indicator */}
-        <div className="flex items-center gap-2 min-w-0">
+        {/* Top-Left Desk Plate: Pixel Crest + Folio Tag */}
+        <div className="flex items-center gap-2.5 min-w-0">
           <Link
             to={user ? '/home' : '/'}
-            className="desk-tool inline-flex items-center gap-2 px-3 py-1.5 no-underline shrink-0"
+            className="inline-flex items-center gap-2 px-1.5 py-0.5 no-underline shrink-0 group"
             title={appName}
           >
-            <img src={appLogo} alt={appName} className="w-5 h-5 object-contain" />
-            <span className="font-pixel text-sm sm:text-base font-bold tracking-wide">
+            <img src={appLogo} alt={appName} className="w-6 h-6 object-contain pixel-art group-hover:scale-105 transition-transform" />
+            <span
+              className="font-bitmap text-sm sm:text-base font-bold tracking-wider"
+              style={{ color: 'var(--ws-ink)', textShadow: '1px 1px 0 var(--ws-paper-back)' }}
+            >
               {appName}
             </span>
           </Link>
 
           <div
-            className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 text-sm font-pixel border"
+            className="hidden sm:inline-flex items-center gap-2 px-2.5 py-1 text-xs border-l-2"
             style={{
-              backgroundColor: 'var(--ws-paper-alt)',
-              borderColor: 'var(--ws-border-soft)',
+              borderColor: 'var(--ws-brass)',
               color: 'var(--ws-ink)',
             }}
           >
-            <BookOpen className="w-4 h-4" style={{ color: 'var(--ws-brass)' }} />
-            <span className="font-bold" style={{ color: 'var(--ws-brass)' }}>
+            <PixelBookIcon size={14} style={{ color: 'var(--ws-brass)' }} />
+            <span className="font-bitmap text-[11px] font-bold" style={{ color: 'var(--ws-brass)' }}>
               {tCommon(chapter.shortKey)}
             </span>
-            <span style={{ color: 'var(--ws-ink-muted)' }}>·</span>
-            <span className="truncate max-w-[260px]" style={{ color: 'var(--ws-ink-muted)' }}>
+            <span style={{ color: 'var(--ws-ink-muted)' }}>/</span>
+            <span className="font-pixel text-xs font-semibold truncate max-w-[240px]" style={{ color: 'var(--ws-ink-muted)' }}>
               {isAppendix ? t('common:book.controls.appendix') : tCommon(chapter.titleKey)}
             </span>
           </div>
         </div>
 
-        {/* Top-Right Desk Corner: Utilities Drawer & Toggles */}
+        {/* Top-Right Desk Corner: Pixel Brass Desk Tools */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {user && (
             <button
@@ -140,14 +151,14 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
               title={t('common:book.controls.notifications')}
               aria-label={t('common:book.controls.notifications')}
             >
-              <Bell
-                className="w-4 h-4"
+              <PixelBellIcon
+                size={15}
                 style={{ color: unreadCount > 0 ? 'var(--ws-amber)' : 'var(--ws-ink)' }}
               />
               {unreadCount > 0 && (
                 <span
-                  className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-xs font-mono font-bold text-white"
-                  style={{ backgroundColor: 'var(--ws-crimson)', border: '1px solid var(--ws-border)' }}
+                  className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-[10px] font-bitmap font-bold text-white"
+                  style={{ backgroundColor: 'var(--ws-crimson)', border: '2px solid var(--ws-border)' }}
                 >
                   {unreadCount}
                 </span>
@@ -171,9 +182,9 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
             }
           >
             {isDarkMode ? (
-              <Sun className="w-4 h-4" style={{ color: 'var(--ws-amber)' }} />
+              <PixelSunIcon size={15} style={{ color: 'var(--ws-amber)' }} />
             ) : (
-              <Moon className="w-4 h-4" style={{ color: 'var(--ws-ink)' }} />
+              <PixelMoonIcon size={15} style={{ color: 'var(--ws-ink)' }} />
             )}
           </button>
 
@@ -183,10 +194,10 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
             <>
               <Link
                 to="/profile"
-                className="desk-tool inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-pixel no-underline"
+                className="desk-tool inline-flex items-center gap-1.5 px-2.5 h-8 text-xs font-pixel no-underline"
                 title={t('common:book.controls.profile')}
               >
-                <User className="w-4 h-4" style={{ color: 'var(--ws-soul)' }} />
+                <PixelUserIcon size={14} style={{ color: 'var(--ws-soul)' }} />
                 <span className="hidden sm:inline max-w-[140px] truncate font-bold">
                   {user.username}
                 </span>
@@ -195,19 +206,19 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
               <button
                 type="button"
                 onClick={handleLogout}
-                className="desk-tool inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-pixel cursor-pointer"
+                className="desk-tool inline-flex items-center gap-1.5 px-2.5 h-8 text-xs font-pixel cursor-pointer"
                 title={t('common:book.controls.logout')}
               >
-                <LogOut className="w-4 h-4" style={{ color: 'var(--ws-crimson)' }} />
+                <PixelCloseBookIcon size={14} style={{ color: 'var(--ws-crimson)' }} />
                 <span className="hidden md:inline font-bold">{t('header:user.logout')}</span>
               </button>
             </>
           ) : (
             <Link
               to="/login"
-              className="pixel-btn-base pixel-btn-amber !min-h-[36px] !py-1 !px-3.5 text-sm no-underline"
+              className="pixel-btn-base pixel-btn-amber !min-h-[34px] !py-1 !px-3 text-xs no-underline"
             >
-              <LogIn className="w-4 h-4" />
+              <PixelArrowIcon direction="right" size={13} />
               <span>{t('header:user.login')}</span>
             </Link>
           )}

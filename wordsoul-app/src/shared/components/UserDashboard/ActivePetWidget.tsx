@@ -6,6 +6,7 @@ import { useAuth } from '../../../hooks/Auth/useAuth';
 import { fetchPetDetailById } from '../../../services/pet';
 import type { PetDetailDto } from '../../../types/PetDto';
 import { translatePetRarity, translatePetType } from '../../utils/i18nBridge';
+import { PixelArrowIcon, PixelCreatureIcon } from '../pixel-icons/PixelIcons';
 
 const ActivePetWidget: React.FC = () => {
   const { t } = useTranslation(['pets', 'common']);
@@ -86,21 +87,30 @@ const ActivePetWidget: React.FC = () => {
   const petLevel = pet.level ?? 1;
   const petExperience = pet.experience ?? 0;
   const xpPercentage = Math.min(100, Math.max(0, petExperience));
+  const xpSegments = 10;
+  const filledSegments = Math.min(xpSegments, Math.max(0, Math.round((xpPercentage / 100) * xpSegments)));
 
   return (
     <motion.div
-      className="double-ink p-4 sm:p-5 relative overflow-hidden group transition-all"
+      className="specimen-mount p-4 sm:p-5 pt-6 relative group transition-all"
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35 }}
     >
-      {/* Header section with Pet name, rarity and link */}
-      <div className="flex justify-between items-start mb-3 relative z-10 gap-2">
+      {/* Paper specimen mounting tape strips */}
+      <span className="washi-tape -top-2 left-5 -rotate-3" aria-hidden="true" />
+      <span className="washi-tape -top-2 right-5 rotate-2" aria-hidden="true" />
+
+      {/* Header section with Pet name, rarity, stamp and link */}
+      <div className="flex justify-between items-start mb-3 pb-2.5 journal-divider relative z-10 gap-2">
         <div className="min-w-0">
-          <h2 className="font-pixel text-base sm:text-lg font-bold tracking-wide truncate" style={{ color: 'var(--ws-ink)' }}>
-            {pet.name}
-          </h2>
-          <div className="flex flex-wrap gap-2 mt-1">
+          <div className="flex items-center gap-1.5">
+            <PixelCreatureIcon size={14} className="shrink-0 text-[var(--ws-brass)]" />
+            <h2 className="font-pixel text-base sm:text-lg font-bold tracking-wide truncate" style={{ color: 'var(--ws-ink)' }}>
+              {pet.name}
+            </h2>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 mt-1">
             <span
               className="font-sans text-xs uppercase tracking-wider px-2 py-0.5 border"
               style={{
@@ -111,31 +121,37 @@ const ActivePetWidget: React.FC = () => {
             >
               {translatePetRarity(pet.rarity)}
             </span>
-            <span className="font-pixel text-xs font-bold self-center" style={{ color: 'var(--ws-brass)' }}>
+            <span className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-brass)' }}>
               {translatePetType(pet.type)}
             </span>
           </div>
         </div>
-        <Link to={`/pets/${pet.id}`} className="shrink-0">
-          <button
-            type="button"
-            className="px-3 py-1 font-pixel text-xs sm:text-sm font-bold border cursor-pointer transition-colors"
-            style={{
-              backgroundColor: 'var(--ws-paper-alt)',
-              borderColor: 'var(--ws-border)',
-              color: 'var(--ws-ink)',
-            }}
-          >
-            {t('pets:profile_btn')}
-          </button>
-        </Link>
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="ink-stamp hidden sm:inline-block font-bitmap text-[10px]">
+            LV.{petLevel}
+          </span>
+          <Link to={`/pets/${pet.id}`} className="shrink-0">
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 font-pixel text-xs sm:text-sm font-bold border transition-colors hover:bg-[var(--ws-brass)] hover:text-white"
+              style={{
+                backgroundColor: 'var(--ws-paper-alt)',
+                borderColor: 'var(--ws-border)',
+                color: 'var(--ws-ink)',
+              }}
+            >
+              <span>{t('pets:profile_btn')}</span>
+              <PixelArrowIcon size={11} />
+            </button>
+          </Link>
+        </div>
       </div>
 
       {/* Pet Sanctuary Diorama + Stats */}
       <div className="flex flex-col sm:flex-row gap-4 items-center relative z-10">
         {/* Living Sanctuary Diorama Frame (adapts automatically to Daylight / Midnight tokens) */}
         <div
-          className="relative w-28 h-24 shrink-0 border-2 flex items-center justify-center overflow-hidden"
+          className="relative w-28 h-24 shrink-0 border-2 flex items-center justify-center overflow-hidden pixel-frame-sunken"
           style={{
             borderColor: 'var(--ws-border)',
             background: 'linear-gradient(180deg, var(--ws-sky-top) 0%, var(--ws-sky-bottom) 100%)',
@@ -171,7 +187,7 @@ const ActivePetWidget: React.FC = () => {
           <img
             src={imgSrc}
             alt={pet.name}
-            className="w-16 h-16 object-contain pixel-art transform hover:scale-110 transition-transform duration-300 drop-shadow-[0_4px_4px_rgba(0,0,0,0.3)]"
+            className="w-16 h-16 object-contain pixel-art sprite-bob transform group-hover:scale-110 transition-transform duration-300 drop-shadow-[0_4px_4px_rgba(0,0,0,0.3)]"
             onError={() => {
               // Fallback to static cloud image if anim gif is missing
               if (imgSrc !== pet.imageUrl) {
@@ -181,41 +197,48 @@ const ActivePetWidget: React.FC = () => {
           />
         </div>
 
-        {/* Level and XP progress */}
-        <div className="flex-1 min-w-0 space-y-2">
+        {/* Level and Segmented Pixel EXP Gauge */}
+        <div className="flex-1 min-w-0 w-full space-y-2.5">
           <div className="flex justify-between items-baseline">
             <span className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink-muted)' }}>
               {t('pets:level_short')}
             </span>
-            <span className="font-mono text-base font-bold" style={{ color: 'var(--ws-brass)' }}>
-              Lv.{petLevel}
+            <span className="font-bitmap text-sm font-bold" style={{ color: 'var(--ws-brass)' }}>
+              LV.{petLevel}
             </span>
           </div>
 
-          <div className="space-y-1">
-            <div className="flex justify-between text-xs font-mono" style={{ color: 'var(--ws-ink-muted)' }}>
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-xs font-bitmap" style={{ color: 'var(--ws-ink-muted)' }}>
               <span>EXP</span>
               <span>{petExperience} / 100</span>
             </div>
-            {/* Parchment Pixel Progress Bar */}
+            {/* 10-cell Segmented Pixel EXP Bar */}
             <div
-              className="w-full h-3 p-[1px] overflow-hidden border"
+              className="grid grid-cols-10 gap-1 p-1 border"
               style={{
                 backgroundColor: 'var(--ws-bg-inset)',
                 borderColor: 'var(--ws-border)',
               }}
+              aria-label={`EXP ${xpPercentage}%`}
             >
-              <motion.div
-                className="h-full"
-                style={{ backgroundColor: 'var(--ws-amber)' }}
-                initial={{ width: 0 }}
-                animate={{ width: `${xpPercentage}%` }}
-                transition={{ duration: 0.6, ease: 'easeOut' }}
-              />
+              {Array.from({ length: xpSegments }).map((_, idx) => {
+                const filled = idx < filledSegments;
+                return (
+                  <span
+                    key={idx}
+                    className="h-2.5 transition-colors duration-200"
+                    style={{
+                      backgroundColor: filled ? 'var(--ws-amber)' : 'rgba(139, 94, 42, 0.14)',
+                      boxShadow: filled ? 'inset 0 1px 0 rgba(255,255,255,0.45)' : 'none',
+                    }}
+                  />
+                );
+              })}
             </div>
           </div>
 
-          <p className="font-sans text-xs sm:text-sm italic line-clamp-1 leading-normal" style={{ color: 'var(--ws-ink-muted)' }}>
+          <p className="font-sans text-xs sm:text-sm italic line-clamp-2 leading-normal" style={{ color: 'var(--ws-ink-muted)' }}>
             {pet.description}
           </p>
         </div>

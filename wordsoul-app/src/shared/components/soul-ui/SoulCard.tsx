@@ -49,26 +49,32 @@ export const SoulCard = forwardRef<HTMLDivElement, SoulCardProps>(({
       {/* Header Slot */}
       {hasHeader && (
         <div
-          className="flex flex-wrap items-center justify-between gap-3 p-4 border-b"
+          className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 journal-divider"
           style={{
-            borderColor: 'var(--ws-border-soft)',
             backgroundColor: 'var(--ws-paper-alt)',
           }}
         >
-          <div>
-            {title && (
-              <h3
-                className="font-pixel text-lg sm:text-xl tracking-wide font-bold"
-                style={{ color: 'var(--ws-brass)' }}
-              >
-                {title}
-              </h3>
-            )}
-            {subtitle && (
-              <p className="text-sm mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
-                {subtitle}
-              </p>
-            )}
+          <div className="flex items-start gap-2.5 min-w-0">
+            <span
+              aria-hidden="true"
+              className="w-2 h-2 mt-2 shrink-0"
+              style={{ backgroundColor: 'var(--ws-brass)' }}
+            />
+            <div className="min-w-0">
+              {title && (
+                <h3
+                  className="font-pixel text-base sm:text-lg tracking-wide font-bold"
+                  style={{ color: 'var(--ws-brass)' }}
+                >
+                  {title}
+                </h3>
+              )}
+              {subtitle && (
+                <p className="text-xs sm:text-sm mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                  {subtitle}
+                </p>
+              )}
+            </div>
           </div>
           {action && <div className="shrink-0">{action}</div>}
         </div>
@@ -80,7 +86,7 @@ export const SoulCard = forwardRef<HTMLDivElement, SoulCardProps>(({
       {/* Footer Slot */}
       {footer && (
         <div
-          className="p-3 border-t flex items-center justify-between"
+          className="px-4 py-2.5 border-t-2 border-dotted flex items-center justify-between"
           style={{
             borderColor: 'var(--ws-border-soft)',
             backgroundColor: 'var(--ws-paper-alt)',

@@ -1,7 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BookMarked, Compass, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
+import {
+  PixelArrowIcon,
+  PixelCompassIcon,
+  PixelQuillIcon,
+} from '../shared/components/pixel-icons/PixelIcons';
 import { createReviewSession } from '../services/learningSession';
 import { getUserProgress } from '../services/user';
 import ActivePetWidget from '../shared/components/UserDashboard/ActivePetWidget';
@@ -117,19 +122,27 @@ const UserDashboard: React.FC = () => {
             </div>
           )}
 
-          {/* Quick Jump Shortcuts to Chapters II & III */}
+          {/* Quick Jump Index Bookmarks to Chapters II & III */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <Link
               to="/journal"
-              className="ledger-box p-3.5 flex items-start gap-3 no-underline transition-colors hover:border-[var(--ws-brass)]"
+              className="specimen-mount p-3 flex items-center gap-3 no-underline group transition-transform hover:-translate-y-0.5"
+              style={{ borderLeft: '4px solid var(--ws-soul)' }}
             >
-              <BookMarked
-                className="w-5 h-5 shrink-0 mt-0.5"
-                style={{ color: 'var(--ws-brass)' }}
-              />
-              <div className="min-w-0">
-                <div className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
-                  {t('common:book.chapters.journal.short')}
+              <div
+                className="w-8 h-8 shrink-0 flex items-center justify-center border"
+                style={{
+                  backgroundColor: 'var(--ws-paper-alt)',
+                  borderColor: 'var(--ws-border-soft)',
+                  color: 'var(--ws-soul)',
+                }}
+              >
+                <PixelQuillIcon size={16} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="font-pixel text-sm font-bold flex items-center justify-between gap-1" style={{ color: 'var(--ws-ink)' }}>
+                  <span className="truncate">{t('common:book.chapters.journal.short')}</span>
+                  <PixelArrowIcon direction="right" size={12} className="opacity-60 group-hover:translate-x-0.5 transition-transform" />
                 </div>
                 <p className="text-xs font-sans mt-0.5 line-clamp-2" style={{ color: 'var(--ws-ink-muted)' }}>
                   {t('dashboard:station_spread.jump_journal_desc')}
@@ -139,15 +152,23 @@ const UserDashboard: React.FC = () => {
 
             <Link
               to="/vocabularySet"
-              className="ledger-box p-3.5 flex items-start gap-3 no-underline transition-colors hover:border-[var(--ws-brass)]"
+              className="specimen-mount p-3 flex items-center gap-3 no-underline group transition-transform hover:-translate-y-0.5"
+              style={{ borderLeft: '4px solid var(--ws-emerald)' }}
             >
-              <Compass
-                className="w-5 h-5 shrink-0 mt-0.5"
-                style={{ color: 'var(--ws-amber)' }}
-              />
-              <div className="min-w-0">
-                <div className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
-                  {t('common:book.chapters.atlas.short')}
+              <div
+                className="w-8 h-8 shrink-0 flex items-center justify-center border"
+                style={{
+                  backgroundColor: 'var(--ws-paper-alt)',
+                  borderColor: 'var(--ws-border-soft)',
+                  color: 'var(--ws-emerald)',
+                }}
+              >
+                <PixelCompassIcon size={16} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="font-pixel text-sm font-bold flex items-center justify-between gap-1" style={{ color: 'var(--ws-ink)' }}>
+                  <span className="truncate">{t('common:book.chapters.atlas.short')}</span>
+                  <PixelArrowIcon direction="right" size={12} className="opacity-60 group-hover:translate-x-0.5 transition-transform" />
                 </div>
                 <p className="text-xs font-sans mt-0.5 line-clamp-2" style={{ color: 'var(--ws-ink-muted)' }}>
                   {t('dashboard:station_spread.jump_atlas_desc')}

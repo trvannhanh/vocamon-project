@@ -1,0 +1,303 @@
+import React from 'react';
+
+export interface PixelIconProps extends React.SVGProps<SVGSVGElement> {
+  size?: number;
+}
+
+const PixelSvg: React.FC<PixelIconProps> = ({
+  size = 16,
+  className = '',
+  children,
+  ...props
+}) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 16 16"
+    fill="currentColor"
+    shapeRendering="crispEdges"
+    aria-hidden="true"
+    className={`inline-block shrink-0 ${className}`}
+    {...props}
+  >
+    {children}
+  </svg>
+);
+
+export const PixelBookIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    {/* Open hardcover book silhouette */}
+    <rect x="1" y="3" width="6" height="10" opacity="0.22" />
+    <rect x="9" y="3" width="6" height="10" opacity="0.14" />
+    {/* Outer frame */}
+    <rect x="1" y="2" width="6" height="1" />
+    <rect x="9" y="2" width="6" height="1" />
+    <rect x="0" y="3" width="1" height="10" />
+    <rect x="15" y="3" width="1" height="10" />
+    <rect x="1" y="13" width="6" height="1" />
+    <rect x="9" y="13" width="6" height="1" />
+    {/* Center spine */}
+    <rect x="7" y="3" width="2" height="11" />
+    {/* Page ruled ink ticks */}
+    <rect x="2" y="5" width="4" height="1" />
+    <rect x="2" y="7" width="3" height="1" />
+    <rect x="2" y="9" width="4" height="1" />
+    <rect x="10" y="5" width="4" height="1" />
+    <rect x="10" y="7" width="3" height="1" />
+    {/* Bookmark ribbon tip */}
+    <rect x="11" y="13" width="2" height="2" />
+  </PixelSvg>
+);
+
+export const PixelMoonIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    {/* Crescent moon */}
+    <rect x="6" y="2" width="4" height="1" />
+    <rect x="4" y="3" width="3" height="1" />
+    <rect x="3" y="4" width="3" height="2" />
+    <rect x="2" y="6" width="3" height="4" />
+    <rect x="3" y="10" width="3" height="2" />
+    <rect x="4" y="12" width="4" height="1" />
+    <rect x="6" y="13" width="5" height="1" />
+    <rect x="10" y="12" width="3" height="1" />
+    {/* Twinkle stars */}
+    <rect x="12" y="3" width="1" height="1" />
+    <rect x="11" y="4" width="3" height="1" />
+    <rect x="12" y="5" width="1" height="1" />
+    <rect x="10" y="8" width="1" height="1" opacity="0.65" />
+  </PixelSvg>
+);
+
+export const PixelSunIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    {/* Core */}
+    <rect x="6" y="5" width="4" height="6" />
+    <rect x="5" y="6" width="6" height="4" />
+    {/* Cardinal rays */}
+    <rect x="7" y="1" width="2" height="2" />
+    <rect x="7" y="13" width="2" height="2" />
+    <rect x="1" y="7" width="2" height="2" />
+    <rect x="13" y="7" width="2" height="2" />
+    {/* Diagonal rays */}
+    <rect x="3" y="3" width="2" height="2" />
+    <rect x="11" y="3" width="2" height="2" />
+    <rect x="3" y="11" width="2" height="2" />
+    <rect x="11" y="11" width="2" height="2" />
+  </PixelSvg>
+);
+
+export const PixelBellIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    <rect x="7" y="1" width="2" height="2" />
+    <rect x="5" y="3" width="6" height="2" />
+    <rect x="4" y="5" width="8" height="4" />
+    <rect x="3" y="9" width="10" height="2" />
+    <rect x="2" y="11" width="12" height="1" />
+    <rect x="6" y="13" width="4" height="2" />
+    {/* Highlight pixel */}
+    <rect x="5" y="5" width="1" height="3" opacity="0.3" />
+  </PixelSvg>
+);
+
+export const PixelGlobeIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    <rect x="5" y="2" width="6" height="1" />
+    <rect x="3" y="3" width="2" height="1" />
+    <rect x="11" y="3" width="2" height="1" />
+    <rect x="2" y="4" width="1" height="8" />
+    <rect x="13" y="4" width="1" height="8" />
+    <rect x="3" y="12" width="2" height="1" />
+    <rect x="11" y="12" width="2" height="1" />
+    <rect x="5" y="13" width="6" height="1" />
+    {/* Grid lines */}
+    <rect x="3" y="7" width="10" height="1" />
+    <rect x="7" y="3" width="2" height="10" opacity="0.7" />
+    <rect x="4" y="5" width="8" height="1" opacity="0.4" />
+    <rect x="4" y="10" width="8" height="1" opacity="0.4" />
+  </PixelSvg>
+);
+
+export const PixelUserIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    {/* Head */}
+    <rect x="6" y="2" width="4" height="1" />
+    <rect x="5" y="3" width="6" height="4" />
+    <rect x="6" y="7" width="4" height="1" />
+    {/* Shoulders / field cloak */}
+    <rect x="4" y="9" width="8" height="1" />
+    <rect x="3" y="10" width="10" height="4" />
+    <rect x="7" y="10" width="2" height="3" opacity="0.28" />
+  </PixelSvg>
+);
+
+export const PixelCloseBookIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    <rect x="3" y="2" width="10" height="12" opacity="0.16" />
+    <rect x="3" y="2" width="10" height="1" />
+    <rect x="2" y="3" width="2" height="10" />
+    <rect x="12" y="3" width="1" height="10" />
+    <rect x="3" y="13" width="10" height="1" />
+    {/* Brass clasp */}
+    <rect x="11" y="7" width="3" height="2" />
+    {/* Spine tick */}
+    <rect x="6" y="5" width="4" height="1" />
+    <rect x="6" y="7" width="3" height="1" />
+  </PixelSvg>
+);
+
+export const PixelCompassIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    {/* Outer ring */}
+    <rect x="5" y="1" width="6" height="1" />
+    <rect x="3" y="2" width="2" height="1" />
+    <rect x="11" y="2" width="2" height="1" />
+    <rect x="2" y="3" width="1" height="2" />
+    <rect x="13" y="3" width="1" height="2" />
+    <rect x="1" y="5" width="1" height="6" />
+    <rect x="14" y="5" width="1" height="6" />
+    <rect x="2" y="11" width="1" height="2" />
+    <rect x="13" y="11" width="1" height="2" />
+    <rect x="3" y="13" width="2" height="1" />
+    <rect x="11" y="13" width="2" height="1" />
+    <rect x="5" y="14" width="6" height="1" />
+    {/* Needle NE / SW */}
+    <rect x="9" y="4" width="3" height="2" />
+    <rect x="8" y="6" width="2" height="2" />
+    <rect x="6" y="8" width="2" height="2" opacity="0.55" />
+    <rect x="4" y="10" width="3" height="2" opacity="0.55" />
+    <rect x="7" y="7" width="2" height="2" />
+  </PixelSvg>
+);
+
+export const PixelQuillIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    {/* Feather plume */}
+    <rect x="10" y="1" width="4" height="2" />
+    <rect x="8" y="2" width="5" height="3" />
+    <rect x="6" y="4" width="5" height="3" />
+    <rect x="5" y="6" width="4" height="3" />
+    <rect x="4" y="8" width="3" height="2" />
+    {/* Nib */}
+    <rect x="3" y="10" width="2" height="2" />
+    <rect x="2" y="12" width="2" height="2" />
+    {/* Ink line */}
+    <rect x="4" y="14" width="8" height="1" opacity="0.7" />
+  </PixelSvg>
+);
+
+export const PixelCreatureIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    {/* Speckled monster egg / field glyph */}
+    <rect x="6" y="2" width="4" height="1" />
+    <rect x="4" y="3" width="8" height="2" />
+    <rect x="3" y="5" width="10" height="6" />
+    <rect x="4" y="11" width="8" height="2" />
+    <rect x="6" y="13" width="4" height="1" />
+    {/* Inner shine & spots */}
+    <rect x="5" y="4" width="2" height="2" opacity="0.25" />
+    <rect x="9" y="7" width="2" height="2" opacity="0.3" />
+    <rect x="5" y="9" width="2" height="2" opacity="0.3" />
+  </PixelSvg>
+);
+
+export const PixelSwordIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    {/* Diagonal blade */}
+    <rect x="12" y="1" width="3" height="3" />
+    <rect x="10" y="3" width="3" height="3" />
+    <rect x="8" y="5" width="3" height="3" />
+    <rect x="6" y="7" width="3" height="3" />
+    {/* Crossguard */}
+    <rect x="3" y="8" width="2" height="2" />
+    <rect x="5" y="9" width="2" height="2" />
+    <rect x="7" y="11" width="2" height="2" />
+    {/* Hilt & pommel */}
+    <rect x="3" y="11" width="2" height="2" />
+    <rect x="1" y="12" width="3" height="3" />
+  </PixelSvg>
+);
+
+export const PixelFlameIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    <rect x="7" y="1" width="2" height="2" />
+    <rect x="6" y="3" width="4" height="2" />
+    <rect x="4" y="5" width="8" height="3" />
+    <rect x="3" y="8" width="10" height="4" />
+    <rect x="4" y="12" width="8" height="2" />
+    <rect x="6" y="14" width="4" height="1" />
+    {/* Inner bright core */}
+    <rect x="6" y="9" width="4" height="4" opacity="0.32" />
+  </PixelSvg>
+);
+
+export const PixelStarIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    <rect x="7" y="1" width="2" height="14" />
+    <rect x="1" y="7" width="14" height="2" />
+    <rect x="5" y="5" width="6" height="6" />
+    <rect x="3" y="3" width="2" height="2" opacity="0.55" />
+    <rect x="11" y="3" width="2" height="2" opacity="0.55" />
+    <rect x="3" y="11" width="2" height="2" opacity="0.55" />
+    <rect x="11" y="11" width="2" height="2" opacity="0.55" />
+  </PixelSvg>
+);
+
+export const PixelShieldIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    <rect x="3" y="2" width="10" height="2" />
+    <rect x="2" y="4" width="12" height="5" />
+    <rect x="3" y="9" width="10" height="2" />
+    <rect x="5" y="11" width="6" height="2" />
+    <rect x="7" y="13" width="2" height="2" />
+    {/* Inner cross stripe */}
+    <rect x="7" y="4" width="2" height="7" opacity="0.3" />
+    <rect x="4" y="6" width="8" height="2" opacity="0.3" />
+  </PixelSvg>
+);
+
+export const PixelArrowIcon: React.FC<PixelIconProps & { direction?: 'left' | 'right' }> = ({
+  direction = 'right',
+  ...props
+}) => (
+  <PixelSvg {...props}>
+    {direction === 'right' ? (
+      <>
+        <rect x="5" y="2" width="2" height="2" />
+        <rect x="7" y="4" width="2" height="2" />
+        <rect x="9" y="6" width="2" height="4" />
+        <rect x="7" y="10" width="2" height="2" />
+        <rect x="5" y="12" width="2" height="2" />
+      </>
+    ) : (
+      <>
+        <rect x="9" y="2" width="2" height="2" />
+        <rect x="7" y="4" width="2" height="2" />
+        <rect x="5" y="6" width="2" height="4" />
+        <rect x="7" y="10" width="2" height="2" />
+        <rect x="9" y="12" width="2" height="2" />
+      </>
+    )}
+  </PixelSvg>
+);
+
+export const PixelCheckIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    <rect x="12" y="3" width="2" height="2" />
+    <rect x="10" y="5" width="2" height="2" />
+    <rect x="8" y="7" width="2" height="2" />
+    <rect x="6" y="9" width="2" height="2" />
+    <rect x="4" y="9" width="2" height="2" />
+    <rect x="2" y="7" width="2" height="2" />
+  </PixelSvg>
+);
+
+export const PixelAlertIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    <rect x="7" y="2" width="2" height="2" />
+    <rect x="5" y="4" width="6" height="3" />
+    <rect x="3" y="7" width="10" height="4" />
+    <rect x="2" y="11" width="12" height="2" />
+    <rect x="7" y="5" width="2" height="4" opacity="0.28" />
+    <rect x="7" y="10" width="2" height="2" opacity="0.28" />
+  </PixelSvg>
+);

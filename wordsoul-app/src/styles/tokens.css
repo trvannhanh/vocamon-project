@@ -81,6 +81,7 @@
      6. Typography Tokens (Vietnamese-complete fonts)
      ------------------------------------------------------------------------ */
   --font-pixel: "Chakra Petch", "Noto Sans", system-ui, sans-serif;
+  --font-bitmap: "Silkscreen", "Chakra Petch", monospace;
   --font-retro: "Chakra Petch", "JetBrains Mono", monospace;
   --font-sans: "Noto Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
@@ -117,8 +118,10 @@
   --ws-crimson: #b91c1c;
   --ws-sky-top: #cfe9f7;
   --ws-sky-bot: #eef5dc;
+  --ws-sky-bottom: var(--ws-sky-bot);
   --ws-ground: #74a159;
   --ws-ground-dark: #4e7539;
+  --ws-ground-2: var(--ws-ground-dark);
   --ws-shadow: rgba(36, 24, 12, 0.34);
 
   /* General Semantic Surfaces (Unified with Parchment) */
@@ -185,8 +188,10 @@
   --ws-crimson: #f87171;
   --ws-sky-top: #070d1f;
   --ws-sky-bot: #152445;
+  --ws-sky-bottom: var(--ws-sky-bot);
   --ws-ground: #1c3144;
   --ws-ground-dark: #101e2b;
+  --ws-ground-2: var(--ws-ground-dark);
   --ws-shadow: rgba(0, 0, 0, 0.72);
 
   /* General Semantic Surfaces */

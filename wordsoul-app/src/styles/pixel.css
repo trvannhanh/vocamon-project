@@ -13,43 +13,45 @@
   background-color: var(--ws-bg-surface);
   color: var(--ws-text-primary);
   border-radius: 0;
-  box-shadow: 2px 2px 0 0 var(--ws-bevel-dark);
+  box-shadow:
+    inset 1px 1px 0 0 rgba(255, 255, 255, 0.25),
+    2px 2px 0 0 var(--ws-border-soft);
 }
 
-/* Khung nổi khối Bevel (Thẻ bài, Card tương tác, Dialog) */
+/* Khung nổi khối Pixel Bevel (Thẻ bài, Card tương tác, Dialog) */
 .pixel-frame-raised {
   background-color: var(--ws-bg-surface);
   color: var(--ws-text-primary);
-  border: 2px solid var(--ws-bevel-light);
-  border-right-color: var(--ws-bevel-dark);
-  border-bottom-color: var(--ws-bevel-dark);
+  border: 2px solid var(--ws-border-color);
   border-radius: 0;
-  box-shadow: 
-    inset 2px 2px 0 0 rgba(255, 255, 255, 0.2),
-    inset -2px -2px 0 0 var(--ws-bevel-dark),
-    3px 3px 0 0 rgba(0, 0, 0, 0.25);
+  box-shadow:
+    inset 2px 2px 0 0 var(--ws-bevel-light),
+    inset -2px -2px 0 0 rgba(0, 0, 0, 0.14),
+    3px 3px 0 0 var(--ws-shadow);
   position: relative;
 }
 
-/* Góc cắt bậc thang 8-bit (Notched corners) */
+/* Khung bậc thang 8-bit sắc cạnh (Stepped Pixel Border — thay cho clip-path chéo mờ) */
 .pixel-notched {
-  clip-path: polygon(
-    4px 0, calc(100% - 4px) 0,
-    100% 4px, 100% calc(100% - 4px),
-    calc(100% - 4px) 100%, 4px 100%,
-    0 calc(100% - 4px), 0 4px
-  );
+  box-shadow:
+    0 -2px 0 0 var(--ws-border-color),
+    0 2px 0 0 var(--ws-border-color),
+    -2px 0 0 0 var(--ws-border-color),
+    2px 0 0 0 var(--ws-border-color),
+    inset 2px 2px 0 0 rgba(255, 255, 255, 0.18),
+    3px 4px 0 0 var(--ws-shadow);
+  border-width: 0;
 }
 
 /* Khung chìm Sunken (Rãnh thanh máu/EXP, Ô nhập liệu, Hộp kết quả) */
 .pixel-frame-sunken {
   background-color: var(--ws-bg-inset);
   color: var(--ws-text-primary);
-  border: 2px solid var(--ws-bevel-dark);
-  border-right-color: var(--ws-bevel-light);
-  border-bottom-color: var(--ws-bevel-light);
+  border: 2px solid var(--ws-border-color);
   border-radius: 0;
-  box-shadow: inset 2px 2px 0 0 rgba(0, 0, 0, 0.25);
+  box-shadow:
+    inset 2px 2px 0 0 rgba(0, 0, 0, 0.22),
+    inset -1px -1px 0 0 var(--ws-bevel-light);
 }
 
 /* --------------------------------------------------------------------------

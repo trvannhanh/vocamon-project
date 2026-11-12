@@ -1,5 +1,5 @@
-/* Import Vietnamese-complete Google Fonts (Chakra Petch + JetBrains Mono + Noto Sans) */
-@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,600&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans:ital,wght@0,400..800;1,400..800&display=swap');
+/* Import Vietnamese-complete Google Fonts (Chakra Petch + JetBrains Mono + Noto Sans) + Silkscreen Pixel Bitmap font for Latin badges/numerals */
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,600&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans:ital,wght@0,400..800;1,400..800&family=Silkscreen:wght@400;700&display=swap');
 
 /* Sau đó mới đến Tailwind */
 @import "tailwindcss";
@@ -138,9 +138,15 @@ body {
 
 @theme {
   --font-pixel: "Chakra Petch", "Noto Sans", system-ui, sans-serif;
+  --font-bitmap: "Silkscreen", "Chakra Petch", monospace;
   --font-press: "Chakra Petch", "JetBrains Mono", "Noto Sans", system-ui, sans-serif;
   --font-vt323: "JetBrains Mono", monospace;
   --font-noto: "Noto Sans", system-ui, sans-serif;
+}
+
+.font-bitmap {
+  font-family: var(--font-bitmap);
+  letter-spacing: 0.04em;
 }
 
 /* Custom interactive pointer class + override Tailwind cursor-pointer utility */

@@ -2,36 +2,57 @@
    WordSoul Grimoire Book OS — Material Surfaces, Fore-Edges & 3D Leaf Flip
    ========================================================================== */
 
-/* Wooden / Slate Desk Canvas */
+/* Wooden / Slate Desk Canvas with Drafting Crosshatch */
 .desk-bg {
   background-color: var(--ws-desk);
-  background-image: radial-gradient(var(--ws-desk-grain) 1px, transparent 1px);
-  background-size: 16px 16px;
+  background-image:
+    radial-gradient(circle at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.16) 100%),
+    linear-gradient(to right, var(--ws-desk-grain) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--ws-desk-grain) 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px, 24px 24px;
 }
 
-/* Leather / Grimoire Outer Cover */
+/* Leather / Grimoire Outer Cover with Stitched Seam & Brass Depth */
 .book-cover {
   background-color: var(--ws-cover);
   border: 3px solid var(--ws-cover-edge);
-  box-shadow: 0 20px 44px var(--ws-shadow);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 232, 185, 0.08),
+    inset 0 2px 0 0 rgba(255, 255, 255, 0.1),
+    0 18px 40px var(--ws-shadow);
 }
 
-/* Desk Utility Pills & Floating Tools */
+/* Pixel Brass Corner Clasps on Book Cover */
+.book-corner-clasp {
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  border-color: var(--ws-brass);
+  background: radial-gradient(circle at center, var(--ws-amber) 2px, transparent 2.5px);
+}
+
+/* Desk Utility Pills & Floating Tools (Stepped 8-bit Hardware Keys) */
 .desk-tool {
   background-color: var(--ws-paper);
   color: var(--ws-ink);
   border: 2px solid var(--ws-border);
-  box-shadow: 2px 2px 0 0 var(--ws-shadow);
-  transition: transform 0.1s ease, background-color 0.15s ease;
+  box-shadow:
+    inset 1px 1px 0 0 rgba(255, 255, 255, 0.45),
+    2px 2px 0 0 var(--ws-border);
+  transition: transform 0.08s ease, background-color 0.12s ease, box-shadow 0.08s ease;
 }
 
 .desk-tool:hover:not(:disabled) {
   background-color: var(--ws-paper-alt);
+  transform: translate(-1px, -1px);
+  box-shadow:
+    inset 1px 1px 0 0 rgba(255, 255, 255, 0.5),
+    3px 3px 0 0 var(--ws-border);
 }
 
 .desk-tool:active:not(:disabled) {
-  transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0 0 var(--ws-shadow);
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 0 var(--ws-border);
 }
 
 /* Realistic Dynamic Fore-Edge Stacked Paper Layers */
@@ -63,19 +84,83 @@
   transition: width 220ms ease;
 }
 
-/* Left & Right Open Pages with Spine Shadows */
+/* Left & Right Open Pages with Fine Dot-Matrix Grid & Spine Shadows */
 .page-left {
   background-color: var(--ws-paper);
+  background-image: radial-gradient(var(--ws-dot) 1px, transparent 1px);
+  background-size: 18px 18px;
   color: var(--ws-ink);
   border: 2px solid var(--ws-border);
-  box-shadow: inset -18px 0 28px -14px var(--ws-spine);
+  box-shadow:
+    inset 2px 2px 0 0 rgba(255, 255, 255, 0.28),
+    inset -22px 0 30px -14px var(--ws-spine);
 }
 
 .page-right {
   background-color: var(--ws-paper);
+  background-image: radial-gradient(var(--ws-dot) 1px, transparent 1px);
+  background-size: 18px 18px;
   color: var(--ws-ink);
   border: 2px solid var(--ws-border);
-  box-shadow: inset 18px 0 28px -14px var(--ws-spine);
+  box-shadow:
+    inset -2px 2px 0 0 rgba(255, 255, 255, 0.2),
+    inset 22px 0 30px -14px var(--ws-spine);
+}
+
+/* Sewn Center Spine Seam Overlay */
+.book-spine-seam {
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    var(--ws-spine) 44%,
+    var(--ws-border) 50%,
+    var(--ws-spine) 56%,
+    transparent 100%
+  );
+}
+
+.book-spine-stitches {
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--ws-paper-back) 0px,
+    var(--ws-paper-back) 5px,
+    transparent 5px,
+    transparent 14px
+  );
+  opacity: 0.75;
+}
+
+/* Field Journal Typography & Tactile Specimen Cards */
+.journal-ruled {
+  background-image: linear-gradient(to bottom, var(--ws-rule) 1px, transparent 1px);
+  background-size: 100% 28px;
+}
+
+.journal-divider {
+  border-bottom: 2px dotted var(--ws-border-soft);
+}
+
+.specimen-mount {
+  background-color: var(--ws-paper);
+  border: 2px solid var(--ws-border);
+  box-shadow: 2px 3px 0 0 var(--ws-shadow);
+  position: relative;
+}
+
+.washi-tape {
+  height: 10px;
+  background-color: rgba(245, 158, 11, 0.34);
+  border-left: 1px dashed rgba(44, 35, 27, 0.25);
+  border-right: 1px dashed rgba(44, 35, 27, 0.25);
+}
+
+.ink-stamp {
+  border: 2px dashed currentColor;
+  padding: 2px 6px;
+  transform: rotate(-2deg);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 /* Internal Notebook Surfaces */
@@ -93,7 +178,8 @@
 
 .ledger-box {
   background-color: var(--ws-paper-alt);
-  border: 1.5px solid var(--ws-border-soft);
+  border: 2px solid var(--ws-border-soft);
+  box-shadow: inset 1px 1px 0 0 rgba(255, 255, 255, 0.2);
 }
 
 .double-ink {
@@ -103,17 +189,22 @@
   box-shadow: inset 0 0 0 2px var(--ws-paper-back), 3px 3px 0 0 var(--ws-shadow);
 }
 
-/* Fixed Right-Side Thumb-Cut Index Tabs */
+/* Stepped Pixel Bookmark Index Tabs */
 .thumb-tab {
   background-color: var(--ws-paper-back);
   color: var(--ws-ink-muted);
   border: 2px solid var(--ws-border);
-  transition: transform 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+  border-right-width: 3px;
+  box-shadow:
+    inset 4px 0 0 0 var(--tab-accent, var(--ws-border-soft)),
+    2px 2px 0 0 var(--ws-shadow);
+  transition: transform 0.12s ease, background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
   position: relative;
 }
 
 .thumb-tab:hover {
   color: var(--ws-ink);
+  background-color: var(--ws-paper-alt);
   transform: translateX(4px);
 }
 
@@ -122,38 +213,44 @@
   color: var(--ws-ink);
   border-left-color: var(--ws-paper);
   margin-left: -2px;
-  box-shadow: inset -5px 0 0 0 var(--ws-amber);
+  box-shadow:
+    inset -6px 0 0 0 var(--tab-accent, var(--ws-amber)),
+    3px 2px 0 0 var(--ws-shadow);
   z-index: 30;
-  transform: translateX(2px);
+  transform: translateX(3px);
 }
 
-/* Tactile Bottom Page Curl Corners */
+/* Tactile Pixel Dog-Ear Page Corners */
 .curl-corner-right {
-  width: 34px;
-  height: 34px;
-  background: linear-gradient(315deg, var(--ws-paper-back) 48%, var(--ws-border) 49%, var(--ws-paper) 53%);
-  border-top: 1.5px solid var(--ws-border-soft);
-  border-left: 1.5px solid var(--ws-border-soft);
-  transition: width 0.18s ease, height 0.18s ease;
+  width: 36px;
+  height: 36px;
+  background-color: var(--ws-paper-back);
+  border-top: 2px solid var(--ws-border);
+  border-left: 2px solid var(--ws-border);
+  box-shadow: -3px -3px 0 0 rgba(0, 0, 0, 0.08);
+  transition: transform 0.14s ease, background-color 0.14s ease;
 }
 
 .curl-corner-right:hover:not(:disabled) {
-  width: 44px;
-  height: 44px;
+  background-color: var(--ws-amber);
+  color: var(--ws-amber-ink);
+  transform: translate(-2px, -2px);
 }
 
 .curl-corner-left {
-  width: 34px;
-  height: 34px;
-  background: linear-gradient(45deg, var(--ws-paper-back) 48%, var(--ws-border) 49%, var(--ws-paper) 53%);
-  border-top: 1.5px solid var(--ws-border-soft);
-  border-right: 1.5px solid var(--ws-border-soft);
-  transition: width 0.18s ease, height 0.18s ease;
+  width: 36px;
+  height: 36px;
+  background-color: var(--ws-paper-back);
+  border-top: 2px solid var(--ws-border);
+  border-right: 2px solid var(--ws-border);
+  box-shadow: 3px -3px 0 0 rgba(0, 0, 0, 0.08);
+  transition: transform 0.14s ease, background-color 0.14s ease;
 }
 
 .curl-corner-left:hover:not(:disabled) {
-  width: 44px;
-  height: 44px;
+  background-color: var(--ws-amber);
+  color: var(--ws-amber-ink);
+  transform: translate(2px, -2px);
 }
 
 /* Non-blocking Two-Sided 3D Book Leaf Flip */

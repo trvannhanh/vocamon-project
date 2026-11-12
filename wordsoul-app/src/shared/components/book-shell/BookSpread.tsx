@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { PixelArrowIcon } from '../pixel-icons/PixelIcons';
 import { BOOK_CHAPTERS, type BookChapterDef } from './bookChapters';
 
 export interface BookSpreadProps {
@@ -83,18 +83,21 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
           }`}
         >
           {(leftTitle || leftSubtitle || leftHeaderAction) && (
-            <header
-              className="shrink-0 px-4 sm:px-6 pt-3.5 pb-2.5 border-b flex items-center justify-between gap-2"
-              style={{ borderColor: 'var(--ws-border-soft)' }}
-            >
+            <header className="shrink-0 px-4 sm:px-6 pt-3 pb-2.5 journal-divider flex items-end justify-between gap-2">
               <div className="min-w-0">
+                <div
+                  className="font-bitmap text-[10px] uppercase tracking-widest mb-0.5"
+                  style={{ color: 'var(--ws-brass)' }}
+                >
+                  FOLIO {chapter.index} · A
+                </div>
                 {leftTitle && (
-                  <h2 className="font-pixel text-xl sm:text-2xl font-bold truncate leading-tight">
+                  <h2 className="font-pixel text-lg sm:text-xl font-bold truncate leading-tight">
                     {leftTitle}
                   </h2>
                 )}
                 {leftSubtitle && (
-                  <p className="text-sm truncate mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                  <p className="text-xs sm:text-sm truncate mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
                     {leftSubtitle}
                   </p>
                 )}
@@ -103,7 +106,7 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
             </header>
           )}
 
-          <div className="flex-1 min-h-0 overflow-y-auto book-scroll p-4 sm:p-6 pb-8">
+          <div className="flex-1 min-h-0 overflow-y-auto book-scroll p-4 sm:p-5 pb-9">
             {leftContent}
           </div>
 
@@ -111,11 +114,11 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
             <button
               type="button"
               onClick={() => navigate(prevChapter.path)}
-              className="hidden md:flex curl-corner-left absolute bottom-0 left-0 items-end justify-start p-1 cursor-pointer z-20"
+              className="hidden md:flex curl-corner-left absolute bottom-0 left-0 items-center justify-center cursor-pointer z-20"
               title={`${t('book.prev_page')}: ${t(prevChapter.titleKey)}`}
               aria-label={t('book.prev_page')}
             >
-              <ChevronLeft className="w-4 h-4" style={{ color: 'var(--ws-ink)' }} />
+              <PixelArrowIcon direction="left" size={14} />
             </button>
           )}
         </section>
@@ -127,18 +130,21 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
           }`}
         >
           {(rightTitle || rightSubtitle || rightHeaderAction) && (
-            <header
-              className="shrink-0 px-4 sm:px-6 pt-3.5 pb-2.5 border-b flex items-center justify-between gap-2"
-              style={{ borderColor: 'var(--ws-border-soft)' }}
-            >
+            <header className="shrink-0 px-4 sm:px-6 pt-3 pb-2.5 journal-divider flex items-end justify-between gap-2">
               <div className="min-w-0">
+                <div
+                  className="font-bitmap text-[10px] uppercase tracking-widest mb-0.5"
+                  style={{ color: 'var(--ws-soul)' }}
+                >
+                  FOLIO {chapter.index} · B
+                </div>
                 {rightTitle && (
-                  <h2 className="font-pixel text-xl sm:text-2xl font-bold truncate leading-tight">
+                  <h2 className="font-pixel text-lg sm:text-xl font-bold truncate leading-tight">
                     {rightTitle}
                   </h2>
                 )}
                 {rightSubtitle && (
-                  <p className="text-sm truncate mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                  <p className="text-xs sm:text-sm truncate mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
                     {rightSubtitle}
                   </p>
                 )}
@@ -147,7 +153,7 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
             </header>
           )}
 
-          <div className="flex-1 min-h-0 overflow-y-auto book-scroll p-4 sm:p-6 pb-8">
+          <div className="flex-1 min-h-0 overflow-y-auto book-scroll p-4 sm:p-5 pb-9">
             {rightContent}
           </div>
 
@@ -155,11 +161,11 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
             <button
               type="button"
               onClick={() => navigate(nextChapter.path)}
-              className="hidden md:flex curl-corner-right absolute bottom-0 right-0 items-end justify-end p-1 cursor-pointer z-20"
+              className="hidden md:flex curl-corner-right absolute bottom-0 right-0 items-center justify-center cursor-pointer z-20"
               title={`${t('book.next_page')}: ${t(nextChapter.titleKey)}`}
               aria-label={t('book.next_page')}
             >
-              <ChevronRight className="w-4 h-4" style={{ color: 'var(--ws-ink)' }} />
+              <PixelArrowIcon direction="right" size={14} />
             </button>
           )}
         </section>

@@ -1,5 +1,10 @@
 import React from 'react';
-import { Flame, AlertTriangle, CheckCircle2, Sparkles, Star } from 'lucide-react';
+import {
+  PixelAlertIcon,
+  PixelCheckIcon,
+  PixelFlameIcon,
+  PixelStarIcon,
+} from '../pixel-icons/PixelIcons';
 
 export type SoulBadgeVariant =
   | 'b1' | 'b2' | 'c1'
@@ -27,35 +32,35 @@ const variantStyles: Record<SoulBadgeVariant, { classes: string; defaultIcon?: R
   },
   easy: {
     classes: 'bg-emerald-50 border-emerald-700 text-emerald-900 dark:bg-emerald-950/80 dark:border-emerald-500 dark:text-emerald-200',
-    defaultIcon: <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={2.5} />,
+    defaultIcon: <PixelCheckIcon size={12} />,
   },
   medium: {
     classes: 'bg-amber-50 border-amber-700 text-amber-900 dark:bg-amber-950/80 dark:border-amber-500 dark:text-amber-200',
-    defaultIcon: <Star className="w-3.5 h-3.5" strokeWidth={2.5} />,
+    defaultIcon: <PixelStarIcon size={12} />,
   },
   hard: {
     classes: 'bg-red-50 border-red-700 text-red-900 dark:bg-red-950/80 dark:border-red-500 dark:text-red-200',
-    defaultIcon: <AlertTriangle className="w-3.5 h-3.5" strokeWidth={2.5} />,
+    defaultIcon: <PixelAlertIcon size={12} />,
   },
   streak: {
     classes: 'bg-amber-100/90 border-amber-700 text-amber-950 dark:bg-amber-950/60 dark:border-amber-500 dark:text-amber-300',
-    defaultIcon: <Flame className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" strokeWidth={2.5} />,
+    defaultIcon: <PixelFlameIcon size={12} className="text-amber-600 dark:text-amber-400" />,
   },
   struggle: {
     classes: 'bg-red-50 border-red-700 text-red-900 dark:bg-red-950/40 dark:border-red-700 dark:text-red-300',
-    defaultIcon: <AlertTriangle className="w-3.5 h-3.5 text-red-600 dark:text-red-400" strokeWidth={2.5} />,
+    defaultIcon: <PixelAlertIcon size={12} className="text-red-600 dark:text-red-400" />,
   },
   success: {
     classes: 'bg-emerald-50 border-emerald-700 text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-500/70 dark:text-emerald-300',
-    defaultIcon: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={2.5} />,
+    defaultIcon: <PixelCheckIcon size={12} className="text-emerald-600 dark:text-emerald-400" />,
   },
   soul: {
     classes: 'bg-cyan-50 border-cyan-700 text-cyan-900 dark:bg-cyan-950/60 dark:border-cyan-500 dark:text-cyan-300',
-    defaultIcon: <Sparkles className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" strokeWidth={2.5} />,
+    defaultIcon: <PixelStarIcon size={12} className="text-cyan-600 dark:text-cyan-400" />,
   },
   legendary: {
     classes: 'bg-purple-50 border-purple-700 text-purple-900 dark:bg-purple-950/80 dark:border-purple-400 dark:text-purple-200',
-    defaultIcon: <Sparkles className="w-3.5 h-3.5 text-purple-600 dark:text-purple-300" strokeWidth={2.5} />,
+    defaultIcon: <PixelStarIcon size={12} className="text-purple-600 dark:text-purple-300" />,
   },
 };
 
