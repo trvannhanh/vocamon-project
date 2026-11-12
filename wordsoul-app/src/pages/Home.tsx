@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, Compass, LogIn, Moon, Sun } from 'lucide-react';
+import {
+  PixelArrowIcon,
+  PixelBookIcon,
+  PixelCompassIcon,
+  PixelMoonIcon,
+  PixelSunIcon,
+  PixelWaxSealIcon,
+} from '../shared/components/pixel-icons/PixelIcons';
 import Card from '../shared/components/Card';
 import { fetchVocabularySets } from '../services/vocabularySet';
 import Skeleton from '../shared/components/Skeleton';
@@ -66,9 +73,9 @@ const Home: React.FC = () => {
             }
           >
             {isDarkMode ? (
-              <Sun className="w-4 h-4" style={{ color: 'var(--ws-amber)' }} />
+              <PixelSunIcon size={15} style={{ color: 'var(--ws-amber)' }} />
             ) : (
-              <Moon className="w-4 h-4" style={{ color: 'var(--ws-ink)' }} />
+              <PixelMoonIcon size={15} style={{ color: 'var(--ws-ink)' }} />
             )}
           </button>
 
@@ -79,7 +86,7 @@ const Home: React.FC = () => {
               to="/home"
               className="pixel-btn-base pixel-btn-amber !min-h-[36px] !py-1 !px-3.5 text-sm no-underline"
             >
-              <BookOpen className="w-4 h-4" />
+              <PixelBookIcon size={15} />
               <span>{t('common:landing.cta_enter_book')}</span>
             </Link>
           ) : (
@@ -87,7 +94,7 @@ const Home: React.FC = () => {
               to="/login"
               className="desk-tool inline-flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-pixel font-bold no-underline"
             >
-              <LogIn className="w-4 h-4" style={{ color: 'var(--ws-brass)' }} />
+              <PixelArrowIcon direction="right" size={12} style={{ color: 'var(--ws-brass)' }} />
               <span>{t('common:landing.cta_open_atlas')}</span>
             </Link>
           )}
@@ -97,17 +104,21 @@ const Home: React.FC = () => {
       {/* Presentation Hero Plate */}
       <section className="w-full max-w-[1680px] mx-auto px-3 sm:px-6 pt-2 pb-6">
         <div className="book-cover p-2 sm:p-2.5">
-          <div className="page-right ruled-bg p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div className="page-right ruled-bg relative p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <span aria-hidden="true" className="page-corner-tl" />
+            <span aria-hidden="true" className="page-corner-tr" />
+            <span aria-hidden="true" className="page-corner-bl" />
+            <span aria-hidden="true" className="page-corner-br" />
             <div className="lg:col-span-8 space-y-4">
               <div
-                className="inline-flex items-center gap-2 px-3 py-1 text-sm font-pixel font-bold border"
+                className="inline-flex items-center gap-2 px-3 py-1 text-sm font-pixel font-bold border-2"
                 style={{
                   backgroundColor: 'var(--ws-paper-alt)',
-                  borderColor: 'var(--ws-border-soft)',
+                  borderColor: 'var(--ws-border-color)',
                   color: 'var(--ws-brass)',
                 }}
               >
-                <Compass className="w-3.5 h-3.5" />
+                <PixelCompassIcon size={14} />
                 <span>{t('common:landing.eyebrow')}</span>
               </div>
 
@@ -125,7 +136,7 @@ const Home: React.FC = () => {
               <div className="pt-2 flex flex-wrap items-center gap-3">
                 {user ? (
                   <Link to="/home" className="pixel-btn-base pixel-btn-amber no-underline">
-                    <BookOpen className="w-4 h-4" />
+                    <PixelBookIcon size={16} />
                     <span>{t('common:landing.cta_enter_book')}</span>
                   </Link>
                 ) : (
@@ -135,12 +146,12 @@ const Home: React.FC = () => {
                       onClick={() => setShowOnboarding(true)}
                       className="pixel-btn-base pixel-btn-amber"
                     >
-                      <Compass className="w-4 h-4" />
+                      <PixelCompassIcon size={16} />
                       <span>{t('common:landing.cta_field')}</span>
                     </button>
 
                     <Link to="/login" className="pixel-btn-base pixel-btn-ghost no-underline">
-                      <LogIn className="w-4 h-4" />
+                      <PixelArrowIcon direction="right" size={13} />
                       <span>{t('common:landing.cta_open_atlas')}</span>
                     </Link>
                   </>
@@ -148,9 +159,29 @@ const Home: React.FC = () => {
               </div>
             </div>
 
-            {/* Right Sanctuary Stamp Preview */}
-            <div className="lg:col-span-4 dot-bg p-5 flex flex-col items-center justify-center text-center gap-3">
-              <div className="flex items-center gap-4">
+            {/* Right Sanctuary Stamp Diorama */}
+            <div
+              className="lg:col-span-4 relative border-2 p-5 pt-7 flex flex-col items-center justify-center text-center gap-3 pixel-frame-sunken overflow-hidden"
+              style={{
+                borderColor: 'var(--ws-border)',
+                background: 'linear-gradient(180deg, var(--ws-sky-top) 0%, var(--ws-sky-bottom) 100%)',
+              }}
+            >
+              <div className="absolute top-2 right-2">
+                <PixelWaxSealIcon size={24} />
+              </div>
+              <div
+                className="absolute bottom-2 inset-x-0 h-6"
+                style={{ backgroundColor: 'var(--ws-ground-2)' }}
+              />
+              <div
+                className="absolute bottom-0 inset-x-0 h-5 border-t-2"
+                style={{
+                  backgroundColor: 'var(--ws-ground)',
+                  borderColor: 'var(--ws-border)',
+                }}
+              />
+              <div className="relative z-10 flex items-center gap-4">
                 <img
                   src="https://img.pokemondb.net/sprites/black-white/anim/normal/bulbasaur.gif"
                   alt="Bulbasaur"
@@ -169,8 +200,11 @@ const Home: React.FC = () => {
                   style={{ animationDelay: '0.8s' }}
                 />
               </div>
-              <div className="font-mono text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
-                SRS SM-2 · Vocadex · Battle Arena
+              <div
+                className="relative z-10 font-bitmap text-[10px] px-2 py-1 border bg-[var(--ws-paper)]/90"
+                style={{ color: 'var(--ws-ink)', borderColor: 'var(--ws-border)' }}
+              >
+                SRS SM-2 · VOCADEX · ARENA
               </div>
             </div>
           </div>

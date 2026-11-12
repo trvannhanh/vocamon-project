@@ -3,18 +3,32 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import type { UserDailyQuestDto, ClaimQuestRewardResponseDto } from '../../../types/DailyQuestDto';
 import { claimQuestReward } from '../../../services/dailyQuest';
+import {
+    PixelBookIcon,
+    PixelCheckIcon,
+    PixelRefreshIcon,
+    PixelStarIcon,
+    PixelSwordIcon,
+} from '../pixel-icons/PixelIcons';
 
 interface QuestCardProps {
     quest: UserDailyQuestDto;
     onClaimed: (questId: number, result: ClaimQuestRewardResponseDto) => void;
 }
 
-const QUEST_TYPE_ICONS: Record<string, string> = {
-    LearnWords: '📚',
-    ReviewWords: '🔄',
-    CompleteSession: '🎯',
-    AnswerCorrect: '✅',
-    default: '⚔️',
+const renderQuestIcon = (questType: string) => {
+    switch (questType) {
+        case 'LearnWords':
+            return <PixelBookIcon size={15} className="text-[var(--ws-emerald)]" />;
+        case 'ReviewWords':
+            return <PixelRefreshIcon size={15} className="text-[var(--ws-soul)]" />;
+        case 'CompleteSession':
+            return <PixelStarIcon size={15} className="text-[var(--ws-amber)]" />;
+        case 'AnswerCorrect':
+            return <PixelCheckIcon size={15} className="text-[var(--ws-emerald)]" />;
+        default:
+            return <PixelSwordIcon size={15} className="text-[var(--ws-crimson)]" />;
+    }
 };
 
 const QuestCard: React.FC<QuestCardProps> = ({ quest, onClaimed }) => {
@@ -28,7 +42,6 @@ const QuestCard: React.FC<QuestCardProps> = ({ quest, onClaimed }) => {
         100
     );
 
-    const icon = QUEST_TYPE_ICONS[quest.questType] ?? QUEST_TYPE_ICONS.default;
     const rewardLabel =
         quest.rewardType === 'XP' || quest.rewardType === 'AP'
             ? quest.rewardType
@@ -51,16 +64,15 @@ const QuestCard: React.FC<QuestCardProps> = ({ quest, onClaimed }) => {
         }
     };
 
-    const barColor =
-        quest.isClaimed
-            ? 'bg-gray-500'
-            : quest.isCompleted
-                ? 'bg-yellow-400'
-                : 'bg-purple-500';
+    const progressSegments = 8;
+    const filledSegments = Math.min(
+        progressSegments,
+        Math.max(0, Math.round((progressPercent / 100) * progressSegments))
+    );
 
     return (
         <motion.div
-            className={`relative bg-[var(--ws-paper-alt)] border border-[var(--ws-border-soft)] hover:border-[var(--ws-brass)] p-2.5 flex items-center justify-between gap-3 overflow-hidden select-none transition-colors ${quest.isClaimed ? 'opacity-60' : 'opacity-100'
+            className={`relative bg-[var(--ws-paper)] border-2 border-[var(--ws-border-color)] hover:border-[var(--ws-brass)] p-3 pb-4 flex items-center justify-between gap-3 overflow-hidden select-none transition-colors shadow-[2px_2px_0_var(--ws-shadow)] ${quest.isClaimed ? 'opacity-60' : 'opacity-100'
                 }`}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
@@ -71,13 +83,13 @@ const QuestCard: React.FC<QuestCardProps> = ({ quest, onClaimed }) => {
             <AnimatePresence>
                 {showReward && (
                     <motion.div
-                        className="absolute inset-0 flex items-center justify-center bg-yellow-400/20 z-20 pointer-events-none"
+                        className="absolute inset-0 flex items-center justify-center bg-amber-400/20 z-20 pointer-events-none"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                     >
                         <motion.span
-                            className="font-pixel text-[var(--ws-ink)] text-xs font-bold"
+                            className="font-bitmap text-[var(--ws-ink)] text-xs font-bold"
                             initial={{ y: 10, scale: 0.8 }}
                             animate={{ y: -5, scale: 1.1 }}
                             exit={{ y: -20, opacity: 0 }}
@@ -89,15 +101,17 @@ const QuestCard: React.FC<QuestCardProps> = ({ quest, onClaimed }) => {
                 )}
             </AnimatePresence>
 
-            {/* Left Section: Quest Icon, Title & Progress Text */}
-            <div className="flex items-center gap-2 min-w-0 flex-1">
-                <span className="text-lg flex-shrink-0">{icon}</span>
+            {/* Left Section: Pixel Quest Badge, Title & Progress Text */}
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <div className="w-8 h-8 shrink-0 border-2 border-[var(--ws-border-color)] bg-[var(--ws-paper-alt)] flex items-center justify-center pixel-frame-sunken">
+                    {renderQuestIcon(quest.questType)}
+                </div>
                 <div className="min-w-0 flex-1">
                     <div className="flex justify-between items-baseline gap-2">
                         <h4 className="font-pixel text-sm font-bold text-[var(--ws-ink)] truncate" title={quest.title}>
                             {quest.title}
                         </h4>
-                        <span className="font-mono text-xs text-[var(--ws-ink-muted)] flex-shrink-0">
+                        <span className="font-bitmap text-[11px] text-[var(--ws-ink-muted)] flex-shrink-0">
                             {quest.progress}/{quest.targetValue}
                         </span>
                     </div>
@@ -109,24 +123,24 @@ const QuestCard: React.FC<QuestCardProps> = ({ quest, onClaimed }) => {
                 </div>
             </div>
 
-            {/* Right Section: Reward bubble and Claim button */}
+            {/* Right Section: Reward plaque and Claim stamp */}
             <div className="flex items-center gap-2 flex-shrink-0">
                 <span
-                    className="border text-xs font-mono px-2 py-0.5"
+                    className="border text-[10px] font-bitmap px-2 py-1"
                     style={{
                         backgroundColor: 'var(--ws-paper-alt)',
                         borderColor: 'var(--ws-border-soft)',
                         color: 'var(--ws-brass)',
                     }}
                 >
-                    +{quest.rewardValue}{rewardLabel}
+                    +{quest.rewardValue} {rewardLabel}
                 </span>
 
                 <button
                     type="button"
                     onClick={handleClaim}
                     disabled={!quest.isCompleted || quest.isClaimed || claiming}
-                    className="font-pixel text-xs px-3 py-1 border font-bold transition-colors"
+                    className="font-pixel text-xs px-3 py-1.5 border-2 font-bold transition-transform active:translate-y-0.5"
                     style={
                         quest.isClaimed
                             ? {
@@ -137,16 +151,17 @@ const QuestCard: React.FC<QuestCardProps> = ({ quest, onClaimed }) => {
                               }
                             : quest.isCompleted
                               ? {
-                                    backgroundColor: 'var(--ws-amber)',
-                                    borderColor: 'var(--ws-border)',
-                                    color: '#14171f',
+                                    backgroundColor: '#eab308',
+                                    borderColor: '#2c231b',
+                                    color: '#1c1205',
+                                    boxShadow: 'inset 0 2px 0 #fef08a, 0 2px 0 #2c231b',
                                     cursor: 'var(--ws-cursor-pointer)',
                                 }
                               : {
                                     backgroundColor: 'var(--ws-paper-back)',
                                     borderColor: 'var(--ws-border-soft)',
                                     color: 'var(--ws-ink-muted)',
-                                    opacity: 0.6,
+                                    opacity: 0.65,
                                     cursor: 'not-allowed',
                                 }
                     }
@@ -155,14 +170,26 @@ const QuestCard: React.FC<QuestCardProps> = ({ quest, onClaimed }) => {
                 </button>
             </div>
 
-            {/* Progress Bar running at the bottom */}
-            <div className="absolute bottom-0 left-0 w-full h-[3px] bg-[var(--ws-bg-inset)]">
-                <motion.div
-                    className={`h-full ${barColor}`}
-                    initial={{ width: 0 }}
-                    animate={{ width: `${progressPercent}%` }}
-                    transition={{ duration: 0.4, ease: 'easeOut' }}
-                />
+            {/* 8-Cell Segmented Pixel Progress Strip */}
+            <div className="absolute bottom-1 left-3 right-3 grid grid-cols-8 gap-1">
+                {Array.from({ length: progressSegments }).map((_, idx) => {
+                    const filled = idx < filledSegments;
+                    return (
+                        <span
+                            key={idx}
+                            className="h-1.5"
+                            style={{
+                                backgroundColor: filled
+                                    ? quest.isClaimed
+                                        ? 'var(--ws-ink-muted)'
+                                        : quest.isCompleted
+                                          ? 'var(--ws-amber)'
+                                          : 'var(--ws-soul)'
+                                    : 'var(--ws-bg-inset)',
+                            }}
+                        />
+                    );
+                })}
             </div>
         </motion.div>
     );

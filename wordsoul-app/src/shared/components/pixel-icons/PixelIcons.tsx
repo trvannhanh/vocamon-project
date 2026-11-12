@@ -301,3 +301,184 @@ export const PixelAlertIcon: React.FC<PixelIconProps> = (props) => (
     <rect x="7" y="10" width="2" height="2" opacity="0.28" />
   </PixelSvg>
 );
+
+export const PixelLockIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    {/* Shackle */}
+    <rect x="5" y="2" width="6" height="2" />
+    <rect x="4" y="4" width="2" height="3" />
+    <rect x="10" y="4" width="2" height="3" />
+    {/* Lock body */}
+    <rect x="3" y="7" width="10" height="7" />
+    {/* Keyhole */}
+    <rect x="7" y="9" width="2" height="3" opacity="0.3" />
+  </PixelSvg>
+);
+
+export const PixelTrophyIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    {/* Cup */}
+    <rect x="4" y="2" width="8" height="2" />
+    <rect x="5" y="4" width="6" height="4" />
+    <rect x="6" y="8" width="4" height="2" />
+    {/* Handles */}
+    <rect x="2" y="3" width="2" height="3" />
+    <rect x="12" y="3" width="2" height="3" />
+    <rect x="3" y="6" width="2" height="1" />
+    <rect x="11" y="6" width="2" height="1" />
+    {/* Stem & pedestal */}
+    <rect x="7" y="10" width="2" height="2" />
+    <rect x="4" y="12" width="8" height="2" />
+    <rect x="6" y="4" width="1" height="3" opacity="0.3" />
+  </PixelSvg>
+);
+
+export const PixelMicIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    {/* Capsule */}
+    <rect x="6" y="1" width="4" height="2" />
+    <rect x="5" y="3" width="6" height="5" />
+    <rect x="7" y="3" width="2" height="2" opacity="0.28" />
+    {/* Cradle */}
+    <rect x="3" y="6" width="2" height="3" />
+    <rect x="11" y="6" width="2" height="3" />
+    <rect x="4" y="9" width="8" height="2" />
+    {/* Stand */}
+    <rect x="7" y="11" width="2" height="2" />
+    <rect x="5" y="13" width="6" height="2" />
+  </PixelSvg>
+);
+
+export const PixelRefreshIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    {/* Top clockwise arc */}
+    <rect x="5" y="2" width="6" height="2" />
+    <rect x="3" y="4" width="2" height="3" />
+    <rect x="11" y="3" width="2" height="3" />
+    <rect x="9" y="5" width="4" height="2" />
+    {/* Bottom clockwise arc */}
+    <rect x="5" y="12" width="6" height="2" />
+    <rect x="11" y="9" width="2" height="3" />
+    <rect x="3" y="10" width="2" height="3" />
+    <rect x="3" y="9" width="4" height="2" />
+  </PixelSvg>
+);
+
+export const PixelPlusIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    <rect x="7" y="3" width="2" height="10" />
+    <rect x="3" y="7" width="10" height="2" />
+  </PixelSvg>
+);
+
+export const PixelSearchIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    <rect x="4" y="2" width="5" height="2" />
+    <rect x="2" y="4" width="2" height="5" />
+    <rect x="9" y="4" width="2" height="5" />
+    <rect x="4" y="9" width="5" height="2" />
+    <rect x="9" y="9" width="2" height="2" />
+    <rect x="11" y="11" width="3" height="3" />
+  </PixelSvg>
+);
+
+export const PixelCloseIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    <rect x="3" y="3" width="2" height="2" />
+    <rect x="11" y="3" width="2" height="2" />
+    <rect x="5" y="5" width="2" height="2" />
+    <rect x="9" y="5" width="2" height="2" />
+    <rect x="7" y="7" width="2" height="2" />
+    <rect x="5" y="9" width="2" height="2" />
+    <rect x="9" y="9" width="2" height="2" />
+    <rect x="3" y="11" width="2" height="2" />
+    <rect x="11" y="11" width="2" height="2" />
+  </PixelSvg>
+);
+
+export const PixelHeartIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    <rect x="3" y="3" width="4" height="2" />
+    <rect x="9" y="3" width="4" height="2" />
+    <rect x="2" y="5" width="12" height="3" />
+    <rect x="3" y="8" width="10" height="2" />
+    <rect x="5" y="10" width="6" height="2" />
+    <rect x="7" y="12" width="2" height="2" />
+    <rect x="4" y="5" width="2" height="2" opacity="0.3" />
+  </PixelSvg>
+);
+
+export const PixelBoltIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    <rect x="8" y="1" width="4" height="2" />
+    <rect x="6" y="3" width="4" height="3" />
+    <rect x="4" y="6" width="8" height="2" />
+    <rect x="6" y="8" width="4" height="3" />
+    <rect x="4" y="11" width="4" height="2" />
+    <rect x="4" y="13" width="2" height="2" />
+  </PixelSvg>
+);
+
+export const PixelScrollIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    <rect x="4" y="2" width="9" height="2" />
+    <rect x="3" y="4" width="9" height="8" />
+    <rect x="2" y="12" width="9" height="2" />
+    <rect x="5" y="5" width="5" height="1" opacity="0.3" />
+    <rect x="5" y="7" width="5" height="1" opacity="0.3" />
+    <rect x="5" y="9" width="4" height="1" opacity="0.3" />
+  </PixelSvg>
+);
+
+export const PixelClockIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    <rect x="5" y="2" width="6" height="2" />
+    <rect x="3" y="4" width="2" height="2" />
+    <rect x="11" y="4" width="2" height="2" />
+    <rect x="2" y="6" width="2" height="4" />
+    <rect x="12" y="6" width="2" height="4" />
+    <rect x="3" y="10" width="2" height="2" />
+    <rect x="11" y="10" width="2" height="2" />
+    <rect x="5" y="12" width="6" height="2" />
+    {/* Clock hands */}
+    <rect x="7" y="5" width="2" height="4" />
+    <rect x="9" y="7" width="2" height="2" />
+  </PixelSvg>
+);
+
+export const PixelWaxSealIcon: React.FC<PixelIconProps> = ({
+  size = 24,
+  className = '',
+  style,
+  ...props
+}) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    shapeRendering="crispEdges"
+    aria-hidden="true"
+    className={`inline-block shrink-0 ${className}`}
+    style={style}
+    {...props}
+  >
+    {/* Ribbon tails */}
+    <rect x="7" y="17" width="3" height="6" fill="#7f1d1d" />
+    <rect x="14" y="17" width="3" height="6" fill="#7f1d1d" />
+    <rect x="7" y="21" width="1" height="2" fill="#450a0a" />
+    <rect x="16" y="21" width="1" height="2" fill="#450a0a" />
+    {/* Crimson scalloped wax body */}
+    <rect x="7" y="2" width="10" height="2" fill="#991b1b" />
+    <rect x="4" y="4" width="16" height="3" fill="#b91c1c" />
+    <rect x="3" y="7" width="18" height="8" fill="#b91c1c" />
+    <rect x="4" y="15" width="16" height="3" fill="#991b1b" />
+    <rect x="7" y="18" width="10" height="2" fill="#7f1d1d" />
+    {/* Inner gold crest ring + star */}
+    <rect x="6" y="6" width="12" height="10" fill="#dc2626" />
+    <rect x="11" y="7" width="2" height="8" fill="#fbbf24" />
+    <rect x="7" y="10" width="10" height="2" fill="#fbbf24" />
+    <rect x="9" y="8" width="6" height="6" fill="#f59e0b" />
+    <rect x="11" y="10" width="2" height="2" fill="#fef3c7" />
+  </svg>
+);

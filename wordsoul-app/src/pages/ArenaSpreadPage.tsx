@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Swords, Trophy } from 'lucide-react';
+import { PixelSwordIcon, PixelTrophyIcon } from '../shared/components/pixel-icons/PixelIcons';
 import { BOOK_CHAPTERS, BookSpread } from '../shared/components/book-shell';
 import GymMap from '../features/gymLeader/GymMap';
 import PvpLobby from '../features/battle/PvpLobby';
@@ -71,7 +71,7 @@ const ArenaSpreadPage: React.FC<ArenaSpreadPageProps> = ({ initialRightPane }) =
                 : { backgroundColor: 'transparent', color: 'var(--ws-ink-muted)' }
             }
           >
-            <Swords className="w-3.5 h-3.5" />
+            <PixelSwordIcon size={13} />
             <span>{t('book.arena_spread.pvp_title')}</span>
           </button>
           <button
@@ -84,7 +84,7 @@ const ArenaSpreadPage: React.FC<ArenaSpreadPageProps> = ({ initialRightPane }) =
                 : { backgroundColor: 'transparent', color: 'var(--ws-ink-muted)' }
             }
           >
-            <Trophy className="w-3.5 h-3.5" />
+            <PixelTrophyIcon size={13} />
             <span>{t('book.arena_spread.community_tab')}</span>
           </button>
         </div>

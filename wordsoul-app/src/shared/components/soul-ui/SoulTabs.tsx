@@ -24,7 +24,7 @@ export const SoulTabs: React.FC<SoulTabsProps> = ({
 }) => {
   return (
     <div
-      className={`inline-flex items-center gap-1.5 p-1 bg-[var(--ws-bg-elevated)] border-2 border-[var(--ws-border-color)] ${
+      className={`inline-flex items-center gap-1 p-1 bg-[var(--ws-paper-back)] border-2 border-[var(--ws-border-color)] ${
         fullWidth ? 'flex w-full' : ''
       } ${className}`}
       role="tablist"
@@ -38,22 +38,22 @@ export const SoulTabs: React.FC<SoulTabsProps> = ({
             aria-selected={isActive}
             type="button"
             onClick={() => onChange(tab.id)}
-            className={`flex items-center justify-center gap-2 px-3 sm:px-4 py-1.5 font-pixel text-xs sm:text-sm transition-all select-none outline-none ${
+            className={`flex items-center justify-center gap-2 px-3 sm:px-4 py-1.5 font-pixel text-xs sm:text-sm font-bold transition-colors select-none outline-none ${
               fullWidth ? 'flex-1' : ''
             } ${
               isActive
-                ? 'bg-[var(--ws-bg-surface)] text-[var(--ws-text-primary)] border-2 border-[var(--ws-bevel-light)] border-b-amber-400 shadow-sm'
-                : 'text-[var(--ws-text-secondary)] hover:text-[var(--ws-text-primary)] hover:bg-[var(--ws-bg-surface)]/50 border-2 border-transparent'
+                ? 'bg-[var(--ws-paper)] text-[var(--ws-ink)] border-2 border-[var(--ws-border-color)] border-b-[3px] border-b-[var(--ws-amber)] shadow-[inset_1px_1px_0_rgba(255,255,255,0.4)]'
+                : 'text-[var(--ws-ink-muted)] hover:text-[var(--ws-ink)] hover:bg-[var(--ws-paper-alt)] border-2 border-transparent'
             }`}
           >
             {tab.icon && <span className="inline-flex shrink-0">{tab.icon}</span>}
             <span>{tab.label}</span>
             {tab.badge !== undefined && (
               <span
-                className={`px-2 py-0.5 text-xs font-mono ${
+                className={`px-1.5 py-0.5 text-[10px] font-bitmap ${
                   isActive
-                    ? 'bg-amber-400 text-black font-bold'
-                    : 'bg-[var(--ws-bg-surface)] text-[var(--ws-text-secondary)] border border-[var(--ws-border-color)]'
+                    ? 'bg-[var(--ws-amber)] text-[var(--ws-amber-ink)] font-bold'
+                    : 'bg-[var(--ws-paper-alt)] text-[var(--ws-ink-muted)] border border-[var(--ws-border-soft)]'
                 }`}
               >
                 {tab.badge}

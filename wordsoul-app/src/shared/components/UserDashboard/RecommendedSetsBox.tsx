@@ -4,13 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { registerVocabularySet } from '../../../services/user';
 import type { RecommendedSetDto } from '../../../types/UserDto';
 import { translateDifficulty, translateTheme } from '../../utils/i18nBridge';
-
-const themeEmoji: Record<string, string> = {
-  DailyLife: '🏠', Nature: '🌿', Weather: '❄️', Food: '🍜',
-  Technology: '⚡', Travel: '✈️', Health: '💖', Sports: '🥊',
-  Business: '⚙️', Science: '🔮', Art: '🐉', Mystery: '👻',
-  Dark: '🌑', Custom: '🔥', Challenge: '🪨', Poison: '☠️',
-};
+import { PixelBookIcon, PixelCompassIcon } from '../pixel-icons/PixelIcons';
 
 const difficultyStyle: Record<string, { color: string; borderColor: string }> = {
   Beginner: { color: 'var(--ws-emerald)', borderColor: 'var(--ws-emerald)' },
@@ -68,7 +62,6 @@ const RecommendedSetsBox: React.FC<RecommendedSetsBoxProps> = ({ recommendedSets
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <AnimatePresence>
           {recommendedSets.map((set, i) => {
-            const emoji = themeEmoji[set.theme] ?? '📚';
             const isAdded = addedIds.has(set.id);
             const isAdding = addingId === set.id;
             const diffStyle = difficultyStyle[set.difficultyLevel] ?? {
@@ -79,18 +72,14 @@ const RecommendedSetsBox: React.FC<RecommendedSetsBoxProps> = ({ recommendedSets
             return (
               <motion.div
                 key={set.id}
-                className="p-3 border flex flex-col gap-2 transition-colors"
-                style={{
-                  backgroundColor: 'var(--ws-paper-alt)',
-                  borderColor: 'var(--ws-border-soft)',
-                }}
+                className="specimen-mount p-3 flex flex-col gap-2 transition-colors"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.05 }}
               >
                 {/* Thumbnail */}
                 <div
-                  className="h-20 overflow-hidden border flex items-center justify-center"
+                  className="h-20 overflow-hidden border-2 flex items-center justify-center pixel-frame-sunken"
                   style={{
                     backgroundColor: 'var(--ws-bg-inset)',
                     borderColor: 'var(--ws-border-soft)',
@@ -103,7 +92,7 @@ const RecommendedSetsBox: React.FC<RecommendedSetsBoxProps> = ({ recommendedSets
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <span className="text-3xl">{emoji}</span>
+                    <PixelBookIcon size={28} style={{ color: 'var(--ws-brass)' }} />
                   )}
                 </div>
 
@@ -116,8 +105,9 @@ const RecommendedSetsBox: React.FC<RecommendedSetsBoxProps> = ({ recommendedSets
                     >
                       {set.title}
                     </p>
-                    <p className="font-sans text-xs mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
-                      {emoji} {translateTheme(set.theme)}
+                    <p className="inline-flex items-center gap-1 font-sans text-xs mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                      <PixelCompassIcon size={11} />
+                      <span>{translateTheme(set.theme)}</span>
                     </p>
                   </div>
                   <span

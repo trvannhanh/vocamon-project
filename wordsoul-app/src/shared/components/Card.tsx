@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Trash2 } from "lucide-react";
+import { PixelBookIcon, PixelCloseIcon } from "./pixel-icons/PixelIcons";
 
 interface CardProps {
   title: string;
@@ -43,7 +43,7 @@ const Card: React.FC<CardProps> = ({
 
   return (
     <div
-      className="double-ink relative h-full flex flex-col transition-transform duration-150 hover:-translate-y-0.5"
+      className="specimen-mount relative h-full flex flex-col transition-transform duration-150 hover:-translate-y-0.5"
       style={{
         animation: isPeeling ? "peelOut 0.36s ease-in forwards" : undefined,
       }}
@@ -53,14 +53,14 @@ const Card: React.FC<CardProps> = ({
           type="button"
           onClick={handleDeleteClick}
           title={t("common:buttons.delete")}
-          className="absolute top-2 right-2 z-10 w-7 h-7 flex items-center justify-center border cursor-pointer transition-colors"
+          className="absolute top-2 right-2 z-10 w-7 h-7 flex items-center justify-center border-2 cursor-pointer transition-colors"
           style={{
             backgroundColor: "var(--ws-paper)",
             borderColor: "var(--ws-crimson)",
             color: "var(--ws-crimson)",
           }}
         >
-          <Trash2 className="w-3.5 h-3.5" />
+          <PixelCloseIcon size={12} />
         </button>
       )}
 
@@ -71,24 +71,25 @@ const Card: React.FC<CardProps> = ({
       >
         {image ? (
           <div
-            className="w-full h-32 overflow-hidden border-b shrink-0"
+            className="w-full h-32 overflow-hidden border-b-2 shrink-0"
             style={{
               backgroundColor: "var(--ws-paper-back)",
-              borderColor: "var(--ws-border-soft)",
+              borderColor: "var(--ws-border-color)",
             }}
           >
             <img className="w-full h-full object-cover" src={image} alt={title} />
           </div>
         ) : (
           <div
-            className="w-full h-24 border-b flex items-center justify-center font-pixel text-xs shrink-0"
+            className="w-full h-24 border-b-2 flex flex-col items-center justify-center gap-1 font-pixel text-xs shrink-0"
             style={{
               backgroundColor: "var(--ws-paper-alt)",
-              borderColor: "var(--ws-border-soft)",
-              color: "var(--ws-ink-muted)",
+              borderColor: "var(--ws-border-color)",
+              color: "var(--ws-brass)",
             }}
           >
-            {themeLabel}
+            <PixelBookIcon size={20} />
+            <span>{themeLabel}</span>
           </div>
         )}
 

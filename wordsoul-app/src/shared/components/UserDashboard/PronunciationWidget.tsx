@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { fetchPronunciationStats, fetchPronunciationTrend } from '../../../services/pronunciation';
 import type { PronunciationStatsDto, PronunciationTrendDto } from '../../../services/pronunciation';
+import { PixelMicIcon } from '../pixel-icons/PixelIcons';
+import { SoulButton } from '../soul-ui/SoulButton';
 
 const ACCENT = 'var(--ws-soul)';
 
@@ -27,22 +29,20 @@ export default function PronunciationWidget() {
   const latestTrendSegment = trend?.segments.at(-1);
 
   return (
-    <div className="ledger-box p-4 sm:p-5 space-y-4 relative overflow-hidden">
+    <div className="specimen-mount p-4 sm:p-5 space-y-4 relative overflow-hidden">
 
       {/* Header */}
-      <div
-        className="flex items-center justify-between pb-2 border-b"
-        style={{ borderColor: 'var(--ws-border-soft)' }}
-      >
+      <div className="flex items-center justify-between pb-2.5 journal-divider">
         <div className="flex items-center gap-2.5">
           <div
-            className="w-8 h-8 flex items-center justify-center text-base border"
+            className="w-8 h-8 flex items-center justify-center border-2 pixel-frame-sunken"
             style={{
               backgroundColor: 'var(--ws-paper-alt)',
-              borderColor: 'var(--ws-border-soft)',
+              borderColor: 'var(--ws-border)',
+              color: ACCENT,
             }}
           >
-            🎙️
+            <PixelMicIcon size={16} />
           </div>
           <div>
             <h3 className="font-pixel text-base font-bold" style={{ color: 'var(--ws-soul)' }}>
@@ -65,14 +65,14 @@ export default function PronunciationWidget() {
           ].map(({ label, val }) => (
             <div
               key={label}
-              className="p-2 text-center border"
+              className="p-2 text-center border-2 pixel-frame-sunken"
               style={{
                 backgroundColor: 'var(--ws-paper-alt)',
                 borderColor: 'var(--ws-border-soft)',
               }}
             >
-              <p className="font-sans text-xs mb-0.5" style={{ color: 'var(--ws-ink-muted)' }}>{label}</p>
-              <p className="font-mono text-base font-bold" style={{ color: ACCENT }}>{val}</p>
+              <p className="font-sans text-xs mb-0.5 truncate" style={{ color: 'var(--ws-ink-muted)' }}>{label}</p>
+              <p className="font-bitmap text-sm font-bold" style={{ color: ACCENT }}>{val}</p>
             </div>
           ))}
         </div>
@@ -94,18 +94,23 @@ export default function PronunciationWidget() {
         <div className="space-y-2" aria-label={t('pronunciation_widget.trend_aria')}>
           <div className="flex justify-between font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
             <span>{t('pronunciation_widget.trend_window', { days: trend?.windowDays })}</span>
-            <span>{latestTrendSegment.targetAccent} · {latestTrendSegment.policyVersion}</span>
+            <span className="font-bitmap text-[10px]">{latestTrendSegment.targetAccent} · {latestTrendSegment.policyVersion}</span>
           </div>
-          <div className="h-12 flex items-end gap-1" role="img" aria-label={t('pronunciation_widget.chart_aria')}>
+          <div
+            className="h-12 flex items-end gap-1.5 pt-1 border-b-2"
+            style={{ borderColor: 'var(--ws-border)' }}
+            role="img"
+            aria-label={t('pronunciation_widget.chart_aria')}
+          >
             {latestTrendSegment.points.slice(-7).map(point => (
               <div
                 key={point.dateUtc}
-                className="flex-1"
+                className="flex-1 border-t-2 border-x"
                 title={`${point.dateUtc.slice(0, 10)}: ${point.averagePronunciationScore.toFixed(1)}`}
                 style={{
-                  height: `${Math.max(4, point.averagePronunciationScore)}%`,
+                  height: `${Math.max(8, point.averagePronunciationScore)}%`,
                   backgroundColor: ACCENT,
-                  opacity: 0.75,
+                  borderColor: 'var(--ws-border)',
                 }}
               />
             ))}
@@ -123,39 +128,28 @@ export default function PronunciationWidget() {
         <div>
           <div className="flex justify-between font-pixel text-xs mb-1.5" style={{ color: 'var(--ws-ink-muted)' }}>
             <span>{t('pronunciation_widget.perfect_rate')}</span>
-            <span className="font-mono font-bold" style={{ color: ACCENT }}>{cohort.perfectRate.toFixed(1)}%</span>
+            <span className="font-bitmap font-bold" style={{ color: ACCENT }}>{cohort.perfectRate.toFixed(1)}%</span>
           </div>
-          <div
-            className="h-2 overflow-hidden border"
-            style={{
-              backgroundColor: 'var(--ws-bg-inset)',
-              borderColor: 'var(--ws-border-soft)',
-            }}
-          >
+          <div className="pixel-bar-track h-3">
             <div
-              className="h-full transition-all duration-700"
-              style={{
-                width: `${cohort.perfectRate}%`,
-                backgroundColor: ACCENT,
-              }}
+              className="pixel-bar-fill-mana"
+              style={{ width: `${cohort.perfectRate}%` }}
             />
           </div>
         </div>
       )}
 
       {/* CTA Button */}
-      <button
+      <SoulButton
         type="button"
+        variant="soul"
+        size="md"
+        fullWidth
         onClick={() => navigate('/pronunciation')}
-        className="w-full py-2.5 px-4 font-pixel text-xs sm:text-sm font-bold border-2 cursor-pointer transition-colors"
-        style={{
-          backgroundColor: 'var(--ws-soul)',
-          borderColor: 'var(--ws-border)',
-          color: '#ffffff',
-        }}
+        leftIcon={<PixelMicIcon size={15} />}
       >
         {cohort ? t('pronunciation_widget.continue_btn') : t('pronunciation_widget.start_btn')}
-      </button>
+      </SoulButton>
     </div>
   );
 }

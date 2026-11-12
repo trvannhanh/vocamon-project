@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, ChevronRight } from 'lucide-react';
+import {
+  PixelArrowIcon,
+  PixelBookIcon,
+  PixelWaxSealIcon,
+} from '../../shared/components/pixel-icons/PixelIcons';
 
 interface PrologueIntroProps {
   dialog: string[];
@@ -133,7 +137,10 @@ const PrologueIntro: React.FC<PrologueIntroProps> = ({
           {showAtlasToken && (
             <div className="book-cover p-4 w-56 sm:w-64 flex flex-col items-center text-center gap-3">
               <div className="w-full border border-[#d97706]/50 p-3 flex flex-col items-center gap-2">
-                <BookOpen className="w-8 h-8 text-amber-400" />
+                <div className="flex items-center gap-2">
+                  <PixelWaxSealIcon size={24} />
+                  <PixelBookIcon size={26} className="text-amber-400" />
+                </div>
                 <span className="font-pixel text-sm font-bold text-[#fbf7ed]">
                   {t('book.atlas_title')}
                 </span>
@@ -205,7 +212,7 @@ const PrologueIntro: React.FC<PrologueIntroProps> = ({
               className="pixel-btn-base pixel-btn-amber !min-h-[42px] !py-2 !px-5 text-base"
             >
               <span>{onStartLabel ?? t('onboarding.start_encounter')}</span>
-              <ChevronRight className="w-4 h-4" />
+              <PixelArrowIcon direction="right" size={14} />
             </button>
           )}
         </div>

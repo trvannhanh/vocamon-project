@@ -13,7 +13,11 @@ import RecommendedSetsBox from '../../shared/components/UserDashboard/Recommende
 import { getUserProgress } from '../../services/user';
 import type { RecommendedSetDto } from '../../types/UserDto';
 import { BOOK_CHAPTERS, BookSpread } from '../../shared/components/book-shell';
-import { Plus, Search, X } from 'lucide-react';
+import {
+    PixelCloseIcon,
+    PixelPlusIcon,
+    PixelSearchIcon,
+} from '../../shared/components/pixel-icons/PixelIcons';
 
 const Spinner = () => (
     <div className="absolute right-2 top-1/2 -translate-y-1/2">
@@ -168,8 +172,9 @@ const VocabularySetsPage = () => {
     const searchAndCreateBar = (
         <div className="flex flex-col sm:flex-row gap-2 mb-4">
             <div className="relative flex-1">
-                <Search
-                    className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                <PixelSearchIcon
+                    size={14}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                     style={{ color: 'var(--ws-ink-muted)' }}
                 />
                 <input
@@ -177,7 +182,7 @@ const VocabularySetsPage = () => {
                     value={searchTitle}
                     onChange={e => setSearchTitle(e.target.value)}
                     placeholder={t('vocabulary:search_placeholder')}
-                    className="w-full py-2 pl-9 pr-8 border-2 text-xs sm:text-sm font-sans focus:outline-none"
+                    className="w-full py-2 pl-9 pr-8 border-2 text-xs sm:text-sm font-sans focus:outline-none pixel-frame-sunken"
                     style={{
                         backgroundColor: 'var(--ws-paper-alt)',
                         borderColor: 'var(--ws-border)',
@@ -192,7 +197,7 @@ const VocabularySetsPage = () => {
                         style={{ color: 'var(--ws-ink-muted)' }}
                         aria-label={t('common:buttons.close')}
                     >
-                        <X className="w-3.5 h-3.5" />
+                        <PixelCloseIcon size={13} />
                     </button>
                 )}
                 {isSearching && (
@@ -206,14 +211,9 @@ const VocabularySetsPage = () => {
                 <button
                     type="button"
                     onClick={() => navigate('/vocabulary-sets/create')}
-                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 font-pixel text-xs font-bold border-2 shrink-0 cursor-pointer"
-                    style={{
-                        backgroundColor: 'var(--ws-amber)',
-                        borderColor: 'var(--ws-border)',
-                        color: '#14171f',
-                    }}
+                    className="pixel-btn-base pixel-btn-amber !min-h-[38px] !py-1.5 !px-3.5 text-xs shrink-0"
                 >
-                    <Plus className="w-3.5 h-3.5" />
+                    <PixelPlusIcon size={13} />
                     <span>{t('vocabulary:spread.create_btn_short')}</span>
                 </button>
             )}
@@ -403,7 +403,7 @@ const VocabularySetsPage = () => {
                                     backgroundColor: 'var(--ws-paper-alt)',
                                 }}
                             >
-                                <Plus className="w-4 h-4" />
+                                <PixelPlusIcon size={14} />
                                 <span>{t('vocabulary:create_new_set')}</span>
                             </button>
                         ) : (

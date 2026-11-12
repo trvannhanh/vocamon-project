@@ -1,7 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, BookLock, Moon, Sun } from 'lucide-react';
+import {
+  PixelArrowIcon,
+  PixelLockIcon,
+  PixelMoonIcon,
+  PixelSunIcon,
+  PixelWaxSealIcon,
+} from '../../shared/components/pixel-icons/PixelIcons';
 import { useSettings } from '../../store/SettingsContext';
 import { LanguageSwitcher } from '../../shared/components/LanguageSwitcher';
 
@@ -23,7 +29,7 @@ export const SealedBookAuthShell: React.FC<SealedBookAuthShellProps> = ({ title,
           to="/"
           className="desk-tool inline-flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-pixel font-bold no-underline"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <PixelArrowIcon direction="left" size={13} />
           <span>{t('auth:cover.back_home')}</span>
         </Link>
 
@@ -40,9 +46,9 @@ export const SealedBookAuthShell: React.FC<SealedBookAuthShellProps> = ({ title,
             aria-label="Toggle theme"
           >
             {isDarkMode ? (
-              <Sun className="w-4 h-4" style={{ color: 'var(--ws-amber)' }} />
+              <PixelSunIcon size={15} style={{ color: 'var(--ws-amber)' }} />
             ) : (
-              <Moon className="w-4 h-4" style={{ color: 'var(--ws-ink)' }} />
+              <PixelMoonIcon size={15} style={{ color: 'var(--ws-ink)' }} />
             )}
           </button>
           <LanguageSwitcher />
@@ -52,39 +58,26 @@ export const SealedBookAuthShell: React.FC<SealedBookAuthShellProps> = ({ title,
       {/* Centered Sealed Hardcover Book */}
       <main className="my-auto py-6 flex items-center justify-center">
         <div className="book-cover relative w-full max-w-[540px] p-5 sm:p-8">
-          {/* Brass Corner Caps */}
-          <span
-            aria-hidden="true"
-            className="absolute top-0 left-0 w-5 h-5 border-b-2 border-r-2"
-            style={{ borderColor: '#d97706', backgroundColor: 'rgba(217, 119, 6, 0.2)' }}
-          />
-          <span
-            aria-hidden="true"
-            className="absolute top-0 right-0 w-5 h-5 border-b-2 border-l-2"
-            style={{ borderColor: '#d97706', backgroundColor: 'rgba(217, 119, 6, 0.2)' }}
-          />
-          <span
-            aria-hidden="true"
-            className="absolute bottom-0 left-0 w-5 h-5 border-t-2 border-r-2"
-            style={{ borderColor: '#d97706', backgroundColor: 'rgba(217, 119, 6, 0.2)' }}
-          />
-          <span
-            aria-hidden="true"
-            className="absolute bottom-0 right-0 w-5 h-5 border-t-2 border-l-2"
-            style={{ borderColor: '#d97706', backgroundColor: 'rgba(217, 119, 6, 0.2)' }}
-          />
+          {/* Pixel Brass Corner Caps */}
+          <span aria-hidden="true" className="book-corner-clasp absolute top-1 left-1 border-t-2 border-l-2 z-10" />
+          <span aria-hidden="true" className="book-corner-clasp absolute top-1 right-1 border-t-2 border-r-2 z-10" />
+          <span aria-hidden="true" className="book-corner-clasp absolute bottom-1 left-1 border-b-2 border-l-2 z-10" />
+          <span aria-hidden="true" className="book-corner-clasp absolute bottom-1 right-1 border-b-2 border-r-2 z-10" />
 
           {/* Spine Ribbing (Left side aesthetic strip) */}
           <div
             aria-hidden="true"
-            className="hidden sm:block absolute left-3 top-4 bottom-4 w-2 border-r"
+            className="hidden sm:block absolute left-3.5 top-4 bottom-4 w-2.5 border-r-2 border-l"
             style={{ borderColor: 'rgba(251, 191, 36, 0.25)' }}
           />
 
-          {/* Cover Embossed Header */}
-          <div className="text-center mb-5 space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 px-3 py-0.5 border border-amber-500/40 bg-black/20 text-xs font-mono tracking-widest text-amber-300">
-              <BookLock className="w-3.5 h-3.5" />
+          {/* Cover Embossed Header + Pixel Wax Seal */}
+          <div className="text-center mb-5 space-y-2 relative">
+            <div className="flex justify-center">
+              <PixelWaxSealIcon size={34} />
+            </div>
+            <div className="inline-flex items-center gap-1.5 px-3 py-0.5 border border-amber-500/45 bg-black/25 text-[10px] font-bitmap tracking-widest text-amber-300">
+              <PixelLockIcon size={11} />
               <span>{t('auth:cover.sealed_label')}</span>
             </div>
             <div className="font-pixel text-base tracking-widest text-[#f3ead8] uppercase">
@@ -93,7 +86,11 @@ export const SealedBookAuthShell: React.FC<SealedBookAuthShellProps> = ({ title,
           </div>
 
           {/* Central Parchment Nameplate Plate */}
-          <div className="page-left p-5 sm:p-7">
+          <div className="page-left relative p-5 sm:p-7">
+            <span aria-hidden="true" className="page-corner-tl" />
+            <span aria-hidden="true" className="page-corner-tr" />
+            <span aria-hidden="true" className="page-corner-bl" />
+            <span aria-hidden="true" className="page-corner-br" />
             <h1 className="font-pixel text-2xl sm:text-3xl font-bold text-center mb-5">
               {title}
             </h1>

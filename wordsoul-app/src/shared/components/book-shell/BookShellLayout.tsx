@@ -12,12 +12,12 @@ import {
   type PixelIconProps,
 } from '../pixel-icons/PixelIcons';
 
-const CHAPTER_STYLE: Record<BookChapterDef['id'], { accent: string; Icon: React.FC<PixelIconProps> }> = {
-  station: { accent: 'var(--ws-amber)', Icon: PixelFlameIcon },
-  journal: { accent: 'var(--ws-soul)', Icon: PixelQuillIcon },
-  atlas: { accent: 'var(--ws-emerald)', Icon: PixelCompassIcon },
-  vocadex: { accent: 'var(--ws-legendary)', Icon: PixelCreatureIcon },
-  arena: { accent: 'var(--ws-crimson)', Icon: PixelSwordIcon },
+const CHAPTER_STYLE: Record<BookChapterDef['id'], { roman: string; accent: string; Icon: React.FC<PixelIconProps> }> = {
+  station: { roman: 'I', accent: 'var(--ws-amber)', Icon: PixelFlameIcon },
+  journal: { roman: 'II', accent: 'var(--ws-soul)', Icon: PixelQuillIcon },
+  atlas: { roman: 'III', accent: 'var(--ws-emerald)', Icon: PixelCompassIcon },
+  vocadex: { roman: 'IV', accent: 'var(--ws-legendary)', Icon: PixelCreatureIcon },
+  arena: { roman: 'V', accent: 'var(--ws-crimson)', Icon: PixelSwordIcon },
 };
 
 interface FlipEffect {
@@ -167,22 +167,28 @@ export const BookShellLayout: React.FC = () => {
           {/* Fixed Right-Edge 5-Bookmark Index Rail (Desktop) */}
           <nav
             aria-label={t('book.atlas_title')}
-            className="hidden md:flex flex-col justify-start gap-2 pt-3 -ml-[2px] w-[92px] lg:w-[112px] shrink-0 z-30"
+            className="hidden md:flex flex-col justify-start gap-2 pt-3 -ml-[2px] w-[104px] lg:w-[122px] shrink-0 z-30"
           >
             {BOOK_CHAPTERS.map((chap) => {
               const isActive = chap.index === activeChapter.index;
-              const { accent, Icon } = CHAPTER_STYLE[chap.id];
+              const { roman, accent, Icon } = CHAPTER_STYLE[chap.id];
               return (
                 <button
                   key={chap.id}
                   type="button"
                   onClick={() => navigate(chap.path)}
-                  className={`thumb-tab text-left px-2 py-2 font-pixel text-xs cursor-pointer flex items-center gap-1.5 ${
+                  className={`thumb-tab text-left px-2.5 py-2 font-pixel text-xs cursor-pointer flex items-center gap-1.5 ${
                     isActive ? 'active' : ''
                   }`}
                   style={{ '--tab-accent': accent } as React.CSSProperties}
                   title={t(chap.titleKey)}
                 >
+                  <span
+                    className="font-bitmap text-[9px] w-4 shrink-0 text-center"
+                    style={{ color: isActive ? accent : 'var(--ws-ink-muted)' }}
+                  >
+                    {roman}
+                  </span>
                   <Icon size={13} style={{ color: isActive ? accent : 'currentColor' }} />
                   <span className="font-bold leading-snug truncate">{t(chap.shortKey)}</span>
                 </button>

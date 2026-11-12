@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { Check } from 'lucide-react';
+import { PixelCheckIcon } from '../../shared/components/pixel-icons/PixelIcons';
 
 // IDs must match actual DB entries (1=Bulbasaur, 4=Charmander, 7=Squirtle)
 const STARTERS = [
@@ -104,8 +104,8 @@ const StarterPicker: React.FC<StarterPickerProps> = ({ onPicked }) => {
                       className="inline-flex items-center gap-1 font-pixel text-xs font-bold"
                       style={{ color: 'var(--ws-emerald)' }}
                     >
-                      <Check className="w-3.5 h-3.5" />
-                      OK
+                      <PixelCheckIcon size={13} />
+                      <span className="font-bitmap text-[10px]">OK</span>
                     </span>
                   )}
                 </div>

@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { X } from 'lucide-react';
 import {
   PixelArrowIcon,
   PixelBellIcon,
   PixelBookIcon,
   PixelCloseBookIcon,
+  PixelCloseIcon,
   PixelMoonIcon,
   PixelSunIcon,
   PixelUserIcon,
@@ -262,10 +262,10 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsNotifOpen(false)}
-                  className="desk-tool p-1 cursor-pointer"
+                  className="desk-tool p-1.5 cursor-pointer"
                   aria-label={t('common:buttons.close')}
                 >
-                  <X className="w-4 h-4" />
+                  <PixelCloseIcon size={14} />
                 </button>
               </div>
             </div>

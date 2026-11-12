@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { UserDailyQuestDto } from '../../../types/DailyQuestDto';
 import { getTodayQuests } from '../../../services/dailyQuest';
 import QuestCard from './QuestCard';
+import { PixelClockIcon, PixelScrollIcon } from '../pixel-icons/PixelIcons';
 
 // Returns seconds until midnight (00:00:00 next day)
 const getSecondsUntilMidnight = (): number => {
@@ -66,23 +67,21 @@ const QuestList: React.FC = () => {
 
     return (
         <motion.div
-            className="ledger-box p-4 sm:p-5"
+            className="specimen-mount p-4 sm:p-5"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.1 }}
         >
             {/* Header */}
-            <div
-                className="flex items-center justify-between mb-3 pb-2 border-b"
-                style={{ borderColor: 'var(--ws-border-soft)' }}
-            >
+            <div className="flex items-center justify-between mb-3 pb-2 journal-divider">
                 <div className="flex items-center gap-2">
+                    <PixelScrollIcon size={15} className="text-[var(--ws-brass)]" />
                     <h2 className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-brass)' }}>
                         {t('quests.title')}
                     </h2>
                 </div>
                 {!loading && totalCount > 0 && (
-                    <span className="font-mono text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+                    <span className="font-bitmap text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
                         {completedCount}/{totalCount}
                     </span>
                 )}
@@ -96,8 +95,11 @@ const QuestList: React.FC = () => {
                     borderColor: 'var(--ws-border-soft)',
                 }}
             >
-                <span className="font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>{t('quests.reset_in')}</span>
-                <span className="font-mono text-xs font-bold tracking-wider" style={{ color: 'var(--ws-brass)' }}>
+                <span className="inline-flex items-center gap-1.5 font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+                    <PixelClockIcon size={12} />
+                    <span>{t('quests.reset_in')}</span>
+                </span>
+                <span className="font-bitmap text-xs font-bold tracking-wider" style={{ color: 'var(--ws-brass)' }}>
                     {formatCountdown(countdown)}
                 </span>
             </div>

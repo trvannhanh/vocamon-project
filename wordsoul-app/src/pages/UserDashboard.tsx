@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { RefreshCw } from 'lucide-react';
 import {
   PixelArrowIcon,
   PixelCompassIcon,
   PixelQuillIcon,
+  PixelRefreshIcon,
 } from '../shared/components/pixel-icons/PixelIcons';
 import { createReviewSession } from '../services/learningSession';
 import { getUserProgress } from '../services/user';
@@ -87,7 +87,7 @@ const UserDashboard: React.FC = () => {
           disabled={loading}
           aria-label={t('common:buttons.retry')}
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <PixelRefreshIcon size={14} className={loading ? 'animate-spin' : ''} />
         </SoulButton>
       }
       rightContent={

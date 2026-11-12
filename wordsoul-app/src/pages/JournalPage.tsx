@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Award, BookOpenCheck, RefreshCw } from 'lucide-react';
+import {
+  PixelBookIcon,
+  PixelRefreshIcon,
+  PixelTrophyIcon,
+} from '../shared/components/pixel-icons/PixelIcons';
 import { createReviewSession } from '../services/learningSession';
 import { getUserProgress } from '../services/user';
 import { extractApiError } from '../shared/errors';
@@ -79,7 +83,7 @@ const JournalPage: React.FC = () => {
           disabled={loading}
           aria-label={t('common:buttons.retry')}
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <PixelRefreshIcon size={14} className={loading ? 'animate-spin' : ''} />
         </SoulButton>
       }
       rightTitle={
@@ -100,7 +104,7 @@ const JournalPage: React.FC = () => {
             variant={rightPane === 'log' ? 'amber' : 'ghost'}
             onClick={() => setRightPane('log')}
           >
-            <BookOpenCheck className="w-3.5 h-3.5 mr-1" />
+            <PixelBookIcon size={13} className="mr-1" />
             {t('dashboard:journal_spread.tab_notes')}
           </SoulButton>
           <SoulButton
@@ -109,7 +113,7 @@ const JournalPage: React.FC = () => {
             variant={rightPane === 'achievements' ? 'amber' : 'ghost'}
             onClick={() => setRightPane('achievements')}
           >
-            <Award className="w-3.5 h-3.5 mr-1" />
+            <PixelTrophyIcon size={13} className="mr-1" />
             {t('dashboard:journal_spread.tab_achievements')}
           </SoulButton>
         </div>

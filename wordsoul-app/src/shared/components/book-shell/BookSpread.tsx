@@ -82,14 +82,21 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
             mobilePage === 'left' ? 'flex' : 'hidden md:flex'
           }`}
         >
+          <span aria-hidden="true" className="page-corner-tl" />
+          <span aria-hidden="true" className="page-corner-bl" />
+
           {(leftTitle || leftSubtitle || leftHeaderAction) && (
-            <header className="shrink-0 px-4 sm:px-6 pt-3 pb-2.5 journal-divider flex items-end justify-between gap-2">
+            <header className="shrink-0 px-4 sm:px-6 pt-3.5 pb-2.5 journal-divider flex items-end justify-between gap-2">
               <div className="min-w-0">
                 <div
-                  className="font-bitmap text-[10px] uppercase tracking-widest mb-0.5"
-                  style={{ color: 'var(--ws-brass)' }}
+                  className="inline-flex items-center gap-1.5 font-bitmap text-[10px] uppercase tracking-widest mb-1 px-1.5 py-0.5 border"
+                  style={{
+                    color: 'var(--ws-brass)',
+                    borderColor: 'var(--ws-border-soft)',
+                    backgroundColor: 'var(--ws-paper-alt)',
+                  }}
                 >
-                  FOLIO {chapter.index} · A
+                  <span>FOLIO {chapter.index} · A</span>
                 </div>
                 {leftTitle && (
                   <h2 className="font-pixel text-lg sm:text-xl font-bold truncate leading-tight">
@@ -106,7 +113,7 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
             </header>
           )}
 
-          <div className="flex-1 min-h-0 overflow-y-auto book-scroll p-4 sm:p-5 pb-9">
+          <div className="flex-1 min-h-0 overflow-y-auto book-scroll p-4 sm:p-5 pb-10">
             {leftContent}
           </div>
 
@@ -114,11 +121,11 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
             <button
               type="button"
               onClick={() => navigate(prevChapter.path)}
-              className="hidden md:flex curl-corner-left absolute bottom-0 left-0 items-center justify-center cursor-pointer z-20"
+              className="hidden md:flex curl-corner-left absolute bottom-0 left-0 items-start justify-end pr-1.5 pt-1.5 cursor-pointer z-20"
               title={`${t('book.prev_page')}: ${t(prevChapter.titleKey)}`}
               aria-label={t('book.prev_page')}
             >
-              <PixelArrowIcon direction="left" size={14} />
+              <PixelArrowIcon direction="left" size={12} />
             </button>
           )}
         </section>
@@ -129,14 +136,21 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
             mobilePage === 'right' ? 'flex' : 'hidden md:flex'
           }`}
         >
+          <span aria-hidden="true" className="page-corner-tr" />
+          <span aria-hidden="true" className="page-corner-br" />
+
           {(rightTitle || rightSubtitle || rightHeaderAction) && (
-            <header className="shrink-0 px-4 sm:px-6 pt-3 pb-2.5 journal-divider flex items-end justify-between gap-2">
+            <header className="shrink-0 px-4 sm:px-6 pt-3.5 pb-2.5 journal-divider flex items-end justify-between gap-2">
               <div className="min-w-0">
                 <div
-                  className="font-bitmap text-[10px] uppercase tracking-widest mb-0.5"
-                  style={{ color: 'var(--ws-soul)' }}
+                  className="inline-flex items-center gap-1.5 font-bitmap text-[10px] uppercase tracking-widest mb-1 px-1.5 py-0.5 border"
+                  style={{
+                    color: 'var(--ws-soul)',
+                    borderColor: 'var(--ws-border-soft)',
+                    backgroundColor: 'var(--ws-paper-alt)',
+                  }}
                 >
-                  FOLIO {chapter.index} · B
+                  <span>FOLIO {chapter.index} · B</span>
                 </div>
                 {rightTitle && (
                   <h2 className="font-pixel text-lg sm:text-xl font-bold truncate leading-tight">
@@ -153,7 +167,7 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
             </header>
           )}
 
-          <div className="flex-1 min-h-0 overflow-y-auto book-scroll p-4 sm:p-5 pb-9">
+          <div className="flex-1 min-h-0 overflow-y-auto book-scroll p-4 sm:p-5 pb-10">
             {rightContent}
           </div>
 
@@ -161,11 +175,11 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
             <button
               type="button"
               onClick={() => navigate(nextChapter.path)}
-              className="hidden md:flex curl-corner-right absolute bottom-0 right-0 items-center justify-center cursor-pointer z-20"
+              className="hidden md:flex curl-corner-right absolute bottom-0 right-0 items-start justify-start pl-1.5 pt-1.5 cursor-pointer z-20"
               title={`${t('book.next_page')}: ${t(nextChapter.titleKey)}`}
               aria-label={t('book.next_page')}
             >
-              <PixelArrowIcon direction="right" size={14} />
+              <PixelArrowIcon direction="right" size={12} />
             </button>
           )}
         </section>

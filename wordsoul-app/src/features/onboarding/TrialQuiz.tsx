@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { X } from 'lucide-react';
+import { PixelCloseIcon } from '../../shared/components/pixel-icons/PixelIcons';
 import { QuestionPhaseEnum, QuestionTypeEnum, type QuizQuestionDto } from '../../types/LearningSessionDto';
 import GameScreen from '../learningSession/components/GameScreen';
 import AnswerScreen from '../learningSession/components/AnswerScreen';
@@ -133,7 +133,7 @@ const TrialQuiz: React.FC<TrialQuizProps> = ({ onComplete, onExit }) => {
           onClick={() => onExit?.()}
           className="desk-tool inline-flex items-center gap-1.5 px-3 py-1.5 font-pixel text-sm cursor-pointer"
         >
-          <X className="w-4 h-4" />
+          <PixelCloseIcon size={14} />
           <span>{t('onboarding.exit')}</span>
         </button>
       </div>

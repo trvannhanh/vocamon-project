@@ -1,5 +1,5 @@
 import React from 'react';
-import { Heart, Zap, Star } from 'lucide-react';
+import { PixelBoltIcon, PixelHeartIcon, PixelStarIcon } from '../pixel-icons/PixelIcons';
 
 export type SoulBarType = 'hp' | 'mana' | 'exp';
 
@@ -14,9 +14,9 @@ export interface SoulProgressBarProps extends React.HTMLAttributes<HTMLDivElemen
 }
 
 const defaultIcons: Record<SoulBarType, React.ReactNode> = {
-  hp: <Heart className="w-4 h-4 fill-red-500 text-red-500" strokeWidth={2.5} />,
-  mana: <Zap className="w-4 h-4 fill-cyan-400 text-cyan-400" strokeWidth={2.5} />,
-  exp: <Star className="w-4 h-4 fill-amber-400 text-amber-400" strokeWidth={2.5} />,
+  hp: <PixelHeartIcon size={14} className="text-red-500" />,
+  mana: <PixelBoltIcon size={14} className="text-cyan-600 dark:text-cyan-400" />,
+  exp: <PixelStarIcon size={14} className="text-amber-500 dark:text-amber-400" />,
 };
 
 const labelColors: Record<SoulBarType, string> = {
