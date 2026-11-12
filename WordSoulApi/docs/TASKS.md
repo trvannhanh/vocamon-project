@@ -18,6 +18,7 @@ Trạng thái hợp lệ: `Chưa bắt đầu`, `Đang thực hiện`, `Bị ch�
 | **FND-001** | Backend | Nâng cấp toàn bộ Solution lên .NET 10 LTS (`net10.0`) | **Hoàn thành** | Đã nâng cấp .NET 10.0.300, EF Core 10.0.14, ASP.NET Core 10.0.14. Toàn bộ 1,119 tests pass (commit `1f844c3`). |
 | **FND-002** | Database | Xử lý lỗi Check Constraint & Trigger trên bảng `BattleSessions` | **Hoàn thành** | Backfill dữ liệu legacy trong migration, cấu hình `table.HasTrigger(...)` trong DbContext, xử lý an toàn khi hết hạn từ `MatchInit` (commit `596ae60`). |
 | **FND-003** | Quy trình | Làm sạch tài liệu, quy trình làm việc và kế hoạch dự án | **Hoàn thành** | Lưu trữ 500+ file thủ tục vào `docs/archive/`, xây dựng bộ Core Docs (`ARCHITECTURE`, `DEVELOPMENT_GUIDE`, `ROADMAP`, `TASKS`, `DECISIONS`), chuẩn hóa Developer Workflow. |
+| **FND-004** | Web (`wordsoul-app`) | Triển khai kiến trúc giao diện **Grimoire Book OS** (ADR-008) | **Hoàn thành** | Chuyển toàn bộ Layer 0 (Thực địa ➔ Bìa sách Login), Layer 1 (`BookShellLayout` Chương I–V + Phụ lục), Layer 2 (Phiên học/Phát âm/Đấu trường) sang dual-theme Daylight Parchment / Midnight Grimoire, loại bỏ Header/Footer cũ; `vitest` (39/39), `eslint` (0 lỗi), `tsc -b && vite build` đạt chuẩn. |
 
 ---
 
