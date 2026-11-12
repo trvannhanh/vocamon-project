@@ -43,10 +43,10 @@ const Home: React.FC = () => {
   return (
     <div className="min-h-[100dvh] w-full desk-bg flex flex-col">
       {/* Top Desk Corners (Lightweight entry bar, no bulky header) */}
-      <header className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
+      <header className="w-full max-w-[1680px] mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-3">
         <Link to="/" className="desk-tool inline-flex items-center gap-2 px-3 py-1.5 no-underline">
           <img src={appLogo} alt={appName} className="w-6 h-6 object-contain" />
-          <span className="font-pixel text-sm font-bold tracking-wide">{appName}</span>
+          <span className="font-pixel text-base font-bold tracking-wide">{appName}</span>
         </Link>
 
         <div className="flex items-center gap-2">
@@ -73,17 +73,17 @@ const Home: React.FC = () => {
           {user ? (
             <Link
               to="/home"
-              className="pixel-btn-base pixel-btn-amber !min-h-[34px] !py-1 !px-3.5 text-xs no-underline"
+              className="pixel-btn-base pixel-btn-amber !min-h-[36px] !py-1 !px-3.5 text-sm no-underline"
             >
-              <BookOpen className="w-3.5 h-3.5" />
+              <BookOpen className="w-4 h-4" />
               <span>{t('common:landing.cta_enter_book')}</span>
             </Link>
           ) : (
             <Link
               to="/login"
-              className="desk-tool inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-pixel font-bold no-underline"
+              className="desk-tool inline-flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-pixel font-bold no-underline"
             >
-              <LogIn className="w-3.5 h-3.5" style={{ color: 'var(--ws-brass)' }} />
+              <LogIn className="w-4 h-4" style={{ color: 'var(--ws-brass)' }} />
               <span>{t('common:landing.cta_open_atlas')}</span>
             </Link>
           )}
@@ -91,12 +91,12 @@ const Home: React.FC = () => {
       </header>
 
       {/* Presentation Hero Plate */}
-      <section className="w-full max-w-6xl mx-auto px-4 sm:px-6 pt-2 pb-8">
-        <div className="book-cover p-2 sm:p-3">
+      <section className="w-full max-w-[1680px] mx-auto px-3 sm:px-6 pt-2 pb-6">
+        <div className="book-cover p-2 sm:p-2.5">
           <div className="page-right ruled-bg p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-8 space-y-4">
               <div
-                className="inline-flex items-center gap-2 px-2.5 py-1 text-xs font-pixel font-bold border"
+                className="inline-flex items-center gap-2 px-3 py-1 text-sm font-pixel font-bold border"
                 style={{
                   backgroundColor: 'var(--ws-paper-alt)',
                   borderColor: 'var(--ws-border-soft)',
@@ -112,7 +112,7 @@ const Home: React.FC = () => {
               </h1>
 
               <p
-                className="font-sans text-sm sm:text-base max-w-2xl leading-relaxed"
+                className="font-sans text-base sm:text-lg max-w-3xl leading-relaxed"
                 style={{ color: 'var(--ws-ink-muted)' }}
               >
                 {t('common:landing.subline')}
@@ -165,7 +165,7 @@ const Home: React.FC = () => {
                   style={{ animationDelay: '0.8s' }}
                 />
               </div>
-              <div className="font-mono text-[11px]" style={{ color: 'var(--ws-ink-muted)' }}>
+              <div className="font-mono text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
                 SRS SM-2 · Vocadex · Battle Arena
               </div>
             </div>
@@ -174,7 +174,7 @@ const Home: React.FC = () => {
       </section>
 
       {/* Region Vocabulary Sets Preview */}
-      <main className="w-full max-w-6xl mx-auto px-4 sm:px-6 pb-12 flex-1">
+      <main className="w-full max-w-[1680px] mx-auto px-3 sm:px-6 pb-8 flex-1">
         <div
           className="page-left p-5 sm:p-6 space-y-5"
           style={{ borderColor: 'var(--ws-border)' }}
@@ -184,16 +184,16 @@ const Home: React.FC = () => {
             style={{ borderColor: 'var(--ws-border-soft)' }}
           >
             <div>
-              <h2 className="font-pixel text-lg sm:text-xl font-bold">
+              <h2 className="font-pixel text-xl sm:text-2xl font-bold">
                 {t('common:landing.catalog_title')}
               </h2>
-              <p className="text-xs mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+              <p className="text-sm mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
                 {t('common:landing.catalog_subtitle')}
               </p>
             </div>
             <Link
               to="/vocabularySet"
-              className="font-pixel text-xs font-bold underline"
+              className="font-pixel text-sm font-bold underline"
               style={{ color: 'var(--ws-soul)' }}
             >
               {t('common:buttons.see_more')}
@@ -203,11 +203,11 @@ const Home: React.FC = () => {
           {loading ? (
             <Skeleton type="cards" />
           ) : error ? (
-            <div className="py-6 text-center text-sm" style={{ color: 'var(--ws-crimson)' }}>
+            <div className="py-6 text-center text-base" style={{ color: 'var(--ws-crimson)' }}>
               {error}
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {vocabularySets.slice(0, 9).map((vocabularySet) => (
                 <Card
                   key={vocabularySet.id}

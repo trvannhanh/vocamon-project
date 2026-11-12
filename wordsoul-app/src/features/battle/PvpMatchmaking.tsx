@@ -167,14 +167,14 @@ export default function PvpMatchmaking() {
                     </div>
 
                     <div className="ledger-box px-6 py-3 text-center w-full" style={{ background: 'var(--ws-paper-alt)' }}>
-                        <p className="font-pixel text-[11px] uppercase mb-1" style={{ color: 'var(--ws-ink-muted)' }}>
+                        <p className="font-pixel text-xs uppercase mb-1" style={{ color: 'var(--ws-ink-muted)' }}>
                             Biên độ ELO
                         </p>
                         <p className="font-pixel text-base font-bold" style={{ color: 'var(--ws-amber)' }}>
                             ±{200 + Math.floor(elapsedSeconds / 10) * 50}
                         </p>
                         {elapsedSeconds >= 10 && (
-                            <p className="text-[11px] mt-1" style={{ color: 'var(--ws-ink-muted)' }}>
+                            <p className="text-xs mt-1" style={{ color: 'var(--ws-ink-muted)' }}>
                                 Phạm vi ghép cặp tự mở rộng mỗi 10 giây
                             </p>
                         )}

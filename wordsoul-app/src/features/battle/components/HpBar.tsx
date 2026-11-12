@@ -32,9 +32,9 @@ export function HpBar({
         <div className="w-full select-none">
             {/* HG/SS style nameplate */}
             <div className="flex justify-between items-baseline mb-0.5">
-                <span className="font-pixel text-[8px] tracking-widest text-gray-300 uppercase">HP</span>
-                <span className="font-pixel text-[9px]" style={{ color }}>
-                    {current}<span className="text-gray-600">/{max}</span>
+                <span className="font-pixel text-xs tracking-widest text-gray-300 uppercase">HP</span>
+                <span className="font-pixel text-xs font-bold" style={{ color }}>
+                    {current}<span className="text-gray-400">/{max}</span>
                 </span>
             </div>
             {/* Outer border (pixel-style) */}

@@ -242,25 +242,25 @@ export default function PronunciationSession() {
   }
 
   return (
-    <main className="min-h-screen desk-bg p-4 sm:p-6 flex items-center justify-center">
-      <div className="double-ink rounded-lg max-w-xl w-full p-5 sm:p-7 space-y-5">
+    <main className="min-h-screen desk-bg p-3 sm:p-5 flex items-center justify-center">
+      <div className="double-ink rounded-lg max-w-4xl w-full p-5 sm:p-8 space-y-5">
         <header
           className="flex justify-between items-center pb-3 border-b-2"
           style={{ borderColor: 'var(--ws-border-soft)' }}
         >
           <button
             onClick={() => navigate(-1)}
-            className="desk-tool px-3 py-1 rounded font-pixel text-xs font-bold cursor-pointer"
+            className="desk-tool px-3.5 py-1.5 rounded font-pixel text-sm font-bold cursor-pointer"
           >
             ← Thoát
           </button>
           <span
-            className="font-pixel text-xs font-bold uppercase tracking-widest"
+            className="font-pixel text-sm font-bold uppercase tracking-widest"
             style={{ color: 'var(--ws-soul)' }}
           >
             Luyện phát âm
           </span>
-          <span className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-ink-muted)' }}>
+          <span className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink-muted)' }}>
             {index + 1} / {words.length}
           </span>
         </header>
@@ -268,15 +268,15 @@ export default function PronunciationSession() {
         <section className="ledger-box rounded p-5 text-center space-y-4">
           {!consent && (
             <div>
-              <h1 className="text-3xl font-pixel font-bold" style={{ color: 'var(--ws-ink)' }}>
+              <h1 className="text-3xl sm:text-4xl font-pixel font-bold" style={{ color: 'var(--ws-ink)' }}>
                 {word.word}
               </h1>
               {(selectedVariant?.ipaTranscript ?? word.ipaTranscription) && (
-                <p className="font-mono text-sm mt-2" style={{ color: 'var(--ws-soul)' }}>
+                <p className="font-mono text-base mt-2" style={{ color: 'var(--ws-soul)' }}>
                   {selectedVariant?.ipaTranscript ?? word.ipaTranscription}
                 </p>
               )}
-              <p className="font-noto text-sm mt-1" style={{ color: 'var(--ws-ink-muted)' }}>
+              <p className="font-noto text-base mt-1" style={{ color: 'var(--ws-ink-muted)' }}>
                 {word.meaning}
               </p>
             </div>
@@ -344,7 +344,7 @@ export default function PronunciationSession() {
             Nghe lại không giới hạn và không ảnh hưởng điểm hoặc lượt chấm.
           </p>
           {(selectedVariant?.provenance ?? word.audioAttribution) && (
-            <p className="text-[11px] font-noto" style={{ color: 'var(--ws-ink-muted)' }}>
+            <p className="text-xs font-noto" style={{ color: 'var(--ws-ink-muted)' }}>
               Audio:{' '}
               <a
                 className="underline"
@@ -405,7 +405,7 @@ export default function PronunciationSession() {
                 {word.meaning}
               </p>
               {(selectedVariant?.provenance ?? word.audioAttribution) && (
-                <p className="mt-3 text-[11px] font-noto" style={{ color: 'var(--ws-ink-muted)' }}>
+                <p className="mt-3 text-xs font-noto" style={{ color: 'var(--ws-ink-muted)' }}>
                   Audio:{' '}
                   <a
                     className="underline"

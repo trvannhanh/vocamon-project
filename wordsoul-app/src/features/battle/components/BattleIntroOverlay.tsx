@@ -26,7 +26,7 @@ export function BattleIntroOverlay({
                     {p1Avatar
                         ? <img src={p1Avatar} alt="Bạn" className="w-20 h-24 object-contain" style={{ imageRendering: 'pixelated' }} />
                         : <div className="text-5xl">🧑</div>}
-                    <span className="font-press text-[11px]" style={{ color: 'var(--ws-soul)' }}>BẠN</span>
+                    <span className="font-press text-xs sm:text-sm" style={{ color: 'var(--ws-soul)' }}>BẠN</span>
                 </div>
 
                 {/* VS */}
@@ -44,7 +44,7 @@ export function BattleIntroOverlay({
                     {p2Avatar
                         ? <img src={p2Avatar} alt="Đối thủ" className="w-20 h-24 object-contain scale-x-[-1]" style={{ imageRendering: 'pixelated' }} />
                         : <div className="text-5xl">🤖</div>}
-                    <span className="font-press text-[11px] text-center" style={{ color: 'var(--ws-crimson)' }}>
+                    <span className="font-press text-xs sm:text-sm text-center" style={{ color: 'var(--ws-crimson)' }}>
                         {p2Name ?? 'ĐỐI THỦ'}
                     </span>
                 </div>

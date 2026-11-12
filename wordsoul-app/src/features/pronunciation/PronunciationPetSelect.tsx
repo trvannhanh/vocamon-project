@@ -109,10 +109,10 @@ export default function PronunciationPetSelect() {
                       🐾
                     </div>
                   )}
-                  <span className="font-display-serif text-xs font-bold text-center leading-tight" style={{ color: 'var(--ws-ink)' }}>
+                  <span className="font-display-serif text-sm font-bold text-center leading-tight" style={{ color: 'var(--ws-ink)' }}>
                     {pet.petName}
                   </span>
-                  <span className="text-[11px]" style={{ color: 'var(--ws-ink-muted)' }}>Cấp {pet.level}</span>
+                  <span className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>Cấp {pet.level}</span>
                 </button>
               );
             })}

@@ -51,7 +51,7 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
         <button
           type="button"
           onClick={() => setMobilePage('left')}
-          className="flex-1 py-1.5 px-2 font-pixel text-xs font-bold border transition-colors cursor-pointer"
+          className="flex-1 py-2 px-2 font-pixel text-sm font-bold border transition-colors cursor-pointer"
           style={{
             backgroundColor: mobilePage === 'left' ? 'var(--ws-paper)' : 'transparent',
             borderColor: mobilePage === 'left' ? 'var(--ws-border)' : 'transparent',
@@ -63,7 +63,7 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
         <button
           type="button"
           onClick={() => setMobilePage('right')}
-          className="flex-1 py-1.5 px-2 font-pixel text-xs font-bold border transition-colors cursor-pointer"
+          className="flex-1 py-2 px-2 font-pixel text-sm font-bold border transition-colors cursor-pointer"
           style={{
             backgroundColor: mobilePage === 'right' ? 'var(--ws-paper)' : 'transparent',
             borderColor: mobilePage === 'right' ? 'var(--ws-border)' : 'transparent',
@@ -84,17 +84,17 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
         >
           {(leftTitle || leftSubtitle || leftHeaderAction) && (
             <header
-              className="shrink-0 px-4 sm:px-5 pt-3.5 pb-2.5 border-b flex items-center justify-between gap-2"
+              className="shrink-0 px-4 sm:px-6 pt-3.5 pb-2.5 border-b flex items-center justify-between gap-2"
               style={{ borderColor: 'var(--ws-border-soft)' }}
             >
               <div className="min-w-0">
                 {leftTitle && (
-                  <h2 className="font-pixel text-base sm:text-lg font-bold truncate leading-tight">
+                  <h2 className="font-pixel text-xl sm:text-2xl font-bold truncate leading-tight">
                     {leftTitle}
                   </h2>
                 )}
                 {leftSubtitle && (
-                  <p className="text-xs truncate mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                  <p className="text-sm truncate mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
                     {leftSubtitle}
                   </p>
                 )}
@@ -103,12 +103,12 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
             </header>
           )}
 
-          <div className="flex-1 min-h-0 overflow-y-auto book-scroll p-4 sm:p-5">
+          <div className="flex-1 min-h-0 overflow-y-auto book-scroll p-4 sm:p-6">
             {leftContent}
           </div>
 
           <footer
-            className="shrink-0 px-4 py-1.5 border-t flex items-center justify-between text-[11px] font-mono relative"
+            className="shrink-0 px-4 py-2 border-t flex items-center justify-between text-xs sm:text-sm font-mono relative"
             style={{
               borderColor: 'var(--ws-border-soft)',
               color: 'var(--ws-ink-muted)',
@@ -123,7 +123,7 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
                   title={`${t('book.prev_page')}: ${t(prevChapter.titleKey)}`}
                   aria-label={t('book.prev_page')}
                 >
-                  <ChevronLeft className="w-3.5 h-3.5" style={{ color: 'var(--ws-ink)' }} />
+                  <ChevronLeft className="w-4 h-4" style={{ color: 'var(--ws-ink)' }} />
                 </button>
               )}
             </div>
@@ -142,17 +142,17 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
         >
           {(rightTitle || rightSubtitle || rightHeaderAction) && (
             <header
-              className="shrink-0 px-4 sm:px-5 pt-3.5 pb-2.5 border-b flex items-center justify-between gap-2"
+              className="shrink-0 px-4 sm:px-6 pt-3.5 pb-2.5 border-b flex items-center justify-between gap-2"
               style={{ borderColor: 'var(--ws-border-soft)' }}
             >
               <div className="min-w-0">
                 {rightTitle && (
-                  <h2 className="font-pixel text-base sm:text-lg font-bold truncate leading-tight">
+                  <h2 className="font-pixel text-xl sm:text-2xl font-bold truncate leading-tight">
                     {rightTitle}
                   </h2>
                 )}
                 {rightSubtitle && (
-                  <p className="text-xs truncate mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                  <p className="text-sm truncate mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
                     {rightSubtitle}
                   </p>
                 )}
@@ -161,12 +161,12 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
             </header>
           )}
 
-          <div className="flex-1 min-h-0 overflow-y-auto book-scroll p-4 sm:p-5">
+          <div className="flex-1 min-h-0 overflow-y-auto book-scroll p-4 sm:p-6">
             {rightContent}
           </div>
 
           <footer
-            className="shrink-0 px-4 py-1.5 border-t flex items-center justify-between text-[11px] font-mono relative"
+            className="shrink-0 px-4 py-2 border-t flex items-center justify-between text-xs sm:text-sm font-mono relative"
             style={{
               borderColor: 'var(--ws-border-soft)',
               color: 'var(--ws-ink-muted)',
@@ -185,7 +185,7 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
                   title={`${t('book.next_page')}: ${t(nextChapter.titleKey)}`}
                   aria-label={t('book.next_page')}
                 >
-                  <ChevronRight className="w-3.5 h-3.5" style={{ color: 'var(--ws-ink)' }} />
+                  <ChevronRight className="w-4 h-4" style={{ color: 'var(--ws-ink)' }} />
                 </button>
               )}
             </div>

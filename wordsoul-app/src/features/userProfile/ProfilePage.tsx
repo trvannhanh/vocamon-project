@@ -408,7 +408,7 @@ const ProfilePage: React.FC = () => {
                     placeholder="Nhập tên hiển thị..."
                     disabled={isSaving}
                   />
-                  <p className="text-[11px]" style={{ color: 'var(--ws-ink-muted)' }}>
+                  <p className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
                     Tên này hiển thị trên bảng xếp hạng và trong các trận đấu PvP.
                   </p>
                 </div>
@@ -461,7 +461,7 @@ const ProfilePage: React.FC = () => {
                             }}
                           >
                             <img src={av.url} alt={av.name} className="w-12 h-12 object-cover pixelated mb-1" />
-                            <span className="text-[11px] text-center leading-tight truncate w-full" style={{ color: 'var(--ws-ink)' }}>
+                            <span className="text-xs text-center leading-tight truncate w-full" style={{ color: 'var(--ws-ink)' }}>
                               {av.name}
                             </span>
                           </div>
@@ -497,10 +497,10 @@ const ProfilePage: React.FC = () => {
                       {uploadPreview ? (
                         <div className="text-center">
                           <img src={uploadPreview} alt="Preview" className="w-16 h-16 object-cover border-2 pixelated mx-auto" style={{ borderColor: 'var(--ws-amber)' }} />
-                          <p className="text-[11px] mt-1" style={{ color: 'var(--ws-ink-muted)' }}>Ảnh xem trước</p>
+                          <p className="text-xs mt-1" style={{ color: 'var(--ws-ink-muted)' }}>Ảnh xem trước</p>
                         </div>
                       ) : (
-                        <p className="text-[11px]" style={{ color: 'var(--ws-ink-muted)' }}>PNG, JPG, GIF (tối đa 5MB)</p>
+                        <p className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>PNG, JPG, GIF (tối đa 5MB)</p>
                       )}
                     </div>
                   )}

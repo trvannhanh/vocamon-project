@@ -123,12 +123,12 @@ const JournalPage: React.FC = () => {
       }
       leftContent={
         loading && !dashboard ? (
-          <div className="ledger-box p-6 text-center text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+          <div className="ledger-box p-6 text-center text-sm" style={{ color: 'var(--ws-ink-muted)' }}>
             {t('dashboard:loading')}
           </div>
         ) : error && !dashboard ? (
           <div className="ledger-box p-5 text-center space-y-3">
-            <p className="text-xs" style={{ color: 'var(--ws-crimson)' }}>
+            <p className="text-sm" style={{ color: 'var(--ws-crimson)' }}>
               {error}
             </p>
             <SoulButton variant="amber" size="sm" onClick={() => void fetchProgress()}>
@@ -149,7 +149,7 @@ const JournalPage: React.FC = () => {
           <div className="space-y-4">
             {error && (
               <div
-                className="border px-3 py-2 text-xs"
+                className="border px-3 py-2 text-sm"
                 style={{
                   borderColor: 'var(--ws-crimson)',
                   color: 'var(--ws-crimson)',

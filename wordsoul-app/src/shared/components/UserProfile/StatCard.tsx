@@ -13,10 +13,10 @@ const StatCard: React.FC<StatCardProps> = ({ label, value }) => (
   >
     <span className="shrink-0">{icons[label]}</span>
     <div className="min-w-0">
-      <div className="text-sm font-pixel font-bold" style={{ color: 'var(--ws-ink)' }}>
+      <div className="text-base font-pixel font-bold" style={{ color: 'var(--ws-ink)' }}>
         {value}
       </div>
-      <div className="text-[11px] font-noto truncate" style={{ color: 'var(--ws-ink-muted)' }}>
+      <div className="text-xs font-noto truncate" style={{ color: 'var(--ws-ink-muted)' }}>
         {label}
       </div>
     </div>

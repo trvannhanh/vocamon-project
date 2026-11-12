@@ -194,7 +194,7 @@ export default function PvpLobby() {
                                 className="p-2.5 border"
                                 style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}
                             >
-                                <div className="font-pixel text-[11px] mb-1 truncate" style={{ color: 'var(--ws-ink-muted)' }}>
+                                <div className="font-pixel text-xs mb-1 truncate" style={{ color: 'var(--ws-ink-muted)' }}>
                                     {p.name.toUpperCase()}
                                 </div>
                                 <div className="flex flex-col">
@@ -204,10 +204,10 @@ export default function PvpLobby() {
                                     >
                                         {p.correct ? '✓' : '✗'} {p.answer || '[Không trả lời]'}
                                     </span>
-                                    <span className="text-[11px] mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                                    <span className="text-xs mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
                                         Thời gian: {p.ms ? `${p.ms}ms` : '-'}
                                     </span>
-                                    <span className="text-[11px]" style={{ color: 'var(--ws-ink-muted)' }}>
+                                    <span className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
                                         Điểm lượt: +{p.score ?? 0}
                                     </span>
                                 </div>
@@ -247,18 +247,18 @@ export default function PvpLobby() {
                             {TIER_ICONS[ratingInfo.tier] ?? '🏆'}
                         </div>
                         <div>
-                            <div className="font-pixel text-[10px] uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
+                            <div className="font-pixel text-xs uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
                                 Hạng đấu trường
                             </div>
-                            <div className="font-display-serif text-base font-bold" style={{ color: tierStyle.color }}>
+                            <div className="font-display-serif text-lg font-bold" style={{ color: tierStyle.color }}>
                                 {ratingInfo.tier.toUpperCase()}
                             </div>
                         </div>
                         <div className="ml-auto text-right">
-                            <div className="font-pixel text-[10px] uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
+                            <div className="font-pixel text-xs uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
                                 Điểm ELO
                             </div>
-                            <div className="font-pixel text-base font-bold" style={{ color: 'var(--ws-ink)' }}>
+                            <div className="font-pixel text-lg font-bold" style={{ color: 'var(--ws-ink)' }}>
                                 {ratingInfo.pvpRating}
                             </div>
                         </div>
@@ -266,16 +266,16 @@ export default function PvpLobby() {
 
                     <div className="grid grid-cols-3 gap-2">
                         <div className="text-center py-1.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
-                            <div className="font-pixel text-[10px]" style={{ color: 'var(--ws-emerald)' }}>THẮNG</div>
-                            <div className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>{ratingInfo.pvpWins}</div>
+                            <div className="font-pixel text-xs" style={{ color: 'var(--ws-emerald)' }}>THẮNG</div>
+                            <div className="font-pixel text-base font-bold" style={{ color: 'var(--ws-ink)' }}>{ratingInfo.pvpWins}</div>
                         </div>
                         <div className="text-center py-1.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
-                            <div className="font-pixel text-[10px]" style={{ color: 'var(--ws-crimson)' }}>THUA</div>
-                            <div className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>{ratingInfo.pvpLosses}</div>
+                            <div className="font-pixel text-xs" style={{ color: 'var(--ws-crimson)' }}>THUA</div>
+                            <div className="font-pixel text-base font-bold" style={{ color: 'var(--ws-ink)' }}>{ratingInfo.pvpLosses}</div>
                         </div>
                         <div className="text-center py-1.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
-                            <div className="font-pixel text-[10px]" style={{ color: 'var(--ws-soul)' }}>TỈ LỆ THẮNG</div>
-                            <div className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
+                            <div className="font-pixel text-xs" style={{ color: 'var(--ws-soul)' }}>TỈ LỆ THẮNG</div>
+                            <div className="font-pixel text-base font-bold" style={{ color: 'var(--ws-ink)' }}>
                                 {winRate !== null ? `${winRate}%` : '-'}
                             </div>
                         </div>
@@ -317,10 +317,10 @@ export default function PvpLobby() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="ledger-box p-3 flex flex-col justify-between gap-2.5" style={{ background: 'var(--ws-paper-alt)' }}>
                     <div>
-                        <h3 className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-ink)' }}>
+                        <h3 className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
                             Tạo phòng chờ
                         </h3>
-                        <p className="font-noto text-[11px] mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                        <p className="font-noto text-xs sm:text-sm mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
                             Nhận mã phòng để mời bạn bè.
                         </p>
                     </div>
@@ -328,7 +328,7 @@ export default function PvpLobby() {
                         id="btn-create-room"
                         type="button"
                         onClick={() => navigate('/pvp/pets?mode=create')}
-                        className="w-full py-2 font-pixel text-xs font-bold border transition-colors"
+                        className="w-full py-2 font-pixel text-sm font-bold border transition-colors"
                         style={{
                             background: 'var(--ws-paper)',
                             borderColor: 'var(--ws-border)',
@@ -341,10 +341,10 @@ export default function PvpLobby() {
 
                 <div className="ledger-box p-3 flex flex-col gap-2" style={{ background: 'var(--ws-paper-alt)' }}>
                     <div>
-                        <h3 className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-ink)' }}>
+                        <h3 className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
                             Vào bằng mã
                         </h3>
-                        <p className="font-noto text-[11px] mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                        <p className="font-noto text-xs sm:text-sm mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
                             Nhập 6 ký tự từ đối thủ.
                         </p>
                     </div>
@@ -404,7 +404,7 @@ export default function PvpLobby() {
                         type="button"
                         onClick={fetchLobbies}
                         disabled={lobbiesLoading}
-                        className="px-2.5 py-1 border font-pixel text-[11px] transition-colors"
+                        className="px-3 py-1 border font-pixel text-xs transition-colors"
                         style={{
                             background: 'var(--ws-paper)',
                             borderColor: 'var(--ws-border-soft)',
@@ -421,7 +421,7 @@ export default function PvpLobby() {
 
                 {!lobbiesLoading && lobbies.length === 0 && (
                     <div className="text-center py-4 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
-                        <p className="font-noto text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+                        <p className="font-noto text-sm" style={{ color: 'var(--ws-ink-muted)' }}>
                             Hiện chưa có phòng chờ nào đang mở.
                         </p>
                     </div>
@@ -437,14 +437,14 @@ export default function PvpLobby() {
                             >
                                 <div className="min-w-0">
                                     <div className="flex items-center gap-2">
-                                        <span className="font-pixel text-xs font-bold tracking-wider" style={{ color: 'var(--ws-amber)' }}>
+                                        <span className="font-pixel text-sm font-bold tracking-wider" style={{ color: 'var(--ws-amber)' }}>
                                             {room.roomCode}
                                         </span>
-                                        <span className="font-noto text-xs font-semibold truncate" style={{ color: 'var(--ws-ink)' }}>
+                                        <span className="font-noto text-sm font-semibold truncate" style={{ color: 'var(--ws-ink)' }}>
                                             Chủ phòng: {room.hostUsername}
                                         </span>
                                     </div>
-                                    <div className="text-[11px] font-noto mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                                    <div className="text-xs font-noto mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
                                         ELO: {room.hostRating} · {new Date(room.createdAt).toLocaleTimeString('vi-VN')}
                                     </div>
                                 </div>
@@ -511,12 +511,12 @@ export default function PvpLobby() {
                                         <div className="space-y-0.5 min-w-0">
                                             <div className="flex items-center gap-2">
                                                 <span
-                                                    className="font-pixel text-[10px] px-1.5 py-0.5 border font-bold"
+                                                    className="font-pixel text-xs px-2 py-0.5 border font-bold"
                                                     style={{ color: resultColor, borderColor: resultColor }}
                                                 >
                                                     {resultText}
                                                 </span>
-                                                <span className="font-noto text-xs font-semibold truncate" style={{ color: 'var(--ws-ink)' }}>
+                                                <span className="font-noto text-sm font-semibold truncate" style={{ color: 'var(--ws-ink)' }}>
                                                     {match.isCurrentUserP1 ? match.challengerUsername : match.opponentName}
                                                     <span className="font-normal mx-1" style={{ color: 'var(--ws-ink-muted)' }}>vs</span>
                                                     <span style={{ color: 'var(--ws-soul)' }}>
@@ -524,7 +524,7 @@ export default function PvpLobby() {
                                                     </span>
                                                 </span>
                                             </div>
-                                            <div className="text-[11px]" style={{ color: 'var(--ws-ink-muted)' }}>
+                                            <div className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
                                                 Đúng: <span className="font-mono font-semibold" style={{ color: 'var(--ws-ink)' }}>
                                                     {match.isCurrentUserP1 ? match.challengerCorrect : match.opponentCorrect}-{match.isCurrentUserP1 ? match.opponentCorrect : match.challengerCorrect}
                                                 </span>
@@ -540,7 +540,7 @@ export default function PvpLobby() {
                                         <button
                                             type="button"
                                             onClick={() => handleOpenDetail(match.sessionId)}
-                                            className="px-2.5 py-1 border font-pixel text-[11px] shrink-0 self-end sm:self-center transition-colors"
+                                            className="px-3 py-1 border font-pixel text-xs shrink-0 self-end sm:self-center transition-colors"
                                             style={{
                                                 background: 'var(--ws-paper-alt)',
                                                 borderColor: 'var(--ws-border-soft)',
@@ -609,7 +609,7 @@ export default function PvpLobby() {
                 {!leaderboardLoading && leaderboard.length > 0 && (
                     <div className="border overflow-hidden font-noto" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
                         <div
-                            className="grid grid-cols-12 gap-1 px-3 py-1.5 font-pixel text-[10px] border-b"
+                            className="grid grid-cols-12 gap-1 px-3 py-1.5 font-pixel text-xs border-b"
                             style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink-muted)' }}
                         >
                             <div className="col-span-2">HẠNG</div>
@@ -618,7 +618,7 @@ export default function PvpLobby() {
                         </div>
                         <div className="divide-y max-h-[220px] overflow-y-auto" style={{ borderColor: 'var(--ws-border-soft)' }}>
                             {leaderboard.slice(0, 20).map((player) => (
-                                <div key={player.userId} className="grid grid-cols-12 gap-1 items-center px-3 py-2 text-xs">
+                                <div key={player.userId} className="grid grid-cols-12 gap-1 items-center px-3 py-2 text-sm">
                                     <div className="col-span-2 font-pixel font-bold" style={{ color: 'var(--ws-amber)' }}>
                                         #{player.rank}
                                     </div>
@@ -632,7 +632,7 @@ export default function PvpLobby() {
                                             />
                                         ) : (
                                             <div
-                                                className="w-5 h-5 flex items-center justify-center text-[10px] font-bold border shrink-0"
+                                                className="w-5 h-5 flex items-center justify-center text-xs font-bold border shrink-0"
                                                 style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                                             >
                                                 {player.userName.charAt(0).toUpperCase()}
@@ -744,27 +744,27 @@ export default function PvpLobby() {
                                             <span className="font-bold text-sm truncate max-w-full" style={{ color: 'var(--ws-ink)' }}>
                                                 {side.data.name}
                                             </span>
-                                            <span className="text-[10px] font-pixel mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                                            <span className="text-xs font-pixel mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
                                                 {side.roleLabel}
                                             </span>
 
                                             <div className="mt-2.5 grid grid-cols-2 gap-2 w-full text-center">
                                                 <div className="p-1.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
-                                                    <div className="text-[10px] font-pixel" style={{ color: 'var(--ws-ink-muted)' }}>CÂU ĐÚNG</div>
-                                                    <div className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-emerald)' }}>
+                                                    <div className="text-xs font-pixel" style={{ color: 'var(--ws-ink-muted)' }}>CÂU ĐÚNG</div>
+                                                    <div className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-emerald)' }}>
                                                         {side.data.correctCount} / {detailData.rounds.length}
                                                     </div>
                                                 </div>
                                                 <div className="p-1.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
-                                                    <div className="text-[10px] font-pixel" style={{ color: 'var(--ws-ink-muted)' }}>TỔNG ĐIỂM</div>
-                                                    <div className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-amber)' }}>
+                                                    <div className="text-xs font-pixel" style={{ color: 'var(--ws-ink-muted)' }}>TỔNG ĐIỂM</div>
+                                                    <div className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-amber)' }}>
                                                         {side.data.totalScore}
                                                     </div>
                                                 </div>
                                             </div>
 
                                             <div className="mt-3 w-full">
-                                                <div className="text-[10px] font-pixel mb-1 text-left uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
+                                                <div className="text-xs font-pixel mb-1 text-left uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
                                                     Đội hình đồng hành:
                                                 </div>
                                                 <div className="grid grid-cols-3 gap-1">
@@ -779,7 +779,7 @@ export default function PvpLobby() {
                                                             ) : (
                                                                 <div className="w-8 h-8 mx-auto flex items-center justify-center text-base">🐾</div>
                                                             )}
-                                                            <div className="text-[9px] font-bold truncate mt-0.5" style={{ color: 'var(--ws-ink)' }}>
+                                                            <div className="text-xs font-bold truncate mt-0.5" style={{ color: 'var(--ws-ink)' }}>
                                                                 {pet.displayName}
                                                             </div>
                                                             <div className="w-full h-1 mt-0.5 overflow-hidden" style={{ background: 'var(--ws-paper-deep)' }}>
@@ -788,11 +788,11 @@ export default function PvpLobby() {
                                                                     style={{ width: `${(pet.currentHp / pet.maxHp) * 100}%`, background: 'var(--ws-emerald)' }}
                                                                 />
                                                             </div>
-                                                            <div className="text-[8px] mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                                                            <div className="text-xs mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
                                                                 {pet.currentHp}/{pet.maxHp}
                                                             </div>
                                                             {pet.isFainted && (
-                                                                <span className="absolute inset-0 flex items-center justify-center text-[9px] font-bold bg-black/50 text-white">
+                                                                <span className="absolute inset-0 flex items-center justify-center text-xs font-bold bg-black/50 text-white">
                                                                     KO
                                                                 </span>
                                                             )}

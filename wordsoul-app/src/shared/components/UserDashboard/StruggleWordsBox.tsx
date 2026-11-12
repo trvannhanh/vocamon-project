@@ -65,16 +65,16 @@ const StruggleWordsBox: React.FC<StruggleWordsBoxProps> = ({
             className="flex items-center justify-between p-2.5 bg-[var(--ws-bg-inset)] border border-[var(--ws-border-color)] hover:border-red-500 transition-colors"
           >
             <div className="min-w-0 pr-2">
-              <span className="font-pixel text-xs font-bold text-[var(--ws-soul)] block truncate">
+              <span className="font-pixel text-sm font-bold text-[var(--ws-soul)] block truncate">
                 {item.word}
               </span>
-              <span className="font-sans text-[11px] text-[var(--ws-text-secondary)] block mt-0.5 truncate">
+              <span className="font-sans text-xs sm:text-sm text-[var(--ws-text-secondary)] block mt-0.5 truncate">
                 {item.meaning}
               </span>
             </div>
 
             <div className="shrink-0">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-red-500/10 border border-red-500/40 text-red-700 dark:text-red-300 font-pixel text-[11px]">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-red-500/10 border border-red-500/40 text-red-700 dark:text-red-300 font-pixel text-xs">
                 {t('dashboard:struggle.wrong_count', { count: item.wrongCount })}
               </span>
             </div>

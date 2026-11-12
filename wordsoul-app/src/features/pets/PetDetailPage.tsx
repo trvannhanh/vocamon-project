@@ -349,15 +349,15 @@ export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded 
 
       {/* Level & EXP Bar */}
       {isOwned && (
-        <div className="ledger-box p-3 space-y-1.5">
-          <div className="flex justify-between items-center text-xs">
+        <div className="ledger-box p-3.5 space-y-1.5">
+          <div className="flex justify-between items-center text-sm">
             <span className="font-pixel font-bold" style={{ color: 'var(--ws-ink-muted)' }}>Cấp độ</span>
-            <span className="font-mono text-sm font-bold" style={{ color: 'var(--ws-brass)' }}>
+            <span className="font-mono text-base font-bold" style={{ color: 'var(--ws-brass)' }}>
               Lv.{pet.level ?? 'N/A'}
             </span>
           </div>
           <div
-            className="w-full h-2.5 border overflow-hidden p-[1px]"
+            className="w-full h-3 border overflow-hidden p-[1px]"
             style={{ backgroundColor: 'var(--ws-bg-inset)', borderColor: 'var(--ws-border-soft)' }}
           >
             <motion.div
@@ -368,7 +368,7 @@ export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded 
               transition={{ duration: 0.45 }}
             />
           </div>
-          <div className="flex justify-between text-[11px] font-mono" style={{ color: 'var(--ws-ink-muted)' }}>
+          <div className="flex justify-between text-xs font-mono" style={{ color: 'var(--ws-ink-muted)' }}>
             <span>Kinh nghiệm</span>
             <span>{pet.experience ?? 0} / 100</span>
           </div>
@@ -378,12 +378,12 @@ export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded 
       {/* Specimen Ledger Info */}
       <div className="ledger-box p-4 space-y-3">
         <div className="flex justify-between items-start gap-2 flex-wrap">
-          <h2 className="font-pixel text-lg font-bold" style={{ color: 'var(--ws-ink)' }}>
+          <h2 className="font-pixel text-xl font-bold" style={{ color: 'var(--ws-ink)' }}>
             {pet.name}
           </h2>
           <div className="flex gap-1.5 flex-wrap">
             <span
-              className="px-2 py-0.5 text-[11px] font-pixel border"
+              className="px-2.5 py-0.5 text-xs font-pixel border"
               style={{
                 backgroundColor: 'var(--ws-paper-alt)',
                 borderColor: 'var(--ws-border-soft)',
@@ -393,7 +393,7 @@ export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded 
               {pet.rarity}
             </span>
             <span
-              className="px-2 py-0.5 text-[11px] font-pixel border"
+              className="px-2.5 py-0.5 text-xs font-pixel border"
               style={{
                 backgroundColor: 'var(--ws-paper-alt)',
                 borderColor: 'var(--ws-border-soft)',
@@ -406,13 +406,13 @@ export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded 
         </div>
 
         <p
-          className="font-sans text-xs leading-relaxed border-b pb-3"
+          className="font-sans text-sm leading-relaxed border-b pb-3"
           style={{ color: 'var(--ws-ink-muted)', borderColor: 'var(--ws-border-soft)' }}
         >
           {pet.description}
         </p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
           {isOwned && (
             <>
               <div

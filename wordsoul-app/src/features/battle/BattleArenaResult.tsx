@@ -77,12 +77,12 @@ export default function BattleArenaResult() {
                 {/* Score vs Score */}
                 <div className="ledger-box rounded p-4 flex items-center justify-center gap-6 mb-6">
                     <div className="text-right">
-                        <div className="font-pixel text-[10px] mb-1" style={{ color: 'var(--ws-soul)' }}>BẠN</div>
+                        <div className="font-pixel text-xs mb-1" style={{ color: 'var(--ws-soul)' }}>BẠN</div>
                         <div className="font-press text-xl" style={{ color: 'var(--ws-soul)' }}>{p1TotalScore}</div>
                     </div>
                     <div className="font-pixel text-base" style={{ color: 'var(--ws-ink-muted)' }}>VS</div>
                     <div className="text-left">
-                        <div className="font-pixel text-[10px] mb-1" style={{ color: 'var(--ws-crimson)' }}>HỘI QUÁN</div>
+                        <div className="font-pixel text-xs mb-1" style={{ color: 'var(--ws-crimson)' }}>HỘI QUÁN</div>
                         <div className="font-press text-xl" style={{ color: 'var(--ws-crimson)' }}>{p2TotalScore}</div>
                     </div>
                 </div>
@@ -90,13 +90,13 @@ export default function BattleArenaResult() {
                 {/* Stats */}
                 <div className="grid grid-cols-2 gap-3 mb-6">
                     <div className="ledger-box rounded p-3">
-                        <p className="font-pixel text-[10px] mb-1" style={{ color: 'var(--ws-ink-muted)' }}>ĐỘ CHÍNH XÁC</p>
+                        <p className="font-pixel text-xs mb-1" style={{ color: 'var(--ws-ink-muted)' }}>ĐỘ CHÍNH XÁC</p>
                         <p className="font-press text-sm" style={{ color: 'var(--ws-ink)' }}>
                             {totalRounds > 0 ? Math.round((p1CorrectCount / totalRounds) * 100) : 0}%
                         </p>
                     </div>
                     <div className="ledger-box rounded p-3">
-                        <p className="font-pixel text-[10px] mb-1" style={{ color: 'var(--ws-ink-muted)' }}>TRẢ LỜI ĐÚNG</p>
+                        <p className="font-pixel text-xs mb-1" style={{ color: 'var(--ws-ink-muted)' }}>TRẢ LỜI ĐÚNG</p>
                         <p className="font-press text-sm" style={{ color: 'var(--ws-ink)' }}>
                             {p1CorrectCount}/{totalRounds}
                         </p>
@@ -136,11 +136,11 @@ export default function BattleArenaResult() {
                 {/* Rewards */}
                 {(xpEarned > 0 || badgeEarned) && (
                     <div className="ledger-box mb-6 p-4 rounded border text-left" style={{ borderColor: 'var(--ws-brass)' }}>
-                        <h3 className="font-pixel text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--ws-brass)' }}>
+                        <h3 className="font-pixel text-xs font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--ws-brass)' }}>
                             Phần thưởng ghi nhận
                         </h3>
                         {xpEarned > 0 && (
-                            <div className="font-press text-xs" style={{ color: 'var(--ws-brass)' }}>
+                            <div className="font-press text-sm" style={{ color: 'var(--ws-brass)' }}>
                                 +{xpEarned} XP
                             </div>
                         )}
@@ -157,8 +157,8 @@ export default function BattleArenaResult() {
                                     </div>
                                 )}
                                 <div>
-                                    <div className="font-pixel text-[10px]" style={{ color: 'var(--ws-ink-muted)' }}>HUY HIỆU ĐẠT ĐƯỢC</div>
-                                    <div className="font-noto font-bold text-sm" style={{ color: 'var(--ws-brass)' }}>{badgeName}</div>
+                                    <div className="font-pixel text-xs" style={{ color: 'var(--ws-ink-muted)' }}>HUY HIỆU ĐẠT ĐƯỢC</div>
+                                    <div className="font-noto font-bold text-base" style={{ color: 'var(--ws-brass)' }}>{badgeName}</div>
                                 </div>
                             </div>
                         )}

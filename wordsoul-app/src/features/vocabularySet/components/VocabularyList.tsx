@@ -238,12 +238,12 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
             </button>
           ) : (
             <div className="border p-3 flex flex-col gap-2" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
-              <div className="text-xs font-semibold mb-1" style={{ color: 'var(--ws-ink)' }}>
+              <div className="text-sm font-semibold mb-1" style={{ color: 'var(--ws-ink)' }}>
                 Thêm từ mới — ảnh &amp; âm thanh sẽ được tạo tự động
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
-                  <label className="text-[11px] mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>
+                  <label className="text-xs mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>
                     Từ vựng <span style={{ color: 'var(--ws-crimson)' }}>*</span>
                   </label>
                   <input
@@ -251,12 +251,12 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                     value={addWord}
                     onChange={e => { setAddWord(e.target.value); setAddFormError(''); }}
                     placeholder="e.g. serendipity"
-                    className="w-full border px-2.5 py-1 text-sm focus:outline-none"
+                    className="w-full border px-2.5 py-1.5 text-sm focus:outline-none"
                     style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>
+                  <label className="text-xs mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>
                     Nghĩa tiếng Việt <span style={{ color: 'var(--ws-crimson)' }}>*</span>
                   </label>
                   <input
@@ -264,27 +264,27 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                     value={addMeaning}
                     onChange={e => { setAddMeaning(e.target.value); setAddFormError(''); }}
                     placeholder="e.g. sự tình cờ may mắn"
-                    className="w-full border px-2.5 py-1 text-sm focus:outline-none"
+                    className="w-full border px-2.5 py-1.5 text-sm focus:outline-none"
                     style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>Phát âm</label>
+                  <label className="text-xs mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>Phát âm</label>
                   <input
                     type="text"
                     value={addPronunciation}
                     onChange={e => setAddPronunciation(e.target.value)}
                     placeholder="/ˌser.ənˈdɪp.ɪ.ti/"
-                    className="w-full border px-2.5 py-1 font-mono text-xs focus:outline-none"
+                    className="w-full border px-2.5 py-1.5 font-mono text-sm focus:outline-none"
                     style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-soul)' }}
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>Loại từ</label>
+                  <label className="text-xs mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>Loại từ</label>
                   <select
                     value={addPartOfSpeech}
                     onChange={e => setAddPartOfSpeech(e.target.value)}
-                    className="w-full border px-2.5 py-1 text-xs focus:outline-none"
+                    className="w-full border px-2.5 py-1.5 text-sm focus:outline-none"
                     style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                   >
                     {POS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -292,18 +292,18 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                 </div>
               </div>
               <div>
-                <label className="text-[11px] mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>Câu ví dụ</label>
+                <label className="text-xs mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>Câu ví dụ</label>
                 <input
                   type="text"
                   value={addExample}
                   onChange={e => setAddExample(e.target.value)}
                   placeholder="It was pure serendipity that we met."
-                  className="w-full border px-2.5 py-1 text-sm italic focus:outline-none"
+                  className="w-full border px-2.5 py-1.5 text-sm italic focus:outline-none"
                   style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                 />
               </div>
               <div>
-                <label className="text-[11px] mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>Mô tả</label>
+                <label className="text-xs mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>Mô tả</label>
                 <input
                   type="text"
                   value={addDesc}
@@ -387,7 +387,7 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                 className="ml-1 mb-2 border p-3 flex flex-col gap-2"
                 style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-amber)' }}
               >
-                <div className="text-[11px] font-semibold mb-0.5" style={{ color: 'var(--ws-amber)' }}>
+                <div className="text-xs font-semibold mb-0.5" style={{ color: 'var(--ws-amber)' }}>
                   Chỉnh sửa trong bộ này — giữ nguyên dữ liệu gốc
                 </div>
                 {[
@@ -397,12 +397,12 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                   { label: 'Mô tả', value: editDesc, set: setEditDesc },
                 ].map(f => (
                   <div key={f.label} className="flex items-center gap-2">
-                    <label className="text-[11px] w-16 flex-shrink-0" style={{ color: 'var(--ws-ink-muted)' }}>{f.label}</label>
+                    <label className="text-xs w-20 flex-shrink-0" style={{ color: 'var(--ws-ink-muted)' }}>{f.label}</label>
                     <input
                       value={f.value}
                       onChange={e => f.set(e.target.value)}
                       placeholder="Để trống = dùng giá trị gốc"
-                      className="flex-1 border px-2 py-1 text-xs focus:outline-none"
+                      className="flex-1 border px-2 py-1 text-sm focus:outline-none"
                       style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                     />
                   </div>
@@ -412,7 +412,7 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                     type="button"
                     onClick={() => handleResetEdit(vocab.id)}
                     disabled={editSaving}
-                    className="px-2 py-1 border font-pixel text-[11px] disabled:opacity-50"
+                    className="px-2.5 py-1 border font-pixel text-xs disabled:opacity-50"
                     style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-crimson)', color: 'var(--ws-crimson)' }}
                   >
                     Khôi phục gốc
@@ -422,7 +422,7 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                       type="button"
                       onClick={() => setEditingVocabId(null)}
                       disabled={editSaving}
-                      className="px-2 py-1 border font-pixel text-[11px] disabled:opacity-50"
+                      className="px-2.5 py-1 border font-pixel text-xs disabled:opacity-50"
                       style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                     >
                       Hủy
@@ -431,7 +431,7 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                       type="button"
                       onClick={() => handleSaveEdit(vocab.id)}
                       disabled={editSaving}
-                      className="px-2.5 py-1 border font-pixel text-[11px] font-bold disabled:opacity-50"
+                      className="px-3 py-1 border font-pixel text-xs font-bold disabled:opacity-50"
                       style={{ background: 'var(--ws-amber)', borderColor: 'var(--ws-border)', color: '#ffffff' }}
                     >
                       {editSaving ? 'Lưu...' : 'Lưu'}

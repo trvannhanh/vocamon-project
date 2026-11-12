@@ -351,7 +351,7 @@ const VocabularySetDetail: React.FC = () => {
       subtitle={`${meta.theme} · ${meta.difficultyLevel}`}
       backPath="/vocabularySet"
     >
-      <div className="max-w-5xl mx-auto flex flex-col gap-5 font-noto">
+      <div className="max-w-[1600px] mx-auto flex flex-col gap-5 font-noto">
         <VocabSetHeroSection
           title={meta.title}
           description={meta.description}
@@ -746,7 +746,7 @@ const VocabularySetDetail: React.FC = () => {
                     { label: 'Mô tả', value: editCoreDesc, set: setEditCoreDesc },
                   ].map(f => (
                     <div key={f.label}>
-                      <label className="text-[11px] mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>
+                      <label className="text-xs mb-0.5 block" style={{ color: 'var(--ws-ink-muted)' }}>
                         {f.label}{f.required && <span style={{ color: 'var(--ws-crimson)' }} className="ml-0.5">*</span>}
                       </label>
                       <input
@@ -760,7 +760,7 @@ const VocabularySetDetail: React.FC = () => {
                 </div>
 
                 <div className="mt-3">
-                  <label className="text-[11px] mb-1 block" style={{ color: 'var(--ws-ink-muted)' }}>Ảnh minh họa</label>
+                  <label className="text-xs mb-1 block" style={{ color: 'var(--ws-ink-muted)' }}>Ảnh minh họa</label>
                   <div className="flex items-center gap-3">
                     {(editCoreImagePreview || detailVocab.imageUrl) && (
                       <img

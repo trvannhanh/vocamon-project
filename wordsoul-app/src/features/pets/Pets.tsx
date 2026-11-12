@@ -168,7 +168,7 @@ const Pets: React.FC = () => {
           value={searchName}
           onChange={(e) => setSearchName(e.target.value)}
           placeholder={t('pets:search_placeholder')}
-          className="w-full py-2 px-3 border-2 text-xs font-sans focus:outline-none"
+          className="w-full py-2 px-3 border-2 text-sm font-sans focus:outline-none"
           style={{
             backgroundColor: 'var(--ws-paper-alt)',
             borderColor: 'var(--ws-border)',
@@ -176,7 +176,7 @@ const Pets: React.FC = () => {
           }}
         />
         {isSearching && (
-          <div className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono" style={{ color: 'var(--ws-ink-muted)' }}>
+          <div className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-mono" style={{ color: 'var(--ws-ink-muted)' }}>
             ...
           </div>
         )}
@@ -184,7 +184,7 @@ const Pets: React.FC = () => {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center">
         <label
-          className="flex items-center gap-2 px-2.5 py-1.5 border cursor-pointer text-xs font-sans"
+          className="flex items-center gap-2 px-2.5 py-2 border cursor-pointer text-sm font-sans"
           style={{
             backgroundColor: ownedOnly ? 'var(--ws-paper)' : 'var(--ws-paper-alt)',
             borderColor: ownedOnly ? 'var(--ws-amber)' : 'var(--ws-border-soft)',
@@ -203,7 +203,7 @@ const Pets: React.FC = () => {
         <select
           value={rarityFilter}
           onChange={(e) => setRarityFilter(e.target.value)}
-          className="py-1.5 px-2 border text-xs font-sans cursor-pointer"
+          className="py-2 px-2.5 border text-sm font-sans cursor-pointer"
           style={{
             backgroundColor: 'var(--ws-paper-alt)',
             borderColor: 'var(--ws-border-soft)',
@@ -221,7 +221,7 @@ const Pets: React.FC = () => {
         <select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="py-1.5 px-2 border text-xs font-sans cursor-pointer"
+          className="py-2 px-2.5 border text-sm font-sans cursor-pointer"
           style={{
             backgroundColor: 'var(--ws-paper-alt)',
             borderColor: 'var(--ws-border-soft)',
@@ -347,7 +347,7 @@ const Pets: React.FC = () => {
         )}
 
         {!hasMore && pets.length > 0 && (
-          <div className="text-center py-3 text-[11px] font-sans" style={{ color: 'var(--ws-ink-muted)' }}>
+          <div className="text-center py-3 text-sm font-sans" style={{ color: 'var(--ws-ink-muted)' }}>
             {t('pets:no_more_pets')}
           </div>
         )}

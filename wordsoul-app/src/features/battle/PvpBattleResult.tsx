@@ -55,10 +55,10 @@ export default function PvpBattleResult() {
                 {eloResult && (
                     <div className="ledger-box mb-6 p-4 rounded border flex justify-around items-center">
                         <div className="text-center">
-                            <p className="font-pixel text-[10px] mb-1" style={{ color: 'var(--ws-ink-muted)' }}>ĐIỂM ELO</p>
+                            <p className="font-pixel text-xs mb-1" style={{ color: 'var(--ws-ink-muted)' }}>ĐIỂM ELO</p>
                             <p className="font-press text-lg" style={{ color: 'var(--ws-brass)' }}>{eloResult.newRating}</p>
                             <p
-                                className="font-pixel text-xs font-bold mt-1"
+                                className="font-pixel text-sm font-bold mt-1"
                                 style={{ color: eloResult.ratingChange >= 0 ? 'var(--ws-emerald)' : 'var(--ws-crimson)' }}
                             >
                                 {eloResult.ratingChange >= 0 ? '+' : ''}{eloResult.ratingChange}
@@ -68,9 +68,9 @@ export default function PvpBattleResult() {
                         <div className="w-px h-12" style={{ backgroundColor: 'var(--ws-border-soft)' }} />
 
                         <div className="text-center">
-                            <p className="font-pixel text-[10px] mb-1" style={{ color: 'var(--ws-ink-muted)' }}>HẠNG</p>
+                            <p className="font-pixel text-xs mb-1" style={{ color: 'var(--ws-ink-muted)' }}>HẠNG</p>
                             <p
-                                className="font-press text-xs px-2.5 py-1 rounded border inline-block"
+                                className="font-press text-sm px-2.5 py-1 rounded border inline-block"
                                 style={{
                                     backgroundColor: 'var(--ws-paper)',
                                     borderColor: 'var(--ws-border)',
@@ -80,7 +80,7 @@ export default function PvpBattleResult() {
                                 {eloResult.newTier}
                             </p>
                             {eloResult.oldTier !== eloResult.newTier && (
-                                <p className="font-pixel text-[10px] font-bold animate-pulse mt-2" style={{ color: 'var(--ws-emerald)' }}>
+                                <p className="font-pixel text-xs font-bold animate-pulse mt-2" style={{ color: 'var(--ws-emerald)' }}>
                                     THĂNG HẠNG
                                 </p>
                             )}
@@ -91,12 +91,12 @@ export default function PvpBattleResult() {
                 {/* Score vs Score */}
                 <div className="ledger-box rounded p-4 flex items-center justify-center gap-6 mb-6">
                     <div className="text-right">
-                        <div className="font-pixel text-[10px] mb-1" style={{ color: 'var(--ws-soul)' }}>BẠN</div>
+                        <div className="font-pixel text-xs mb-1" style={{ color: 'var(--ws-soul)' }}>BẠN</div>
                         <div className="font-press text-xl" style={{ color: 'var(--ws-soul)' }}>{p1TotalScore}</div>
                     </div>
                     <div className="font-pixel text-base" style={{ color: 'var(--ws-ink-muted)' }}>VS</div>
                     <div className="text-left">
-                        <div className="font-pixel text-[10px] mb-1" style={{ color: 'var(--ws-crimson)' }}>ĐỐI THỦ</div>
+                        <div className="font-pixel text-xs mb-1" style={{ color: 'var(--ws-crimson)' }}>ĐỐI THỦ</div>
                         <div className="font-press text-xl" style={{ color: 'var(--ws-crimson)' }}>{p2TotalScore}</div>
                     </div>
                 </div>
@@ -104,13 +104,13 @@ export default function PvpBattleResult() {
                 {/* Stats */}
                 <div className="grid grid-cols-2 gap-3 mb-6">
                     <div className="ledger-box rounded p-3">
-                        <p className="font-pixel text-[10px] mb-1" style={{ color: 'var(--ws-ink-muted)' }}>ĐỘ CHÍNH XÁC</p>
+                        <p className="font-pixel text-xs mb-1" style={{ color: 'var(--ws-ink-muted)' }}>ĐỘ CHÍNH XÁC</p>
                         <p className="font-press text-sm" style={{ color: 'var(--ws-ink)' }}>
                             {totalRounds > 0 ? Math.round((p1CorrectCount / totalRounds) * 100) : 0}%
                         </p>
                     </div>
                     <div className="ledger-box rounded p-3">
-                        <p className="font-pixel text-[10px] mb-1" style={{ color: 'var(--ws-ink-muted)' }}>TRẢ LỜI ĐÚNG</p>
+                        <p className="font-pixel text-xs mb-1" style={{ color: 'var(--ws-ink-muted)' }}>TRẢ LỜI ĐÚNG</p>
                         <p className="font-press text-sm" style={{ color: 'var(--ws-ink)' }}>
                             {p1CorrectCount}/{totalRounds}
                         </p>

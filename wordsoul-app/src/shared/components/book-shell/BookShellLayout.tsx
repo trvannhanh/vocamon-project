@@ -72,10 +72,10 @@ export const BookShellLayout: React.FC = () => {
       {/* Top Desk Corner Utilities (No Web Header) */}
       <DeskCornerBar chapter={activeChapter} isAppendix={resolved.isAppendix} />
 
-      {/* Centered Leather Hardcover Atlas Frame */}
-      <main className="flex-1 min-h-0 w-full max-w-[1260px] mx-auto px-2 sm:px-5 pb-2.5 md:pb-4 flex">
+      {/* Full-Viewport Leather Hardcover Atlas Frame */}
+      <main className="flex-1 min-h-0 w-full px-1.5 sm:px-3 pb-1.5 md:pb-2.5 flex">
         <div className="relative flex-1 min-h-0 flex items-stretch">
-          <div className="book-cover flex-1 min-h-0 p-1.5 sm:p-2.5 md:p-3 flex items-stretch relative book-stage-3d">
+          <div className="book-cover flex-1 min-h-0 p-1 sm:p-1.5 md:p-2 flex items-stretch relative book-stage-3d">
             {/* Dynamic Left Fore-Edge Paper Stack */}
             <div
               aria-hidden="true"
@@ -120,7 +120,7 @@ export const BookShellLayout: React.FC = () => {
           {/* Fixed Right-Edge 5-Bookmark Index Rail (Desktop) */}
           <nav
             aria-label={t('book.atlas_title')}
-            className="hidden md:flex flex-col justify-start gap-2.5 pt-6 -ml-[2px] w-[108px] lg:w-[122px] shrink-0 z-30"
+            className="hidden md:flex flex-col justify-start gap-3 pt-4 -ml-[2px] w-[126px] lg:w-[152px] shrink-0 z-30"
           >
             {BOOK_CHAPTERS.map((chap) => {
               const isActive = chap.index === activeChapter.index;
@@ -129,14 +129,14 @@ export const BookShellLayout: React.FC = () => {
                   key={chap.id}
                   type="button"
                   onClick={() => navigate(chap.path)}
-                  className={`thumb-tab text-left px-2.5 py-2.5 font-pixel text-xs cursor-pointer ${
+                  className={`thumb-tab text-left px-3 py-3 font-pixel text-sm cursor-pointer ${
                     isActive ? 'active' : ''
                   }`}
                   title={t(chap.titleKey)}
                 >
                   <div className="font-bold leading-tight truncate">{t(chap.shortKey)}</div>
                   <div
-                    className="text-[10px] font-sans truncate mt-0.5"
+                    className="text-xs font-sans truncate mt-0.5"
                     style={{ color: isActive ? 'var(--ws-brass)' : 'var(--ws-ink-muted)' }}
                   >
                     tr. {chap.folioLeft}–{chap.folioRight}
@@ -164,7 +164,7 @@ export const BookShellLayout: React.FC = () => {
               key={chap.id}
               type="button"
               onClick={() => navigate(chap.path)}
-              className="py-1.5 px-1 text-center font-pixel text-[11px] font-bold border cursor-pointer truncate"
+              className="py-1.5 px-1 text-center font-pixel text-xs font-bold border cursor-pointer truncate"
               style={{
                 backgroundColor: isActive ? 'var(--ws-paper)' : 'transparent',
                 borderColor: isActive ? 'var(--ws-border)' : 'transparent',

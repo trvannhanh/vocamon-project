@@ -46,7 +46,7 @@ const TypeBadge: React.FC<{ label: string; variant: "green" | "blue" | "purple" 
   };
   return (
     <span
-      className="text-[11px] font-pixel font-bold px-3 py-0.5 rounded-full border uppercase tracking-widest"
+      className="text-xs font-pixel font-bold px-3 py-0.5 rounded-full border uppercase tracking-widest"
       style={{
         color: styles[variant].color,
         borderColor: styles[variant].borderColor,

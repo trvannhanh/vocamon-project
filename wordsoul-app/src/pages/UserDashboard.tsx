@@ -94,7 +94,7 @@ const UserDashboard: React.FC = () => {
         <div className="space-y-4">
           {error && !dashboard ? (
             <div className="ledger-box p-5 text-center space-y-3">
-              <p className="text-xs font-sans" style={{ color: 'var(--ws-crimson)' }}>
+              <p className="text-sm font-sans" style={{ color: 'var(--ws-crimson)' }}>
                 {error}
               </p>
               <SoulButton variant="amber" size="sm" onClick={() => void loadProgress()}>
@@ -111,7 +111,7 @@ const UserDashboard: React.FC = () => {
 
           {error && dashboard && (
             <div
-              className="border px-3 py-2 text-xs font-sans"
+              className="border px-3 py-2 text-sm font-sans"
               style={{
                 borderColor: 'var(--ws-crimson)',
                 color: 'var(--ws-crimson)',
@@ -126,17 +126,17 @@ const UserDashboard: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <Link
               to="/journal"
-              className="ledger-box p-3 flex items-start gap-3 no-underline transition-colors hover:border-[var(--ws-brass)]"
+              className="ledger-box p-3.5 flex items-start gap-3 no-underline transition-colors hover:border-[var(--ws-brass)]"
             >
               <BookMarked
-                className="w-4 h-4 shrink-0 mt-0.5"
+                className="w-5 h-5 shrink-0 mt-0.5"
                 style={{ color: 'var(--ws-brass)' }}
               />
               <div className="min-w-0">
-                <div className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-ink)' }}>
+                <div className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
                   {t('common:book.chapters.journal.short')}
                 </div>
-                <p className="text-[11px] font-sans mt-0.5 line-clamp-2" style={{ color: 'var(--ws-ink-muted)' }}>
+                <p className="text-xs font-sans mt-0.5 line-clamp-2" style={{ color: 'var(--ws-ink-muted)' }}>
                   {isVi
                     ? 'Xem biểu đồ SRS, phát âm, từ dễ nhầm và nhiệm vụ ngày.'
                     : 'View SRS stats, pronunciation trend, struggle words and quests.'}
@@ -146,17 +146,17 @@ const UserDashboard: React.FC = () => {
 
             <Link
               to="/vocabularySet"
-              className="ledger-box p-3 flex items-start gap-3 no-underline transition-colors hover:border-[var(--ws-brass)]"
+              className="ledger-box p-3.5 flex items-start gap-3 no-underline transition-colors hover:border-[var(--ws-brass)]"
             >
               <Compass
-                className="w-4 h-4 shrink-0 mt-0.5"
+                className="w-5 h-5 shrink-0 mt-0.5"
                 style={{ color: 'var(--ws-amber)' }}
               />
               <div className="min-w-0">
-                <div className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-ink)' }}>
+                <div className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
                   {t('common:book.chapters.atlas.short')}
                 </div>
-                <p className="text-[11px] font-sans mt-0.5 line-clamp-2" style={{ color: 'var(--ws-ink-muted)' }}>
+                <p className="text-xs font-sans mt-0.5 line-clamp-2" style={{ color: 'var(--ws-ink-muted)' }}>
                   {isVi
                     ? 'Chọn vùng bản đồ chủ đề và mở bộ từ vựng mới.'
                     : 'Explore map regions and start a new vocabulary set.'}

@@ -44,15 +44,15 @@ export const AppendixPageFrame: React.FC<AppendixPageFrameProps> = ({
           <button
             type="button"
             onClick={handleBack}
-            className="desk-tool inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-pixel font-bold cursor-pointer shrink-0"
+            className="desk-tool inline-flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-pixel font-bold cursor-pointer shrink-0"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-4 h-4" />
             <span>{backLabel ?? t('book.back_to_chapter')}</span>
           </button>
           <div className="min-w-0">
-            <h1 className="font-pixel text-base sm:text-lg font-bold truncate">{title}</h1>
+            <h1 className="font-pixel text-xl sm:text-2xl font-bold truncate">{title}</h1>
             {subtitle && (
-              <p className="text-xs truncate" style={{ color: 'var(--ws-ink-muted)' }}>
+              <p className="text-sm truncate mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
                 {subtitle}
               </p>
             )}

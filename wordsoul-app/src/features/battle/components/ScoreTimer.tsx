@@ -37,7 +37,7 @@ export function ScoreTimer({
 
     return (
         <div className="flex items-center gap-3">
-            <span className="font-pixel text-[10px] font-bold shrink-0" style={{ color: 'var(--ws-ink-muted)' }}>
+            <span className="font-pixel text-xs font-bold shrink-0" style={{ color: 'var(--ws-ink-muted)' }}>
                 THỜI GIAN
             </span>
             <div

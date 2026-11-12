@@ -332,7 +332,7 @@ const CreateVocabularySet: React.FC = () => {
     >
       {loading && <LoadingScreen disableAudio={true} />}
 
-      <div className={step === 3 ? "max-w-5xl mx-auto font-noto" : "max-w-2xl mx-auto font-noto"}>
+      <div className={step === 3 ? "max-w-[1600px] mx-auto font-noto" : "max-w-4xl mx-auto font-noto"}>
         {error && (
           <div
             className="mb-4 p-3 border text-sm"
@@ -592,7 +592,7 @@ const CreateVocabularySet: React.FC = () => {
             <div className="overflow-x-auto border max-h-[56vh] overflow-y-auto book-scroll" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
               <table className="w-full text-left text-xs">
                 <thead
-                  className="font-pixel text-[11px] uppercase sticky top-0 z-10 border-b"
+                  className="font-pixel text-xs uppercase sticky top-0 z-10 border-b"
                   style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink-muted)' }}
                 >
                   <tr>
@@ -651,7 +651,7 @@ const CreateVocabularySet: React.FC = () => {
                               <>
                                 <span className="font-bold" style={{ color: 'var(--ws-ink)' }}>{item.word}</span>
                                 <span
-                                  className="text-[10px] border px-1 py-0.5 w-fit whitespace-nowrap"
+                                  className="text-xs border px-1.5 py-0.5 w-fit whitespace-nowrap"
                                   style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-emerald)', color: 'var(--ws-emerald)' }}
                                 >
                                   Đã có sẵn

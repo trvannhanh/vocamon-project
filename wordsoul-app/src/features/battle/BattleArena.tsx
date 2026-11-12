@@ -132,7 +132,7 @@ export default function BattleArena() {
                 />
             )}
 
-            <div className="double-ink relative w-full max-w-5xl h-full max-h-[840px] rounded-lg overflow-hidden flex flex-col">
+            <div className="double-ink relative w-full max-w-[1680px] h-full rounded-lg overflow-hidden flex flex-col">
                 {/* ── BATTLEFIELD (Top Scenic Viewport) ─────────────────────────────── */}
                 <div
                     className="relative flex-1 min-h-[240px] w-full overflow-hidden border-b-2"
@@ -204,7 +204,7 @@ export default function BattleArena() {
                             </div>
                             {/* Round badge */}
                             <div
-                                className={`shrink-0 px-2.5 py-1 rounded border font-pixel text-[10px] font-bold ${(q.roundIndex ?? 0) >= 9 ? 'animate-pulse' : ''}`}
+                                className={`shrink-0 px-3 py-1 rounded border font-pixel text-xs font-bold ${(q.roundIndex ?? 0) >= 9 ? 'animate-pulse' : ''}`}
                                 style={
                                     (q.roundIndex ?? 0) >= 9
                                         ? {
@@ -223,13 +223,13 @@ export default function BattleArena() {
                             </div>
                             {/* Total scores */}
                             <div className="shrink-0 flex items-center gap-1.5">
-                                <span className="font-press text-xs" style={{ color: 'var(--ws-soul)' }}>
+                                <span className="font-press text-sm" style={{ color: 'var(--ws-soul)' }}>
                                     {state.p1TotalScore}
                                 </span>
-                                <span className="font-pixel text-[10px]" style={{ color: 'var(--ws-ink-muted)' }}>
+                                <span className="font-pixel text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
                                     vs
                                 </span>
-                                <span className="font-press text-xs" style={{ color: 'var(--ws-crimson)' }}>
+                                <span className="font-press text-sm" style={{ color: 'var(--ws-crimson)' }}>
                                     {state.p2TotalScore}
                                 </span>
                             </div>
@@ -245,7 +245,7 @@ export default function BattleArena() {
                             {q.questionType === 'MultipleChoice' ? (
                                 <div className="text-center">
                                     <p
-                                        className="font-pixel text-[10px] uppercase tracking-widest mb-1.5"
+                                        className="font-pixel text-xs uppercase tracking-widest mb-1.5"
                                         style={{ color: 'var(--ws-ink-muted)' }}
                                     >
                                         Chọn nghĩa đúng của từ:
@@ -262,7 +262,7 @@ export default function BattleArena() {
                             ) : (
                                 <div>
                                     <p
-                                        className="font-pixel text-[10px] uppercase tracking-widest mb-1.5"
+                                        className="font-pixel text-xs uppercase tracking-widest mb-1.5"
                                         style={{ color: 'var(--ws-ink-muted)' }}
                                     >
                                         Điền từ còn thiếu:
@@ -309,7 +309,7 @@ export default function BattleArena() {
                                         }}
                                     >
                                         <span
-                                            className="inline-block w-5 h-5 rounded text-center mr-2 font-pixel text-[10px] leading-5 border"
+                                            className="inline-block w-6 h-6 rounded text-center mr-2 font-pixel text-xs leading-6 border"
                                             style={{
                                                 backgroundColor: 'var(--ws-paper)',
                                                 borderColor: 'var(--ws-border-soft)',

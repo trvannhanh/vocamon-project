@@ -38,12 +38,12 @@ export default function BadgeCaseWidget() {
       
       <div className="flex justify-between items-center mb-4 relative z-10">
         <div>
-          <h2 className="font-press text-yellow-500 text-sm drop-shadow-md">JOHTO & KANTO BADGE CASE</h2>
-          <p className="font-pixel text-[10px] text-gray-400 mt-1">{defeatedCount} / 16 BADGES EARNED</p>
+          <h2 className="font-press text-yellow-500 text-base drop-shadow-md">JOHTO & KANTO BADGE CASE</h2>
+          <p className="font-pixel text-xs text-gray-400 mt-1">{defeatedCount} / 16 BADGES EARNED</p>
         </div>
         <button 
           onClick={() => navigate('/gym')}
-          className="bg-yellow-500 hover:bg-yellow-400 text-black px-3 py-1.5 rounded font-pixel text-[10px] transition-transform hover:scale-105"
+          className="bg-yellow-500 hover:bg-yellow-400 text-black px-3 py-1.5 rounded font-pixel text-xs transition-transform hover:scale-105"
         >
           GYM CIRCUIT ➝
         </button>

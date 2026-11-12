@@ -125,7 +125,7 @@ const Login: React.FC = () => {
 
       <div className="flex items-center my-4 gap-3">
         <div className="flex-1 h-px" style={{ backgroundColor: "var(--ws-border-soft)" }} />
-        <span className="text-[11px] font-mono whitespace-nowrap" style={{ color: "var(--ws-ink-muted)" }}>
+        <span className="text-xs font-mono whitespace-nowrap" style={{ color: "var(--ws-ink-muted)" }}>
           OR
         </span>
         <div className="flex-1 h-px" style={{ backgroundColor: "var(--ws-border-soft)" }} />

@@ -1,8 +1,5 @@
-/* Import Google Font trước */
-@import url("https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=VT323&display=swap");
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,100..900;1,100..900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap');
+/* Import Vietnamese-complete Google Fonts (Chakra Petch + JetBrains Mono + Noto Sans) */
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,600&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans:ital,wght@0,400..800;1,400..800&display=swap');
 
 /* Sau đó mới đến Tailwind */
 @import "tailwindcss";
@@ -11,13 +8,6 @@
 @import "./styles/tokens.css";
 @import "./styles/pixel.css";
 @import "./styles/book.css";
-
-@font-face {
-  font-family: "PixelFont";
-  src: url("https://res.cloudinary.com/dqpkxxzaf/raw/upload/v1758712067/font-pixel_lcgu07.ttf") format("truetype");
-  font-weight: normal;
-  font-style: normal;
-}
 
 :root {
   --background-color: var(--ws-desk);
@@ -119,9 +109,9 @@ body {
 }
 
 @theme {
-  --font-pixel: "Pixelify Sans", "PixelFont", system-ui, sans-serif;
-  --font-press: "Press Start 2P", system-ui, sans-serif;
-  --font-vt323: "VT323", monospace;
+  --font-pixel: "Chakra Petch", "Noto Sans", system-ui, sans-serif;
+  --font-press: "Chakra Petch", "JetBrains Mono", "Noto Sans", system-ui, sans-serif;
+  --font-vt323: "JetBrains Mono", monospace;
   --font-noto: "Noto Sans", system-ui, sans-serif;
 }
 

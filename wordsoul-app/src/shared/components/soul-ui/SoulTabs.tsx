@@ -50,7 +50,7 @@ export const SoulTabs: React.FC<SoulTabsProps> = ({
             <span>{tab.label}</span>
             {tab.badge !== undefined && (
               <span
-                className={`px-1.5 py-0.2 text-[10px] font-mono ${
+                className={`px-2 py-0.5 text-xs font-mono ${
                   isActive
                     ? 'bg-amber-400 text-black font-bold'
                     : 'bg-[var(--ws-bg-surface)] text-[var(--ws-text-secondary)] border border-[var(--ws-border-color)]'

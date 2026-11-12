@@ -65,7 +65,7 @@ const MilestoneOverlay: React.FC<MilestoneOverlayProps> = ({
                     transition={{ type: "spring", stiffness: 260, damping: 22 }}
                 >
                     <span
-                        className="font-pixel text-[11px] uppercase tracking-widest px-2.5 py-0.5 rounded border mb-2"
+                        className="font-pixel text-xs uppercase tracking-widest px-2.5 py-0.5 rounded border mb-2"
                         style={{
                             borderColor: config.accentColor,
                             color: config.accentColor,

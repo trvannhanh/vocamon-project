@@ -21,12 +21,12 @@ export function Nameplate({
             <div className="absolute top-0 left-0 w-2 h-2 bg-gray-600" />
             <div className="absolute top-0 right-0 w-2 h-2 bg-gray-600" />
 
-            <div className="font-pixel text-[11px] text-white truncate mb-1">
+            <div className="font-pixel text-sm font-bold text-white truncate mb-1">
                 {pet.displayName}
             </div>
             <div className={`flex items-center gap-1 ${flipped ? 'flex-row-reverse' : ''}`}>
-                <span className="font-pixel text-[8px] text-gray-400">Lv</span>
-                <span className="font-pixel text-[10px] text-yellow-300">?</span>
+                <span className="font-pixel text-xs text-gray-300">Lv</span>
+                <span className="font-pixel text-xs font-bold text-yellow-300">?</span>
             </div>
             <div className="mt-1.5">
                 <HpBar current={pet.currentHp} max={pet.maxHp} />

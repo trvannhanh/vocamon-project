@@ -42,7 +42,7 @@ const Bar: React.FC<BarDetailProps> = ({ id, word, meaning, pronunciation, partO
                     )}
                     {isCustomEdited && (
                         <span
-                            className="text-[10px] font-pixel px-1.5 py-0.5 border whitespace-nowrap"
+                            className="text-xs font-pixel px-2 py-0.5 border whitespace-nowrap"
                             style={{
                                 background: 'var(--ws-paper-alt)',
                                 borderColor: 'var(--ws-amber)',
@@ -54,11 +54,11 @@ const Bar: React.FC<BarDetailProps> = ({ id, word, meaning, pronunciation, partO
                     )}
                 </div>
                 {partOfSpeech && (
-                    <div className="text-xs italic" style={{ color: 'var(--ws-ink-muted)' }}>
+                    <div className="text-sm italic" style={{ color: 'var(--ws-ink-muted)' }}>
                         {partOfSpeech}
                     </div>
                 )}
-                <div className="text-xs font-mono break-all" style={{ color: 'var(--ws-soul)' }}>
+                <div className="text-sm font-mono break-all" style={{ color: 'var(--ws-soul)' }}>
                     {pronunciation}
                 </div>
                 {originalMeaning && (
@@ -69,7 +69,7 @@ const Bar: React.FC<BarDetailProps> = ({ id, word, meaning, pronunciation, partO
             </div>
 
             {/* Meaning */}
-            <div className="text-sm font-medium mx-3 w-[36%] min-w-0 break-words leading-snug" style={{ color: 'var(--ws-ink)' }}>
+            <div className="text-base font-medium mx-3 w-[36%] min-w-0 break-words leading-snug" style={{ color: 'var(--ws-ink)' }}>
                 {meaning}
             </div>
 

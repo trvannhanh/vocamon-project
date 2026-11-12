@@ -501,7 +501,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
           >
             <span>Gợi ý</span>
             <span
-              className="px-1.5 py-0.5 rounded-full text-[11px]"
+              className="px-2 py-0.5 rounded-full text-xs"
               style={{
                 backgroundColor: "var(--ws-paper-back)",
                 color: "var(--ws-ink)",

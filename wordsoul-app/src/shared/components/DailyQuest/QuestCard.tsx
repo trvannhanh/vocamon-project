@@ -95,15 +95,15 @@ const QuestCard: React.FC<QuestCardProps> = ({ quest, onClaimed }) => {
                 <span className="text-lg flex-shrink-0">{icon}</span>
                 <div className="min-w-0 flex-1">
                     <div className="flex justify-between items-baseline gap-2">
-                        <h4 className="font-pixel text-xs font-bold text-[var(--ws-ink)] truncate" title={quest.title}>
+                        <h4 className="font-pixel text-sm font-bold text-[var(--ws-ink)] truncate" title={quest.title}>
                             {quest.title}
                         </h4>
-                        <span className="font-mono text-[10px] text-[var(--ws-ink-muted)] flex-shrink-0">
+                        <span className="font-mono text-xs text-[var(--ws-ink-muted)] flex-shrink-0">
                             {quest.progress}/{quest.targetValue}
                         </span>
                     </div>
                     {quest.description && (
-                        <p className="font-sans text-[11px] text-[var(--ws-ink-muted)] truncate mt-0.5">
+                        <p className="font-sans text-xs sm:text-sm text-[var(--ws-ink-muted)] truncate mt-0.5">
                             {quest.description}
                         </p>
                     )}
@@ -113,7 +113,7 @@ const QuestCard: React.FC<QuestCardProps> = ({ quest, onClaimed }) => {
             {/* Right Section: Reward bubble and Claim button */}
             <div className="flex items-center gap-2 flex-shrink-0">
                 <span
-                    className="border text-[10px] font-mono px-1.5 py-0.5"
+                    className="border text-xs font-mono px-2 py-0.5"
                     style={{
                         backgroundColor: 'var(--ws-paper-alt)',
                         borderColor: 'var(--ws-border-soft)',
@@ -127,7 +127,7 @@ const QuestCard: React.FC<QuestCardProps> = ({ quest, onClaimed }) => {
                     type="button"
                     onClick={handleClaim}
                     disabled={!quest.isCompleted || quest.isClaimed || claiming}
-                    className="font-pixel text-[10px] px-2.5 py-1 border font-bold transition-colors"
+                    className="font-pixel text-xs px-3 py-1 border font-bold transition-colors"
                     style={
                         quest.isClaimed
                             ? {

@@ -120,7 +120,7 @@ const PrologueIntro: React.FC<PrologueIntroProps> = ({
       </div>
 
       {/* Central Scene: Field Guide Prof. Lexi + Optional Field Atlas Token */}
-      <div className="flex-1 flex flex-col items-center justify-center gap-6 z-10 w-full max-w-3xl">
+      <div className="flex-1 flex flex-col items-center justify-center gap-6 z-10 w-full max-w-5xl">
         <div className="flex items-end justify-center gap-6 sm:gap-10 flex-wrap">
           <div className="double-ink p-3 sm:p-4 flex flex-col items-center">
             <img
@@ -131,20 +131,20 @@ const PrologueIntro: React.FC<PrologueIntroProps> = ({
           </div>
 
           {showAtlasToken && (
-            <div className="book-cover p-4 w-48 sm:w-56 flex flex-col items-center text-center gap-3">
+            <div className="book-cover p-4 w-56 sm:w-64 flex flex-col items-center text-center gap-3">
               <div className="w-full border border-[#d97706]/50 p-3 flex flex-col items-center gap-2">
                 <BookOpen className="w-8 h-8 text-amber-400" />
-                <span className="font-pixel text-xs font-bold text-[#fbf7ed]">
+                <span className="font-pixel text-sm font-bold text-[#fbf7ed]">
                   {t('book.atlas_title')}
                 </span>
                 {starter && (
-                  <div className="flex items-center gap-2 px-2 py-1 bg-[#fbf7ed] text-[#1e232c] border border-[#2c231b]">
+                  <div className="flex items-center gap-2 px-2.5 py-1 bg-[#fbf7ed] text-[#1e232c] border border-[#2c231b]">
                     <img
                       src={starter.img}
                       alt={starter.name}
                       className="w-7 h-7 object-contain pixel-art"
                     />
-                    <span className="font-pixel text-xs font-bold">{starter.name}</span>
+                    <span className="font-pixel text-sm font-bold">{starter.name}</span>
                   </div>
                 )}
               </div>
@@ -155,14 +155,14 @@ const PrologueIntro: React.FC<PrologueIntroProps> = ({
 
       {/* Double-Ink Dialogue Plate */}
       <div
-        className="relative z-10 w-full max-w-3xl double-ink p-5 sm:p-6 cursor-pointer select-none"
+        className="relative z-10 w-full max-w-5xl double-ink p-5 sm:p-7 cursor-pointer select-none"
         onClick={(e) => {
           e.stopPropagation();
           advance();
         }}
       >
         <div
-          className="inline-block px-3 py-0.5 mb-2 font-pixel text-xs font-bold border"
+          className="inline-block px-3 py-0.5 mb-2 font-pixel text-sm font-bold border"
           style={{
             backgroundColor: 'var(--ws-amber)',
             borderColor: 'var(--ws-border)',
@@ -172,7 +172,7 @@ const PrologueIntro: React.FC<PrologueIntroProps> = ({
           {speakerName}
         </div>
 
-        <p className="font-sans text-sm sm:text-base leading-relaxed min-h-[3.5rem]">
+        <p className="font-sans text-base sm:text-lg leading-relaxed min-h-[3.5rem]">
           {displayedText}
           <span className="inline-block w-2 ml-0.5 animate-pulse">|</span>
         </p>
@@ -192,7 +192,7 @@ const PrologueIntro: React.FC<PrologueIntroProps> = ({
           </div>
 
           {!done ? (
-            <span className="font-pixel text-xs animate-pulse" style={{ color: 'var(--ws-ink-muted)' }}>
+            <span className="font-pixel text-sm animate-pulse" style={{ color: 'var(--ws-ink-muted)' }}>
               {t('onboarding.tap_continue')}
             </span>
           ) : (
@@ -202,7 +202,7 @@ const PrologueIntro: React.FC<PrologueIntroProps> = ({
                 e.stopPropagation();
                 onStart();
               }}
-              className="pixel-btn-base pixel-btn-amber !min-h-[38px] !py-1.5 !px-4 text-sm"
+              className="pixel-btn-base pixel-btn-amber !min-h-[42px] !py-2 !px-5 text-base"
             >
               <span>{onStartLabel ?? t('onboarding.start_encounter')}</span>
               <ChevronRight className="w-4 h-4" />

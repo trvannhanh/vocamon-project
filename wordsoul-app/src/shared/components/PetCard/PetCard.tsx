@@ -30,13 +30,13 @@ const PetCard: React.FC<PetCardProps> = ({ pet, onSelect, isSelected = false }) 
       }}
     >
       {/* Specimen Index */}
-      <div className="flex items-center justify-between gap-1 text-[11px]">
+      <div className="flex items-center justify-between gap-1 text-xs">
         <span className="font-mono font-bold" style={{ color: 'var(--ws-ink-muted)' }}>
           #{String(pet.order).padStart(3, '0')}
         </span>
         {pet.isOwned ? (
           <span
-            className="font-sans text-[10px] px-1.5 py-0.5 border truncate max-w-[90px]"
+            className="font-sans text-xs px-1.5 py-0.5 border truncate max-w-[96px]"
             style={{
               backgroundColor: 'var(--ws-paper)',
               borderColor: 'var(--ws-border-soft)',
@@ -46,7 +46,7 @@ const PetCard: React.FC<PetCardProps> = ({ pet, onSelect, isSelected = false }) 
             {pet.rarity}
           </span>
         ) : (
-          <span className="font-mono text-[10px]" style={{ color: 'var(--ws-ink-muted)' }}>
+          <span className="font-mono text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
             Chưa gặp
           </span>
         )}
@@ -74,7 +74,7 @@ const PetCard: React.FC<PetCardProps> = ({ pet, onSelect, isSelected = false }) 
       {/* Name */}
       <div className="min-w-0">
         <h3
-          className="font-pixel text-xs font-bold truncate text-center"
+          className="font-pixel text-sm font-bold truncate text-center"
           style={{ color: pet.isOwned ? 'var(--ws-ink)' : 'var(--ws-ink-muted)' }}
         >
           {pet.isOwned ? pet.name.trim() : '???'}

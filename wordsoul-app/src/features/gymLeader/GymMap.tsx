@@ -163,7 +163,7 @@ export default function GymMap() {
               {/* Top row: Order + Type + Status */}
               <div className="flex items-center justify-between gap-2 mb-2.5">
                 <span
-                  className="font-pixel text-[11px] px-1.5 py-0.5 border"
+                  className="font-pixel text-xs sm:text-sm px-2 py-0.5 border"
                   style={{
                     background: 'var(--ws-paper)',
                     borderColor: 'var(--ws-border-soft)',
@@ -173,7 +173,7 @@ export default function GymMap() {
                   #{gym.gymOrder} · {theme.type}
                 </span>
                 <span
-                  className="font-pixel text-[11px] px-1.5 py-0.5 border"
+                  className="font-pixel text-xs sm:text-sm px-2 py-0.5 border"
                   style={{
                     background: isDefeated
                       ? 'rgba(47,125,90,0.12)'
@@ -237,7 +237,7 @@ export default function GymMap() {
                     tooltip={`${gym.currentSrsMasteredWords} / ${gym.requiredSrsMasteredWords} từ vững`}
                   />
                   {gym.status === GymStatus.Locked && gym.missingPrerequisites.length > 0 && (
-                    <p className="text-[11px] font-noto line-clamp-2 pt-0.5" style={{ color: 'var(--ws-crimson)' }}>
+                    <p className="text-xs sm:text-sm font-noto line-clamp-2 pt-0.5" style={{ color: 'var(--ws-crimson)' }}>
                       {gym.missingPrerequisites.map(item => item.message).join(' · ')}
                     </p>
                   )}
@@ -287,7 +287,7 @@ export default function GymMap() {
 function ProgressBar({ label, value, color, tooltip }: { label: string; value: number; color: string; tooltip: string }) {
   return (
     <div title={tooltip}>
-      <div className="flex justify-between text-[11px] mb-0.5 font-noto" style={{ color: 'var(--ws-ink-muted)' }}>
+      <div className="flex justify-between text-xs mb-0.5 font-noto" style={{ color: 'var(--ws-ink-muted)' }}>
         <span>{label}</span>
         <span>{value}%</span>
       </div>

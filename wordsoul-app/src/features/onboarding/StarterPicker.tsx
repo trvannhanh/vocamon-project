@@ -52,23 +52,23 @@ const StarterPicker: React.FC<StarterPickerProps> = ({ onPicked }) => {
   return (
     <div className="min-h-[100dvh] w-screen desk-bg flex flex-col items-center justify-center px-4 py-8 overflow-y-auto">
       <motion.div
-        className="text-center mb-8 max-w-xl"
+        className="text-center mb-8 max-w-3xl"
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35 }}
       >
-        <p className="font-pixel text-xs font-bold mb-1.5" style={{ color: 'var(--ws-brass)' }}>
+        <p className="font-pixel text-sm font-bold mb-1.5" style={{ color: 'var(--ws-brass)' }}>
           {t('onboarding.speaker')}
         </p>
-        <h1 className="font-pixel text-2xl sm:text-3xl font-bold mb-2">
+        <h1 className="font-pixel text-2xl sm:text-4xl font-bold mb-2">
           {t('onboarding.starter_title')}
         </h1>
-        <p className="font-sans text-sm leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
+        <p className="font-sans text-base leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
           {t('onboarding.starter_subtitle')}
         </p>
       </motion.div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 max-w-4xl w-full">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 max-w-6xl w-full">
         {STARTERS.map((starter, i) => {
           const isPicked = pickedId === starter.id;
           const isDimmed = pickedId !== null && !isPicked;

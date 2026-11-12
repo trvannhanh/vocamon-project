@@ -201,17 +201,17 @@ export default function GymDetail() {
           <div className="grid grid-cols-2 gap-3 text-xs">
             {playersRound.map((p, idx) => (
               <div key={idx} className="p-2.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
-                <div className="font-pixel text-[11px] mb-1 truncate" style={{ color: 'var(--ws-ink-muted)' }}>
+                <div className="font-pixel text-xs mb-1 truncate" style={{ color: 'var(--ws-ink-muted)' }}>
                   {p.name.toUpperCase()}
                 </div>
                 <div className="flex flex-col">
                   <span className="font-semibold" style={{ color: p.correct ? 'var(--ws-emerald)' : 'var(--ws-crimson)' }}>
                     {p.correct ? '✓' : '✗'} {p.answer || '[Không trả lời]'}
                   </span>
-                  <span className="text-[11px] mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                  <span className="text-xs mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
                     Thời gian: {p.ms ? `${p.ms}ms` : '-'}
                   </span>
-                  <span className="text-[11px]" style={{ color: 'var(--ws-ink-muted)' }}>
+                  <span className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
                     Điểm lượt: +{p.score ?? 0}
                   </span>
                 </div>
@@ -241,7 +241,7 @@ export default function GymDetail() {
       subtitle={`Hội Quán #${gym.gymOrder} · ${gym.title}`}
       backPath="/gym"
     >
-      <div className="max-w-3xl mx-auto space-y-5 font-noto">
+      <div className="max-w-5xl mx-auto space-y-5 font-noto">
         {/* Compact Banner */}
         <div className="double-ink p-5 flex flex-col sm:flex-row items-center gap-4" style={{ background: 'var(--ws-paper-alt)' }}>
           <div
@@ -256,11 +256,11 @@ export default function GymDetail() {
           </div>
           <div className="text-center sm:text-left min-w-0 flex-1">
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1">
-              <h2 className="font-display-serif text-xl font-bold" style={{ color: 'var(--ws-ink)' }}>
+              <h2 className="font-display-serif text-xl sm:text-2xl font-bold" style={{ color: 'var(--ws-ink)' }}>
                 {gym.name}
               </h2>
               <span
-                className="px-2 py-0.5 border font-pixel text-[11px]"
+                className="px-2.5 py-0.5 border font-pixel text-xs"
                 style={{
                   background: 'var(--ws-paper)',
                   borderColor: gym.status === GymStatus.Defeated ? 'var(--ws-emerald)' : gym.status === GymStatus.Unlocked ? 'var(--ws-amber)' : 'var(--ws-border-soft)',
@@ -270,8 +270,8 @@ export default function GymDetail() {
                 {!gym.isActive ? 'Tạm đóng' : gym.status === GymStatus.Defeated ? '✓ Đã hạ gục' : gym.status === GymStatus.Unlocked ? 'Đã mở' : 'Chưa mở'}
               </span>
             </div>
-            <p className="text-xs font-pixel" style={{ color: 'var(--ws-amber)' }}>{gym.title}</p>
-            <p className="text-xs mt-1.5 leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
+            <p className="text-sm font-pixel" style={{ color: 'var(--ws-amber)' }}>{gym.title}</p>
+            <p className="text-sm mt-1.5 leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
               {gym.description}
             </p>
           </div>
@@ -318,7 +318,7 @@ export default function GymDetail() {
               {requirement.message}
             </p>
           ))}
-          <p className="text-[11px] font-mono" style={{ color: 'var(--ws-ink-muted)' }}>
+          <p className="text-xs font-mono" style={{ color: 'var(--ws-ink-muted)' }}>
             {gym.unlockCriteriaVersion} · kiểm tra lúc {new Date(gym.unlockEvaluatedAtUtc).toLocaleString('vi-VN')}
           </p>
         </div>
@@ -401,17 +401,17 @@ export default function GymDetail() {
                     >
                       <div className="space-y-0.5 text-left">
                         <div className="flex items-center gap-2">
-                          <span className="font-pixel text-[10px] px-1.5 py-0.5 border font-bold" style={{ color: resultColor, borderColor: resultColor }}>
+                          <span className="font-pixel text-xs px-2 py-0.5 border font-bold" style={{ color: resultColor, borderColor: resultColor }}>
                             {resultText}
                           </span>
-                          <span className="font-pixel text-xs font-semibold" style={{ color: 'var(--ws-amber)' }}>
+                          <span className="font-pixel text-sm font-semibold" style={{ color: 'var(--ws-amber)' }}>
                             #{gym.gymOrder} {gym.name}
                           </span>
                         </div>
-                        <div className="text-xs font-semibold" style={{ color: 'var(--ws-ink)' }}>
+                        <div className="text-sm font-semibold" style={{ color: 'var(--ws-ink)' }}>
                           {match.challengerUsername} <span className="font-normal mx-1" style={{ color: 'var(--ws-ink-muted)' }}>vs</span> {match.opponentName}
                         </div>
-                        <div className="text-[11px]" style={{ color: 'var(--ws-ink-muted)' }}>
+                        <div className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
                           Đúng: <span className="font-mono font-semibold" style={{ color: 'var(--ws-ink)' }}>{match.challengerCorrect}-{match.opponentCorrect}</span>
                           <span className="mx-1.5">·</span>
                           Điểm: <span className="font-mono font-semibold" style={{ color: 'var(--ws-ink)' }}>{match.challengerTotalScore}-{match.opponentTotalScore}</span>
@@ -556,21 +556,21 @@ export default function GymDetail() {
                         {side.avatar}
                       </div>
                       <span className="font-bold text-sm truncate max-w-full" style={{ color: 'var(--ws-ink)' }}>{side.data.name}</span>
-                      <span className="text-[10px] font-pixel mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>{side.role}</span>
+                      <span className="text-xs font-pixel mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>{side.role}</span>
 
                       <div className="mt-2.5 grid grid-cols-2 gap-2 w-full text-center">
                         <div className="p-1.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
-                          <div className="text-[10px] font-pixel" style={{ color: 'var(--ws-ink-muted)' }}>CÂU ĐÚNG</div>
-                          <div className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-emerald)' }}>{side.data.correctCount} / {detailData.rounds.length}</div>
+                          <div className="text-xs font-pixel" style={{ color: 'var(--ws-ink-muted)' }}>CÂU ĐÚNG</div>
+                          <div className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-emerald)' }}>{side.data.correctCount} / {detailData.rounds.length}</div>
                         </div>
                         <div className="p-1.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
-                          <div className="text-[10px] font-pixel" style={{ color: 'var(--ws-ink-muted)' }}>TỔNG ĐIỂM</div>
-                          <div className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-amber)' }}>{side.data.totalScore}</div>
+                          <div className="text-xs font-pixel" style={{ color: 'var(--ws-ink-muted)' }}>TỔNG ĐIỂM</div>
+                          <div className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-amber)' }}>{side.data.totalScore}</div>
                         </div>
                       </div>
 
                       <div className="mt-3 w-full">
-                        <div className="text-[10px] font-pixel mb-1 text-left uppercase" style={{ color: 'var(--ws-ink-muted)' }}>Đội hình đồng hành:</div>
+                        <div className="text-xs font-pixel mb-1 text-left uppercase" style={{ color: 'var(--ws-ink-muted)' }}>Đội hình đồng hành:</div>
                         <div className="grid grid-cols-3 gap-1">
                           {side.data.selectedPets.map((pet, pIdx) => (
                             <div
@@ -583,13 +583,13 @@ export default function GymDetail() {
                               ) : (
                                 <div className="w-8 h-8 mx-auto flex items-center justify-center text-base">🐾</div>
                               )}
-                              <div className="text-[9px] font-bold truncate mt-0.5" style={{ color: 'var(--ws-ink)' }}>{pet.displayName}</div>
+                              <div className="text-xs font-bold truncate mt-0.5" style={{ color: 'var(--ws-ink)' }}>{pet.displayName}</div>
                               <div className="w-full h-1 mt-0.5 overflow-hidden" style={{ background: 'var(--ws-paper-deep)' }}>
                                 <div className="h-full transition-all" style={{ width: `${(pet.currentHp / pet.maxHp) * 100}%`, background: 'var(--ws-emerald)' }} />
                               </div>
-                              <div className="text-[8px] mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>{pet.currentHp}/{pet.maxHp}</div>
+                              <div className="text-xs mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>{pet.currentHp}/{pet.maxHp}</div>
                               {pet.isFainted && (
-                                <span className="absolute inset-0 flex items-center justify-center text-[9px] font-bold bg-black/50 text-white">KO</span>
+                                <span className="absolute inset-0 flex items-center justify-center text-xs font-bold bg-black/50 text-white">KO</span>
                               )}
                             </div>
                           ))}

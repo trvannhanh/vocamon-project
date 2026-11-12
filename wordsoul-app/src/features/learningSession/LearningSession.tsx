@@ -326,7 +326,7 @@ const LearningSession: React.FC = () => {
       )}
 
       {/* ── Main Grimoire Slate Container ── */}
-      <div className="double-ink w-full max-w-5xl h-full max-h-[860px] rounded-lg flex flex-col overflow-hidden relative">
+      <div className="double-ink w-full max-w-[1680px] h-full rounded-lg flex flex-col overflow-hidden relative">
         {/* Top Session Utility Strip */}
         <div
           className="flex items-center justify-between px-3 sm:px-4 py-2 border-b-2"
@@ -338,12 +338,12 @@ const LearningSession: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="desk-tool px-2.5 py-1 rounded font-pixel text-xs font-bold cursor-pointer"
+            className="desk-tool px-3 py-1 rounded font-pixel text-sm font-bold cursor-pointer"
           >
             ← Thoát phiên
           </button>
           <span
-            className="font-pixel text-xs uppercase tracking-widest font-bold"
+            className="font-pixel text-sm uppercase tracking-widest font-bold"
             style={{ color: "var(--ws-ink-muted)" }}
           >
             {mode === "learning" ? "Ghi chép thực địa" : "Ôn tập đồng hành"}

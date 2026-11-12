@@ -97,34 +97,34 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
 
   return (
     <>
-      <div className="shrink-0 w-full max-w-[1260px] mx-auto px-3 sm:px-5 pt-2.5 pb-1.5 flex items-center justify-between gap-2 z-40">
+      <div className="shrink-0 w-full px-2.5 sm:px-4 pt-1.5 pb-1 flex items-center justify-between gap-2 z-40">
         {/* Top-Left Desk Corner: Crest + Current Chapter Indicator */}
         <div className="flex items-center gap-2 min-w-0">
           <Link
             to={user ? '/home' : '/'}
-            className="desk-tool inline-flex items-center gap-2 px-2.5 py-1.5 no-underline shrink-0"
+            className="desk-tool inline-flex items-center gap-2 px-3 py-1.5 no-underline shrink-0"
             title={appName}
           >
             <img src={appLogo} alt={appName} className="w-5 h-5 object-contain" />
-            <span className="font-pixel text-xs sm:text-sm font-bold tracking-wide">
+            <span className="font-pixel text-sm sm:text-base font-bold tracking-wide">
               {appName}
             </span>
           </Link>
 
           <div
-            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-pixel border"
+            className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 text-sm font-pixel border"
             style={{
               backgroundColor: 'var(--ws-paper-alt)',
               borderColor: 'var(--ws-border-soft)',
               color: 'var(--ws-ink)',
             }}
           >
-            <BookOpen className="w-3.5 h-3.5" style={{ color: 'var(--ws-brass)' }} />
+            <BookOpen className="w-4 h-4" style={{ color: 'var(--ws-brass)' }} />
             <span className="font-bold" style={{ color: 'var(--ws-brass)' }}>
               {tCommon(chapter.shortKey)}
             </span>
             <span style={{ color: 'var(--ws-ink-muted)' }}>·</span>
-            <span className="truncate max-w-[180px]" style={{ color: 'var(--ws-ink-muted)' }}>
+            <span className="truncate max-w-[260px]" style={{ color: 'var(--ws-ink-muted)' }}>
               {isAppendix ? t('common:book.controls.appendix') : tCommon(chapter.titleKey)}
             </span>
           </div>
@@ -146,7 +146,7 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
               />
               {unreadCount > 0 && (
                 <span
-                  className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 flex items-center justify-center text-[10px] font-mono font-bold text-white"
+                  className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-xs font-mono font-bold text-white"
                   style={{ backgroundColor: 'var(--ws-crimson)', border: '1px solid var(--ws-border)' }}
                 >
                   {unreadCount}
@@ -179,11 +179,11 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
             <>
               <Link
                 to="/profile"
-                className="desk-tool inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-pixel no-underline"
+                className="desk-tool inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-pixel no-underline"
                 title={t('common:book.controls.profile')}
               >
-                <User className="w-3.5 h-3.5" style={{ color: 'var(--ws-soul)' }} />
-                <span className="hidden sm:inline max-w-[96px] truncate font-bold">
+                <User className="w-4 h-4" style={{ color: 'var(--ws-soul)' }} />
+                <span className="hidden sm:inline max-w-[140px] truncate font-bold">
                   {user.username}
                 </span>
               </Link>
@@ -191,19 +191,19 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
               <button
                 type="button"
                 onClick={handleLogout}
-                className="desk-tool inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-pixel cursor-pointer"
+                className="desk-tool inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-pixel cursor-pointer"
                 title={t('common:book.controls.logout')}
               >
-                <LogOut className="w-3.5 h-3.5" style={{ color: 'var(--ws-crimson)' }} />
+                <LogOut className="w-4 h-4" style={{ color: 'var(--ws-crimson)' }} />
                 <span className="hidden md:inline font-bold">{t('header:user.logout')}</span>
               </button>
             </>
           ) : (
             <Link
               to="/login"
-              className="pixel-btn-base pixel-btn-amber !min-h-[32px] !py-1 !px-3 text-xs no-underline"
+              className="pixel-btn-base pixel-btn-amber !min-h-[36px] !py-1 !px-3.5 text-sm no-underline"
             >
-              <LogIn className="w-3.5 h-3.5" />
+              <LogIn className="w-4 h-4" />
               <span>{t('header:user.login')}</span>
             </Link>
           )}
@@ -267,23 +267,23 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
                     }}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="font-pixel text-sm font-bold">{notif.title}</span>
+                      <span className="font-pixel text-base font-bold">{notif.title}</span>
                       {!notif.isRead && (
                         <span
-                          className="px-1.5 py-0.5 text-[10px] font-mono font-bold"
+                          className="px-2 py-0.5 text-xs font-mono font-bold"
                           style={{ backgroundColor: 'var(--ws-amber)', color: 'var(--ws-amber-ink)' }}
                         >
                           NEW
                         </span>
                       )}
                     </div>
-                    <p className="text-xs mt-1 leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
+                    <p className="text-sm mt-1 leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
                       {notif.message}
                     </p>
-                    <div className="text-[11px] font-mono mt-1.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                    <div className="text-xs font-mono mt-1.5" style={{ color: 'var(--ws-ink-muted)' }}>
                       {new Date(notif.createdAt).toLocaleString()}
                     </div>
-                    <div className="flex flex-wrap gap-3 mt-2 text-xs font-semibold">
+                    <div className="flex flex-wrap gap-3 mt-2 text-sm font-semibold">
                       {notif.actionUrl && (
                         <button
                           type="button"

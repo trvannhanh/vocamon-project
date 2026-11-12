@@ -129,7 +129,7 @@ export default function GymResult() {
           {/* Cooldown */}
           {!isVictory && result.isOnCooldown && cooldown && (
             <div className="mt-3 py-2.5 px-4 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-crimson)' }}>
-              <p className="font-pixel text-[11px]" style={{ color: 'var(--ws-crimson)' }}>THỜI GIAN CHỜ TÁI ĐẤU</p>
+              <p className="font-pixel text-xs" style={{ color: 'var(--ws-crimson)' }}>THỜI GIAN CHỜ TÁI ĐẤU</p>
               <p className="font-pixel text-base font-bold mt-0.5" style={{ color: 'var(--ws-crimson)' }}>{cooldown}</p>
             </div>
           )}

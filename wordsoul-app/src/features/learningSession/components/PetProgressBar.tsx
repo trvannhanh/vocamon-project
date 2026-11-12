@@ -121,7 +121,7 @@ const PokemonProgressBar: React.FC<PokemonProgressBarProps> = ({
                     return (
                         <span
                             key={pct}
-                            className="absolute font-pixel text-[10px] font-bold -translate-x-1/2"
+                            className="absolute font-pixel text-xs font-bold -translate-x-1/2"
                             style={{
                                 left: `${pct}%`,
                                 color: reached ? "var(--ws-emerald)" : "var(--ws-ink-muted)",

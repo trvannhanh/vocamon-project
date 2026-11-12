@@ -18,12 +18,12 @@ export const SealedBookAuthShell: React.FC<SealedBookAuthShellProps> = ({ title,
   return (
     <div className="min-h-[100dvh] w-screen desk-bg flex flex-col justify-between p-3 sm:p-6 overflow-y-auto">
       {/* Top Desk Corner Utilities */}
-      <div className="w-full max-w-4xl mx-auto flex items-center justify-between gap-2">
+      <div className="w-full max-w-[1680px] mx-auto flex items-center justify-between gap-2">
         <Link
           to="/"
-          className="desk-tool inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-pixel font-bold no-underline"
+          className="desk-tool inline-flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-pixel font-bold no-underline"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <ArrowLeft className="w-4 h-4" />
           <span>{t('auth:cover.back_home')}</span>
         </Link>
 
@@ -51,7 +51,7 @@ export const SealedBookAuthShell: React.FC<SealedBookAuthShellProps> = ({ title,
 
       {/* Centered Sealed Hardcover Book */}
       <main className="my-auto py-6 flex items-center justify-center">
-        <div className="book-cover relative w-full max-w-[490px] p-5 sm:p-8">
+        <div className="book-cover relative w-full max-w-[540px] p-5 sm:p-8">
           {/* Brass Corner Caps */}
           <span
             aria-hidden="true"
@@ -83,18 +83,18 @@ export const SealedBookAuthShell: React.FC<SealedBookAuthShellProps> = ({ title,
 
           {/* Cover Embossed Header */}
           <div className="text-center mb-5 space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 border border-amber-500/40 bg-black/20 text-[10px] font-mono tracking-widest text-amber-300">
-              <BookLock className="w-3 h-3" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-0.5 border border-amber-500/40 bg-black/20 text-xs font-mono tracking-widest text-amber-300">
+              <BookLock className="w-3.5 h-3.5" />
               <span>{t('auth:cover.sealed_label')}</span>
             </div>
-            <div className="font-pixel text-sm tracking-widest text-[#f3ead8] uppercase">
+            <div className="font-pixel text-base tracking-widest text-[#f3ead8] uppercase">
               {appName} · {t('auth:cover.edition')}
             </div>
           </div>
 
           {/* Central Parchment Nameplate Plate */}
-          <div className="page-left p-5 sm:p-6">
-            <h1 className="font-pixel text-xl sm:text-2xl font-bold text-center mb-5">
+          <div className="page-left p-5 sm:p-7">
+            <h1 className="font-pixel text-2xl sm:text-3xl font-bold text-center mb-5">
               {title}
             </h1>
             {children}

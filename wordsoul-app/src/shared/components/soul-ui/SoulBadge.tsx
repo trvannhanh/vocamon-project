@@ -60,8 +60,8 @@ const variantStyles: Record<SoulBadgeVariant, { classes: string; defaultIcon?: R
 };
 
 const sizeClasses: Record<SoulBadgeSize, string> = {
-  sm: 'px-2 py-0.5 text-[10px]',
-  md: 'px-2.5 py-1 text-xs',
+  sm: 'px-2.5 py-0.5 text-xs',
+  md: 'px-3 py-1 text-sm',
 };
 
 export const SoulBadge: React.FC<SoulBadgeProps> = ({

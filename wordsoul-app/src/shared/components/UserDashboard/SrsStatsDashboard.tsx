@@ -207,8 +207,8 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
           </div>
           {/* Centered count label inside the doughnut hole */}
           <div className="absolute top-[38%] left-1/2 -translate-y-1/2 -translate-x-1/2 flex flex-col items-center pointer-events-none">
-            <span className="font-mono text-sm font-bold" style={{ color: 'var(--ws-brass)' }}>{totalWords}</span>
-            <span className="font-sans text-[10px]" style={{ color: 'var(--ws-ink-muted)' }}>Từ học</span>
+            <span className="font-mono text-base font-bold" style={{ color: 'var(--ws-brass)' }}>{totalWords}</span>
+            <span className="font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>Từ học</span>
           </div>
         </div>
 
@@ -222,16 +222,16 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
               borderColor: 'var(--ws-border-soft)',
             }}
           >
-            <span className="font-pixel text-[10px] font-bold block uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
+            <span className="font-pixel text-xs font-bold block uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
               Tỉ lệ ghi nhớ
             </span>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="font-mono text-base font-bold" style={{ color: 'var(--ws-emerald)' }}>
+              <span className="font-mono text-lg font-bold" style={{ color: 'var(--ws-emerald)' }}>
                 {retentionRate}%
               </span>
-              <span className="font-mono text-[10px]" style={{ color: 'var(--ws-ink-muted)' }}>SM-2</span>
+              <span className="font-mono text-xs" style={{ color: 'var(--ws-ink-muted)' }}>SM-2</span>
             </div>
-            <p className="font-sans text-[11px] mt-1 leading-snug" style={{ color: 'var(--ws-ink-muted)' }}>
+            <p className="font-sans text-xs sm:text-sm mt-1 leading-snug" style={{ color: 'var(--ws-ink-muted)' }}>
               {retentionRate > 85
                 ? 'Độ giữ chân từ ổn định.'
                 : 'Cần ôn tập đúng hạn để cải thiện.'}
@@ -246,16 +246,16 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
               borderColor: 'var(--ws-border-soft)',
             }}
           >
-            <span className="font-pixel text-[10px] font-bold block uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
+            <span className="font-pixel text-xs font-bold block uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
               Tốc độ phản xạ
             </span>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="font-mono text-base font-bold" style={{ color: 'var(--ws-soul)' }}>
+              <span className="font-mono text-lg font-bold" style={{ color: 'var(--ws-soul)' }}>
                 {averageRecallSpeed}s
               </span>
-              <span className="font-sans text-[10px]" style={{ color: 'var(--ws-ink-muted)' }}>giây</span>
+              <span className="font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>giây</span>
             </div>
-            <p className="font-sans text-[11px] mt-1 leading-snug" style={{ color: 'var(--ws-ink-muted)' }}>
+            <p className="font-sans text-xs sm:text-sm mt-1 leading-snug" style={{ color: 'var(--ws-ink-muted)' }}>
               Thời gian trung bình để đưa ra đáp án.
             </p>
           </div>
@@ -264,7 +264,7 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
 
       {/* Bottom Section: Weekly review activity frequency */}
       <div className="border-t pt-4" style={{ borderColor: 'var(--ws-border-soft)' }}>
-        <h4 className="font-pixel text-xs font-bold mb-2" style={{ color: 'var(--ws-ink)' }}>
+        <h4 className="font-pixel text-sm font-bold mb-2" style={{ color: 'var(--ws-ink)' }}>
           Tần suất ôn tập (7 ngày qua)
         </h4>
         <div className="w-full h-36">

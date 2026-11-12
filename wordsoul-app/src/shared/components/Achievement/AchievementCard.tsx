@@ -39,7 +39,7 @@ const AchievementCard: React.FC<AchievementCardProps> = ({
       {/* Header row */}
       <div className="flex items-start justify-between gap-2 mb-1.5">
         <h3
-          className="font-pixel text-xs font-bold leading-snug"
+          className="font-pixel text-sm font-bold leading-snug"
           style={{
             color: isUnlocked ? 'var(--ws-ink)' : 'var(--ws-ink-muted)',
           }}
@@ -48,10 +48,10 @@ const AchievementCard: React.FC<AchievementCardProps> = ({
         </h3>
 
         {!isUnlocked ? (
-          <Lock className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--ws-ink-muted)' }} />
+          <Lock className="w-4 h-4 shrink-0" style={{ color: 'var(--ws-ink-muted)' }} />
         ) : isClaimed ? (
           <span
-            className="shrink-0 text-[10px] font-pixel px-2 py-0.5 border"
+            className="shrink-0 text-xs font-pixel px-2 py-0.5 border"
             style={{
               backgroundColor: 'var(--ws-paper-back)',
               borderColor: 'var(--ws-border-soft)',
@@ -62,7 +62,7 @@ const AchievementCard: React.FC<AchievementCardProps> = ({
           </span>
         ) : (
           <span
-            className="shrink-0 text-[10px] font-pixel font-bold px-2 py-0.5 border"
+            className="shrink-0 text-xs font-pixel font-bold px-2 py-0.5 border"
             style={{
               backgroundColor: 'var(--ws-amber)',
               borderColor: 'var(--ws-border)',
@@ -76,7 +76,7 @@ const AchievementCard: React.FC<AchievementCardProps> = ({
 
       {/* Description */}
       {achievement.description && (
-        <p className="text-xs font-sans mb-2.5 line-clamp-2" style={{ color: 'var(--ws-ink-muted)' }}>
+        <p className="text-sm font-sans mb-2.5 line-clamp-2" style={{ color: 'var(--ws-ink-muted)' }}>
           {achievement.description}
         </p>
       )}
@@ -84,10 +84,10 @@ const AchievementCard: React.FC<AchievementCardProps> = ({
       {/* Progress bar */}
       <div>
         <div className="flex justify-between mb-1">
-          <span className="text-[11px] font-sans" style={{ color: 'var(--ws-ink-muted)' }}>
+          <span className="text-xs font-sans" style={{ color: 'var(--ws-ink-muted)' }}>
             Tiến trình
           </span>
-          <span className="text-[11px] font-mono font-bold" style={{ color: 'var(--ws-ink)' }}>
+          <span className="text-xs font-mono font-bold" style={{ color: 'var(--ws-ink)' }}>
             {achievement.progressValue}/{achievement.targetValue}
           </span>
         </div>

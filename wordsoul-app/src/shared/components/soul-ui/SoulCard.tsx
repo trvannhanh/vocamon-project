@@ -58,14 +58,14 @@ export const SoulCard = forwardRef<HTMLDivElement, SoulCardProps>(({
           <div>
             {title && (
               <h3
-                className="font-pixel text-base sm:text-lg tracking-wide"
+                className="font-pixel text-lg sm:text-xl tracking-wide font-bold"
                 style={{ color: 'var(--ws-brass)' }}
               >
                 {title}
               </h3>
             )}
             {subtitle && (
-              <p className="text-xs mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+              <p className="text-sm mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
                 {subtitle}
               </p>
             )}

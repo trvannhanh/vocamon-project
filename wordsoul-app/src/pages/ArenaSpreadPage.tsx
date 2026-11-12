@@ -62,27 +62,27 @@ const ArenaSpreadPage: React.FC<ArenaSpreadPageProps> = ({ initialRightPane }) =
           <button
             type="button"
             onClick={() => switchRightPane('pvp')}
-            className="inline-flex items-center gap-1 px-2.5 py-1 font-pixel text-[11px] cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1 font-pixel text-xs sm:text-sm cursor-pointer transition-colors"
             style={
               rightPane === 'pvp'
                 ? { backgroundColor: 'var(--ws-amber)', color: '#14171f', fontWeight: 700 }
                 : { backgroundColor: 'transparent', color: 'var(--ws-ink-muted)' }
             }
           >
-            <Swords className="w-3 h-3" />
+            <Swords className="w-3.5 h-3.5" />
             <span>Sảnh PvP</span>
           </button>
           <button
             type="button"
             onClick={() => switchRightPane('community')}
-            className="inline-flex items-center gap-1 px-2.5 py-1 font-pixel text-[11px] cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1 font-pixel text-xs sm:text-sm cursor-pointer transition-colors"
             style={
               rightPane === 'community'
                 ? { backgroundColor: 'var(--ws-amber)', color: '#14171f', fontWeight: 700 }
                 : { backgroundColor: 'transparent', color: 'var(--ws-ink-muted)' }
             }
           >
-            <Trophy className="w-3 h-3" />
+            <Trophy className="w-3.5 h-3.5" />
             <span>Xếp hạng</span>
           </button>
         </div>

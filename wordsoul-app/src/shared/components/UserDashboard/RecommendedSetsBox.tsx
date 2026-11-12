@@ -108,17 +108,17 @@ const RecommendedSetsBox: React.FC<RecommendedSetsBoxProps> = ({ recommendedSets
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1 min-w-0">
                     <p
-                      className="font-pixel text-xs font-bold truncate"
+                      className="font-pixel text-sm font-bold truncate"
                       style={{ color: 'var(--ws-ink)' }}
                     >
                       {set.title}
                     </p>
-                    <p className="font-sans text-[11px] mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                    <p className="font-sans text-xs mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
                       {emoji} {set.theme}
                     </p>
                   </div>
                   <span
-                    className="font-pixel text-[10px] border px-1.5 py-0.5 shrink-0"
+                    className="font-pixel text-xs border px-2 py-0.5 shrink-0"
                     style={diffStyle}
                   >
                     {set.difficultyLevel}
@@ -127,7 +127,7 @@ const RecommendedSetsBox: React.FC<RecommendedSetsBoxProps> = ({ recommendedSets
 
                 {set.description && (
                   <p
-                    className="font-sans text-[11px] line-clamp-2 leading-relaxed"
+                    className="font-sans text-xs sm:text-sm line-clamp-2 leading-relaxed"
                     style={{ color: 'var(--ws-ink-muted)' }}
                   >
                     {set.description}

@@ -244,10 +244,10 @@ const VocabularySetsPage = () => {
                             style={{ backgroundColor: activeSpot.color }}
                         />
                         <div className="min-w-0">
-                            <div className="font-pixel text-xs font-bold truncate" style={{ color: 'var(--ws-ink)' }}>
+                            <div className="font-pixel text-sm font-bold truncate" style={{ color: 'var(--ws-ink)' }}>
                                 {activeSpot.viLabel} · {activeSpot.label}
                             </div>
-                            <p className="font-sans text-[11px] truncate" style={{ color: 'var(--ws-ink-muted)' }}>
+                            <p className="font-sans text-xs sm:text-sm truncate" style={{ color: 'var(--ws-ink-muted)' }}>
                                 Đang lọc bộ từ thuộc vùng {activeSpot.viLabel}
                             </p>
                         </div>
@@ -255,7 +255,7 @@ const VocabularySetsPage = () => {
                     <button
                         type="button"
                         onClick={() => setActiveTheme(null)}
-                        className="px-2.5 py-1 font-pixel text-[11px] border shrink-0 cursor-pointer"
+                        className="px-3 py-1 font-pixel text-xs sm:text-sm border shrink-0 cursor-pointer"
                         style={{
                             backgroundColor: 'var(--ws-paper)',
                             borderColor: 'var(--ws-border-soft)',
@@ -266,8 +266,8 @@ const VocabularySetsPage = () => {
                     </button>
                 </div>
             ) : (
-                <div className="ledger-box p-3">
-                    <p className="font-sans text-xs leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
+                <div className="ledger-box p-3.5">
+                    <p className="font-sans text-sm leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
                         Chọn một vùng chủ đề trên bản đồ để lọc nhanh các bộ từ tương ứng ở trang bên cạnh.
                     </p>
                 </div>
@@ -366,10 +366,10 @@ const VocabularySetsPage = () => {
                 {user && (
                     <section className="space-y-3">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
-                            <h3 className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-brass)' }}>
+                            <h3 className="font-pixel text-base font-bold" style={{ color: 'var(--ws-brass)' }}>
                                 Bộ từ vựng của tôi
                             </h3>
-                            <div className="flex font-pixel border text-[11px]" style={{ borderColor: 'var(--ws-border)' }}>
+                            <div className="flex font-pixel border text-xs sm:text-sm" style={{ borderColor: 'var(--ws-border)' }}>
                                 <button
                                     type="button"
                                     onClick={() => setMySetFilter('all')}
@@ -427,7 +427,7 @@ const VocabularySetsPage = () => {
                     return (
                         <section key={theme} className="space-y-2.5">
                             <h3
-                                className="font-pixel text-sm font-bold pb-1 border-b"
+                                className="font-pixel text-base font-bold pb-1 border-b"
                                 style={{ color: 'var(--ws-ink)', borderColor: 'var(--ws-border-soft)' }}
                             >
                                 {THEME_LABELS[theme] ?? theme}

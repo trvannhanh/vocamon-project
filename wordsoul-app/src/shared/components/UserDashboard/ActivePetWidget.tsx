@@ -96,12 +96,12 @@ const ActivePetWidget: React.FC = () => {
       {/* Header section with Pet name, rarity and link */}
       <div className="flex justify-between items-start mb-3 relative z-10 gap-2">
         <div className="min-w-0">
-          <h2 className="font-pixel text-sm sm:text-base font-bold tracking-wide truncate" style={{ color: 'var(--ws-ink)' }}>
+          <h2 className="font-pixel text-base sm:text-lg font-bold tracking-wide truncate" style={{ color: 'var(--ws-ink)' }}>
             {pet.name}
           </h2>
           <div className="flex flex-wrap gap-2 mt-1">
             <span
-              className="font-sans text-[10px] uppercase tracking-widest px-1.5 py-0.5 border"
+              className="font-sans text-xs uppercase tracking-wider px-2 py-0.5 border"
               style={{
                 color: 'var(--ws-ink-muted)',
                 borderColor: 'var(--ws-border-soft)',
@@ -110,7 +110,7 @@ const ActivePetWidget: React.FC = () => {
             >
               {pet.rarity}
             </span>
-            <span className="font-pixel text-[10px] font-bold self-center" style={{ color: 'var(--ws-brass)' }}>
+            <span className="font-pixel text-xs font-bold self-center" style={{ color: 'var(--ws-brass)' }}>
               {pet.type}
             </span>
           </div>
@@ -118,7 +118,7 @@ const ActivePetWidget: React.FC = () => {
         <Link to={`/pets/${pet.id}`} className="shrink-0">
           <button
             type="button"
-            className="px-2.5 py-1 font-pixel text-[11px] font-bold border cursor-pointer transition-colors"
+            className="px-3 py-1 font-pixel text-xs sm:text-sm font-bold border cursor-pointer transition-colors"
             style={{
               backgroundColor: 'var(--ws-paper-alt)',
               borderColor: 'var(--ws-border)',
@@ -183,7 +183,7 @@ const ActivePetWidget: React.FC = () => {
         {/* Level and XP progress */}
         <div className="flex-1 min-w-0 space-y-2">
           <div className="flex justify-between items-baseline">
-            <span className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-ink-muted)' }}>
+            <span className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink-muted)' }}>
               Cấp
             </span>
             <span className="font-mono text-base font-bold" style={{ color: 'var(--ws-brass)' }}>
@@ -192,7 +192,7 @@ const ActivePetWidget: React.FC = () => {
           </div>
 
           <div className="space-y-1">
-            <div className="flex justify-between text-[10px] font-mono" style={{ color: 'var(--ws-ink-muted)' }}>
+            <div className="flex justify-between text-xs font-mono" style={{ color: 'var(--ws-ink-muted)' }}>
               <span>EXP</span>
               <span>{petExperience} / 100</span>
             </div>
@@ -214,7 +214,7 @@ const ActivePetWidget: React.FC = () => {
             </div>
           </div>
 
-          <p className="font-sans text-[11px] italic line-clamp-1 leading-normal" style={{ color: 'var(--ws-ink-muted)' }}>
+          <p className="font-sans text-xs sm:text-sm italic line-clamp-1 leading-normal" style={{ color: 'var(--ws-ink-muted)' }}>
             {pet.description}
           </p>
         </div>

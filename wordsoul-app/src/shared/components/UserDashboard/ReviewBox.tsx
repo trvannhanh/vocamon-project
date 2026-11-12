@@ -112,7 +112,7 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
 
             {/* EXP Bar */}
             <div className="mt-2">
-              <div className="flex justify-between text-[11px] font-mono text-[var(--ws-text-secondary)] mb-1">
+              <div className="flex justify-between text-xs font-mono text-[var(--ws-text-secondary)] mb-1">
                 <span>{t('dashboard:hero.pet_exp')}</span>
                 <span className="text-amber-500 dark:text-amber-400 font-bold">{pet.experience ?? 0} / 100</span>
               </div>
@@ -132,7 +132,7 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
             alt="Trainer"
             className="w-12 h-12 object-cover pixel-art mb-1.5"
           />
-          <p className="font-sans text-xs text-[var(--ws-text-secondary)] mb-2.5">
+          <p className="font-sans text-sm text-[var(--ws-text-secondary)] mb-2.5">
             {t('dashboard:hero.pet_empty')}
           </p>
           <Link to="/pets">

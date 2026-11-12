@@ -106,11 +106,11 @@ const TrialQuiz: React.FC<TrialQuizProps> = ({ onComplete, onExit }) => {
   );
 
   return (
-    <div className="h-[100dvh] w-screen desk-bg flex flex-col items-center justify-center p-3 sm:p-6 relative overflow-hidden">
+    <div className="h-[100dvh] w-screen desk-bg flex flex-col items-center justify-center p-2.5 sm:p-4 relative overflow-hidden">
       {/* Top Field Route Strip */}
-      <div className="w-full max-w-4xl flex items-center justify-between mb-3">
+      <div className="w-full max-w-[1600px] flex items-center justify-between mb-2.5">
         <div
-          className="px-3 py-1 font-pixel text-xs font-bold border"
+          className="px-3.5 py-1 font-pixel text-sm font-bold border"
           style={{
             backgroundColor: 'var(--ws-paper)',
             borderColor: 'var(--ws-border)',
@@ -123,15 +123,15 @@ const TrialQuiz: React.FC<TrialQuizProps> = ({ onComplete, onExit }) => {
         <button
           type="button"
           onClick={() => onExit?.()}
-          className="desk-tool inline-flex items-center gap-1 px-2.5 py-1 font-pixel text-xs cursor-pointer"
+          className="desk-tool inline-flex items-center gap-1.5 px-3 py-1.5 font-pixel text-sm cursor-pointer"
         >
-          <X className="w-3.5 h-3.5" />
+          <X className="w-4 h-4" />
           <span>{t('onboarding.exit')}</span>
         </button>
       </div>
 
       {/* Framed Field Encounter Slate */}
-      <div className="w-full max-w-4xl flex-1 min-h-0 book-cover p-2 sm:p-3 flex flex-col overflow-hidden">
+      <div className="w-full max-w-[1600px] flex-1 min-h-0 book-cover p-1.5 sm:p-2.5 flex flex-col overflow-hidden">
         <div className="flex-1 min-h-0 bg-slate-900 border-2 border-[var(--ws-border)] flex flex-col overflow-hidden">
           <PokemonProgressBar
             currentCorrectAnswered={correctAnswered}

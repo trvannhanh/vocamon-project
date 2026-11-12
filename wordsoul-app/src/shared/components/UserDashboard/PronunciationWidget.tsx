@@ -43,10 +43,10 @@ export default function PronunciationWidget() {
             🎙️
           </div>
           <div>
-            <h3 className="font-pixel text-sm sm:text-base font-bold" style={{ color: 'var(--ws-soul)' }}>
+            <h3 className="font-pixel text-base font-bold" style={{ color: 'var(--ws-soul)' }}>
               Luyện phát âm
             </h3>
-            <p className="font-sans text-[11px]" style={{ color: 'var(--ws-ink-muted)' }}>
+            <p className="font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
               Pronunciation Practice
             </p>
           </div>
@@ -69,19 +69,19 @@ export default function PronunciationWidget() {
                 borderColor: 'var(--ws-border-soft)',
               }}
             >
-              <p className="font-sans text-[10px] mb-0.5" style={{ color: 'var(--ws-ink-muted)' }}>{label}</p>
-              <p className="font-mono text-sm font-bold" style={{ color: ACCENT }}>{val}</p>
+              <p className="font-sans text-xs mb-0.5" style={{ color: 'var(--ws-ink-muted)' }}>{label}</p>
+              <p className="font-mono text-base font-bold" style={{ color: ACCENT }}>{val}</p>
             </div>
           ))}
         </div>
       ) : (
-        <p className="font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+        <p className="font-sans text-sm" style={{ color: 'var(--ws-ink-muted)' }}>
           Bạn chưa thực hiện lượt luyện phát âm nào. Bắt đầu ngay để hệ thống ghi nhận điểm chuẩn.
         </p>
       )}
 
       {cohort && (
-        <p className="font-sans text-[11px]" style={{ color: 'var(--ws-ink-muted)' }}>
+        <p className="font-sans text-xs sm:text-sm" style={{ color: 'var(--ws-ink-muted)' }}>
           {cohort.targetAccent} · {cohort.policyVersion}
           {cohort.sampleState === 'Limited' &&
             ` · Mẫu còn ít (${cohort.totalAttempts}/${cohort.minimumReliableSampleSize})`}
@@ -90,7 +90,7 @@ export default function PronunciationWidget() {
 
       {latestTrendSegment && latestTrendSegment.points.length > 0 && (
         <div className="space-y-2" aria-label="Xu hướng phát âm 30 ngày theo UTC">
-          <div className="flex justify-between font-sans text-[10px]" style={{ color: 'var(--ws-ink-muted)' }}>
+          <div className="flex justify-between font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
             <span>Xu hướng {trend?.windowDays} ngày · UTC</span>
             <span>{latestTrendSegment.targetAccent} · {latestTrendSegment.policyVersion}</span>
           </div>
@@ -109,7 +109,7 @@ export default function PronunciationWidget() {
             ))}
           </div>
           {trend && trend.boundaries.length > 0 && (
-            <p className="font-sans text-[10px]" style={{ color: 'var(--ws-brass)' }}>
+            <p className="font-sans text-xs" style={{ color: 'var(--ws-brass)' }}>
               Đã tách {trend.segments.length} giai đoạn chính sách; không so sánh trực tiếp qua mốc đổi.
             </p>
           )}
@@ -119,7 +119,7 @@ export default function PronunciationWidget() {
       {/* Perfect rate bar */}
       {cohort && (
         <div>
-          <div className="flex justify-between font-pixel text-[10px] mb-1.5" style={{ color: 'var(--ws-ink-muted)' }}>
+          <div className="flex justify-between font-pixel text-xs mb-1.5" style={{ color: 'var(--ws-ink-muted)' }}>
             <span>Tỉ lệ chuẩn</span>
             <span className="font-mono font-bold" style={{ color: ACCENT }}>{cohort.perfectRate.toFixed(1)}%</span>
           </div>

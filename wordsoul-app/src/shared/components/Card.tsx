@@ -94,11 +94,11 @@ const Card: React.FC<CardProps> = ({
 
         <div className="p-3.5 flex flex-col flex-1 gap-2">
           <div className="flex items-start justify-between gap-2">
-            <h2 className="text-base font-pixel font-bold leading-snug line-clamp-1">
+            <h2 className="text-base sm:text-lg font-pixel font-bold leading-snug line-clamp-1">
               {title}
             </h2>
             <span
-              className="text-[10px] font-mono px-1.5 py-0.5 border shrink-0"
+              className="text-xs font-mono px-2 py-0.5 border shrink-0"
               style={{
                 backgroundColor: "var(--ws-paper-alt)",
                 borderColor: "var(--ws-border-soft)",
@@ -110,7 +110,7 @@ const Card: React.FC<CardProps> = ({
           </div>
 
           <p
-            className="text-xs line-clamp-2 flex-1 leading-relaxed"
+            className="text-sm line-clamp-2 flex-1 leading-relaxed"
             style={{ color: "var(--ws-ink-muted)" }}
           >
             {description || t("vocabulary:no_description")}
@@ -118,7 +118,7 @@ const Card: React.FC<CardProps> = ({
 
           <div className="flex flex-wrap gap-1.5 justify-end pt-1">
             <span
-              className="text-[11px] font-pixel px-2 py-0.5 border"
+              className="text-xs font-pixel px-2 py-0.5 border"
               style={{
                 backgroundColor: "var(--ws-soul-soft)",
                 borderColor: "var(--ws-soul)",
@@ -128,7 +128,7 @@ const Card: React.FC<CardProps> = ({
               {themeLabel}
             </span>
             <span
-              className="text-[11px] font-pixel px-2 py-0.5 border"
+              className="text-xs font-pixel px-2 py-0.5 border"
               style={{
                 backgroundColor: "var(--ws-paper-alt)",
                 borderColor: "var(--ws-border-soft)",
