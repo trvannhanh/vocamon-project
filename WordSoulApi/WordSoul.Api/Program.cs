@@ -121,8 +121,27 @@ builder.Host.UseSerilog((context, configuration) =>
             outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss} [{Level:u3}] {Message:lj}{NewLine}{Exception}");
 });
 
+var dbProvider = builder.Configuration["Database:Provider"] ?? "SqlServer";
 builder.Services.AddDbContext<WordSoulDbContext>(options =>
-   options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+{
+    if (string.Equals(dbProvider, "SqlServer", StringComparison.OrdinalIgnoreCase))
+    {
+        options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
+    }
+    else if (string.Equals(dbProvider, "PostgreSql", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(dbProvider, "PostgreSQL", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(dbProvider, "Npgsql", StringComparison.OrdinalIgnoreCase))
+    {
+        var connStr = builder.Configuration.GetConnectionString("PostgreSqlConnection")
+            ?? builder.Configuration.GetConnectionString("DefaultConnection");
+        options.UseNpgsql(connStr);
+    }
+    else
+    {
+        throw new InvalidOperationException(
+            $"Unsupported database provider: '{dbProvider}'. Valid providers are 'SqlServer' and 'PostgreSql'.");
+    }
+});
 
 // Thêm dịch vụ CORS
 var allowedOrigins = builder.Configuration["AllowedOrigins"]?
@@ -230,6 +249,9 @@ builder.Services.AddSingleton<RedisRateLimiter>();
 
 // Register Redis Cache Service
 builder.Services.AddSingleton<IVocabularyAiCacheService, VocabularyAiCacheService>();
+
+// Register DB Transaction Lock Provider
+builder.Services.AddSingleton<IDbTransactionLockProvider, DbTransactionLockProvider>();
 
 // Register repository and service (giữ nguyên như code bạn gửi)
 builder.Services.AddScoped<IVocabularyRepository, VocabularyRepository>();
@@ -556,9 +578,16 @@ using (var scope = app.Services.CreateScope())
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
     try
     {
-        logger.LogInformation("Đang chạy database migration...");
-        db.Database.Migrate();
-        logger.LogInformation("Migration hoàn thành.");
+        if (db.Database.IsSqlServer())
+        {
+            logger.LogInformation("Đang chạy database migration (SQL Server)...");
+            db.Database.Migrate();
+            logger.LogInformation("Migration hoàn thành.");
+        }
+        else
+        {
+            logger.LogInformation("Bỏ qua auto-migration cho provider '{Provider}' (sẽ tạo migration ở Giai đoạn 2).", db.Database.ProviderName);
+        }
     }
     catch (Exception ex)
     {

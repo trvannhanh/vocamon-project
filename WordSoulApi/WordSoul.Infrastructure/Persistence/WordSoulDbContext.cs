@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Distributed;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
@@ -96,6 +96,7 @@ namespace WordSoul.Infrastructure.Persistence
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+            var isNpgsql = Database.IsNpgsql();
             modelBuilder.Entity<SetMutationOutboxMessage>(entity =>
             {
                 entity.HasKey(m => m.EventId);
@@ -147,10 +148,7 @@ namespace WordSoul.Infrastructure.Persistence
                 .WithMany()
                 .HasForeignKey(v => v.ReplacementVocabularyId)
                 .OnDelete(DeleteBehavior.Restrict);
-            if (Database.IsSqlServer())
-                modelBuilder.Entity<Vocabulary>().Property(v => v.RowVersion).IsRowVersion();
-            else
-                modelBuilder.Entity<Vocabulary>().Property(v => v.RowVersion).IsConcurrencyToken().ValueGeneratedNever();
+            ConfigureConcurrencyToken<Vocabulary>(modelBuilder, v => v.RowVersion);
             modelBuilder.Entity<Vocabulary>().HasIndex(v => new { v.RetirementStatus, v.PublicationStatus });
             modelBuilder.Entity<Vocabulary>()
                 .HasOne<LearningAsset>()
@@ -260,13 +258,10 @@ namespace WordSoul.Infrastructure.Persistence
                 entity.Property(record => record.ModelVersion).HasMaxLength(100).IsRequired();
                 entity.Property(record => record.PromptTemplateId).HasMaxLength(100).IsRequired();
                 entity.Property(record => record.QualityPolicyVersion).HasMaxLength(100).IsRequired();
-                if (Database.IsSqlServer())
-                    entity.Property(record => record.RowVersion).IsRowVersion();
-                else
-                    entity.Property(record => record.RowVersion).IsConcurrencyToken().ValueGeneratedNever();
+                ConfigureConcurrencyToken<AiVocabularyContentRecord>(modelBuilder, record => record.RowVersion);
                 entity.HasIndex(record => new { record.ModerationStatus, record.GeneratedAtUtc });
                 entity.HasIndex(record => new { record.ModerationStatus, record.ExpiresAtUtc });
-                entity.HasIndex(record => record.VocabularyId).IsUnique().HasFilter("[VocabularyId] IS NOT NULL");
+                entity.HasIndex(record => record.VocabularyId).IsUnique().HasFilter(SqlDialectHelper.AdaptSql("[VocabularyId] IS NOT NULL", isNpgsql));
                 entity.HasMany(record => record.Revisions)
                     .WithOne(revision => revision.Record)
                     .HasForeignKey(revision => revision.AiVocabularyContentRecordId)
@@ -312,9 +307,9 @@ namespace WordSoul.Infrastructure.Persistence
                 entity.ToTable(table =>
                 {
                     table.HasCheckConstraint("CK_AiProviderUsageRecords_Tokens",
-                        "[RequestedItemCount] > 0 AND [ReservedTokens] >= 0 AND [ActualTokens] >= 0");
+                        SqlDialectHelper.AdaptSql("[RequestedItemCount] > 0 AND [ReservedTokens] >= 0 AND [ActualTokens] >= 0", isNpgsql));
                     table.HasCheckConstraint("CK_AiProviderUsageRecords_Cost",
-                        "[ReservedMicroUsd] >= 0 AND [FinalMicroUsd] >= 0");
+                        SqlDialectHelper.AdaptSql("[ReservedMicroUsd] >= 0 AND [FinalMicroUsd] >= 0", isNpgsql));
                 });
             });
 
@@ -355,10 +350,7 @@ namespace WordSoul.Infrastructure.Persistence
                 entity.Property(appeal => appeal.RightsEvidenceId).HasMaxLength(200);
                 entity.Property(appeal => appeal.ReviewerNotes).HasMaxLength(2000);
                 entity.Property(appeal => appeal.Version).IsConcurrencyToken();
-                if (Database.IsSqlServer())
-                    entity.Property(appeal => appeal.RowVersion).IsRowVersion();
-                else
-                    entity.Property(appeal => appeal.RowVersion).IsConcurrencyToken().ValueGeneratedNever();
+                ConfigureConcurrencyToken<ContentDecisionAppeal>(modelBuilder, appeal => appeal.RowVersion);
                 entity.HasIndex(appeal => new
                 {
                     appeal.AiVocabularyContentRecordId,
@@ -375,7 +367,7 @@ namespace WordSoul.Infrastructure.Persistence
                 entity.Property(e => e.PolicyVersion).HasMaxLength(100).IsRequired();
                 entity.HasIndex(e => new { e.AppealId, e.OccurredAtUtc });
                 entity.HasIndex(e => new { e.AppealId, e.OperationId })
-                    .IsUnique().HasFilter("[OperationId] IS NOT NULL");
+                    .IsUnique().HasFilter(SqlDialectHelper.AdaptSql("[OperationId] IS NOT NULL", isNpgsql));
             });
 
             //LearningSession 1 - N AnswerRecord relationship
@@ -448,7 +440,8 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<UserOwnedPet>()
                 .HasIndex(uop => uop.UserId)
                 .IsUnique()
-                .HasFilter("[IsActive] = 1");
+                .HasFilter(SqlDialectHelper.AdaptSql("[IsActive] = 1", isNpgsql));
+            ConfigureConcurrencyToken<UserOwnedPet>(modelBuilder, uop => uop.RowVersion);
             modelBuilder.Entity<UserOwnedPet>()
                 .Property(uop => uop.AcquisitionSource)
                 .HasMaxLength(30);
@@ -464,7 +457,7 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<UserOwnedPet>()
                 .ToTable(table => table.HasCheckConstraint(
                     "CK_UserOwnedPets_AssetVersion",
-                    "[AssetVersion] >= 1"));
+                    SqlDialectHelper.AdaptSql("[AssetVersion] >= 1", isNpgsql)));
 
             modelBuilder.Entity<PetExperienceLedgerEntry>()
                 .HasIndex(x => new { x.SourceModule, x.ReferenceEventId })
@@ -492,12 +485,14 @@ namespace WordSoul.Infrastructure.Persistence
                 .HasKey(x => x.UserId);
             modelBuilder.Entity<PetCollectionState>()
                 .Property(x => x.UserId).ValueGeneratedNever();
+            ConfigureConcurrencyToken<PetCollectionState>(modelBuilder, x => x.RowVersion);
             modelBuilder.Entity<PetCollectionState>()
                 .HasOne<User>().WithOne().HasForeignKey<PetCollectionState>(x => x.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<PetEffectCatalogRelease>()
                 .HasIndex(x => x.Version).IsUnique();
+            ConfigureConcurrencyTokenNullable<PetEffectCatalogRelease>(modelBuilder, x => x.RowVersion);
             modelBuilder.Entity<PetEffectCatalogRelease>()
                 .HasIndex(x => x.EffectiveFromUtc).IsUnique();
             modelBuilder.Entity<PetEffectCatalogRelease>().Property(x => x.Version).HasMaxLength(30);
@@ -606,7 +601,7 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<PetImageAsset>()
                 .HasIndex(x => x.PetId)
                 .IsUnique()
-                .HasFilter("[Status] = 'ACTIVE'");
+                .HasFilter(SqlDialectHelper.AdaptSql("[Status] = 'ACTIVE'", isNpgsql));
 
             // Pet N - N VocabularySet relationship (SetRewardPet)
             modelBuilder.Entity<SetRewardPet>()
@@ -619,11 +614,7 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<SetRewardConfiguration>(entity =>
             {
                 entity.HasKey(x => x.VocabularySetId);
-                var rowVersion = entity.Property(x => x.RowVersion);
-                if (Database.IsSqlServer())
-                    rowVersion.IsRowVersion();
-                else
-                    rowVersion.IsConcurrencyToken().ValueGeneratedNever();
+                ConfigureConcurrencyToken<SetRewardConfiguration>(modelBuilder, x => x.RowVersion);
                 entity.HasOne(x => x.VocabularySet)
                     .WithOne(x => x.RewardConfiguration)
                     .HasForeignKey<SetRewardConfiguration>(x => x.VocabularySetId)
@@ -671,6 +662,7 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<UserItem>()
                 .Property(ui => ui.Id)
                 .ValueGeneratedOnAdd(); // Tự động tăng
+            ConfigureConcurrencyToken<UserItem>(modelBuilder, ui => ui.RowVersion);
 
             modelBuilder.Entity<UserItem>()
                 .HasOne(ui => ui.Item)
@@ -730,7 +722,7 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<Achievement>()
                 .HasIndex(a => new { a.ConditionType, a.TierGroupCode, a.TierOrder })
                 .IsUnique()
-                .HasFilter("[TierGroupCode] IS NOT NULL");
+                .HasFilter(SqlDialectHelper.AdaptSql("[TierGroupCode] IS NOT NULL", isNpgsql));
 
             modelBuilder.Entity<AchievementUnlockRecord>(entity =>
             {
@@ -934,10 +926,10 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<UserGymProgress>()
                 .ToTable(table =>
                 {
-                    table.HasCheckConstraint("CK_UserGymProgresses_BestScore", "[BestScore] >= 0 AND [BestScore] <= 100");
-                    table.HasCheckConstraint("CK_UserGymProgresses_BestStarRating", "[BestStarRating] >= 0 AND [BestStarRating] <= 3");
-                    table.HasCheckConstraint("CK_UserGymProgresses_TotalClearsCount", "[TotalClearsCount] >= 0");
-                    table.HasCheckConstraint("CK_UserGymProgresses_FirstClearEvent", "[FirstClearEventId] IS NULL OR [FirstClearedAtUtc] IS NOT NULL");
+                    table.HasCheckConstraint("CK_UserGymProgresses_BestScore", SqlDialectHelper.AdaptSql("[BestScore] >= 0 AND [BestScore] <= 100", isNpgsql));
+                    table.HasCheckConstraint("CK_UserGymProgresses_BestStarRating", SqlDialectHelper.AdaptSql("[BestStarRating] >= 0 AND [BestStarRating] <= 3", isNpgsql));
+                    table.HasCheckConstraint("CK_UserGymProgresses_TotalClearsCount", SqlDialectHelper.AdaptSql("[TotalClearsCount] >= 0", isNpgsql));
+                    table.HasCheckConstraint("CK_UserGymProgresses_FirstClearEvent", SqlDialectHelper.AdaptSql("[FirstClearEventId] IS NULL OR [FirstClearedAtUtc] IS NOT NULL", isNpgsql));
                 });
 
             // GymLeader → Achievement (badge)
@@ -964,9 +956,9 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<GymLeader>()
                 .ToTable(table =>
                 {
-                    table.HasCheckConstraint("CK_GymLeaders_RequiredLevel", "[RequiredLevel] >= 1");
-                    table.HasCheckConstraint("CK_GymLeaders_RequiredSrsMasteredWords", "[RequiredSrsMasteredWords] >= 0");
-                    table.HasCheckConstraint("CK_GymLeaders_NoSelfPrerequisite", "[PrerequisiteGymLeaderId] IS NULL OR [PrerequisiteGymLeaderId] <> [Id]");
+                    table.HasCheckConstraint("CK_GymLeaders_RequiredLevel", SqlDialectHelper.AdaptSql("[RequiredLevel] >= 1", isNpgsql));
+                    table.HasCheckConstraint("CK_GymLeaders_RequiredSrsMasteredWords", SqlDialectHelper.AdaptSql("[RequiredSrsMasteredWords] >= 0", isNpgsql));
+                    table.HasCheckConstraint("CK_GymLeaders_NoSelfPrerequisite", SqlDialectHelper.AdaptSql("[PrerequisiteGymLeaderId] IS NULL OR [PrerequisiteGymLeaderId] <> [Id]", isNpgsql));
                 });
 
             // BattleSession: Challenger
@@ -1062,7 +1054,7 @@ namespace WordSoul.Infrastructure.Persistence
                 .HasIndex(bs => bs.ChallengerUserId)
                 .IsUnique()
                 .HasDatabaseName("UX_BattleSessions_OneActivePvePerUser")
-                .HasFilter("[Type] = 0 AND [Status] IN (0, 1, 4)");
+                .HasFilter(SqlDialectHelper.AdaptSql("[Type] = 0 AND [Status] IN (0, 1, 4)", isNpgsql));
             modelBuilder.Entity<BattleSession>()
                 .HasIndex(bs => new { bs.Status, bs.ExpiresAtUtc });
             modelBuilder.Entity<BattleSession>()
@@ -1105,10 +1097,10 @@ namespace WordSoul.Infrastructure.Persistence
                     table.HasTrigger("TR_BattleSessions_ImmutableFormationSnapshot");
                     table.HasCheckConstraint(
                         "CK_BattleSessions_FormationSnapshotBoundary",
-                        "[Status] = 0 OR ([FormationSnapshotJson] <> '' AND [FormationSnapshotDigest] <> '' AND [FormationSnapshotVersion] <> '')");
+                        SqlDialectHelper.AdaptSql("[Status] = 0 OR ([FormationSnapshotJson] <> '' AND [FormationSnapshotDigest] <> '' AND [FormationSnapshotVersion] <> '')", isNpgsql));
                     table.HasCheckConstraint(
                         "CK_BattleSessions_QuestionSetContractBoundary",
-                        "[Status] = 0 OR ([QuestionSetContractVersion] <> '' AND [QuestionSetContentVersion] <> '' AND [QuestionGradingPolicyVersion] <> '')");
+                        SqlDialectHelper.AdaptSql("[Status] = 0 OR ([QuestionSetContractVersion] <> '' AND [QuestionSetContentVersion] <> '' AND [QuestionGradingPolicyVersion] <> '')", isNpgsql));
                 });
 
             modelBuilder.Entity<BattlePetState>()
@@ -1127,7 +1119,7 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<CombatRulesetVersion>()
                 .HasIndex(item => item.IsActive)
                 .IsUnique()
-                .HasFilter("[IsActive] = 1");
+                .HasFilter(SqlDialectHelper.AdaptSql("[IsActive] = 1", isNpgsql));
             modelBuilder.Entity<CombatRulesetVersion>()
                 .Property(item => item.Version)
                 .HasMaxLength(32);
@@ -1143,7 +1135,7 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<UserGymProgress>()
                 .HasIndex(ugp => ugp.UnlockEventId)
                 .IsUnique()
-                .HasFilter("[UnlockEventId] IS NOT NULL");
+                .HasFilter(SqlDialectHelper.AdaptSql("[UnlockEventId] IS NOT NULL", isNpgsql));
             modelBuilder.Entity<UserGymProgress>()
                 .Property(ugp => ugp.UnlockTriggerSource)
                 .HasMaxLength(40);
@@ -1159,7 +1151,7 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<UserGymProgress>()
                 .HasIndex(ugp => ugp.FirstClearEventId)
                 .IsUnique()
-                .HasFilter("[FirstClearEventId] IS NOT NULL");
+                .HasFilter(SqlDialectHelper.AdaptSql("[FirstClearEventId] IS NOT NULL", isNpgsql));
             modelBuilder.Entity<UserGymProgress>()
                 .Property(ugp => ugp.ClearPolicyVersion)
                 .HasMaxLength(64);
@@ -1198,8 +1190,8 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<PveRoomFirstClearedOutboxMessage>()
                 .ToTable(table =>
                 {
-                    table.HasCheckConstraint("CK_PveRoomFirstClear_Score", "[ScorePercent] >= 0 AND [ScorePercent] <= 100");
-                    table.HasCheckConstraint("CK_PveRoomFirstClear_Star", "[StarRating] >= 1 AND [StarRating] <= 3");
+                    table.HasCheckConstraint("CK_PveRoomFirstClear_Score", SqlDialectHelper.AdaptSql("[ScorePercent] >= 0 AND [ScorePercent] <= 100", isNpgsql));
+                    table.HasCheckConstraint("CK_PveRoomFirstClear_Star", SqlDialectHelper.AdaptSql("[StarRating] >= 1 AND [StarRating] <= 3", isNpgsql));
                 });
 
             // ── External Login ────────────────────────────────────
@@ -1207,7 +1199,7 @@ namespace WordSoul.Infrastructure.Persistence
             modelBuilder.Entity<User>()
                 .HasIndex(u => new { u.ExternalLoginProvider, u.ExternalLoginProviderKey })
                 .IsUnique()
-                .HasFilter("[ExternalLoginProvider] IS NOT NULL");
+                .HasFilter(SqlDialectHelper.AdaptSql("[ExternalLoginProvider] IS NOT NULL", isNpgsql));
             // ── User Groups ─────────────────────────────────────────
             modelBuilder.Entity<UserGroupMember>()
                 .HasKey(m => new { m.UserGroupId, m.UserId });
@@ -1400,6 +1392,67 @@ namespace WordSoul.Infrastructure.Persistence
                 // System Settings
                 new SystemConfiguration { Key = "LogRetentionDays",      Value = "7",     DataType = "Integer", Category = "SYSTEM",       Description = "Number of days to keep system logs before auto-deleting",                     LastUpdatedBy = "System", LastUpdatedAt = seedTime }
             );
+
+            // PostgreSQL global UTC ValueConverter for DateTime
+            if (isNpgsql)
+            {
+                foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+                {
+                    foreach (var property in entityType.GetProperties())
+                    {
+                        if (property.ClrType == typeof(DateTime))
+                        {
+                            property.SetValueConverter(new Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<DateTime, DateTime>(
+                                v => v.Kind == DateTimeKind.Utc ? v : DateTime.SpecifyKind(v, DateTimeKind.Utc),
+                                v => DateTime.SpecifyKind(v, DateTimeKind.Utc)));
+                        }
+                        else if (property.ClrType == typeof(DateTime?))
+                        {
+                            property.SetValueConverter(new Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<DateTime?, DateTime?>(
+                                v => !v.HasValue ? v : (v.Value.Kind == DateTimeKind.Utc ? v : DateTime.SpecifyKind(v.Value, DateTimeKind.Utc)),
+                                v => !v.HasValue ? v : DateTime.SpecifyKind(v.Value, DateTimeKind.Utc)));
+                        }
+                    }
+                }
+            }
+        }
+
+        private void ConfigureConcurrencyToken<TEntity>(
+            ModelBuilder modelBuilder,
+            System.Linq.Expressions.Expression<Func<TEntity, byte[]>> propertyExpression) where TEntity : class
+        {
+            if (Database.IsSqlServer())
+            {
+                modelBuilder.Entity<TEntity>().Property(propertyExpression).IsRowVersion();
+            }
+            else if (Database.IsNpgsql())
+            {
+                modelBuilder.Entity<TEntity>().Property<uint>("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
+                modelBuilder.Entity<TEntity>().Property(propertyExpression).ValueGeneratedNever();
+            }
+            else
+            {
+                modelBuilder.Entity<TEntity>().Property(propertyExpression).IsConcurrencyToken().ValueGeneratedNever();
+            }
+        }
+
+        private void ConfigureConcurrencyTokenNullable<TEntity>(
+            ModelBuilder modelBuilder,
+            System.Linq.Expressions.Expression<Func<TEntity, byte[]?>> propertyExpression) where TEntity : class
+        {
+            if (Database.IsSqlServer())
+            {
+                modelBuilder.Entity<TEntity>().Property(propertyExpression).IsRowVersion();
+            }
+            else if (Database.IsNpgsql())
+            {
+                modelBuilder.Entity<TEntity>().Property<uint>("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
+                modelBuilder.Entity<TEntity>().Property(propertyExpression).ValueGeneratedNever();
+            }
+            else
+            {
+                modelBuilder.Entity<TEntity>().Property(propertyExpression).IsConcurrencyToken().ValueGeneratedNever();
+            }
         }
 
         private static PetEffectDefinition EffectSeed(

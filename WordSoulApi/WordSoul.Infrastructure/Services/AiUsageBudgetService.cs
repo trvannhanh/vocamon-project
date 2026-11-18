@@ -16,9 +16,11 @@ namespace WordSoul.Infrastructure.Services;
 public sealed class AiUsageBudgetService(
     WordSoulDbContext dbContext,
     ITimeProvider timeProvider,
-    IOptions<AiMetricsOptions> options) : IAiUsageBudgetService
+    IOptions<AiMetricsOptions> options,
+    IDbTransactionLockProvider? lockProvider = null) : IAiUsageBudgetService
 {
     private readonly AiMetricsOptions _options = Validate(options.Value);
+    private readonly IDbTransactionLockProvider _lockProvider = lockProvider ?? new DbTransactionLockProvider();
 
     public async Task<AiBudgetReservation> ReserveAsync(
         AiVocabularyGenerationProfile profile,
@@ -129,24 +131,15 @@ public sealed class AiUsageBudgetService(
         IDbContextTransaction transaction,
         CancellationToken cancellationToken)
     {
-        await using var command = dbContext.Database.GetDbConnection().CreateCommand();
-        command.Transaction = transaction.GetDbTransaction();
-        command.CommandText = """
-            DECLARE @lockResult int;
-            EXEC @lockResult = sys.sp_getapplock
-                @Resource = @resource,
-                @LockMode = 'Exclusive',
-                @LockOwner = 'Transaction',
-                @LockTimeout = 10000;
-            SELECT @lockResult;
-            """;
-        var resource = command.CreateParameter();
-        resource.ParameterName = "@resource";
-        resource.Value = $"wordsoul:ai-monthly-budget:{periodMonth}";
-        command.Parameters.Add(resource);
+        var acquired = await _lockProvider.AcquireLockAsync(
+            dbContext,
+            transaction,
+            $"wordsoul:ai-monthly-budget:{periodMonth}",
+            DbLockMode.Exclusive,
+            timeoutSeconds: 10,
+            cancellationToken);
 
-        var result = Convert.ToInt32(await command.ExecuteScalarAsync(cancellationToken));
-        if (result < 0)
+        if (!acquired)
             throw new InvalidOperationException("Unable to acquire the monthly AI budget lock.");
     }
 

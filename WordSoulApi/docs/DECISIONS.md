@@ -19,6 +19,7 @@ Tập hợp các quyết định kiến trúc cốt lõi có hiệu lực lâu d
 | **ADR-006** | Chuẩn hóa Phản hồi Lỗi qua RFC 7807 Problem Details | **Đã áp dụng** | 2026-08-20 | `WordSoul.Api`, Middleware |
 | **ADR-007** | Phân định ranh giới giữa SQL Server (Bền vững) và Redis (Tạm thời) | **Đã áp dụng** | 2026-09-03 | Infrastructure, Caching, Limiting |
 | **ADR-008** | Chuẩn hóa kiến trúc Frontend theo mô hình Grimoire Book OS & 3 tầng không gian | **Đã phê duyệt hướng** | 2026-11-12 | `wordsoul-app` (UI/UX, Routing, i18n) |
+| **ADR-009** | Hỗ trợ song song hai Database Provider (SQL Server & PostgreSQL) | **Đã áp dụng** | 2026-11-18 | Infrastructure, Persistence, Api |
 
 ---
 
@@ -103,3 +104,16 @@ Tập hợp các quyết định kiến trúc cốt lõi có hiệu lực lâu d
   - Phân tách hệ thống thành **3 tầng không gian** (Lớp 0 Cổng vào & Bìa, Lớp 1 Bên trong Sổ `BookShellLayout`, Lớp 2 Thực địa & Đấu trường toàn màn hình) và giữ nguyên quy tắc chứa tối đa 5–6 tai bookmark ngoài khi mở rộng tính năng (`ROADMAP.md` / `TASKS.md`).
   - Đặc tả đầy đủ được lưu trữ tại [`UI_GRIMOIRE_SYSTEM.md`](./UI_GRIMOIRE_SYSTEM.md).
 - **Hệ quả**: Giữ nguyên toàn bộ tầng dịch vụ, API client, SignalR (`BattleHub`), Auth và cấu trúc clean code của `wordsoul-app`, chỉ tái cấu trúc có kiểm soát ở tầng Layout/UI/Routing/i18n.
+
+---
+
+### ADR-009: Hỗ trợ song song hai Database Provider (SQL Server & PostgreSQL)
+
+- **Bối cảnh**: Hệ thống WordSoul đang sử dụng SQL Server LocalDB cho phát triển và Azure SQL/SQL Server cho production. Dự án cần lộ trình chuyển đổi sang PostgreSQL (Npgsql) để tối ưu chi phí hạ tầng, thuận tiện container hóa môi trường cross-platform (Docker) và tích hợp extension `pgvector` cho tính năng AI Vocabulary Embeddings, mà không được làm gián đoạn đường chạy SQL Server hiện có.
+- **Quyết định**:
+  - Cấu hình provider động tại `WordSoul.Api/Program.cs` thông qua cấu hình `Database:Provider` (`SqlServer` | `PostgreSql`). Mặc định giữ nguyên SQL Server.
+  - Trừu tượng hóa khóa ứng dụng phân tán qua `IDbTransactionLockProvider`: SQL Server dùng `sys.sp_getapplock`, PostgreSQL dùng `pg_advisory_xact_lock(hashtextextended(@resource, 0))`, môi trường test/SQLite no-op an toàn.
+  - Quản lý tương tranh lạc quan: SQL Server dùng `RowVersion.IsRowVersion()`, PostgreSQL map `xmin` system column làm Concurrency Token tự động, SQLite test giữ `ValueGeneratedNever()`.
+  - Tự động chuẩn hóa cú pháp Filtered Index & Check Constraint qua `SqlDialectHelper` (chuyển đổi `[Col]` ➔ `"Col"` và `= 1` ➔ `= TRUE` cho cột boolean).
+  - Chuẩn hóa toàn bộ `DateTime` sang `DateTime.UtcNow`, kèm EF Core UTC ValueConverter khi chạy trên PostgreSQL.
+- **Hệ quả**: Hệ thống có khả năng chuyển đổi mượt mà giữa SQL Server và PostgreSQL chỉ bằng 1 dòng cấu hình, toàn bộ 145 integration tests SQLite và các unit tests đều giữ nguyên 100% pass rate.

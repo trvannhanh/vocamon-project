@@ -1,4 +1,4 @@
-﻿
+
 
 using WordSoul.Domain.Enums;
 
@@ -11,7 +11,7 @@ namespace WordSoul.Domain.Entities
         public string Description { get; set; } = string.Empty ;
         public string? ImageUrl { get; set; }
         public ItemType Type { get; set; }
-        public DateTime CreatedDate { get; set;} = DateTime.Now;
+        public DateTime CreatedDate { get; set;} = DateTime.UtcNow;
 
         public List<UserItem> UserItems { get; set; } = [];
     }

@@ -69,8 +69,8 @@ flowchart TD
 
 ## 2. Mô hình Lưu trữ & Dữ liệu (Storage Model)
 
-### 2.1 Cơ sở dữ liệu Quan hệ (SQL Server / Azure SQL)
-Cơ sở dữ liệu gồm **31 bảng quan hệ** quản lý trọn vẹn vòng đời học tập và gamification:
+### 2.1 Cơ sở dữ liệu Quan hệ (SQL Server & PostgreSQL Song song)
+Hệ thống hỗ trợ kiến trúc Dual-Provider (ADR-009), cho phép chạy trên cả **SQL Server** (mặc định) và **PostgreSQL** (`Npgsql`) thông qua cấu hình `Database:Provider`. Cơ sở dữ liệu gồm **31 bảng quan hệ** quản lý trọn vẹn vòng đời học tập và gamification:
 
 | Phân hệ | Thực thể chính | Mục đích |
 |---|---|---|

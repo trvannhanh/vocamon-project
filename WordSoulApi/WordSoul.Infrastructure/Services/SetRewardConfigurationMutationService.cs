@@ -12,9 +12,12 @@ using WordSoul.Infrastructure.Persistence;
 
 namespace WordSoul.Infrastructure.Services;
 
-public sealed class SetRewardConfigurationMutationService(WordSoulDbContext db)
+public sealed class SetRewardConfigurationMutationService(
+    WordSoulDbContext db,
+    IDbTransactionLockProvider? lockProvider = null)
     : ISetRewardConfigurationMutationService
 {
+    private readonly IDbTransactionLockProvider _lockProvider = lockProvider ?? new DbTransactionLockProvider();
     private static readonly SemaphoreSlim[] MutationGates =
         Enumerable.Range(0, 256).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
 
@@ -28,7 +31,7 @@ public sealed class SetRewardConfigurationMutationService(WordSoulDbContext db)
             await using var transaction = db.Database.IsRelational()
                 ? await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct)
                 : null;
-            if (transaction is not null && db.Database.IsSqlServer())
+            if (transaction is not null && (db.Database.IsSqlServer() || db.Database.IsNpgsql()))
                 await AcquireConfigurationLockAsync(vocabularySetId, "Shared", transaction, ct);
 
             var items = await db.SetRewardPets
@@ -109,7 +112,7 @@ public sealed class SetRewardConfigurationMutationService(WordSoulDbContext db)
         {
             if (db.Database.IsRelational())
                 transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-            if (transaction is not null && db.Database.IsSqlServer())
+            if (transaction is not null && (db.Database.IsSqlServer() || db.Database.IsNpgsql()))
                 await AcquireConfigurationLockAsync(vocabularySetId, "Exclusive", transaction, ct);
 
             var replay = await db.SetRewardConfigurationMutations
@@ -284,28 +287,19 @@ public sealed class SetRewardConfigurationMutationService(WordSoulDbContext db)
         IDbContextTransaction transaction,
         CancellationToken ct)
     {
-        await using var command = db.Database.GetDbConnection().CreateCommand();
-        command.Transaction = transaction.GetDbTransaction();
-        command.CommandText = """
-            DECLARE @lockResult int;
-            EXEC @lockResult = sys.sp_getapplock
-                @Resource = @resource,
-                @LockMode = @lockMode,
-                @LockOwner = 'Transaction',
-                @LockTimeout = 10000;
-            SELECT @lockResult;
-            """;
-        var resource = command.CreateParameter();
-        resource.ParameterName = "@resource";
-        resource.Value = $"wordsoul:set-reward-config:{setId}";
-        command.Parameters.Add(resource);
-        var mode = command.CreateParameter();
-        mode.ParameterName = "@lockMode";
-        mode.Value = lockMode;
-        command.Parameters.Add(mode);
+        var mode = string.Equals(lockMode, "Shared", StringComparison.OrdinalIgnoreCase)
+            ? DbLockMode.Shared
+            : DbLockMode.Exclusive;
 
-        var result = Convert.ToInt32(await command.ExecuteScalarAsync(ct));
-        if (result < 0)
+        var acquired = await _lockProvider.AcquireLockAsync(
+            db,
+            transaction,
+            $"wordsoul:set-reward-config:{setId}",
+            mode,
+            timeoutSeconds: 10,
+            ct);
+
+        if (!acquired)
             throw new SetRewardConfigurationLockUnavailableException();
     }
 

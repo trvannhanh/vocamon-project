@@ -16,22 +16,35 @@ Hướng dẫn chi tiết dành cho lập trình viên phát triển hệ thốn
 
 ## 2. Thiết lập Môi trường Local (Local Setup)
 
-### 2.1 Cấu hình `appsettings.Development.json`
-Đảm bảo file [`WordSoul.Api/Appsettings/appsettings.Development.json`](file:///d:/NhanhWorkspace/vocamon-project/WordSoulApi/WordSoul.Api/Appsettings/appsettings.Development.json) có chuỗi kết nối cục bộ:
+### 2.1 Cấu hình `appsettings.Development.json` & Chọn Database Provider
+Hệ thống hỗ trợ song song hai Database Provider: **SQL Server** (mặc định) và **PostgreSQL** (`Npgsql`). Lựa chọn provider qua key `Database:Provider`:
 
 ```json
 {
+  "Database": {
+    "Provider": "SqlServer" // hoặc "PostgreSql"
+  },
   "ConnectionStrings": {
-    "DefaultConnection": "Server=(localdb)\\MSSQLLocalDB;Database=wordsoul-sql-dev-local;Trusted_Connection=True;TrustServerCertificate=True;"
+    "DefaultConnection": "Server=(localdb)\\MSSQLLocalDB;Database=wordsoul-sql-dev-local;Trusted_Connection=True;TrustServerCertificate=True;",
+    "PostgreSqlConnection": "Host=localhost;Port=5432;Database=wordsoul_dev;Username=wordsoul;Password=wordsoul_dev_pw"
   }
 }
 ```
 
+#### Sử dụng SQL Server (Mặc định):
 > [!NOTE]
-> Instance `(localdb)\MSSQLLocalDB` chạy dưới tài khoản Windows của bạn. Nếu instance chưa được khởi chạy, bạn có thể chạy:
+> Instance `(localdb)\MSSQLLocalDB` chạy dưới tài khoản Windows của bạn. Nếu instance chưa được khởi chạy:
 > ```powershell
 > sqllocaldb start MSSQLLocalDB
 > ```
+
+#### Sử dụng PostgreSQL (Docker Compose):
+> [!TIP]
+> Khởi chạy PostgreSQL 17 (kèm pgvector) và Redis cục bộ:
+> ```bash
+> docker compose up -d
+> ```
+> Đổi cấu hình `"Database:Provider": "PostgreSql"` để kết nối tới PostgreSQL container. Lưu ý: Migrations PostgreSQL chuyên biệt sẽ được hoàn thiện ở Giai đoạn 2.
 
 ### 2.2 Cập nhật Database (EF Core Migrations)
 Để áp dụng toàn bộ migrations lên cơ sở dữ liệu local:
