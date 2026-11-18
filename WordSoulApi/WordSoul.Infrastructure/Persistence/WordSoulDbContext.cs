@@ -1393,9 +1393,18 @@ namespace WordSoul.Infrastructure.Persistence
                 new SystemConfiguration { Key = "LogRetentionDays",      Value = "7",     DataType = "Integer", Category = "SYSTEM",       Description = "Number of days to keep system logs before auto-deleting",                     LastUpdatedBy = "System", LastUpdatedAt = seedTime }
             );
 
-            // PostgreSQL global UTC ValueConverter for DateTime
+            // PostgreSQL specific configurations
             if (isNpgsql)
             {
+                modelBuilder.HasPostgresExtension("citext");
+                modelBuilder.Entity<User>().Property(u => u.Email).HasColumnType("citext");
+                modelBuilder.Entity<User>().Property(u => u.Username).HasColumnType("citext");
+                modelBuilder.Entity<Vocabulary>().Property(v => v.Word).HasColumnType("citext");
+                modelBuilder.Entity<VocabularySet>().Property(s => s.Title).HasColumnType("citext");
+                modelBuilder.Entity<Pet>().Property(p => p.Name).HasColumnType("citext");
+                modelBuilder.Entity<UserGroup>().Property(g => g.Name).HasColumnType("citext");
+
+                // PostgreSQL global UTC ValueConverter for DateTime
                 foreach (var entityType in modelBuilder.Model.GetEntityTypes())
                 {
                     foreach (var property in entityType.GetProperties())
@@ -1427,7 +1436,7 @@ namespace WordSoul.Infrastructure.Persistence
             }
             else if (Database.IsNpgsql())
             {
-                modelBuilder.Entity<TEntity>().Property<uint>("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
+                modelBuilder.Entity<TEntity>().Property<uint>("xmin").IsRowVersion();
                 modelBuilder.Entity<TEntity>().Property(propertyExpression).ValueGeneratedNever();
             }
             else
@@ -1446,7 +1455,7 @@ namespace WordSoul.Infrastructure.Persistence
             }
             else if (Database.IsNpgsql())
             {
-                modelBuilder.Entity<TEntity>().Property<uint>("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
+                modelBuilder.Entity<TEntity>().Property<uint>("xmin").IsRowVersion();
                 modelBuilder.Entity<TEntity>().Property(propertyExpression).ValueGeneratedNever();
             }
             else

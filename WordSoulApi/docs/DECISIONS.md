@@ -117,3 +117,29 @@ Tập hợp các quyết định kiến trúc cốt lõi có hiệu lực lâu d
   - Tự động chuẩn hóa cú pháp Filtered Index & Check Constraint qua `SqlDialectHelper` (chuyển đổi `[Col]` ➔ `"Col"` và `= 1` ➔ `= TRUE` cho cột boolean).
   - Chuẩn hóa toàn bộ `DateTime` sang `DateTime.UtcNow`, kèm EF Core UTC ValueConverter khi chạy trên PostgreSQL.
 - **Hệ quả**: Hệ thống có khả năng chuyển đổi mượt mà giữa SQL Server và PostgreSQL chỉ bằng 1 dòng cấu hình, toàn bộ 145 integration tests SQLite và các unit tests đều giữ nguyên 100% pass rate.
+
+---
+
+### ADR-010: Tách riêng Migration Assembly cho PostgreSQL (`WordSoul.Infrastructure.PostgreSql`) và Chiến lược Case-Insensitive với `citext`
+
+- **Bối cảnh**: 
+  - EF Core quản lý migrations dựa trên assembly và kiểu DbContext. Nếu lưu chung migrations của PostgreSQL cùng assembly `WordSoul.Infrastructure` với 110 migrations hiện có của SQL Server, EF Core sẽ phát hiện cả 2 bộ migration gây xung đột hoặc áp dụng nhầm phiên bản.
+  - SQL Server mặc định case-insensitive (`SQL_Latin1_General_CP1_CI_AS`), trong khi PostgreSQL mặc định case-sensitive (`C` / `en_US`). Kiểm chứng thực tế trên PostgreSQL 17 cho thấy: phương án ICU nondeterministic collation thất bại với toán tử `LIKE` (`ERROR: nondeterministic collations are not supported for LIKE`), gây lỗi runtime với các truy vấn LINQ `.Contains()`.
+  - Thuộc tính concurrency token `xmin` của PostgreSQL là system column tự động có sẵn trên mọi bảng, nhưng generator của EF Core lại scaffold thuộc tính này thành cột vật lý `xmin = table.Column<uint>(...)` trong `CreateTable`, dẫn đến lỗi xung đột system column name khi apply.
+- **Quyết định**:
+  1. **Tách riêng Migration Assembly**: Tạo project `WordSoul.Infrastructure.PostgreSql` độc lập chứa toàn bộ migrations, `WordSoulDbContextModelSnapshot`, và `IDesignTimeDbContextFactory<WordSoulDbContext>` (`PostgreSqlWordSoulDbContextFactory`). Tại composition root (`Program.cs`), cấu hình linh hoạt:
+     - SQL Server: `b.MigrationsAssembly("WordSoul.Infrastructure")`
+     - PostgreSQL: `b.MigrationsAssembly("WordSoul.Infrastructure.PostgreSql")`
+  2. **Quản lý Concurrency Token `xmin`**:
+     - Trong `WordSoulDbContext`, cấu hình shadow property: `modelBuilder.Entity<TEntity>().Property<uint>("xmin").IsRowVersion();`.
+     - Trong file migration sinh ra, loại bỏ định nghĩa cột vật lý `xmin = table.Column<uint>(...)` ở 8 bảng có concurrency token, giữ lại mapping trong `ModelSnapshot`. EF Core tự động đưa `xmin` vào mệnh đề `WHERE "xmin" = @p` khi UPDATE/DELETE và kích hoạt `DbUpdateConcurrencyException` khi có xung đột dữ liệu.
+  3. **Chiến lược Case-Insensitive với extension `citext`**:
+     - Kích hoạt extension `citext` qua `modelBuilder.HasPostgresExtension("citext")` ở nhánh PostgreSQL.
+     - Cấu hình kiểu dữ liệu `citext` cho các trường nhạy cảm chữ hoa/thường: `Users.Email`, `Users.Username`, `Vocabularies.Word`, `VocabularySets.Title`, `Pets.Name`, `UserGroups.Name`.
+     - Spike thực tế chứng minh `citext` hỗ trợ trơn tru cả toán tử `=`, `LIKE` (cho LINQ `.Contains()`), và unique constraint không phân biệt hoa thường mà không cần sửa đổi Domain/Application layer.
+  4. **Tích hợp Trigger ADR-004**:
+     - Tích hợp hàm PL/pgSQL `tr_battlesessions_immutableformationsnapshot()` và trigger `TR_BattleSessions_ImmutableFormationSnapshot` vào `migrationBuilder.Sql(...)` trong `Up()` và DROP tương ứng trong `Down()`.
+- **Hệ quả**:
+  - Tách bạch hoàn toàn lịch sử và pipeline migration giữa SQL Server và PostgreSQL.
+  - Đảm bảo tính toàn vẹn dữ liệu bất biến của snapshot đội hình thi đấu (`BattleSessions`) sau trạng thái `MATCH_INIT`.
+  - Mọi truy vấn tra cứu người dùng, từ vựng và bộ thẻ hoạt động nhất quán, bảo toàn 100% bộ test hiện tại (998 unit tests + 145 SQLite integration tests).

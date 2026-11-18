@@ -126,7 +126,8 @@ builder.Services.AddDbContext<WordSoulDbContext>(options =>
 {
     if (string.Equals(dbProvider, "SqlServer", StringComparison.OrdinalIgnoreCase))
     {
-        options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
+        options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"),
+            b => b.MigrationsAssembly("WordSoul.Infrastructure"));
     }
     else if (string.Equals(dbProvider, "PostgreSql", StringComparison.OrdinalIgnoreCase) ||
              string.Equals(dbProvider, "PostgreSQL", StringComparison.OrdinalIgnoreCase) ||
@@ -134,7 +135,8 @@ builder.Services.AddDbContext<WordSoulDbContext>(options =>
     {
         var connStr = builder.Configuration.GetConnectionString("PostgreSqlConnection")
             ?? builder.Configuration.GetConnectionString("DefaultConnection");
-        options.UseNpgsql(connStr);
+        options.UseNpgsql(connStr,
+            b => b.MigrationsAssembly("WordSoul.Infrastructure.PostgreSql"));
     }
     else
     {
@@ -584,9 +586,11 @@ using (var scope = app.Services.CreateScope())
             db.Database.Migrate();
             logger.LogInformation("Migration hoàn thành.");
         }
-        else
+        else if (db.Database.IsNpgsql())
         {
-            logger.LogInformation("Bỏ qua auto-migration cho provider '{Provider}' (sẽ tạo migration ở Giai đoạn 2).", db.Database.ProviderName);
+            logger.LogInformation("Đang chạy database migration (PostgreSQL)...");
+            db.Database.Migrate();
+            logger.LogInformation("Migration hoàn thành.");
         }
     }
     catch (Exception ex)

@@ -35,6 +35,7 @@
   <ItemGroup>
     <ProjectReference Include="..\WordSoul.Application\WordSoul.Application.csproj" />
     <ProjectReference Include="..\WordSoul.Infrastructure\WordSoul.Infrastructure.csproj" />
+    <ProjectReference Include="..\WordSoul.Infrastructure.PostgreSql\WordSoul.Infrastructure.PostgreSql.csproj" />
   </ItemGroup>
 
   <ItemGroup>

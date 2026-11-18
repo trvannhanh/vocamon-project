@@ -44,17 +44,32 @@ Hệ thống hỗ trợ song song hai Database Provider: **SQL Server** (mặc �
 > ```bash
 > docker compose up -d
 > ```
-> Đổi cấu hình `"Database:Provider": "PostgreSql"` để kết nối tới PostgreSQL container. Lưu ý: Migrations PostgreSQL chuyên biệt sẽ được hoàn thiện ở Giai đoạn 2.
+> Đổi cấu hình `"Database:Provider": "PostgreSql"` để kết nối tới PostgreSQL container (host port `5432` hoặc `5433`).
+> Migrations của PostgreSQL được tách riêng độc lập tại assembly `WordSoul.Infrastructure.PostgreSql`.
 
 ### 2.2 Cập nhật Database (EF Core Migrations)
-Để áp dụng toàn bộ migrations lên cơ sở dữ liệu local:
+
+Hệ thống quản lý 2 bộ migration tách biệt hoàn toàn theo từng provider:
+
+#### Cho SQL Server:
 ```bash
+# Áp dụng migration lên SQL Server
 dotnet ef database update --project WordSoul.Infrastructure --startup-project WordSoul.Api
+
+# Thêm migration mới cho SQL Server
+dotnet ef migrations add <TenMigration> --project WordSoul.Infrastructure --startup-project WordSoul.Api
 ```
 
-Khi bạn thay đổi model trong `WordSoul.Domain` hoặc cấu hình Fluent API trong `WordSoulDbContext`:
+#### Cho PostgreSQL:
 ```bash
-dotnet ef migrations add <TenMigration> --project WordSoul.Infrastructure --startup-project WordSoul.Api
+# Áp dụng migration lên PostgreSQL container
+dotnet ef database update --project WordSoul.Infrastructure.PostgreSql --startup-project WordSoul.Infrastructure.PostgreSql
+
+# Thêm migration mới cho PostgreSQL
+dotnet ef migrations add <TenMigration> --project WordSoul.Infrastructure.PostgreSql --startup-project WordSoul.Infrastructure.PostgreSql
+
+# Xuất file script SQL idempotent
+dotnet ef migrations script --idempotent --project WordSoul.Infrastructure.PostgreSql --startup-project WordSoul.Infrastructure.PostgreSql -o docs/postgres/<ten_script>.sql
 ```
 
 > [!IMPORTANT]
