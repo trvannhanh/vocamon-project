@@ -20,6 +20,8 @@ Tập hợp các quyết định kiến trúc cốt lõi có hiệu lực lâu d
 | **ADR-007** | Phân định ranh giới giữa SQL Server (Bền vững) và Redis (Tạm thời) | **Đã áp dụng** | 2026-09-03 | Infrastructure, Caching, Limiting |
 | **ADR-008** | Chuẩn hóa kiến trúc Frontend theo mô hình Grimoire Book OS & 3 tầng không gian | **Đã phê duyệt hướng** | 2026-11-12 | `wordsoul-app` (UI/UX, Routing, i18n) |
 | **ADR-009** | Hỗ trợ song song hai Database Provider (SQL Server & PostgreSQL) | **Đã áp dụng** | 2026-11-18 | Infrastructure, Persistence, Api |
+| **ADR-010** | Tách riêng Migration Assembly cho PostgreSQL (`WordSoul.Infrastructure.PostgreSql`) và Chiến lược Case-Insensitive với `citext` | **Đã áp dụng** | 2026-11-18 | Infrastructure, PostgreSQL Migration |
+| **ADR-011** | Di chuyển dữ liệu bằng C# ETL COPY Binary, chuẩn hóa Múi giờ và Đối soát Toàn diện SQL Server → PostgreSQL | **Đã áp dụng** | 2026-11-19 | Data Migration, Tooling, Operations |
 
 ---
 
@@ -143,3 +145,41 @@ Tập hợp các quyết định kiến trúc cốt lõi có hiệu lực lâu d
   - Tách bạch hoàn toàn lịch sử và pipeline migration giữa SQL Server và PostgreSQL.
   - Đảm bảo tính toàn vẹn dữ liệu bất biến của snapshot đội hình thi đấu (`BattleSessions`) sau trạng thái `MATCH_INIT`.
   - Mọi truy vấn tra cứu người dùng, từ vựng và bộ thẻ hoạt động nhất quán, bảo toàn 100% bộ test hiện tại (998 unit tests + 145 SQLite integration tests).
+
+---
+
+### ADR-011: Di chuyển dữ liệu bằng C# ETL COPY Binary, chuẩn hóa Múi giờ và Đối soát Toàn diện SQL Server → PostgreSQL
+
+- **Bối cảnh**:
+  - Sau Giai đoạn 1 (hỗ trợ provider song song) và Giai đoạn 2 (baseline migration PostgreSQL 120 bảng độc lập), cơ sở dữ liệu đích PostgreSQL đã có đầy đủ schema, bảng, index, extension `citext` và trigger ADR-004. Cần di chuyển toàn bộ dữ liệu thực tế từ SQL Server sang PostgreSQL bảo đảm:
+    1. SQL Server là nguồn chỉ đọc (`ApplicationIntent=ReadOnly`), tuyệt đối không sửa đổi hay gây lock kéo dài trên database nguồn.
+    2. Không dùng công cụ tự sinh schema bên ngoài (như `pgloader`) do khó cài đặt trên môi trường Windows và tiềm ẩn rủi ro sai lệch kiểu dữ liệu so với EF Core ModelSnapshot.
+    3. Xử lý các khác biệt engine: Topological sorting 85 khoá ngoại, bảng tự tham chiếu (`GymLeaders`, `Vocabularies`), cột `RowVersion` (`rowversion` vs system column `xmin`), chuẩn hóa múi giờ `DateTime`, đồng bộ giá trị sequence định danh (`IDENTITY` vs `SEQUENCE`).
+    4. Đối soát và kiểm chứng tự động 100% trước khi cutover.
+- **Quyết định**:
+  1. **Xây dựng công cụ ETL chuyên biệt (`tools/WordSoul.DataMigration`)**:
+     - Viết bằng C# (.NET 10), sử dụng `SqlDataReader` truyền luồng (streaming) dữ liệu từ SQL Server trực tiếp sang PostgreSQL qua `NpgsqlBinaryImporter` (`COPY ... FROM STDIN (FORMAT BINARY)`).
+     - Định tuyến cột và kiểu dữ liệu hoàn toàn dựa trên metadata EF Core và thông tin hệ thống `information_schema` / `sys.columns`, đạt tốc độ truyền tải cực cao (~8,888 dòng trong 3.7 giây).
+     - Hỗ trợ đầy đủ các flag dòng lệnh: `--dry-run` (quét và kiểm tra lỗi không ghi), `--verify-only` (chỉ đối soát dữ liệu), `--sql-conn`, `--pg-conn`.
+  2. **Topological Sorter & Quản lý Ràng buộc Toàn vẹn**:
+     - Ứng dụng thuật toán Kahn để sắp xếp thứ tự nạp 77 bảng theo đồ thị phụ thuộc khoá ngoại.
+     - Bỏ qua các chu trình tự tham chiếu (`GymLeaders`, `Vocabularies`) trong quá trình sắp xếp topo, kết hợp kích hoạt chế độ `SET session_replication_role = replica;` ở cấp session PostgreSQL trong suốt quá trình bulk copy và hoàn trả `DEFAULT` ngay sau khi hoàn tất.
+  3. **Chuẩn hóa Kiểu Dữ liệu và Múi giờ**:
+     - `Items.CreatedDate`: Do các bản ghi cũ của bảng `Items` được ghi nhận theo giờ máy chủ nội bộ (UTC+7 / Vietnam Time), ETL chuyển đổi tường minh từ UTC+7 sang UTC (`TimeZoneInfo.ConvertTimeToUtc`).
+     - Các cột `DateTime` khác: Toàn bộ được định danh `DateTimeKind.Utc` trước khi ghi vào kiểu `timestamptz`.
+     - `RowVersion`: Bỏ qua hoàn toàn trong luồng copy; PostgreSQL sử dụng cột hệ thống `xmin` tự sinh.
+     - Cột JSON: Giữ nguyên chuỗi định dạng văn bản nguyên bản (`text`) trong schema để không làm thay đổi mã băm SHA-256 (`FormationSnapshotDigest`).
+     - Ký tự rỗng `\0`: Quét và làm sạch tự động trước khi ghi vào PostgreSQL để tránh lỗi `unsupported null character`.
+  4. **Cập nhật Sequence và Tối ưu hóa**:
+     - Reset toàn bộ 43 identity sequences trong PostgreSQL về giá trị lớn nhất hiện có: `SELECT setval(seq, COALESCE(MAX(id), 1), MAX(id) IS NOT NULL)`.
+     - Thực thi `VACUUM ANALYZE` toàn bộ database sau khi hoàn tất nạp dữ liệu.
+  5. **Quy trình Đối soát Tự động 5 Tầng (`DataReconciler`)**:
+     - Tầng 1: So khớp số lượng dòng 1:1 trên toàn bộ 77 bảng.
+     - Tầng 2: Kiểm tra 0 bản ghi mồ côi (orphan records) trên toàn bộ 85 ràng buộc khoá ngoại.
+     - Tầng 3: Kiểm tra tính hợp lệ của 43 sequences (`last_value >= MAX(Id)`).
+     - Tầng 4: So khớp mã băm SHA-256 các cột nghiệp vụ (sắp xếp deterministic, cast UUID của SQL Server sang `VARCHAR(36)` để đồng nhất thứ tự từ vựng học với PostgreSQL).
+     - Tầng 5: Lấy mẫu ngẫu nhiên 200 dòng trên 7 bảng nghiệp vụ cốt lõi (`Users`, `Vocabularies`, `UserOwnedPets`, `UserItems`, `BattleSessions`, `SetRewardConfigurations`, `SystemConfigurations`) và so sánh từng trường.
+- **Hệ quả**:
+  - Di chuyển thành công 8,888 dòng trên 76 bảng ứng dụng trong 3.71 giây.
+  - Báo cáo đối soát độc lập (`artifacts/migration-audit-report.md`) đạt 100% khớp: 76/76 bảng khớp số dòng, 0 orphan FK, 43/43 sequence hợp lệ, 37/37 bảng có dữ liệu khớp mã băm SHA-256, 7/7 bảng mẫu khớp 100%.
+  - Bộ smoke test chạy thực tế trên PostgreSQL container vượt qua toàn bộ 4 hành vi quan trọng: Đăng nhập case-insensitive (`citext`), tìm kiếm từ vựng (`Contains` / `ILIKE`), trigger bất biến ADR-004 (`BattleSessions`), và concurrency token `xmin` (`SetRewardConfigurations`).

@@ -72,6 +72,32 @@ dotnet ef migrations add <TenMigration> --project WordSoul.Infrastructure.Postgr
 dotnet ef migrations script --idempotent --project WordSoul.Infrastructure.PostgreSql --startup-project WordSoul.Infrastructure.PostgreSql -o docs/postgres/<ten_script>.sql
 ```
 
+### 2.3 Di chuyển & Đối soát Dữ liệu (SQL Server → PostgreSQL)
+
+Dự án cung cấp công cụ console chuyên dụng `tools/WordSoul.DataMigration` (sử dụng .NET 10, streaming `SqlDataReader` sang `NpgsqlBinaryImporter` COPY Binary) để di chuyển dữ liệu và đối soát 5 tầng tự động:
+
+```bash
+# 1. Chạy thử nghiệm (Dry-Run: quét dữ liệu, kiểm tra chuyển đổi kiểu/ký tự, không ghi DB):
+dotnet run --project tools/WordSoul.DataMigration/WordSoul.DataMigration.csproj -- --dry-run
+
+# 2. Thực hiện nạp dữ liệu đầy đủ và đối soát:
+dotnet run --project tools/WordSoul.DataMigration/WordSoul.DataMigration.csproj
+
+# 3. Chỉ chạy đối soát và smoke test trên cơ sở dữ liệu đã có:
+dotnet run --project tools/WordSoul.DataMigration/WordSoul.DataMigration.csproj -- --verify-only
+
+# Tùy biến chuỗi kết nối nguồn và đích:
+dotnet run --project tools/WordSoul.DataMigration/WordSoul.DataMigration.csproj -- \
+  --sql-conn "Server=(localdb)\MSSQLLocalDB;Database=wordsoul-sql-dev-local;Trusted_Connection=True;ApplicationIntent=ReadOnly;" \
+  --pg-conn "Host=localhost;Port=5433;Database=wordsoul_dev;Username=wordsoul;Password=wordsoul_dev_pw"
+```
+
+Báo cáo đối soát chi tiết sẽ tự động được ghi nhận tại [`artifacts/migration-audit-report.md`](../artifacts/migration-audit-report.md).
+
+> [!IMPORTANT]
+> - Nguồn SQL Server luôn được mở ở chế độ chỉ đọc (`ApplicationIntent=ReadOnly`).
+> - Công cụ sử dụng `session_replication_role = replica` để vô hiệu hóa tạm thời FK và trigger trong phiên nạp dữ liệu, sau đó reset 43 sequences theo `MAX(Id)` và chạy `VACUUM ANALYZE`.
+
 > [!IMPORTANT]
 > - Nếu thêm cột `NOT NULL` hoặc `CHECK constraint` lên bảng đã có dữ liệu, hãy luôn viết câu lệnh `UPDATE` backfill dữ liệu cũ trong phương thức `Up()` trước khi gọi `AddCheckConstraint`.
 > - Nếu bảng có Database Trigger (như `BattleSessions`), hãy luôn đăng ký `table.HasTrigger(...)` trong `WordSoulDbContext` để EF Core không dùng mệnh đề `OUTPUT` gây lỗi SQL Server.
