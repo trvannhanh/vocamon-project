@@ -46,6 +46,7 @@
     "pre_test_label": "Pre-test Challenge",
     "recognition_label": "Word Recognition",
     "choose_word_label": "Choose Matching Word",
+    "choose_meaning_label": "Choose Matching Meaning",
     "initial_recall_label": "Memory Check",
     "fill_blank_label": "Fill in the Blank",
     "feedback_label": "Answer Review",

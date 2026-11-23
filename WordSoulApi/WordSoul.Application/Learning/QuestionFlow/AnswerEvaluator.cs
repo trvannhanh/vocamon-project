@@ -15,7 +15,8 @@ public static class AnswerEvaluator
         QuestionType questionType,
         string? answer,
         string? targetWord,
-        IReadOnlyList<string> sessionWords)
+        IReadOnlyList<string> sessionWords,
+        QuestionVariant variant = QuestionVariant.WordFromMeaning)
     {
         var normalizedAnswer = NormalizeAnswer(answer);
         var normalizedTarget = NormalizeAnswer(targetWord);
@@ -56,18 +57,18 @@ public static class AnswerEvaluator
             }
         }
 
-        // Check if the answer matches another word in the current session
-        var confusedWord = sessionWords.FirstOrDefault(w =>
+        // Check if the answer matches another candidate in the current session
+        var confusedCandidate = sessionWords.FirstOrDefault(w =>
             !string.Equals(w, targetWord, StringComparison.OrdinalIgnoreCase) &&
             string.Equals(NormalizeAnswer(w), normalizedAnswer, StringComparison.OrdinalIgnoreCase));
 
-        if (confusedWord != null)
+        if (confusedCandidate != null)
         {
             return new AnswerVerdict(
                 Outcome: AnswerOutcome.WrongWord,
                 AcademicCorrect: false,
                 LevenshteinDistance: null,
-                ConfusedWithWord: confusedWord);
+                ConfusedWithWord: confusedCandidate);
         }
 
         return new AnswerVerdict(

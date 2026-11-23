@@ -9,11 +9,11 @@ public sealed class AdaptiveLearningFlowPolicy : IAdaptiveFlowPolicy
 
     private static readonly IReadOnlyList<FlowStep> Steps =
     [
-        new(QuestionType.MultipleChoice, QuestionPhase.PreTest, false, true, false),       // Stage 0: PreTest
-        new(QuestionType.Flashcard, QuestionPhase.Study, true, false, false),              // Stage 1: Study
-        new(QuestionType.FillInBlank, QuestionPhase.GuidedRecall, false, true, false),     // Stage 2: GuidedRecall
-        new(QuestionType.MultipleChoice, QuestionPhase.Recognition, false, true, false),   // Stage 3: Recognition
-        new(QuestionType.Listening, QuestionPhase.ProductiveRecall, false, true, false)     // Stage 4: ProductiveRecall
+        new(QuestionType.MultipleChoice, QuestionPhase.PreTest, false, true, false, QuestionVariant.WordFromMeaning),       // Stage 0: PreTest
+        new(QuestionType.Flashcard, QuestionPhase.Study, true, false, false, QuestionVariant.StandardFlashcard),              // Stage 1: Study
+        new(QuestionType.FillInBlank, QuestionPhase.GuidedRecall, false, true, false, QuestionVariant.FillInContext),        // Stage 2: GuidedRecall
+        new(QuestionType.MultipleChoice, QuestionPhase.Recognition, false, true, false, QuestionVariant.MeaningFromWord),    // Stage 3: Recognition (Đảo chiều)
+        new(QuestionType.Listening, QuestionPhase.ProductiveRecall, false, true, false, QuestionVariant.ListenAndType)       // Stage 4: ProductiveRecall
     ];
 
     public int Version => QuestionFlowVersions.Adaptive;

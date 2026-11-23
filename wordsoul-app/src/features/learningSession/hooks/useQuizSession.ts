@@ -171,6 +171,7 @@ export const useQuizSession = (
         submissionId,
         vocabularyId: question.vocabularyId,
         questionType: question.questionType,
+        variant: question.variant,
         answer,
         responseTimeSeconds: responseTimeSeconds ?? 0,
         hintCount: usedHintCount,

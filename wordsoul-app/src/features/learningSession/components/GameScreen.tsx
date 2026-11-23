@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import type { QuizQuestionDto } from "../../../types/LearningSessionDto";
-import { QuestionPhaseEnum, QuestionTypeEnum } from "../../../types/LearningSessionDto";
+import { QuestionPhaseEnum, QuestionTypeEnum, QuestionVariantEnum } from "../../../types/LearningSessionDto";
 
 interface GameScreenProps {
   question: QuizQuestionDto | null;
@@ -116,7 +116,7 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
     );
   }
 
-  const { questionType, questionPrompt, word, meaning, pronunciation, partOfSpeech, imageUrl, phase } = question;
+  const { questionType, questionPrompt, word, meaning, pronunciation, partOfSpeech, imageUrl, phase, variant } = question;
 
   // ── MultipleChoice ────────────────────────────────────────────────
   if (questionType === QuestionTypeEnum.MultipleChoice) {
@@ -132,11 +132,19 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
           label={
             phase === QuestionPhaseEnum.PreTest
               ? t("game.pre_test_label")
+              : variant === QuestionVariantEnum.MeaningFromWord
+              ? t("game.choose_meaning_label")
               : phase === QuestionPhaseEnum.Recognition
               ? t("game.recognition_label")
               : t("game.choose_word_label")
           }
-          variant={phase === QuestionPhaseEnum.PreTest ? "purple" : "green"}
+          variant={
+            phase === QuestionPhaseEnum.PreTest
+              ? "purple"
+              : variant === QuestionVariantEnum.MeaningFromWord
+              ? "blue"
+              : "green"
+          }
         />
 
         {/* Decorative divider */}

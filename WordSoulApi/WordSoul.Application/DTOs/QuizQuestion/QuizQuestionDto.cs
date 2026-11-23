@@ -10,6 +10,7 @@ namespace WordSoul.Application.DTOs.QuizQuestion
         public int VocabularyId { get; set; }        
         public QuestionType QuestionType { get; set; }
         public QuestionPhase Phase { get; set; }
+        public QuestionVariant Variant { get; set; } = QuestionVariant.WordFromMeaning;
         public bool RevealsAnswer { get; set; }
         public bool CountsAsRecall { get; set; }
         // Chỉ được gửi ở các phase chủ động hiển thị đáp án.

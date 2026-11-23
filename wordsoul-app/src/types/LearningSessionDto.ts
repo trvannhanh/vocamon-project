@@ -1,3 +1,15 @@
+export const QuestionVariantEnum = {
+  WordFromMeaning: "WordFromMeaning",
+  MeaningFromWord: "MeaningFromWord",
+  FillInContext: "FillInContext",
+  FillWithFirstLetter: "FillWithFirstLetter",
+  ListenAndType: "ListenAndType",
+  StandardFlashcard: "StandardFlashcard",
+} as const;
+
+export type QuestionVariantEnum =
+  typeof QuestionVariantEnum[keyof typeof QuestionVariantEnum];
+
 export interface LearningSessionDto {
   id: number;
   vocabularyIds: number[];
@@ -20,6 +32,7 @@ export interface QuizQuestionDto {
   vocabularyId: number;
   questionType: QuestionTypeEnum;
   phase: QuestionPhaseEnum;
+  variant?: QuestionVariantEnum;
   revealsAnswer: boolean;
   countsAsRecall: boolean;
   word?: string;
@@ -50,6 +63,7 @@ export interface AnswerRequestDto {
   submissionId: string;
   vocabularyId: number;
   questionType: QuestionTypeEnum;
+  variant?: QuestionVariantEnum;
   answer: string;
   responseTimeSeconds: number;
   hintCount: number;
@@ -58,6 +72,7 @@ export interface AnswerRequestDto {
 export interface AnswerResponseDto {
   isCorrect: boolean;
   correctAnswer: string;
+  variant?: QuestionVariantEnum;
   attemptNumber: number;
   newStageIndex: number; // 0-3: Flashcard → Listening
   isVocabularyCompleted: boolean;

@@ -403,6 +403,12 @@ namespace WordSoul.Application.Services
                 .Where(word => !string.IsNullOrWhiteSpace(word))
                 .Select(word => word!)
                 .ToList();
+            var allMeanings = sessionVocabs
+                .Select(GetPinnedVocabulary)
+                .Select(vocabulary => vocabulary?.Meaning)
+                .Where(meaning => !string.IsNullOrWhiteSpace(meaning))
+                .Select(meaning => meaning!)
+                .ToList();
             var flowPolicy = _questionFlowResolver.Resolve(
                 session.Type,
                 session.FlowVersion);
@@ -420,6 +426,7 @@ namespace WordSoul.Application.Services
                     vocab,
                     flowStep,
                     allWords,
+                    allMeanings,
                     flowStep.IsRemediation));
             }
 
@@ -454,60 +461,84 @@ namespace WordSoul.Application.Services
             Vocabulary vocab,
             FlowStep flowStep,
             List<string> allWords,
+            List<string> allMeanings,
             bool isRetry)
         {
             var type = flowStep.QuestionType;
+            var variant = flowStep.Variant;
             var word = vocab.Word
                 ?? throw new InvalidOperationException(
                     $"Vocabulary {vocab.Id} does not have a word.");
-            // ── Proposal A: MCQ ──────────────────────────────────────────────────────────
-            // Đối với MultipleChoice: QuestionPrompt = Meaning của từ (người dùng xem nghĩa → chọn từ đúng)
-            // Options vẫn là danh sách các Word, đảm bảo luôn có đủ 3 distractors.
-            // ── Proposal B: FillInBlank ──────────────────────────────────────────────────
-            // Đối với FillInBlank: QuestionPrompt = câu ví dụ từ Description với từ bị thay bằng "___"
-            // Nếu Description null hoặc không chứa từ → fallback về null (GameScreen sẽ dùng Meaning bình thường)
 
-            string? questionPrompt = type switch
-            {
-                QuestionType.MultipleChoice => vocab.Meaning,
-
-                QuestionType.FillInBlank when
-                    !string.IsNullOrWhiteSpace(vocab.Description) &&
-                    vocab.Description.Contains(word, StringComparison.OrdinalIgnoreCase)
-                    => BuildContextSentence(vocab.Description, word),
-
-                _ => null
-            };
-
-            // Đảm bảo MCQ luôn có đủ 3 distractor words (loại trừ từ đúng)
+            string? questionPrompt = null;
             List<string>? options = null;
             List<string>? hintOptionsToEliminate = null;
+
             if (type == QuestionType.MultipleChoice)
             {
-                var distractors = allWords
-                    .Where(w => !string.Equals(w, word, StringComparison.OrdinalIgnoreCase))
-                    .OrderBy(_ => Guid.NewGuid())
-                    .Take(3)
-                    .ToList();
+                if (variant == QuestionVariant.MeaningFromWord)
+                {
+                    // ── Inverted MCQ: xem Word tiếng Anh → chọn Meaning tiếng Việt ──
+                    questionPrompt = word;
+                    var correctMeaning = vocab.Meaning ?? string.Empty;
+                    var distractors = allMeanings
+                        .Where(m => !string.Equals(m, correctMeaning, StringComparison.OrdinalIgnoreCase))
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .OrderBy(_ => Guid.NewGuid())
+                        .Take(3)
+                        .ToList();
 
-                // Nếu không đủ 3 distractors từ session, thêm placeholder để đảm bảo UI không bị lỗi
-                while (distractors.Count < 3)
-                    distractors.Add($"—");
+                    while (distractors.Count < 3)
+                        distractors.Add("—");
 
-                options = distractors.Append(word).OrderBy(_ => Guid.NewGuid()).ToList();
-                hintOptionsToEliminate = distractors
-                    .Where(option => allWords.Contains(
-                        option,
-                        StringComparer.OrdinalIgnoreCase))
-                    .Take(2)
-                    .ToList();
+                    options = distractors.Append(correctMeaning).OrderBy(_ => Guid.NewGuid()).ToList();
+                    hintOptionsToEliminate = distractors
+                        .Where(option => allMeanings.Contains(option, StringComparer.OrdinalIgnoreCase))
+                        .Take(2)
+                        .ToList();
+                }
+                else
+                {
+                    // ── Standard MCQ: xem Meaning tiếng Việt → chọn Word tiếng Anh ──
+                    questionPrompt = vocab.Meaning;
+                    var distractors = allWords
+                        .Where(w => !string.Equals(w, word, StringComparison.OrdinalIgnoreCase))
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .OrderBy(_ => Guid.NewGuid())
+                        .Take(3)
+                        .ToList();
+
+                    while (distractors.Count < 3)
+                        distractors.Add("—");
+
+                    options = distractors.Append(word).OrderBy(_ => Guid.NewGuid()).ToList();
+                    hintOptionsToEliminate = distractors
+                        .Where(option => allWords.Contains(option, StringComparer.OrdinalIgnoreCase))
+                        .Take(2)
+                        .ToList();
+                }
+            }
+            else if (type == QuestionType.FillInBlank)
+            {
+                if (!string.IsNullOrWhiteSpace(vocab.Description) &&
+                    vocab.Description.Contains(word, StringComparison.OrdinalIgnoreCase))
+                {
+                    questionPrompt = BuildContextSentence(vocab.Description, word);
+                }
             }
 
             var revealsAnswer = flowStep.RevealsAnswer;
+            string? hintText = variant switch
+            {
+                QuestionVariant.FillWithFirstLetter => BuildFirstLetterHint(word),
+                _ => BuildAnswerShapeHint(word)
+            };
+
             return new QuizQuestionDto
             {
                 VocabularyId = vocab.Id,
                 Phase = flowStep.Phase,
+                Variant = variant,
                 RevealsAnswer = revealsAnswer,
                 CountsAsRecall = flowStep.CountsAsRecall,
                 Word = revealsAnswer ? word : null,
@@ -527,7 +558,7 @@ namespace WordSoul.Application.Services
                 QuestionType = type,
                 Options = options,
                 HintOptionsToEliminate = hintOptionsToEliminate,
-                HintText = BuildAnswerShapeHint(word),
+                HintText = hintText,
                 IsRetry = isRetry,
                 QuestionPrompt = questionPrompt,
             };
@@ -612,6 +643,19 @@ namespace WordSoul.Application.Services
         private static decimal GetEffectValue(
             PetEffectCompositionDto? composition, string effectCode, decimal fallback) =>
             composition?.Effects.SingleOrDefault(x => x.EffectCode == effectCode)?.Value ?? fallback;
+
+                private static string? BuildFirstLetterHint(string? word)
+        {
+            if (string.IsNullOrWhiteSpace(word))
+                return null;
+
+            var trimmedWord = word.Trim();
+            if (trimmedWord.Length == 1)
+                return $"Chữ cái: {char.ToUpperInvariant(trimmedWord[0])}";
+
+            var masked = $"{char.ToUpperInvariant(trimmedWord[0])} " + string.Join(" ", Enumerable.Repeat("_", trimmedWord.Length - 1));
+            return $"Gợi ý chữ cái đầu: {masked} ({trimmedWord.Length} chữ cái)";
+        }
 
         private static string? BuildAnswerShapeHint(string? word)
         {
@@ -995,10 +1039,24 @@ namespace WordSoul.Application.Services
                     .Where(w => !string.IsNullOrWhiteSpace(w))
                     .Select(w => w!)
                     .ToList();
+                var allMeanings = allSessionVocabs
+                    .Select(GetPinnedVocabulary)
+                    .Select(v => v?.Meaning)
+                    .Where(m => !string.IsNullOrWhiteSpace(m))
+                    .Select(m => m!)
+                    .ToList();
+
+                var isMeaningTarget = flowStep.Variant == QuestionVariant.MeaningFromWord;
+                var targetAnswer = isMeaningTarget
+                    ? vocab.Meaning ?? string.Empty
+                    : vocab.Word ?? string.Empty;
+                var candidates = isMeaningTarget
+                    ? allMeanings
+                    : allWords;
 
                 // Academic truth is computed before any pet effect is resolved. Pet effects
                 // may change assistance or rewards, never this result or the flow transition.
-                var verdict = EvaluateAnswer(expectedQuestionType, request.Answer, vocab, allWords);
+                var verdict = EvaluateAnswer(expectedQuestionType, request.Answer, targetAnswer, candidates, flowStep.Variant);
                 var isCorrect = verdict.AcademicCorrect;
 
                 // Đảm bảo UserVocabularyProgress tồn tại
@@ -1113,7 +1171,8 @@ namespace WordSoul.Application.Services
                     session,
                     appliedPetEffects,
                     ct);
-                answerRecord.CorrectAnswerSnapshot = vocab.Word;
+                answerRecord.CorrectAnswerSnapshot = targetAnswer;
+                answerRecord.Variant = flowStep.Variant;
 
                 var initialRecall = _initialRecallRecorder.Capture(
                     session,
@@ -1238,7 +1297,8 @@ namespace WordSoul.Application.Services
                 var response = new SubmitAnswerResponseDto
                 {
                     IsCorrect = isCorrect,
-                    CorrectAnswer = vocab.Word,
+                    CorrectAnswer = targetAnswer,
+                    Variant = flowStep.Variant,
                     AttemptNumber = answerRecord.AttemptCount,
                     NewStageIndex = sessionVocab.CurrentStageIndex,
                     IsVocabularyCompleted = sessionVocab.IsCompleted,
@@ -1358,6 +1418,7 @@ namespace WordSoul.Application.Services
 
             if (existingAnswer.VocabularyId != request.VocabularyId
                 || existingAnswer.QuestionType != request.QuestionType
+                || (request.Variant.HasValue && existingAnswer.Variant.HasValue && existingAnswer.Variant != request.Variant)
                 || !string.Equals(
                     existingAnswer.Answer,
                     request.Answer,
@@ -1372,6 +1433,7 @@ namespace WordSoul.Application.Services
                 IsCorrect = existingAnswer.IsCorrect,
                 CorrectAnswer = existingAnswer.CorrectAnswerSnapshot
                     ?? await GetLegacyReplayAnswerAsync(existingAnswer, ct),
+                Variant = existingAnswer.Variant,
                 AttemptNumber = existingAnswer.AttemptCount,
                 NewStageIndex = existingAnswer.ResultingLevel,
                 IsVocabularyCompleted = existingAnswer.IsVocabularyCompleted,
@@ -1454,9 +1516,10 @@ namespace WordSoul.Application.Services
         private static AnswerVerdict EvaluateAnswer(
             QuestionType questionType,
             string answer,
-            Vocabulary vocab,
-            IReadOnlyList<string> allWords) =>
-            AnswerEvaluator.Evaluate(questionType, answer, vocab.Word, allWords);
+            string targetText,
+            IReadOnlyList<string> sessionCandidates,
+            QuestionVariant variant = QuestionVariant.WordFromMeaning) =>
+            AnswerEvaluator.Evaluate(questionType, answer, targetText, sessionCandidates, variant);
 
         private static string? BuildFeedbackHint(AnswerOutcome? outcome, string? confusedWithWord) => outcome switch
         {
@@ -1565,6 +1628,7 @@ namespace WordSoul.Application.Services
                 Outcome = verdict.Outcome,
                 LevenshteinDistance = verdict.LevenshteinDistance,
                 ConfusedWithWord = verdict.ConfusedWithWord,
+                Variant = request.Variant,
                 ResultingLevel = resultingLevel,
                 IsVocabularyCompleted = isVocabularyCompleted,
                 HintCount = request.HintCount,

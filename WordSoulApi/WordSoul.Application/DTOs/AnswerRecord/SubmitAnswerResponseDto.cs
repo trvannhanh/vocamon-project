@@ -1,4 +1,4 @@
-﻿using WordSoul.Domain.Enums;
+using WordSoul.Domain.Enums;
 
 namespace WordSoul.Application.DTOs.AnswerRecord
 {
@@ -6,6 +6,7 @@ namespace WordSoul.Application.DTOs.AnswerRecord
     {
         public bool IsCorrect { get; set; }
         public string CorrectAnswer { get; set; } = string.Empty;
+        public QuestionVariant? Variant { get; set; }
         public int AttemptNumber { get; set; }
         public int NewStageIndex { get; set; }
         public bool IsVocabularyCompleted { get; set; }

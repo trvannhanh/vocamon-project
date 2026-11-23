@@ -40,6 +40,7 @@ Trạng thái hợp lệ: `Chưa bắt đầu`, `Đang thực hiện`, `Bị ch�
 | **LRN-104** | API / Media | Tích hợp Azure Speech TTS cho phát âm từ vựng & câu ví dụ | **Chưa bắt đầu** | Đảm bảo phát âm chuẩn US-UK, lưu cache audio file (.mp3) tránh gọi lặp lại. |
 | **LRN-105** | Fullstack | Hệ thống Phản hồi theo loại lỗi & Sửa sai tại chỗ (Error-Aware Remediation) | **Hoàn thành** | Nhận diện lỗi gần đúng (Levenshtein NearMiss), nhầm từ trong phiên (WrongWord) và quên từ (Forgotten). Cho phép gõ lại ngay tại chỗ khi NearMiss mà không lùi stage, không phạt tỷ lệ bắt Pet. Bộ test 26/26 pass. |
 | **LRN-106** | Fullstack | Hệ thống Luồng Câu hỏi Thích ứng (Adaptive Question Flow Policy v3) | **Hoàn thành** | Triển khai `AdaptiveLearningFlowPolicy` với 5 stages, cơ chế Pre-test đầu vào (đúng nhanh $\le 5s$ hoàn thành từ ngay, đúng chậm qua ProductiveRecall, sai vào Flashcard), Skip logic (điền từ đúng nhanh $\le 8s$ nhảy cóc bỏ qua MCQ đi thẳng tới Listening). Hỗ trợ badge "Thử thách đầu vào" trên giao diện Web. 29/29 tests pass. |
+| **LRN-107** | Fullstack | Đa dạng hóa Biến thể Câu hỏi (QuestionVariant & Inverted MCQ) | **Hoàn thành** | Mở rộng `QuestionVariant` (WordFromMeaning, MeaningFromWord, FillInContext, FillWithFirstLetter, ListenAndType, StandardFlashcard). Triển khai biến thể đảo chiều Recognition MCQ (xem từ tiếng Anh chọn nghĩa tiếng Việt), điền từ có chữ cái đầu gợi ý (FillWithFirstLetter). Lưu variant vào AnswerRecord đảm bảo Idempotency. Bộ test 11/11 pass. |
 
 ---
 

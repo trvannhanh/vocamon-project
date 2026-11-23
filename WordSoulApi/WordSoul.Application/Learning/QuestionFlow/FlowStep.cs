@@ -7,4 +7,5 @@ public sealed record FlowStep(
     QuestionPhase Phase,
     bool RevealsAnswer,
     bool CountsAsRecall,
-    bool IsRemediation);
+    bool IsRemediation,
+    QuestionVariant Variant = QuestionVariant.WordFromMeaning);

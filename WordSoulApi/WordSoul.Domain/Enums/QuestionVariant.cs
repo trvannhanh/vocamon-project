@@ -1,0 +1,18 @@
+namespace WordSoul.Domain.Enums;
+
+public enum QuestionVariant
+{
+    // Recognition variants
+    WordFromMeaning = 0,        // Mặc định: Xem nghĩa (tiếng Việt) -> chọn từ (tiếng Anh)
+    MeaningFromWord = 1,        // Đảo chiều: Xem từ (tiếng Anh) -> chọn nghĩa (tiếng Việt)
+
+    // Guided Recall variants
+    FillInContext = 10,         // Mặc định: Điền từ vào câu ví dụ có chỗ trống ___
+    FillWithFirstLetter = 11,  // Điền từ với chữ cái đầu gợi ý
+
+    // Productive Recall variants
+    ListenAndType = 20,        // Mặc định: Nghe phát âm -> gõ từ
+
+    // Flashcard variants
+    StandardFlashcard = 30     // Mặc định: Xem flashcard thông thường
+}

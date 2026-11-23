@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using WordSoul.Domain.Enums;
 
 namespace WordSoul.Domain.Entities
@@ -34,6 +34,7 @@ namespace WordSoul.Domain.Entities
         public int? LevenshteinDistance { get; set; }
         [MaxLength(100)]
         public string? ConfusedWithWord { get; set; }
+        public QuestionVariant? Variant { get; set; }
 
         [MaxLength(50)]
         public string? PetEffectBoundaryPolicyVersion { get; set; }
