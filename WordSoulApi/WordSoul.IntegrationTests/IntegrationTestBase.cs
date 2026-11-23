@@ -44,7 +44,7 @@ namespace WordSoul.IntegrationTests
 
         public void Dispose()
         {
-            _context.Database.EnsureDeleted();
+            if (_context.Database.IsSqlite()) { _context.Database.EnsureDeleted(); }
             _context.Dispose();
         }
     }
@@ -152,3 +152,4 @@ namespace WordSoul.IntegrationTests
         }
     }
 }
+

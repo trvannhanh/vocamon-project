@@ -14,8 +14,9 @@ public sealed class PronunciationSkillProfileRepositoryTests : IntegrationTestBa
     public async Task Consumer_records_versioned_profile_without_changing_memory_or_srs()
     {
         var progress = SeedProgress();
-        var before = Snapshot(progress);
         await _context.SaveChangesAsync();
+        _context.Entry(progress).State = EntityState.Detached;
+        var before = Snapshot(await _context.UserVocabularyProgresses.AsNoTracking().SingleAsync());
         var service = Service();
 
         var result = await service.ApplyAsync(Message("en-US", "MASTERED", "Perfect", 92));
@@ -26,7 +27,6 @@ public sealed class PronunciationSkillProfileRepositoryTests : IntegrationTestBa
             x.ImpactPolicyVersion == "m04-pronunciation-memory-impact-v1" &&
             !x.MemoryMutationAllowed && x.MaxIntervalDeltaDays == 0 &&
             x.MaxEasinessFactorDelta == 0);
-        _context.Entry(progress).State = EntityState.Detached;
         var persisted = await _context.UserVocabularyProgresses.AsNoTracking().SingleAsync();
         Snapshot(persisted).Should().Be(before);
         (await _context.PronunciationSkillEvidences.AsNoTracking().SingleAsync())

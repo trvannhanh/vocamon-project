@@ -227,10 +227,21 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
             var selected = cohorts.FirstOrDefault();
             if (selected != null && selected.SampleState == PronunciationStatsSampleState.Sufficient)
             {
-                selected.WordsNeedingImprovement = await eligibleResults
+                var cohortAttempts = await eligibleResults
                     .Where(pa => pa.TargetAccent == selected.TargetAccent &&
                         pa.PolicyVersion == selected.PolicyVersion && pa.Provider == selected.Provider &&
                         pa.ProviderVersion == selected.ProviderVersion)
+                    .Select(pa => new
+                    {
+                        pa.VocabularyId,
+                        pa.AttemptTime,
+                        pa.ReferenceTextSnapshot,
+                        pa.Result,
+                        pa.PronunciationScore
+                    })
+                    .ToListAsync(ct);
+
+                selected.WordsNeedingImprovement = cohortAttempts
                     .GroupBy(pa => pa.VocabularyId)
                     .Where(g => g.Count() >= 2)
                     .Select(g => new PronunciationWeakWordDto
@@ -249,7 +260,7 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
                     .ThenBy(x => x.AveragePronunciationScore)
                     .ThenBy(x => x.VocabularyId)
                     .Take(5)
-                    .ToListAsync(ct);
+                    .ToList();
             }
             return new PronunciationStatsDto
             {

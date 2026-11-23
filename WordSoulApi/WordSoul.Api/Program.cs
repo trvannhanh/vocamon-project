@@ -133,10 +133,18 @@ builder.Services.AddDbContext<WordSoulDbContext>(options =>
              string.Equals(dbProvider, "PostgreSQL", StringComparison.OrdinalIgnoreCase) ||
              string.Equals(dbProvider, "Npgsql", StringComparison.OrdinalIgnoreCase))
     {
-        var connStr = builder.Configuration.GetConnectionString("PostgreSqlConnection")
+        var runtimeConnStr = builder.Configuration.GetConnectionString("PostgreSqlPooler")
+            ?? builder.Configuration.GetConnectionString("PostgreSqlConnection")
             ?? builder.Configuration.GetConnectionString("DefaultConnection");
-        options.UseNpgsql(connStr,
-            b => b.MigrationsAssembly("WordSoul.Infrastructure.PostgreSql"));
+
+        options.UseNpgsql(runtimeConnStr, b =>
+        {
+            b.MigrationsAssembly("WordSoul.Infrastructure.PostgreSql");
+            b.EnableRetryOnFailure(
+                maxRetryCount: 5,
+                maxRetryDelay: TimeSpan.FromSeconds(5),
+                errorCodesToAdd: null);
+        });
     }
     else
     {
@@ -220,20 +228,21 @@ builder.Services.AddMemoryCache();
 builder.Services.AddLogging();
 
 // Add Redis cache (IDistributedCache)
+var redisConn = builder.Configuration["Redis:ConnectionString"] ?? "localhost:6379";
+var redisConfig = ConfigurationOptions.Parse(redisConn);
+redisConfig.AbortOnConnectFail = false;
+redisConfig.ConnectTimeout = 5000;
+redisConfig.DefaultDatabase = builder.Configuration.GetValue<int?>("Redis:AiSemanticCacheDatabase") ?? 3;
+
 builder.Services.AddStackExchangeRedisCache(options =>
 {
-    var configuration = ConfigurationOptions.Parse(
-        builder.Configuration["Redis:ConnectionString"] ?? "localhost:6379");
-    configuration.DefaultDatabase = builder.Configuration.GetValue<int?>(
-        "Redis:AiSemanticCacheDatabase") ?? 3;
-    options.ConfigurationOptions = configuration;
+    options.ConfigurationOptions = redisConfig;
     options.InstanceName = "wordsoul:";
 });
 
 // Register IConnectionMultiplexer (shared Redis connection) for RedisRateLimiter.
-// Reuses the same connection string — no second connection is opened.
-builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
-    ConnectionMultiplexer.Connect(builder.Configuration["Redis:ConnectionString"] ?? "localhost:6379"));
+// Reuses the same connection configuration — no duplicate connection options.
+builder.Services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(redisConfig));
 
 if ((pronunciationLiveEnabled || ttsLiveEnabled) && providerReleaseGateSatisfied)
 {
@@ -553,9 +562,22 @@ app.UseAuthorization();
 app.MapControllers();
 
 // 11. Health check endpoints — explicitly exempt from rate limiting.
-//     These are called by Azure App Service probes and must never be blocked.
-app.MapGet("/health",  () => Results.Ok(new { status = "healthy" }))
-   .DisableRateLimiting();
+//     These are called by platform probes (Render/Koyeb/Azure) and verify DB connection.
+app.MapGet("/health", async (WordSoulDbContext db) =>
+{
+    try
+    {
+        var canConnect = await db.Database.CanConnectAsync();
+        return canConnect
+            ? Results.Ok(new { status = "healthy", database = "connected", provider = db.Database.ProviderName })
+            : Results.Problem(statusCode: 503, title: "Database connection failed");
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem(statusCode: 503, title: ex.Message);
+    }
+}).DisableRateLimiting();
+
 app.MapGet("/healthz", () => Results.Ok(new { status = "healthy" }))
    .DisableRateLimiting();
 
@@ -588,8 +610,21 @@ using (var scope = app.Services.CreateScope())
         }
         else if (db.Database.IsNpgsql())
         {
-            logger.LogInformation("Đang chạy database migration (PostgreSQL)...");
-            db.Database.Migrate();
+            var directConnStr = app.Configuration.GetConnectionString("PostgreSqlDirect");
+            if (!string.IsNullOrWhiteSpace(directConnStr))
+            {
+                logger.LogInformation("Đang chạy database migration qua direct connection (PostgreSQL)...");
+                var directOptions = new DbContextOptionsBuilder<WordSoulDbContext>()
+                    .UseNpgsql(directConnStr, b => b.MigrationsAssembly("WordSoul.Infrastructure.PostgreSql"))
+                    .Options;
+                using var directDb = new WordSoulDbContext(directOptions);
+                directDb.Database.Migrate();
+            }
+            else
+            {
+                logger.LogInformation("Đang chạy database migration (PostgreSQL)...");
+                db.Database.Migrate();
+            }
             logger.LogInformation("Migration hoàn thành.");
         }
     }

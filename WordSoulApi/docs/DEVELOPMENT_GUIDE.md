@@ -83,7 +83,13 @@ dotnet run --project tools/WordSoul.DataMigration/WordSoul.DataMigration.csproj 
 # 2. Thực hiện nạp dữ liệu đầy đủ và đối soát:
 dotnet run --project tools/WordSoul.DataMigration/WordSoul.DataMigration.csproj
 
-# 3. Chỉ chạy đối soát và smoke test trên cơ sở dữ liệu đã có:
+# 3. Nạp dữ liệu có ẩn danh hóa thông tin cá nhân (Email, Username, gỡ token) - khuyên dùng cho Cloud Free:
+dotnet run --project tools/WordSoul.DataMigration/WordSoul.DataMigration.csproj -- --anonymize
+
+# 4. Chỉ nạp dữ liệu danh mục tĩnh/seed (không nạp người dùng):
+dotnet run --project tools/WordSoul.DataMigration/WordSoul.DataMigration.csproj -- --seed-only
+
+# 5. Chỉ chạy đối soát và smoke test trên cơ sở dữ liệu đã có:
 dotnet run --project tools/WordSoul.DataMigration/WordSoul.DataMigration.csproj -- --verify-only
 
 # Tùy biến chuỗi kết nối nguồn và đích:
@@ -92,7 +98,7 @@ dotnet run --project tools/WordSoul.DataMigration/WordSoul.DataMigration.csproj 
   --pg-conn "Host=localhost;Port=5433;Database=wordsoul_dev;Username=wordsoul;Password=wordsoul_dev_pw"
 ```
 
-Báo cáo đối soát chi tiết sẽ tự động được ghi nhận tại [`artifacts/migration-audit-report.md`](../artifacts/migration-audit-report.md).
+Hướng dẫn triển khai chi tiết lên đám mây miễn phí: xem tại [`docs/DEPLOY_FREE.md`](./DEPLOY_FREE.md).
 
 > [!IMPORTANT]
 > - Nguồn SQL Server luôn được mở ở chế độ chỉ đọc (`ApplicationIntent=ReadOnly`).
@@ -110,14 +116,17 @@ Dự án sở hữu bộ test toàn diện với hơn 1,100 automated tests.
 
 ### Chạy kiểm thử Backend:
 ```bash
-# Chạy toàn bộ 1,119 tests
+# Chạy toàn bộ tests (mặc định dùng SQLite cho Integration Tests - 1,159 tests)
 dotnet test
 
-# Chạy riêng Unit Tests (WordSoul.Tests - 974 tests)
+# Chạy riêng Unit Tests (WordSoul.Tests - 998 tests)
 dotnet test WordSoul.Tests
 
-# Chạy riêng Integration Tests (WordSoul.IntegrationTests - 145 tests)
+# Chạy riêng Integration Tests trên SQLite (WordSoul.IntegrationTests - 161 tests)
 dotnet test WordSoul.IntegrationTests
+
+# Chạy Integration Tests trực tiếp trên PostgreSQL container (161 tests)
+$env:TEST_DB_PROVIDER="PostgreSql"; dotnet test WordSoul.IntegrationTests
 ```
 
 ### Chạy kiểm thử Frontend:

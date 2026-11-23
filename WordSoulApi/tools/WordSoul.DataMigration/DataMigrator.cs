@@ -228,18 +228,27 @@ public class DataMigrator
         var result = new MigrationResult();
         var sw = Stopwatch.StartNew();
 
-        // Exclude __EFMigrationsHistory from data migration
+        // Exclude __EFMigrationsHistory from data migration, and apply seed-only filter if requested
         var tablesToMigrate = sortedTables
             .Where(t => !t.Name.Equals("__EFMigrationsHistory", StringComparison.OrdinalIgnoreCase))
+            .Where(t => !_config.SeedOnly || IsSeedTable(t.Name))
             .ToList();
 
         if (_config.DryRun)
         {
             Console.WriteLine("\n>>> EXECUTING MIGRATION (DRY-RUN MODE - NO WRITES TO POSTGRESQL) <<<");
         }
+        else if (_config.SeedOnly)
+        {
+            Console.WriteLine($"\n>>> EXECUTING DATA MIGRATION: SEED-ONLY MODE ({tablesToMigrate.Count} TABLES) <<<");
+        }
         else
         {
-            Console.WriteLine($"\n>>> EXECUTING DATA MIGRATION: 76 APPLICATION TABLES (COPY BINARY) <<<");
+            Console.WriteLine($"\n>>> EXECUTING DATA MIGRATION: {tablesToMigrate.Count} APPLICATION TABLES (COPY BINARY) <<<");
+            if (_config.Anonymize)
+            {
+                Console.WriteLine(">>> PII ANONYMIZATION ENABLED: Users.Email and Username will be masked with synthetic values <<<");
+            }
         }
 
         await using var sqlConn = new SqlConnection(_config.SqlServerConnectionString);
@@ -347,6 +356,10 @@ public class DataMigrator
 
             await using var writer = await pgConn.BeginBinaryImportAsync(copySql);
 
+            int userIdColIndex = table.Name.Equals("Users", StringComparison.OrdinalIgnoreCase)
+                ? table.Columns.FindIndex(c => c.Name.Equals("Id", StringComparison.OrdinalIgnoreCase))
+                : -1;
+
             while (await reader.ReadAsync())
             {
                 rowCount++;
@@ -355,6 +368,32 @@ public class DataMigrator
                 for (int i = 0; i < table.Columns.Count; i++)
                 {
                     var col = table.Columns[i];
+
+                    // PII Anonymization for Users table
+                    if (_config.Anonymize && table.Name.Equals("Users", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var userId = userIdColIndex >= 0 && !reader.IsDBNull(userIdColIndex) ? reader.GetInt32(userIdColIndex) : (int)rowCount;
+                        if (col.Name.Equals("Email", StringComparison.OrdinalIgnoreCase))
+                        {
+                            await writer.WriteAsync($"demo_user_{userId}@wordsoul.test", NpgsqlDbType.Citext);
+                            continue;
+                        }
+                        if (col.Name.Equals("Username", StringComparison.OrdinalIgnoreCase))
+                        {
+                            await writer.WriteAsync($"demo_user_{userId}", NpgsqlDbType.Citext);
+                            continue;
+                        }
+                        if (col.Name.Equals("ExternalLoginEmail", StringComparison.OrdinalIgnoreCase) ||
+                            col.Name.Equals("ExternalLoginProvider", StringComparison.OrdinalIgnoreCase) ||
+                            col.Name.Equals("ExternalLoginProviderKey", StringComparison.OrdinalIgnoreCase) ||
+                            col.Name.Equals("FcmToken", StringComparison.OrdinalIgnoreCase) ||
+                            col.Name.Equals("RefreshToken", StringComparison.OrdinalIgnoreCase))
+                        {
+                            await writer.WriteNullAsync();
+                            continue;
+                        }
+                    }
+
                     if (reader.IsDBNull(i))
                     {
                         await writer.WriteNullAsync();
@@ -469,6 +508,25 @@ public class DataMigrator
         await cmd.ExecuteNonQueryAsync();
         Console.WriteLine("[SEQUENCES] All identity sequences successfully reset.");
     }
+
+    private static readonly HashSet<string> SeedTables = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Achievements",
+        "GymLeaders",
+        "GymLeaderPets",
+        "Items",
+        "Pets",
+        "PetEffectDefinitions",
+        "CombatRulesetVersions",
+        "SystemConfigurations",
+        "Vocabularies",
+        "VocabularySets",
+        "SetVocabularies",
+        "SetRewardConfigurations",
+        "SetRewardPets"
+    };
+
+    private static bool IsSeedTable(string tableName) => SeedTables.Contains(tableName);
 
     private async Task VacuumAnalyzeAsync(NpgsqlConnection pgConn)
     {

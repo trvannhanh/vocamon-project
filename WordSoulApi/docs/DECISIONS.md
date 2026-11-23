@@ -183,3 +183,41 @@ Tập hợp các quyết định kiến trúc cốt lõi có hiệu lực lâu d
   - Di chuyển thành công 8,888 dòng trên 76 bảng ứng dụng trong 3.71 giây.
   - Báo cáo đối soát độc lập (`artifacts/migration-audit-report.md`) đạt 100% khớp: 76/76 bảng khớp số dòng, 0 orphan FK, 43/43 sequence hợp lệ, 37/37 bảng có dữ liệu khớp mã băm SHA-256, 7/7 bảng mẫu khớp 100%.
   - Bộ smoke test chạy thực tế trên PostgreSQL container vượt qua toàn bộ 4 hành vi quan trọng: Đăng nhập case-insensitive (`citext`), tìm kiếm từ vựng (`Contains` / `ILIKE`), trigger bất biến ADR-004 (`BattleSessions`), và concurrency token `xmin` (`SetRewardConfigurations`).
+
+---
+
+### ADR-012: Chiến lược Triển khai Gói Miễn phí trên Neon & Render, Ẩn danh hóa Dữ liệu và Kiểm thử Toàn diện PostgreSQL
+
+- **Bối cảnh**:
+  - Dự án WordSoul hiện chưa có môi trường production thật và không có dữ liệu người dùng thật. Nhu cầu cốt lõi là triển khai hệ thống Web API và cơ sở dữ liệu lên cloud hoàn toàn miễn phí 100% (0$), không bắt buộc nhập thẻ tín dụng, mà vẫn bảo đảm tính toàn vẹn của ứng dụng Clean Architecture (.NET 10).
+  - Cần lựa chọn nhà cung cấp dịch vụ cloud phù hợp theo khảo sát thực tế (tháng 11/2026):
+    - Đánh giá Compute: Render Web Service (750h/tháng miễn phí, 512 MB RAM, Dockerfile, không yêu cầu thẻ tín dụng; idle sleep sau 15 phút, cold start ~50s) vs Koyeb (yêu cầu pre-authorization hold 29 USD trên thẻ tín dụng).
+    - Đánh giá Database: Neon Serverless PostgreSQL (1 GB SSD, 100 CU-hours, Postgres 17, tích hợp sẵn PgBouncer pooler cổng 5432, tự động wake up trong ~500ms khi có kết nối, không hết hạn 30 ngày) vs Supabase (500 MB, tự động pause sau 7 ngày và bắt buộc phải đăng nhập dashboard bấm nút Resume bằng tay) vs Render PostgreSQL (tự động xóa vĩnh viễn DB sau 30 ngày).
+    - Đánh giá Cache / Redis: Cấu hình `AbortOnConnectFail = false` để API tự động dùng in-memory fallback nếu không cấu hình Redis hoặc khi Redis mất kết nối; hỗ trợ kết nối Upstash Redis Free khi có nhu cầu.
+  - Vấn đề bảo vệ quyền riêng tư (PII): Dữ liệu môi trường phát triển (LocalDB) có chứa email và tên thử nghiệm từ các lần test trước. Cần ngăn chặn tuyệt đối việc rò rỉ PII lên cloud.
+  - Vấn đề kiểm thử và tính tương thích engine: Bộ integration test (145 tests) trước đây chỉ chạy trên SQLite. Cần mở rộng `TestDbContextFactory` hỗ trợ chạy song song 100% trên PostgreSQL container với cơ chế cô lập schema (`search_path`), đồng thời kiểm chứng các hành vi chuyên biệt của PostgreSQL: `pg_advisory_xact_lock` trên pooler, `citext` case-insensitivity, UTC timestamp round-trip và concurrency token `xmin`.
+- **Quyết định**:
+  1. **Lựa chọn Kiến trúc Triển khai Miễn phí (Neon + Render)**:
+     - Lưu trữ Database trên **Neon PostgreSQL Free Tier**: 1 GB dung lượng (database hiện tại ~16 MB, chiếm 1.6%), Postgres 17, hỗ trợ extension `citext`, không yêu cầu thẻ tín dụng, không bị xóa sau 30 ngày, tự động wake up khi có traffic.
+     - Triển khai Web API trên **Render Web Service Free Tier**: 512 MB RAM, ~0.1 vCPU, 750 giờ/tháng (đủ chạy 24/7 cho 1 service), deploy bằng Dockerfile, không yêu cầu thẻ tín dụng.
+     - Xử lý Cold Start: Tích hợp endpoint `/health` kiểm tra đồng thời runtime và kết nối database (`CanConnectAsync`). Cung cấp hướng dẫn ping định kỳ 10 phút để giữ service luôn hoạt động.
+  2. **Tách biệt Chuỗi Kết nối Runtime (Pooler) và Migration (Direct)**:
+     - Định tuyến runtime queries qua chuỗi kết nối PgBouncer của Neon (`ConnectionStrings:PostgreSqlPooler`, có hậu tố `-pooler`).
+     - Tự động fallback sang chuỗi trực tiếp (`ConnectionStrings:PostgreSqlDirect` hoặc `PostgreSqlConnection`) khi chạy `Database.MigrateAsync()` lúc khởi động ứng dụng, do PgBouncer transaction mode không hỗ trợ một số lệnh DDL phức tạp hoặc prepared statements dài.
+     - Cấu hình Npgsql resiliency: `EnableRetryOnFailure(maxRetryCount: 5, maxRetryDelay: 5s)` để chống chịu việc database thức dậy từ chế độ sleep.
+     - Kiểm chứng bằng test thực tế: `pg_advisory_xact_lock` hoạt động hoàn hảo trong phạm vi transaction scope của PgBouncer transaction pooling (tự động giải phóng lock khi transaction kết thúc).
+  3. **Ẩn danh hóa Dữ liệu (PII Anonymization) & Chế độ Seed-Only trong ETL**:
+     - Bổ sung flag `--anonymize` vào `tools/WordSoul.DataMigration`: Tự động thay thế `Email` thành `demo_user_{id}@wordsoul.test`, `Username` thành `demo_user_{id}`, đồng thời xóa sạch `FcmToken`, `RefreshToken`, `ExternalLoginProvider` và `ExternalLoginProviderKey`.
+     - Bổ sung flag `--seed-only`: Chỉ nạp dữ liệu danh mục tĩnh (từ vựng, pet, quest, cấu hình hệ thống), bỏ qua hoàn toàn người dùng và dữ liệu học tập cá nhân.
+     - Khẳng định: Toàn bộ thư mục `artifacts/` và file log đều được loại trừ trong `.gitignore`, không chứa bí mật hay thông tin nhạy cảm.
+  4. **Kiểm thử Đa Provider trên Bộ Test Tự động**:
+     - Cải tiến `TestDbContextFactory` hỗ trợ biến môi trường `TEST_DB_PROVIDER=Sqlite|PostgreSql` (mặc định SQLite).
+     - Đối với PostgreSQL: Áp dụng cơ chế cô lập schema theo từng test case (`SET search_path TO "test_{Guid}", public`), dùng chung 1 DbContext compiled model và 1 bounded connection pool (`MaxPoolSize = 40`), xóa sạch schema sau mỗi test mà không làm cạn kiệt connection pool của PostgreSQL.
+     - Sửa đổi phương thức LINQ trong `PronunciationAttemptRepository.GetUserStatsAsync` để tương thích hoàn toàn cả 3 provider (SQLite, SQL Server, PostgreSQL) mà không ảnh hưởng Domain.
+     - Viết mới bộ specialized tests trên PostgreSQL: Concurrency token `xmin` (8/8 bảng), Advisory lock (`pg_advisory_xact_lock`), `citext` search & unique constraint, UTC DateTime, và End-to-End smoke test 7 kịch bản.
+  5. **Loại bỏ Các Hạng mục Không Cần thiết (No Bureaucracy)**:
+     - Do hệ thống chưa có production và không có người dùng thật, các tài liệu runbook cutover/rollback, diễn tập production, backup PITR được đánh dấu là chưa áp dụng. Dữ liệu hiện tại được coi là dữ liệu mẫu (seed/demo).
+- **Hệ quả**:
+  - Toàn bộ 1,159 bài test (998 unit tests + 161 integration tests) pass 100% trên cả SQLite và PostgreSQL container (161/161 tests pass trên PostgreSQL trong 15 giây).
+  - Không có bất kỳ regression nào từ commit gốc trước Giai đoạn 1 (`7ec960f`).
+  - Hệ thống sẵn sàng triển khai cloud miễn phí 100% theo tài liệu hướng dẫn chi tiết tại `docs/DEPLOY_FREE.md`.

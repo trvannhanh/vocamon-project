@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -21,6 +21,7 @@
     <ProjectReference Include="..\WordSoul.Application\WordSoul.Application.csproj" />
     <ProjectReference Include="..\WordSoul.Domain\WordSoul.Domain.csproj" />
     <ProjectReference Include="..\WordSoul.Infrastructure\WordSoul.Infrastructure.csproj" />
+    <ProjectReference Include="..\WordSoul.Infrastructure.PostgreSql\WordSoul.Infrastructure.PostgreSql.csproj" />
     <ProjectReference Include="..\Scripts\PhaseCSqlVerification\PhaseCSqlVerification.csproj" />
   </ItemGroup>
 

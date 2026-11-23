@@ -8,6 +8,8 @@ public class MigrationConfig
     public string PostgreSqlConnectionString { get; set; } = "Host=localhost;Port=5433;Database=wordsoul_dev;Username=wordsoul;Password=wordsoul_dev_pw";
     public bool DryRun { get; set; }
     public bool VerifyOnly { get; set; }
+    public bool Anonymize { get; set; }
+    public bool SeedOnly { get; set; }
 
     public static MigrationConfig Parse(string[] args)
     {
@@ -29,6 +31,14 @@ public class MigrationConfig
             else if (arg.Equals("--verify-only", StringComparison.OrdinalIgnoreCase))
             {
                 config.VerifyOnly = true;
+            }
+            else if (arg.Equals("--anonymize", StringComparison.OrdinalIgnoreCase))
+            {
+                config.Anonymize = true;
+            }
+            else if (arg.Equals("--seed-only", StringComparison.OrdinalIgnoreCase))
+            {
+                config.SeedOnly = true;
             }
             else if (arg.StartsWith("--sql-conn=", StringComparison.OrdinalIgnoreCase))
             {
