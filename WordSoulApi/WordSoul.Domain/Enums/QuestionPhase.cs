@@ -10,5 +10,6 @@ public enum QuestionPhase
     InitialRecall = 4,
     Feedback = 5,
     CorrectiveRecall = 6,
-    PreTest = 7
+    PreTest = 7,
+    BonusChallenge = 8
 }

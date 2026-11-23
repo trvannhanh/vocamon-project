@@ -11,6 +11,7 @@ namespace WordSoul.Application.DTOs.QuizQuestion
         public QuestionType QuestionType { get; set; }
         public QuestionPhase Phase { get; set; }
         public QuestionVariant Variant { get; set; } = QuestionVariant.WordFromMeaning;
+        public bool IsBonusChallenge { get; set; }
         public bool RevealsAnswer { get; set; }
         public bool CountsAsRecall { get; set; }
         // Chỉ được gửi ở các phase chủ động hiển thị đáp án.

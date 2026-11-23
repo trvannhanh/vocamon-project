@@ -7,6 +7,8 @@ namespace WordSoul.Application.DTOs.AnswerRecord
         public bool IsCorrect { get; set; }
         public string CorrectAnswer { get; set; } = string.Empty;
         public QuestionVariant? Variant { get; set; }
+        public bool IsBonusChallenge { get; set; }
+        public double? BonusCatchRateAwarded { get; set; }
         public int AttemptNumber { get; set; }
         public int NewStageIndex { get; set; }
         public bool IsVocabularyCompleted { get; set; }

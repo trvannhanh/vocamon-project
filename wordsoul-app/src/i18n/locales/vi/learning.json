@@ -44,6 +44,9 @@
   "game": {
     "loading_question": "Đang tải câu hỏi...",
     "pre_test_label": "Thử thách đầu vào",
+    "bonus_challenge_label": "Thử thách Pet Thưởng",
+    "bonus_challenge_desc": "Trả lời đúng để nhận thêm tỷ lệ bắt Pet! Trả lời sai không bị phạt.",
+    "bonus_catch_awarded": "🎉 Thử thách Pet thành công! +5% Tỷ lệ bắt Pet! 🎉",
     "recognition_label": "Nhận diện từ",
     "choose_word_label": "Chọn từ đúng",
     "choose_meaning_label": "Chọn nghĩa đúng",

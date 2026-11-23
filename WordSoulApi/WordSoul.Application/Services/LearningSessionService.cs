@@ -1087,7 +1087,7 @@ namespace WordSoul.Application.Services
                 var progress = await _uow.UserVocabularyProgress
                 .GetUserVocabularyProgressAsync(userId, vocab.Id, ct);
 
-                if (progress != null && flowStep.CountsAsRecall)
+                if (progress != null && flowStep.CountsAsRecall && !request.IsBonusChallenge)
                 {
                     if (session.FlowVersion == QuestionFlowVersions.Current || session.FlowVersion == QuestionFlowVersions.Adaptive)
                     {
@@ -1126,7 +1126,13 @@ namespace WordSoul.Application.Services
                 var isNearMissRetry = verdict.Outcome == AnswerOutcome.NearMiss &&
                     (session.Type == SessionType.Learning || flowStep.IsRemediation);
 
-                if (isNearMissRetry)
+                if (request.IsBonusChallenge)
+                {
+                    // Bonus Challenge does not alter the learning flow stages
+                    sessionVocab.CurrentStageIndex = previousStageIndex;
+                    sessionVocab.IsCompleted = false;
+                }
+                else if (isNearMissRetry)
                 {
                     // Near-miss (minor typo): keep current stage for immediate in-place retry
                     sessionVocab.CurrentStageIndex = previousStageIndex;
@@ -1153,7 +1159,19 @@ namespace WordSoul.Application.Services
 
                 PetEffectCompositionDto? runtimePetEffects = null;
                 var appliedPetEffects = new List<AppliedLearningPetEffectDto>();
-                if (!isCorrect && !isNearMissRetry)
+                double? bonusCatchRateAwarded = null;
+
+                if (request.IsBonusChallenge)
+                {
+                    if (isCorrect)
+                    {
+                        const double bonusBoost = 0.05;
+                        session.CatchRate = Math.Min(1.0, (session.CatchRate ?? 0.0) + bonusBoost);
+                        bonusCatchRateAwarded = bonusBoost;
+                    }
+                    // Academic Truth: Wrong answers on bonus challenges never penalize CatchRate
+                }
+                else if (!isCorrect && !isNearMissRetry)
                 {
                     runtimePetEffects = await ResolvePinnedLearningEffectsAsync(session, ct);
                     var reducePenalty = runtimePetEffects is null
@@ -1186,7 +1204,7 @@ namespace WordSoul.Application.Services
                     request,
                     verdict,
                     session.FlowVersion,
-                    flowStep.Phase,
+                    request.IsBonusChallenge ? QuestionPhase.BonusChallenge : flowStep.Phase,
                     previousStageIndex,
                     sessionVocab.CurrentStageIndex,
                     sessionVocab.IsCompleted,
@@ -1315,12 +1333,18 @@ namespace WordSoul.Application.Services
                     }
                 }
 
-                var feedbackHint = BuildFeedbackHint(verdict.Outcome, verdict.ConfusedWithWord);
+                var feedbackHint = request.IsBonusChallenge
+                    ? (isCorrect
+                        ? "Thử thách Pet thành công! +5% Tỷ lệ bắt Pet!"
+                        : "Thử thách Pet chưa đạt, tiến độ học tập vẫn được giữ nguyên!")
+                    : BuildFeedbackHint(verdict.Outcome, verdict.ConfusedWithWord);
                 var response = new SubmitAnswerResponseDto
                 {
                     IsCorrect = isCorrect,
                     CorrectAnswer = targetAnswer,
                     Variant = flowStep.Variant,
+                    IsBonusChallenge = request.IsBonusChallenge,
+                    BonusCatchRateAwarded = bonusCatchRateAwarded,
                     AttemptNumber = answerRecord.AttemptCount,
                     NewStageIndex = sessionVocab.CurrentStageIndex,
                     IsVocabularyCompleted = sessionVocab.IsCompleted,
@@ -1456,6 +1480,7 @@ namespace WordSoul.Application.Services
                 CorrectAnswer = existingAnswer.CorrectAnswerSnapshot
                     ?? await GetLegacyReplayAnswerAsync(existingAnswer, ct),
                 Variant = existingAnswer.Variant,
+                IsBonusChallenge = existingAnswer.QuestionPhase == QuestionPhase.BonusChallenge,
                 AttemptNumber = existingAnswer.AttemptCount,
                 NewStageIndex = existingAnswer.ResultingLevel,
                 IsVocabularyCompleted = existingAnswer.IsVocabularyCompleted,

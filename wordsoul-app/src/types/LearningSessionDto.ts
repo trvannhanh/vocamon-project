@@ -33,6 +33,7 @@ export interface QuizQuestionDto {
   questionType: QuestionTypeEnum;
   phase: QuestionPhaseEnum;
   variant?: QuestionVariantEnum;
+  isBonusChallenge?: boolean;
   revealsAnswer: boolean;
   countsAsRecall: boolean;
   word?: string;
@@ -64,6 +65,7 @@ export interface AnswerRequestDto {
   vocabularyId: number;
   questionType: QuestionTypeEnum;
   variant?: QuestionVariantEnum;
+  isBonusChallenge?: boolean;
   answer: string;
   responseTimeSeconds: number;
   hintCount: number;
@@ -73,6 +75,8 @@ export interface AnswerResponseDto {
   isCorrect: boolean;
   correctAnswer: string;
   variant?: QuestionVariantEnum;
+  isBonusChallenge?: boolean;
+  bonusCatchRateAwarded?: number;
   attemptNumber: number;
   newStageIndex: number; // 0-3: Flashcard → Listening
   isVocabularyCompleted: boolean;
@@ -91,6 +95,8 @@ export interface AnswerSubmissionResult {
   allowImmediateRetry?: boolean;
   feedbackHint?: string;
   answerOutcome?: AnswerOutcomeEnum | string;
+  isBonusChallenge?: boolean;
+  bonusCatchRateAwarded?: number;
 }
 
 export interface AppliedLearningPetEffectDto {
@@ -156,6 +162,7 @@ export const QuestionPhaseEnum = {
   Feedback: "Feedback",
   CorrectiveRecall: "CorrectiveRecall",
   PreTest: "PreTest",
+  BonusChallenge: "BonusChallenge",
 } as const;
 
 export type QuestionPhaseEnum =

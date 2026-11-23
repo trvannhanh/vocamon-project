@@ -130,7 +130,9 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
       >
         <TypeBadge
           label={
-            phase === QuestionPhaseEnum.PreTest
+            phase === QuestionPhaseEnum.BonusChallenge || question.isBonusChallenge
+              ? t("game.bonus_challenge_label")
+              : phase === QuestionPhaseEnum.PreTest
               ? t("game.pre_test_label")
               : variant === QuestionVariantEnum.MeaningFromWord
               ? t("game.choose_meaning_label")
@@ -139,13 +141,24 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
               : t("game.choose_word_label")
           }
           variant={
-            phase === QuestionPhaseEnum.PreTest
+            phase === QuestionPhaseEnum.BonusChallenge || question.isBonusChallenge
+              ? "purple"
+              : phase === QuestionPhaseEnum.PreTest
               ? "purple"
               : variant === QuestionVariantEnum.MeaningFromWord
               ? "blue"
               : "green"
           }
         />
+        {(phase === QuestionPhaseEnum.BonusChallenge || question.isBonusChallenge) && (
+          <motion.div
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="text-xs font-pixel px-3 py-1 rounded bg-[var(--ws-paper-alt)] border border-[var(--ws-brass)] text-[var(--ws-brass)] shadow-sm"
+          >
+            ⭐ {t("game.bonus_challenge_desc")} ⭐
+          </motion.div>
+        )}
 
         {/* Decorative divider */}
         <div className="w-20 h-px" style={{ backgroundColor: "var(--ws-border-soft)" }} />

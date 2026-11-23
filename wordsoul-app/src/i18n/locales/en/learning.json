@@ -44,6 +44,9 @@
   "game": {
     "loading_question": "Loading prompt...",
     "pre_test_label": "Pre-test Challenge",
+    "bonus_challenge_label": "Pet Bonus Challenge",
+    "bonus_challenge_desc": "Answer correctly for a Pet Catch Rate boost! No penalty on wrong answers.",
+    "bonus_catch_awarded": "🎉 Pet Bonus Success! +5% Catch Rate! 🎉",
     "recognition_label": "Word Recognition",
     "choose_word_label": "Choose Matching Word",
     "choose_meaning_label": "Choose Matching Meaning",

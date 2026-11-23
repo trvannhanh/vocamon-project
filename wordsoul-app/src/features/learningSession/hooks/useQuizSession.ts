@@ -172,6 +172,7 @@ export const useQuizSession = (
         vocabularyId: question.vocabularyId,
         questionType: question.questionType,
         variant: question.variant,
+        isBonusChallenge: question.isBonusChallenge || question.phase === QuestionPhaseEnum.BonusChallenge,
         answer,
         responseTimeSeconds: responseTimeSeconds ?? 0,
         hintCount: usedHintCount,
@@ -245,6 +246,8 @@ export const useQuizSession = (
         allowImmediateRetry: false,
         feedbackHint: response.feedbackHint,
         answerOutcome: response.answerOutcome,
+        isBonusChallenge: response.isBonusChallenge,
+        bonusCatchRateAwarded: response.bonusCatchRateAwarded,
       };
     } catch (err) {
       setError(i18n.t("learning:quiz.process_error"));
