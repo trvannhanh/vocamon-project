@@ -85,22 +85,27 @@ export const BookShellLayout: React.FC = () => {
   const rightStackWidth = 2 + (5 - activeChapter.index) * 4;
 
   return (
-    <div className="h-[100dvh] w-screen desk-bg flex flex-col overflow-hidden select-none">
+    <div className="fixed inset-0 h-[100dvh] w-screen desk-bg flex flex-col overflow-hidden select-none overscroll-none">
       {/* Top Desk Corner Utilities (No Web Header) */}
       <DeskCornerBar chapter={activeChapter} isAppendix={resolved.isAppendix} />
 
       {/* Antique Brass Drafting Ruler dividing desk workspace from grimoire */}
-      <div className="desk-ruler w-full my-0.5" aria-hidden="true" />
+      <div className="desk-ruler w-full my-0.5 shrink-0" aria-hidden="true" />
 
       {/* Full-Viewport Leather Hardcover Atlas Frame */}
-      <main className="flex-1 min-h-0 w-full px-1.5 sm:px-3 pb-1.5 md:pb-2.5 flex">
+      <main className="flex-1 min-h-0 w-full px-1 sm:px-2 md:px-3 pb-1 md:pb-2.5 flex overflow-hidden">
         <div className="relative flex-1 min-h-0 flex items-stretch">
-          <div className="book-cover flex-1 min-h-0 p-1 sm:p-1.5 md:p-2 flex items-stretch relative book-stage-3d">
-            {/* Ornate 16-bit Pierced Brass Cover Corner Clasps */}
-            <PixelBookClasp corner="tl" size={30} className="absolute -top-1 -left-1 z-30" />
-            <PixelBookClasp corner="tr" size={30} className="absolute -top-1 -right-1 z-30" />
-            <PixelBookClasp corner="bl" size={30} className="absolute -bottom-1 -left-1 z-30" />
-            <PixelBookClasp corner="br" size={30} className="absolute -bottom-1 -right-1 z-30" />
+          <div className="book-cover flex-1 min-h-0 p-1 sm:p-1.5 md:p-2 flex items-stretch relative book-stage-3d overflow-hidden">
+            {/* Ornate 16-bit Pierced Brass Cover Corner Clasps (Desktop: 30px, Mobile: 16px) */}
+            <PixelBookClasp corner="tl" size={30} className="hidden md:block absolute -top-1 -left-1 z-30" />
+            <PixelBookClasp corner="tr" size={30} className="hidden md:block absolute -top-1 -right-1 z-30" />
+            <PixelBookClasp corner="bl" size={30} className="hidden md:block absolute -bottom-1 -left-1 z-30" />
+            <PixelBookClasp corner="br" size={30} className="hidden md:block absolute -bottom-1 -right-1 z-30" />
+
+            <PixelBookClasp corner="tl" size={16} className="md:hidden absolute -top-0.5 -left-0.5 z-30 pointer-events-none" />
+            <PixelBookClasp corner="tr" size={16} className="md:hidden absolute -top-0.5 -right-0.5 z-30 pointer-events-none" />
+            <PixelBookClasp corner="bl" size={16} className="md:hidden absolute -bottom-0.5 -left-0.5 z-30 pointer-events-none" />
+            <PixelBookClasp corner="br" size={16} className="md:hidden absolute -bottom-0.5 -right-0.5 z-30 pointer-events-none" />
 
             {/* Dynamic Left Fore-Edge Paper Stack */}
             <div
@@ -225,33 +230,48 @@ export const BookShellLayout: React.FC = () => {
         </div>
       </main>
 
-      {/* Mobile Compact Chapter Bar (< md) */}
+      {/* Mobile Pocket Grimoire Chapter Ribbons (< md) */}
       <nav
         aria-label={t('book.atlas_title')}
-        className="md:hidden shrink-0 px-2 pb-2 pt-1 border-t grid grid-cols-5 gap-1"
+        className="md:hidden shrink-0 px-1.5 pt-1 pb-[max(0.375rem,env(safe-area-inset-bottom))] border-t grid grid-cols-5 gap-1 z-40"
         style={{
           backgroundColor: 'var(--ws-paper-back)',
           borderColor: 'var(--ws-border)',
+          boxShadow: '0 -2px 6px rgba(0,0,0,0.08)',
         }}
       >
         {BOOK_CHAPTERS.map((chap) => {
           const isActive = chap.index === activeChapter.index;
-          const { accent, Icon } = CHAPTER_STYLE[chap.id];
+          const { roman, accent, Icon } = CHAPTER_STYLE[chap.id];
           return (
             <button
               key={chap.id}
               type="button"
               onClick={() => navigate(chap.path)}
-              className="py-1.5 px-1 text-center font-pixel text-xs font-bold border cursor-pointer flex items-center justify-center gap-1 truncate"
+              className={`mobile-chapter-tab relative py-1 px-0.5 text-center font-pixel text-[11px] font-bold border cursor-pointer flex flex-col items-center justify-center gap-0.5 ${
+                isActive ? 'mobile-tab-active' : 'opacity-75'
+              }`}
               style={{
-                backgroundColor: isActive ? 'var(--ws-paper)' : 'transparent',
-                borderColor: isActive ? 'var(--ws-border)' : 'transparent',
-                borderBottom: isActive ? `3px solid ${accent}` : '1px solid transparent',
+                backgroundColor: isActive ? 'var(--ws-paper)' : 'var(--ws-paper-alt)',
+                borderColor: isActive ? 'var(--ws-border)' : 'var(--ws-border-soft)',
+                boxShadow: isActive ? `0 2px 0 0 ${accent}, 2px 2px 0 0 var(--ws-shadow)` : 'none',
                 color: isActive ? 'var(--ws-ink)' : 'var(--ws-ink-muted)',
               }}
             >
-              <Icon size={12} style={{ color: isActive ? accent : 'currentColor' }} />
-              <span className="truncate">{t(chap.shortKey)}</span>
+              {isActive && (
+                <span
+                  aria-hidden="true"
+                  className="w-1.5 h-1 border border-black/40 mb-0.5"
+                  style={{ backgroundColor: accent }}
+                />
+              )}
+              <div className="flex items-center gap-1">
+                <Icon size={12} style={{ color: isActive ? accent : 'currentColor' }} />
+                <span className="font-bitmap text-[9px]" style={{ color: isActive ? accent : 'inherit' }}>
+                  {roman}
+                </span>
+              </div>
+              <span className="truncate max-w-[56px] leading-tight text-[10px]">{t(chap.shortKey)}</span>
             </button>
           );
         })}

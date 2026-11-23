@@ -446,6 +446,41 @@
 .book-scroll {
   scrollbar-width: thin;
   scrollbar-color: var(--ws-border-soft) transparent;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Mobile Dynamic Spine Shadows depending on active single folio */
+@media (max-width: 767px) {
+  .page-left {
+    box-shadow:
+      inset 0 0 20px -6px rgba(120, 96, 68, 0.1),
+      inset -16px 0 24px -10px var(--ws-spine) !important;
+    border-right: 2px solid var(--ws-border) !important;
+  }
+
+  .page-right {
+    box-shadow:
+      inset 0 0 20px -6px rgba(120, 96, 68, 0.1),
+      inset 16px 0 24px -10px var(--ws-spine) !important;
+    border-left: 2px solid var(--ws-border) !important;
+  }
+}
+
+/* Mobile Pocket Grimoire Bottom Bookmark Ribbons */
+.mobile-chapter-tab {
+  clip-path: polygon(0 3px, 3px 0, calc(100% - 3px) 0, 100% 3px, 100% 100%, 0 100%);
+  transition: transform 0.14s steps(3, end), background-color 0.12s ease;
+}
+
+.mobile-chapter-tab:active {
+  transform: translateY(1px);
+}
+
+.mobile-tab-active {
+  transform: translateY(-4px);
+  z-index: 10;
 }
 
 .book-scroll::-webkit-scrollbar {

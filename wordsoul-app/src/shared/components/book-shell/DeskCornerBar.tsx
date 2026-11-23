@@ -106,7 +106,7 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
 
   return (
     <>
-      <div className="shrink-0 w-full px-2.5 sm:px-4 pt-1.5 pb-1 flex items-center justify-between gap-2 z-40">
+      <div className="shrink-0 w-full px-2 sm:px-4 pt-[max(0.375rem,env(safe-area-inset-top))] pb-1 flex items-center justify-between gap-1.5 sm:gap-2 z-40">
         {/* Top-Left Desk Plate: Pixel Crest + Folio Tag */}
         <div className="flex items-center gap-2.5 min-w-0">
           <Link

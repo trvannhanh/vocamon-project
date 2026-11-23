@@ -31,11 +31,28 @@
   --text-stroke-color: #000000;
 }
 
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-overflow-scrolling: touch;
+  touch-action: manipulation;
+}
+
 body {
   cursor: var(--ws-cursor-default);
   background-color: var(--ws-desk);
   color: var(--ws-ink);
   font-family: var(--font-sans);
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 @layer base {
