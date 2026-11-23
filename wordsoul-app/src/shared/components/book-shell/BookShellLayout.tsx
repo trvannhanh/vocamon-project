@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { BOOK_CHAPTERS, resolveBookRoute, type BookChapterDef } from './bookChapters';
 import DeskCornerBar from './DeskCornerBar';
 import {
+  PixelBookClasp,
   PixelCompassIcon,
   PixelCreatureIcon,
   PixelFlameIcon,
@@ -88,15 +89,18 @@ export const BookShellLayout: React.FC = () => {
       {/* Top Desk Corner Utilities (No Web Header) */}
       <DeskCornerBar chapter={activeChapter} isAppendix={resolved.isAppendix} />
 
+      {/* Antique Brass Drafting Ruler dividing desk workspace from grimoire */}
+      <div className="desk-ruler w-full my-0.5" aria-hidden="true" />
+
       {/* Full-Viewport Leather Hardcover Atlas Frame */}
       <main className="flex-1 min-h-0 w-full px-1.5 sm:px-3 pb-1.5 md:pb-2.5 flex">
         <div className="relative flex-1 min-h-0 flex items-stretch">
           <div className="book-cover flex-1 min-h-0 p-1 sm:p-1.5 md:p-2 flex items-stretch relative book-stage-3d">
-            {/* Pixel Brass Cover Corner Clasps */}
-            <span aria-hidden="true" className="book-corner-clasp absolute top-1 left-1 border-t-2 border-l-2 z-30" />
-            <span aria-hidden="true" className="book-corner-clasp absolute top-1 right-1 border-t-2 border-r-2 z-30" />
-            <span aria-hidden="true" className="book-corner-clasp absolute bottom-1 left-1 border-b-2 border-l-2 z-30" />
-            <span aria-hidden="true" className="book-corner-clasp absolute bottom-1 right-1 border-b-2 border-r-2 z-30" />
+            {/* Ornate 16-bit Pierced Brass Cover Corner Clasps */}
+            <PixelBookClasp corner="tl" size={30} className="absolute -top-1 -left-1 z-30" />
+            <PixelBookClasp corner="tr" size={30} className="absolute -top-1 -right-1 z-30" />
+            <PixelBookClasp corner="bl" size={30} className="absolute -bottom-1 -left-1 z-30" />
+            <PixelBookClasp corner="br" size={30} className="absolute -bottom-1 -right-1 z-30" />
 
             {/* Dynamic Left Fore-Edge Paper Stack */}
             <div
@@ -118,23 +122,41 @@ export const BookShellLayout: React.FC = () => {
               {!resolved.isAppendix && (
                 <div
                   aria-hidden="true"
-                  className="hidden md:flex pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 w-5 flex-col items-center z-20"
+                  className="hidden md:flex pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 w-6 flex-col items-center justify-between py-10 z-20"
                 >
                   <div className="book-spine-seam absolute inset-0" />
                   <div className="book-spine-stitches relative h-full w-[2px]" />
+
+                  {/* 4 Raised Leather Bands Across the Binding */}
+                  <div className="spine-raised-band relative z-10" />
+                  <div className="spine-raised-band relative z-10" />
+                  <div className="spine-raised-band relative z-10" />
+                  <div className="spine-raised-band relative z-10" />
+
+                  {/* Hanging Royal Silk Ribbon Bookmark */}
                   <svg
-                    width="14"
-                    height="24"
-                    viewBox="0 0 14 24"
+                    width="16"
+                    height="160"
+                    viewBox="0 0 16 160"
                     shapeRendering="crispEdges"
-                    className="absolute -top-1 left-1/2 -translate-x-1/2 drop-shadow-[1px_2px_0_rgba(0,0,0,0.35)]"
+                    className="absolute -top-1 left-1/2 -translate-x-1/2 drop-shadow-[2px_3px_0_rgba(0,0,0,0.38)] z-25"
                   >
-                    <rect x="2" y="0" width="10" height="18" fill="var(--ws-crimson)" />
-                    <rect x="4" y="0" width="2" height="16" fill="var(--ws-amber)" opacity="0.55" />
-                    <rect x="2" y="18" width="4" height="3" fill="var(--ws-crimson)" />
-                    <rect x="8" y="18" width="4" height="3" fill="var(--ws-crimson)" />
-                    <rect x="2" y="21" width="2" height="2" fill="var(--ws-crimson)" />
-                    <rect x="10" y="21" width="2" height="2" fill="var(--ws-crimson)" />
+                    {/* Top knot */}
+                    <rect x="3" y="0" width="10" height="4" fill="#7f1d1d" />
+                    {/* Main ribbon body */}
+                    <rect x="2" y="4" width="12" height="136" fill="var(--ws-crimson)" />
+                    {/* Left shadow border */}
+                    <rect x="2" y="4" width="1" height="136" fill="#7f1d1d" />
+                    {/* Golden embroidered thread running down the ribbon */}
+                    <rect x="7" y="4" width="2" height="134" fill="#fbbf24" opacity="0.85" />
+                    {/* Notched fishtail bottom */}
+                    <rect x="2" y="140" width="12" height="6" fill="var(--ws-crimson)" />
+                    <rect x="2" y="146" width="5" height="5" fill="var(--ws-crimson)" />
+                    <rect x="9" y="146" width="5" height="5" fill="var(--ws-crimson)" />
+                    <rect x="2" y="151" width="3" height="4" fill="var(--ws-crimson)" />
+                    <rect x="11" y="151" width="3" height="4" fill="var(--ws-crimson)" />
+                    <rect x="2" y="155" width="2" height="3" fill="var(--ws-crimson)" />
+                    <rect x="12" y="155" width="2" height="3" fill="var(--ws-crimson)" />
                   </svg>
                 </div>
               )}
@@ -184,7 +206,12 @@ export const BookShellLayout: React.FC = () => {
                   title={t(chap.titleKey)}
                 >
                   <span
-                    className="font-bitmap text-[9px] w-4 shrink-0 text-center"
+                    aria-hidden="true"
+                    className="w-1.5 h-1.5 shrink-0 border border-black/40"
+                    style={{ backgroundColor: isActive ? accent : 'var(--ws-border-soft)' }}
+                  />
+                  <span
+                    className="font-bitmap text-[9px] w-3.5 shrink-0 text-center"
                     style={{ color: isActive ? accent : 'var(--ws-ink-muted)' }}
                   >
                     {roman}

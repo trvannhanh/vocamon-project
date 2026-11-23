@@ -96,10 +96,10 @@
   --px: 2px;
 
   /* Book OS Material Tokens */
-  --ws-desk: #d6cbb5;
-  --ws-desk-grain: rgba(74, 55, 36, 0.06);
-  --ws-cover: #533522;
-  --ws-cover-edge: #301d10;
+  --ws-desk: #c8b99f;
+  --ws-desk-grain: rgba(64, 42, 20, 0.15);
+  --ws-cover: #442516;
+  --ws-cover-edge: #231209;
   --ws-paper: #fbf7ed;
   --ws-paper-back: #ede2cb;
   --ws-paper-stack: #dfd1b5;
@@ -169,10 +169,10 @@
   --px: 2px;
 
   /* Book OS Material Tokens */
-  --ws-desk: #050811;
-  --ws-desk-grain: rgba(148, 163, 184, 0.05);
-  --ws-cover: #151e34;
-  --ws-cover-edge: #080d19;
+  --ws-desk: #070b16;
+  --ws-desk-grain: rgba(30, 41, 59, 0.4);
+  --ws-cover: #121829;
+  --ws-cover-edge: #060911;
   --ws-paper: #101729;
   --ws-paper-back: #17213b;
   --ws-paper-stack: #1e2a48;

@@ -6,39 +6,84 @@
 .desk-bg {
   background-color: var(--ws-desk);
   background-image:
-    radial-gradient(circle at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.16) 100%),
-    linear-gradient(to right, var(--ws-desk-grain) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--ws-desk-grain) 1px, transparent 1px);
-  background-size: 100% 100%, 24px 24px, 24px 24px;
+    /* Layer 1: Ambient Lantern Radial Highlight & Perimeter Vignette */
+    radial-gradient(ellipse at 50% 50%, rgba(254, 243, 199, 0.09) 0%, transparent 62%, rgba(12, 8, 4, 0.38) 100%),
+    /* Layer 2: Subtle Horizontal Wood Grain Micro-Fibers */
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 4px,
+      var(--ws-desk-grain) 4px,
+      var(--ws-desk-grain) 5px
+    ),
+    /* Layer 3: Interlocking Horizontal Oak Plank Seams with Bevels (56px planks) */
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.22) 0px,
+      rgba(0, 0, 0, 0.22) 2px,
+      rgba(255, 255, 255, 0.08) 2px,
+      rgba(255, 255, 255, 0.08) 3px,
+      transparent 3px,
+      transparent 53px,
+      rgba(0, 0, 0, 0.12) 53px,
+      rgba(0, 0, 0, 0.28) 56px
+    );
+  background-size: 100% 100%, 100% 8px, 100% 56px;
+}
+
+/* Brass Drafting Ruler Across the Desk */
+.desk-ruler {
+  height: 6px;
+  background-color: rgba(180, 83, 9, 0.14);
+  border-top: 1px solid rgba(180, 83, 9, 0.32);
+  border-bottom: 1px solid rgba(44, 35, 27, 0.3);
+  background-image: repeating-linear-gradient(
+    to right,
+    rgba(180, 83, 9, 0.45) 0px,
+    rgba(180, 83, 9, 0.45) 1px,
+    transparent 1px,
+    transparent 8px,
+    rgba(180, 83, 9, 0.75) 8px,
+    rgba(180, 83, 9, 0.75) 9px,
+    transparent 9px,
+    transparent 16px
+  );
+  background-size: 16px 6px;
 }
 
 /* Leather / Grimoire Outer Cover with Stitched Seam & Stepped Pixel Depth */
 .book-cover {
   background-color: var(--ws-cover);
-  border: 3px solid var(--ws-cover-edge);
+  border: 4px solid var(--ws-cover-edge);
   box-shadow:
-    inset 0 0 0 2px rgba(255, 232, 185, 0.1),
-    inset 0 3px 0 0 rgba(255, 255, 255, 0.08),
-    6px 8px 0 0 var(--ws-shadow);
+    /* Top edge highlight */
+    inset 0 2px 0 0 rgba(255, 255, 255, 0.15),
+    /* Bottom edge bevel */
+    inset 0 -3px 0 0 rgba(0, 0, 0, 0.45),
+    /* Blind tooling groove inside the leather */
+    inset 0 0 0 6px var(--ws-cover-edge),
+    inset 0 0 0 8px rgba(245, 158, 11, 0.25),
+    /* 16-bit stepped physical shadow on desk */
+    0 4px 0 0 rgba(18, 11, 5, 0.5),
+    0 8px 0 0 rgba(18, 11, 5, 0.35),
+    0 16px 26px -2px var(--ws-shadow);
   position: relative;
 }
 
 .book-cover::before {
   content: '';
   position: absolute;
-  inset: 3px;
-  border: 1px dashed rgba(245, 194, 107, 0.22);
+  inset: 7px;
+  border: 1px dashed rgba(245, 194, 107, 0.36);
   pointer-events: none;
+  z-index: 25;
 }
 
 /* Pixel Brass Corner Clasps on Book Cover */
 .book-corner-clasp {
-  width: 16px;
-  height: 16px;
+  width: 24px;
+  height: 24px;
   pointer-events: none;
-  border-color: var(--ws-amber);
-  background-color: rgba(245, 158, 11, 0.14);
-  box-shadow: inset 0 0 0 2px var(--ws-cover);
 }
 
 /* Crisp Pixel L-Bracket Corner Flourishes inside Open Spreads */
@@ -47,16 +92,14 @@
 .page-corner-bl,
 .page-corner-br {
   position: absolute;
-  width: 10px;
-  height: 10px;
+  width: 14px;
+  height: 14px;
   pointer-events: none;
-  border-color: var(--ws-border-soft);
-  opacity: 0.75;
 }
-.page-corner-tl { top: 8px; left: 8px; border-top: 2px solid; border-left: 2px solid; }
-.page-corner-tr { top: 8px; right: 8px; border-top: 2px solid; border-right: 2px solid; }
-.page-corner-bl { bottom: 8px; left: 8px; border-bottom: 2px solid; border-left: 2px solid; }
-.page-corner-br { bottom: 8px; right: 8px; border-bottom: 2px solid; border-right: 2px solid; }
+.page-corner-tl { top: 6px; left: 6px; }
+.page-corner-tr { top: 6px; right: 6px; }
+.page-corner-bl { bottom: 6px; left: 6px; }
+.page-corner-br { bottom: 6px; right: 6px; }
 
 /* Desk Utility Pills & Floating Tools (Stepped 8-bit Hardware Keys) */
 .desk-tool {
@@ -111,37 +154,41 @@
   transition: width 220ms ease;
 }
 
-/* Left & Right Open Pages with Fine Dot-Matrix Grid & Spine Shadows */
+/* Left & Right Open Pages with Authentic Aged Parchment Vellum & Deep Spine Crease */
 .page-left {
   background-color: var(--ws-paper);
-  background-image: radial-gradient(var(--ws-dot) 1px, transparent 1px);
-  background-size: 18px 18px;
   color: var(--ws-ink);
   border: 2px solid var(--ws-border);
   box-shadow:
-    inset 2px 2px 0 0 rgba(255, 255, 255, 0.28),
-    inset -22px 0 30px -14px var(--ws-spine);
+    /* Outer page highlight */
+    inset 2px 2px 0 0 rgba(255, 255, 255, 0.35),
+    /* Natural vintage perimeter tea-stain wash */
+    inset 0 0 28px -6px rgba(120, 96, 68, 0.12),
+    /* Deep curved spine shadow */
+    inset -28px 0 36px -12px var(--ws-spine);
 }
 
 .page-right {
   background-color: var(--ws-paper);
-  background-image: radial-gradient(var(--ws-dot) 1px, transparent 1px);
-  background-size: 18px 18px;
   color: var(--ws-ink);
   border: 2px solid var(--ws-border);
   box-shadow:
-    inset -2px 2px 0 0 rgba(255, 255, 255, 0.2),
-    inset 22px 0 30px -14px var(--ws-spine);
+    /* Outer page highlight */
+    inset -2px 2px 0 0 rgba(255, 255, 255, 0.28),
+    /* Natural vintage perimeter tea-stain wash */
+    inset 0 0 28px -6px rgba(120, 96, 68, 0.12),
+    /* Deep curved spine shadow */
+    inset 28px 0 36px -12px var(--ws-spine);
 }
 
-/* Sewn Center Spine Seam Overlay */
+/* Sewn Center Spine Seam Overlay with Raised Leather Headbands */
 .book-spine-seam {
   background: linear-gradient(
     to right,
     transparent 0%,
-    var(--ws-spine) 44%,
+    var(--ws-spine) 38%,
     var(--ws-border) 50%,
-    var(--ws-spine) 56%,
+    var(--ws-spine) 62%,
     transparent 100%
   );
 }
@@ -150,11 +197,21 @@
   background: repeating-linear-gradient(
     to bottom,
     var(--ws-paper-back) 0px,
-    var(--ws-paper-back) 5px,
-    transparent 5px,
-    transparent 14px
+    var(--ws-paper-back) 4px,
+    transparent 4px,
+    transparent 12px
   );
-  opacity: 0.75;
+  opacity: 0.85;
+}
+
+/* Raised Leather Bands on Binding Crease */
+.spine-raised-band {
+  width: 14px;
+  height: 6px;
+  background-color: var(--ws-cover-edge);
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.55);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.35);
 }
 
 /* Field Journal Typography & Tactile Specimen Cards */
@@ -216,36 +273,38 @@
   box-shadow: inset 0 0 0 2px var(--ws-paper-back), 3px 3px 0 0 var(--ws-shadow);
 }
 
-/* Stepped Pixel Bookmark Ribbon Tabs */
+/* Stepped 16-bit Leather & Brass Index Bookmark Tabs */
 .thumb-tab {
   background-color: var(--ws-paper-back);
   color: var(--ws-ink-muted);
   border: 2px solid var(--ws-border);
+  border-left-width: 3px;
   border-right-width: 3px;
   box-shadow:
-    inset 5px 0 0 0 var(--tab-accent, var(--ws-border-soft)),
-    2px 2px 0 0 var(--ws-shadow);
+    inset 4px 0 0 0 var(--tab-accent, var(--ws-border-soft)),
+    2px 3px 0 0 var(--ws-shadow);
   transition: transform 0.1s steps(3, end), background-color 0.12s ease, color 0.12s ease;
   position: relative;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
 }
 
 .thumb-tab:hover {
   color: var(--ws-ink);
   background-color: var(--ws-paper-alt);
-  transform: translateX(4px);
+  transform: translateX(5px);
 }
 
 .thumb-tab.active {
   background-color: var(--ws-paper);
   color: var(--ws-ink);
+  margin-left: -4px;
   border-left-color: var(--ws-paper);
-  margin-left: -2px;
   box-shadow:
     inset -6px 0 0 0 var(--tab-accent, var(--ws-amber)),
-    inset 0 2px 0 0 rgba(255, 255, 255, 0.35),
-    3px 3px 0 0 var(--ws-shadow);
+    inset 0 2px 0 0 rgba(255, 255, 255, 0.45),
+    4px 4px 0 0 var(--ws-shadow);
   z-index: 30;
-  transform: translateX(4px);
+  transform: translateX(6px);
 }
 
 /* Tactile Folded Dog-Ear Page Corners */

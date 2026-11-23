@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { PixelArrowIcon } from '../pixel-icons/PixelIcons';
+import { PixelArrowIcon, PixelPageCorner } from '../pixel-icons/PixelIcons';
 import { BOOK_CHAPTERS, type BookChapterDef } from './bookChapters';
 
 export interface BookSpreadProps {
@@ -82,8 +82,8 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
             mobilePage === 'left' ? 'flex' : 'hidden md:flex'
           }`}
         >
-          <span aria-hidden="true" className="page-corner-tl" />
-          <span aria-hidden="true" className="page-corner-bl" />
+          <PixelPageCorner corner="tl" size={14} className="absolute top-1.5 left-1.5 z-10 pointer-events-none opacity-70" />
+          <PixelPageCorner corner="bl" size={14} className="absolute bottom-1.5 left-1.5 z-10 pointer-events-none opacity-70" />
 
           {(leftTitle || leftSubtitle || leftHeaderAction) && (
             <header className="shrink-0 px-4 sm:px-6 pt-3.5 pb-2.5 journal-divider flex items-end justify-between gap-2">
@@ -136,8 +136,8 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
             mobilePage === 'right' ? 'flex' : 'hidden md:flex'
           }`}
         >
-          <span aria-hidden="true" className="page-corner-tr" />
-          <span aria-hidden="true" className="page-corner-br" />
+          <PixelPageCorner corner="tr" size={14} className="absolute top-1.5 right-1.5 z-10 pointer-events-none opacity-70" />
+          <PixelPageCorner corner="br" size={14} className="absolute bottom-1.5 right-1.5 z-10 pointer-events-none opacity-70" />
 
           {(rightTitle || rightSubtitle || rightHeaderAction) && (
             <header className="shrink-0 px-4 sm:px-6 pt-3.5 pb-2.5 journal-divider flex items-end justify-between gap-2">

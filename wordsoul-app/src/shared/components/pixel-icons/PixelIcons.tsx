@@ -783,3 +783,107 @@ export const PixelGymBadgeIcon: React.FC<PixelGymBadgeIconProps> = ({ order, def
     </svg>
   );
 };
+
+export interface PixelBookClaspProps extends React.SVGProps<SVGSVGElement> {
+  corner: 'tl' | 'tr' | 'bl' | 'br';
+  size?: number;
+}
+
+export const PixelBookClasp: React.FC<PixelBookClaspProps> = ({
+  corner,
+  size = 28,
+  className = '',
+  ...props
+}) => {
+  const rotation = {
+    tl: '',
+    tr: 'rotate(90deg)',
+    br: 'rotate(180deg)',
+    bl: 'rotate(270deg)',
+  }[corner];
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 28 28"
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+      style={{ transform: rotation, transformOrigin: 'center' }}
+      className={`inline-block pointer-events-none ${className}`}
+      {...props}
+    >
+      {/* Outer stepped brass rim */}
+      <rect x="0" y="0" width="28" height="4" fill="#78350f" />
+      <rect x="0" y="0" width="4" height="28" fill="#78350f" />
+      <rect x="0" y="0" width="26" height="2" fill="#fbbf24" />
+      <rect x="0" y="0" width="2" height="26" fill="#fbbf24" />
+
+      {/* Main bracket body with decorative cutouts */}
+      <rect x="4" y="4" width="20" height="4" fill="#b45309" />
+      <rect x="4" y="4" width="4" height="20" fill="#b45309" />
+      <rect x="8" y="8" width="12" height="4" fill="#d97706" />
+      <rect x="8" y="8" width="4" height="12" fill="#d97706" />
+      <rect x="12" y="12" width="6" height="4" fill="#b45309" />
+      <rect x="12" y="12" width="4" height="6" fill="#b45309" />
+
+      {/* Corner notch teeth */}
+      <rect x="24" y="0" width="4" height="8" fill="#78350f" />
+      <rect x="0" y="24" width="8" height="4" fill="#78350f" />
+      <rect x="24" y="0" width="2" height="6" fill="#fbbf24" />
+      <rect x="0" y="24" width="6" height="2" fill="#fbbf24" />
+
+      {/* Pierced runic center cutout */}
+      <rect x="10" y="10" width="4" height="4" fill="rgba(0,0,0,0.4)" />
+
+      {/* 3 Heavy brass rivets with specular highlight */}
+      <rect x="3" y="3" width="4" height="4" fill="#451a03" />
+      <rect x="4" y="4" width="2" height="2" fill="#fef08a" />
+      <rect x="18" y="2" width="4" height="4" fill="#451a03" />
+      <rect x="19" y="3" width="2" height="2" fill="#fef08a" />
+      <rect x="2" y="18" width="4" height="4" fill="#451a03" />
+      <rect x="3" y="19" width="2" height="2" fill="#fef08a" />
+    </svg>
+  );
+};
+
+export interface PixelPageCornerProps extends React.SVGProps<SVGSVGElement> {
+  corner: 'tl' | 'tr' | 'bl' | 'br';
+  size?: number;
+}
+
+export const PixelPageCorner: React.FC<PixelPageCornerProps> = ({
+  corner,
+  size = 14,
+  className = '',
+  ...props
+}) => {
+  const rotation = {
+    tl: '',
+    tr: 'rotate(90deg)',
+    br: 'rotate(180deg)',
+    bl: 'rotate(270deg)',
+  }[corner];
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 14 14"
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+      style={{ transform: rotation, transformOrigin: 'center' }}
+      className={`inline-block pointer-events-none opacity-60 ${className}`}
+      {...props}
+    >
+      {/* Outer L boundary */}
+      <rect x="0" y="0" width="14" height="2" fill="var(--ws-border-soft)" />
+      <rect x="0" y="0" width="2" height="14" fill="var(--ws-border-soft)" />
+      {/* Inner tick */}
+      <rect x="3" y="3" width="8" height="1" fill="var(--ws-border-soft)" />
+      <rect x="3" y="3" width="1" height="8" fill="var(--ws-border-soft)" />
+      {/* Corner diamond gem flourish */}
+      <rect x="5" y="5" width="2" height="2" fill="var(--ws-brass)" />
+    </svg>
+  );
+};
