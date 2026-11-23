@@ -140,6 +140,7 @@ export const QuestionPhaseEnum = {
   InitialRecall: "InitialRecall",
   Feedback: "Feedback",
   CorrectiveRecall: "CorrectiveRecall",
+  PreTest: "PreTest",
 } as const;
 
 export type QuestionPhaseEnum =

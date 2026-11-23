@@ -9,5 +9,6 @@ public enum QuestionPhase
     ProductiveRecall = 3,
     InitialRecall = 4,
     Feedback = 5,
-    CorrectiveRecall = 6
+    CorrectiveRecall = 6,
+    PreTest = 7
 }

@@ -43,6 +43,7 @@
   },
   "game": {
     "loading_question": "Loading prompt...",
+    "pre_test_label": "Pre-test Challenge",
     "recognition_label": "Word Recognition",
     "choose_word_label": "Choose Matching Word",
     "initial_recall_label": "Memory Check",

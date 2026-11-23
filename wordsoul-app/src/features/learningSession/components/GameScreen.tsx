@@ -129,8 +129,14 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
         key={word + "mc"}
       >
         <TypeBadge
-          label={phase === QuestionPhaseEnum.Recognition ? t("game.recognition_label") : t("game.choose_word_label")}
-          variant="green"
+          label={
+            phase === QuestionPhaseEnum.PreTest
+              ? t("game.pre_test_label")
+              : phase === QuestionPhaseEnum.Recognition
+              ? t("game.recognition_label")
+              : t("game.choose_word_label")
+          }
+          variant={phase === QuestionPhaseEnum.PreTest ? "purple" : "green"}
         />
 
         {/* Decorative divider */}

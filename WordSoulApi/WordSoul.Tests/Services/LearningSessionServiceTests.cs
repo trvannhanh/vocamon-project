@@ -256,7 +256,8 @@ namespace WordSoul.Tests.Services
             new QuestionFlowResolver(
                 new LegacyQuestionFlowPolicy(),
                 new LearningQuestionFlowPolicy(),
-                new ReviewQuestionFlowPolicy());
+                new ReviewQuestionFlowPolicy(),
+                new AdaptiveLearningFlowPolicy());
 
         private static IInitialRecallRecorder CreateInitialRecallRecorder() =>
             new InitialRecallRecorder(new InitialRecallGradingPolicy());

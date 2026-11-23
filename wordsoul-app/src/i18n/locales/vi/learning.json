@@ -43,6 +43,7 @@
   },
   "game": {
     "loading_question": "Đang tải câu hỏi...",
+    "pre_test_label": "Thử thách đầu vào",
     "recognition_label": "Nhận diện từ",
     "choose_word_label": "Chọn từ đúng",
     "initial_recall_label": "Kiểm tra trí nhớ",

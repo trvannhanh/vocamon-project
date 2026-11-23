@@ -9,6 +9,7 @@ public class QuestionFlowResolverTests
     private readonly LegacyQuestionFlowPolicy _legacyPolicy = new();
     private readonly LearningQuestionFlowPolicy _learningPolicy = new();
     private readonly ReviewQuestionFlowPolicy _reviewPolicy = new();
+    private readonly AdaptiveLearningFlowPolicy _adaptivePolicy = new();
 
     [Theory]
     [InlineData(SessionType.Learning)]
@@ -38,6 +39,14 @@ public class QuestionFlowResolverTests
     }
 
     [Fact]
+    public void Resolve_AdaptiveLearningVersion_UsesAdaptiveLearningPolicy()
+    {
+        CreateResolver()
+            .Resolve(SessionType.Learning, QuestionFlowVersions.Adaptive)
+            .Should().BeSameAs(_adaptivePolicy);
+    }
+
+    [Fact]
     public void Resolve_UnsupportedVersion_Throws()
     {
         var act = () => CreateResolver()
@@ -48,5 +57,5 @@ public class QuestionFlowResolverTests
     }
 
     private QuestionFlowResolver CreateResolver() =>
-        new(_legacyPolicy, _learningPolicy, _reviewPolicy);
+        new(_legacyPolicy, _learningPolicy, _reviewPolicy, _adaptivePolicy);
 }

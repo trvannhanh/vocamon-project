@@ -351,6 +351,7 @@ builder.Services.AddScoped<SRSAlgorithm>();
 builder.Services.AddSingleton<LegacyQuestionFlowPolicy>();
 builder.Services.AddSingleton<LearningQuestionFlowPolicy>();
 builder.Services.AddSingleton<ReviewQuestionFlowPolicy>();
+builder.Services.AddSingleton<AdaptiveLearningFlowPolicy>();
 builder.Services.AddSingleton<IQuestionFlowResolver, QuestionFlowResolver>();
 builder.Services.AddSingleton<IInitialRecallGradingPolicy, InitialRecallGradingPolicy>();
 builder.Services.AddScoped<IInitialRecallRecorder, InitialRecallRecorder>();

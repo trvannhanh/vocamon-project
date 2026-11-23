@@ -285,7 +285,9 @@ namespace WordSoul.Application.Services
                 UserId = userId,
                 VocabularySetId = setId,
                 Type = type,
-                FlowVersion = QuestionFlowVersions.Current,
+                FlowVersion = type == SessionType.Learning
+                    ? QuestionFlowVersions.Adaptive
+                    : QuestionFlowVersions.Current,
                 StartTime = contextCreatedAtUtc,
                 EndTime = contextExpiresAtUtc,
                 IsCompleted = false,
@@ -1007,7 +1009,7 @@ namespace WordSoul.Application.Services
 
                 if (progress != null && flowStep.CountsAsRecall)
                 {
-                    if (session.FlowVersion == QuestionFlowVersions.Current)
+                    if (session.FlowVersion == QuestionFlowVersions.Current || session.FlowVersion == QuestionFlowVersions.Adaptive)
                     {
                         if (session.Type == SessionType.Learning)
                         {
@@ -1052,9 +1054,15 @@ namespace WordSoul.Application.Services
                 }
                 else
                 {
-                    var transition = flowPolicy.Evaluate(
-                        sessionVocab.CurrentStageIndex,
-                        isCorrect);
+                    var transition = flowPolicy is IAdaptiveFlowPolicy adaptivePolicy
+                        ? adaptivePolicy.EvaluateAdaptive(
+                            sessionVocab.CurrentStageIndex,
+                            verdict,
+                            request.ResponseTimeSeconds,
+                            request.HintCount)
+                        : flowPolicy.Evaluate(
+                            sessionVocab.CurrentStageIndex,
+                            isCorrect);
                     sessionVocab.IsCompleted = transition.IsCompleted;
                     sessionVocab.CurrentStageIndex = transition.IsCompleted
                         ? flowPolicy.TotalStages
