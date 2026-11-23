@@ -9,7 +9,12 @@ import { getBattleHistory, getBattleHistoryDetail } from '../../services/pvp';
 import type { BattleHistoryEntryDto, BattleHistoryDetailDto } from '../../services/pvp';
 import { AppendixPageFrame } from '../../shared/components/book-shell';
 import { translateTheme } from '../../shared/utils/i18nBridge';
-import { PixelMedalIcon } from '../../shared/components/pixel-icons/PixelIcons';
+import {
+  PixelCreatureIcon,
+  PixelCrossedSwordsIcon,
+  PixelMedalIcon,
+  PixelUserIcon,
+} from '../../shared/components/pixel-icons/PixelIcons';
 
 
 const THEME_COLORS: Record<string, string> = {
@@ -227,7 +232,7 @@ export default function GymDetail() {
 
           <div className="p-2.5 border text-xs space-y-1" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
             <div className="flex items-center gap-1.5" style={{ color: 'var(--ws-ink)' }}>
-              <span>⚔</span>
+              <PixelCrossedSwordsIcon size={12} className="shrink-0" style={{ color: 'var(--ws-crimson)' }} />
               <span>{dmgText}</span>
             </div>
             {faintText && (
@@ -554,12 +559,12 @@ export default function GymDetail() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                   {[
-                    { data: detailData.p1, role: t('detail.role_challenger'), avatar: '👤' },
-                    { data: detailData.p2, role: t('detail.role_leader'), avatar: '⚔' },
+                    { data: detailData.p1, role: t('detail.role_challenger'), icon: <PixelUserIcon size={16} /> },
+                    { data: detailData.p2, role: t('detail.role_leader'), icon: <PixelCrossedSwordsIcon size={16} /> },
                   ].map((side, idx) => (
                     <div key={idx} className="ledger-box p-3.5 flex flex-col items-center text-center" style={{ background: 'var(--ws-paper-alt)' }}>
                       <div className="w-9 h-9 border flex items-center justify-center text-base mb-1" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
-                        {side.avatar}
+                        {side.icon}
                       </div>
                       <span className="font-bold text-sm truncate max-w-full" style={{ color: 'var(--ws-ink)' }}>{side.data.name}</span>
                       <span className="text-xs font-pixel mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>{side.role}</span>
@@ -587,7 +592,9 @@ export default function GymDetail() {
                               {pet.imageUrl ? (
                                 <img src={pet.imageUrl} alt={pet.displayName} className="w-8 h-8 mx-auto object-contain pixel-art" />
                               ) : (
-                                <div className="w-8 h-8 mx-auto flex items-center justify-center text-base">🐾</div>
+                                <div className="w-8 h-8 mx-auto flex items-center justify-center text-base">
+                                  <PixelCreatureIcon size={16} />
+                                </div>
                               )}
                               <div className="text-xs font-bold truncate mt-0.5" style={{ color: 'var(--ws-ink)' }}>{pet.displayName}</div>
                               <div className="w-full h-1 mt-0.5 overflow-hidden" style={{ background: 'var(--ws-paper-deep)' }}>

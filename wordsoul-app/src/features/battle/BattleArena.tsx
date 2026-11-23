@@ -18,6 +18,7 @@ import {
     FillInBlankInput,
 } from './components';
 import type { SpriteState } from './components';
+import { PixelCrossedSwordsIcon } from '../../shared/components/pixel-icons/PixelIcons';
 
 // ─── Main BattleArena ──────────────────────────────────────────────────────────
 
@@ -88,8 +89,10 @@ export default function BattleArena() {
     if (state.phase === 'connecting') {
         return (
             <div className="h-screen w-full desk-bg overflow-hidden flex items-center justify-center p-4">
-                <div className="double-ink rounded-lg px-8 py-7 text-center max-w-sm w-full">
-                    <div className="text-4xl mb-4 animate-[vsFlash_1s_ease-in-out_infinite]">⚔️</div>
+                <div className="double-ink px-8 py-7 text-center max-w-sm w-full">
+                    <div className="flex justify-center mb-4">
+                        <PixelCrossedSwordsIcon size={36} className="animate-pulse" style={{ color: 'var(--ws-soul)' }} />
+                    </div>
                     <p className="font-press text-xs animate-pulse" style={{ color: 'var(--ws-ink)' }}>
                         {t('arena.connecting')}
                     </p>
@@ -101,13 +104,13 @@ export default function BattleArena() {
     if (state.phase === 'error') {
         return (
             <div className="h-screen w-full desk-bg overflow-hidden flex items-center justify-center p-4">
-                <div className="double-ink rounded-lg p-7 text-center max-w-sm w-full">
+                <div className="double-ink p-7 text-center max-w-sm w-full">
                     <p className="font-noto font-semibold text-sm mb-5" style={{ color: 'var(--ws-crimson)' }}>
                         {state.errorMsg}
                     </p>
                     <button
                         onClick={() => navigate('/gym')}
-                        className="desk-tool font-pixel text-xs font-bold rounded px-4 py-2 cursor-pointer"
+                        className="desk-tool font-pixel text-xs font-bold px-4 py-2 cursor-pointer"
                     >
                         {t('result.back_to_gym')}
                     </button>
@@ -134,7 +137,7 @@ export default function BattleArena() {
                 />
             )}
 
-            <div className="double-ink relative w-full max-w-[1680px] h-full rounded-lg overflow-hidden flex flex-col">
+            <div className="double-ink relative w-full max-w-[1680px] h-full overflow-hidden flex flex-col">
                 {/* ── BATTLEFIELD (Top Scenic Viewport) ─────────────────────────────── */}
                 <div
                     className="relative flex-1 min-h-[240px] w-full overflow-hidden border-b-2"
@@ -206,7 +209,7 @@ export default function BattleArena() {
                             </div>
                             {/* Round badge */}
                             <div
-                                className={`shrink-0 px-3 py-1 rounded border font-pixel text-xs font-bold ${(q.roundIndex ?? 0) >= 9 ? 'animate-pulse' : ''}`}
+                                className={`shrink-0 px-3 py-1 border font-pixel text-xs font-bold ${(q.roundIndex ?? 0) >= 9 ? 'animate-pulse' : ''}`}
                                 style={
                                     (q.roundIndex ?? 0) >= 9
                                         ? {
@@ -241,7 +244,7 @@ export default function BattleArena() {
                     {/* Question box */}
                     {q ? (
                         <div
-                            className="ledger-box rounded border-2 p-3.5 sm:p-4 mb-3"
+                            className="ledger-box border-2 p-3.5 sm:p-4 mb-3"
                             style={{ borderColor: 'var(--ws-border)' }}
                         >
                             {q.questionType === 'MultipleChoice' ? (
@@ -281,7 +284,7 @@ export default function BattleArena() {
                     ) : (
                         /* Waiting for question */
                         <div
-                            className="ledger-box rounded border-2 p-4 mb-3 flex items-center justify-center min-h-[76px]"
+                            className="ledger-box border-2 p-4 mb-3 flex items-center justify-center min-h-[76px]"
                             style={{ borderColor: 'var(--ws-border-soft)' }}
                         >
                             <span className="font-pixel text-xs animate-pulse" style={{ color: 'var(--ws-ink-muted)' }}>
@@ -300,7 +303,7 @@ export default function BattleArena() {
                                         key={i}
                                         onClick={() => !state.answered && handleChoice(opt)}
                                         disabled={state.answered}
-                                        className={`relative p-3 rounded border-2 text-left font-noto font-medium text-xs sm:text-sm transition-all duration-100 active:scale-95 cursor-pointer ${state.answered
+                                        className={`relative p-3 border-2 text-left font-noto font-medium text-xs sm:text-sm transition-all duration-100 active:scale-95 cursor-pointer ${state.answered
                                             ? 'opacity-45 cursor-not-allowed'
                                             : 'hover:border-[var(--ws-soul)] hover:bg-[var(--ws-soul-soft)]'
                                             }`}
@@ -311,7 +314,7 @@ export default function BattleArena() {
                                         }}
                                     >
                                         <span
-                                            className="inline-block w-6 h-6 rounded text-center mr-2 font-pixel text-xs leading-6 border"
+                                            className="inline-block w-6 h-6 text-center mr-2 font-pixel text-xs leading-6 border"
                                             style={{
                                                 backgroundColor: 'var(--ws-paper)',
                                                 borderColor: 'var(--ws-border-soft)',

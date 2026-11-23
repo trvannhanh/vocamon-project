@@ -6,42 +6,38 @@ import { fetchGyms } from '../../services/gym';
 import type { GymLeaderDto } from '../../types/GymTypes';
 import { GymStatus } from '../../types/GymTypes';
 import { translatePetType } from '../../shared/utils/i18nBridge';
-import { PixelCreatureIcon } from '../../shared/components/pixel-icons/PixelIcons';
+import {
+  PixelCreatureIcon,
+  PixelElementIcon,
+  PixelGymBadgeIcon,
+} from '../../shared/components/pixel-icons/PixelIcons';
 
-// ── Johto & Kanto Gym theme colors & type icons ─────────────────────────────────
-const GYM_THEMES: Record<number, { color: string; glow: string; type: string; emoji: string }> = {
+// ── Johto & Kanto Gym theme hardware palettes (DawnBringer 16 / Endesga 32) ──
+const GYM_THEMES: Record<number, { color: string; border: string; type: string }> = {
   // Johto (1-8)
-  1: { color: '#a0c8f0', glow: 'shadow-blue-300', type: 'Flying', emoji: '🦅' },
-  2: { color: '#a8b820', glow: 'shadow-lime-500', type: 'Bug', emoji: '🐛' },
-  3: { color: '#a8a878', glow: 'shadow-gray-400', type: 'Normal', emoji: '⭐' },
-  4: { color: '#705898', glow: 'shadow-purple-500', type: 'Ghost', emoji: '👻' },
-  5: { color: '#c03028', glow: 'shadow-red-500', type: 'Fighting', emoji: '🥋' },
-  6: { color: '#b8b8d0', glow: 'shadow-gray-300', type: 'Steel', emoji: '⚙️' },
-  7: { color: '#98d8d8', glow: 'shadow-cyan-300', type: 'Ice', emoji: '❄️' },
-  8: { color: '#7038f8', glow: 'shadow-indigo-500', type: 'Dragon', emoji: '🐉' },
+  1: { color: '#4d9be6', border: '#30346d', type: 'Flying' },
+  2: { color: '#6daa2c', border: '#346524', type: 'Bug' },
+  3: { color: '#a8a878', border: '#757161', type: 'Normal' },
+  4: { color: '#7038f8', border: '#442434', type: 'Ghost' },
+  5: { color: '#c03028', border: '#854c30', type: 'Fighting' },
+  6: { color: '#8595a1', border: '#4e4a4e', type: 'Steel' },
+  7: { color: '#98d8d8', border: '#4d9be6', type: 'Ice' },
+  8: { color: '#7038f8', border: '#b45309', type: 'Dragon' },
   // Kanto (9-16)
-  9: { color: '#b8a038', glow: 'shadow-yellow-600', type: 'Rock', emoji: '🪨' },
-  10: { color: '#6890f0', glow: 'shadow-blue-500', type: 'Water', emoji: '💧' },
-  11: { color: '#f8d030', glow: 'shadow-yellow-400', type: 'Electric', emoji: '⚡' },
-  12: { color: '#78c850', glow: 'shadow-green-500', type: 'Grass', emoji: '🌿' },
-  13: { color: '#a040a0', glow: 'shadow-purple-400', type: 'Poison', emoji: '☠️' },
-  14: { color: '#f85888', glow: 'shadow-pink-400', type: 'Psychic', emoji: '🔮' },
-  15: { color: '#f08030', glow: 'shadow-orange-500', type: 'Fire', emoji: '🔥' },
-  16: { color: '#f85888', glow: 'shadow-red-400', type: 'Champion', emoji: '👑' },
+  9: { color: '#854c30', border: '#b45309', type: 'Rock' },
+  10: { color: '#4d9be6', border: '#30346d', type: 'Water' },
+  11: { color: '#dad45e', border: '#b45309', type: 'Electric' },
+  12: { color: '#6daa2c', border: '#346524', type: 'Grass' },
+  13: { color: '#9333ea', border: '#442434', type: 'Poison' },
+  14: { color: '#f43f5e', border: '#7038f8', type: 'Psychic' },
+  15: { color: '#d04648', border: '#b91c1c', type: 'Fire' },
+  16: { color: '#b45309', border: '#346524', type: 'Champion' },
 };
 
 const STATUS_KEY: Record<GymStatus, 'map.btn_defeated' | 'map.btn_unlocked' | 'map.btn_locked'> = {
   [GymStatus.Defeated]: 'map.btn_defeated',
   [GymStatus.Unlocked]: 'map.btn_unlocked',
   [GymStatus.Locked]: 'map.btn_locked',
-};
-
-// ── Badge images ───────────────
-const BADGE_ICONS: Record<number, string> = {
-  1: '🌪️', 2: '🐞', 3: '🥛', 4: '🌫️',
-  5: '🌪️', 6: '🔩', 7: '🧊', 8: '🐉',
-  9: '🏅', 10: '💧', 11: '⚡', 12: '🌸',
-  13: '💜', 14: '👁️', 15: '🌋', 16: '🌍',
 };
 
 export default function GymMap() {
@@ -115,14 +111,18 @@ export default function GymMap() {
             <span
               key={gym.id}
               title={gym.badgeName}
-              className={`w-7 h-7 flex items-center justify-center text-base transition-all duration-300 ${
-                gym.status === GymStatus.Defeated ? 'scale-105' : 'grayscale opacity-35'
+              className={`w-7 h-7 flex items-center justify-center p-0.5 border transition-all duration-300 ${
+                gym.status === GymStatus.Defeated ? 'scale-105' : 'opacity-40 grayscale'
               }`}
+              style={{
+                borderColor: gym.status === GymStatus.Defeated ? 'var(--ws-amber)' : 'var(--ws-border-soft)',
+                backgroundColor: 'var(--ws-paper-alt)',
+              }}
             >
               {gym.badgeImageUrl ? (
                 <img src={gym.badgeImageUrl} alt={gym.badgeName} className="w-full h-full object-contain pixel-art" />
               ) : (
-                BADGE_ICONS[gym.gymOrder] || '🛡️'
+                <PixelGymBadgeIcon order={gym.gymOrder} size={20} defeated={gym.status === GymStatus.Defeated} />
               )}
             </span>
           ))}
@@ -132,7 +132,7 @@ export default function GymMap() {
       {/* ── 2-column Gym Ledger Grid ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {gyms.map(gym => {
-          const theme = GYM_THEMES[gym.gymOrder] ?? { color: '#b4742a', glow: '', type: 'Normal', emoji: '⚔' };
+          const theme = GYM_THEMES[gym.gymOrder] ?? { color: '#b45309', border: '#757161', type: 'Normal' };
           const isUnlocked = gym.isActive && gym.status === GymStatus.Unlocked;
           const isDefeated = gym.isActive && gym.status === GymStatus.Defeated;
           const isLocked = !gym.isActive || gym.status === GymStatus.Locked;
@@ -171,14 +171,15 @@ export default function GymMap() {
               {/* Top row: Order + Type + Status */}
               <div className="flex items-center justify-between gap-2 mb-2.5">
                 <span
-                  className="font-pixel text-xs sm:text-sm px-2 py-0.5 border"
+                  className="font-pixel text-xs sm:text-sm px-2 py-0.5 border inline-flex items-center gap-1.5"
                   style={{
                     background: 'var(--ws-paper)',
                     borderColor: 'var(--ws-border-soft)',
                     color: 'var(--ws-ink)',
                   }}
                 >
-                  #{gym.gymOrder} · {typeDisplay}
+                  <PixelElementIcon type={theme.type} size={13} />
+                  <span>#{gym.gymOrder} · {typeDisplay}</span>
                 </span>
                 <span
                   className="font-pixel text-xs sm:text-sm px-2 py-0.5 border"

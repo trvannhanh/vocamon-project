@@ -132,8 +132,14 @@ body {
      1px  1px 0 var(--text-stroke-color);
 }
 
-.pixel-art {
+.pixel-art,
+img[src*="cloudinary"],
+img[src*="pokemon"],
+img[src*="battle"],
+img[src*="egg-logo"],
+canvas {
   image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 @theme {

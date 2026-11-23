@@ -92,6 +92,9 @@
    ========================================================================== */
 :root,
 .ws-daylight {
+  /* Base Hardware Pixel Unit (pixel-art-css) */
+  --px: 2px;
+
   /* Book OS Material Tokens */
   --ws-desk: #d6cbb5;
   --ws-desk-grain: rgba(74, 55, 36, 0.06);
@@ -162,6 +165,9 @@
    ========================================================================== */
 .dark,
 .ws-midnight {
+  /* Base Hardware Pixel Unit (pixel-art-css) */
+  --px: 2px;
+
   /* Book OS Material Tokens */
   --ws-desk: #050811;
   --ws-desk-grain: rgba(148, 163, 184, 0.05);

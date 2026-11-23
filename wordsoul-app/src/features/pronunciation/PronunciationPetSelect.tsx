@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { fetchPets } from '../../services/pet';
 import { AppendixPageFrame } from '../../shared/components/book-shell';
+import { PixelCreatureIcon, PixelMicIcon } from '../../shared/components/pixel-icons/PixelIcons';
 
 interface OwnedPet {
   id: number;
@@ -64,7 +65,9 @@ export default function PronunciationPetSelect() {
       <div className="max-w-lg mx-auto flex flex-col items-center gap-5 font-noto">
         {/* Intro card */}
         <div className="double-ink p-4 text-center w-full" style={{ background: 'var(--ws-paper-alt)' }}>
-          <div className="text-3xl mb-1.5">🎙️</div>
+          <div className="flex justify-center mb-1.5">
+            <PixelMicIcon size={32} style={{ color: 'var(--ws-soul)' }} />
+          </div>
           <h2 className="font-display-serif text-lg font-bold" style={{ color: 'var(--ws-ink)' }}>
             {t('pronunciation.room_title')}
           </h2>
@@ -107,8 +110,8 @@ export default function PronunciationPetSelect() {
                   {pet.petImageUrl ? (
                     <img src={pet.petImageUrl} alt={pet.petName} className="w-14 h-14 object-contain pixel-art" />
                   ) : (
-                    <div className="w-14 h-14 border flex items-center justify-center text-2xl" style={{ borderColor: 'var(--ws-border-soft)' }}>
-                      🐾
+                    <div className="w-14 h-14 border flex items-center justify-center" style={{ borderColor: 'var(--ws-border-soft)', background: 'var(--ws-paper)' }}>
+                      <PixelCreatureIcon size={22} style={{ color: 'var(--ws-ink-muted)' }} />
                     </div>
                   )}
                   <span className="font-display-serif text-sm font-bold text-center leading-tight" style={{ color: 'var(--ws-ink)' }}>

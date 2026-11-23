@@ -548,3 +548,238 @@ export const PixelSparkleIcon: React.FC<PixelIconProps> = (props) => (
     <rect x="6" y="6" width="4" height="4" opacity="0.3" />
   </PixelSvg>
 );
+
+export const PixelPawIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    {/* Main pad */}
+    <rect x="4" y="8" width="8" height="5" />
+    <rect x="5" y="7" width="6" height="7" />
+    {/* Toe beans */}
+    <rect x="2" y="4" width="2" height="3" />
+    <rect x="5" y="2" width="2" height="3" />
+    <rect x="9" y="2" width="2" height="3" />
+    <rect x="12" y="4" width="2" height="3" />
+  </PixelSvg>
+);
+
+export const PixelAntennaIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    {/* Center mast & beacon */}
+    <rect x="7" y="1" width="2" height="2" />
+    <rect x="7" y="3" width="2" height="11" />
+    <rect x="4" y="14" width="8" height="2" />
+    {/* Wave arcs */}
+    <rect x="4" y="2" width="1" height="2" />
+    <rect x="11" y="2" width="1" height="2" />
+    <rect x="3" y="4" width="1" height="4" />
+    <rect x="12" y="4" width="1" height="4" />
+    <rect x="1" y="3" width="1" height="6" opacity="0.6" />
+    <rect x="14" y="3" width="1" height="6" opacity="0.6" />
+  </PixelSvg>
+);
+
+export interface PixelElementIconProps extends PixelIconProps {
+  type: string;
+}
+
+export const PixelElementIcon: React.FC<PixelElementIconProps> = ({ type, ...props }) => {
+  const normType = type.toLowerCase();
+  if (normType === 'fire') {
+    return (
+      <PixelSvg {...props}>
+        <rect x="7" y="2" width="2" height="2" fill="#d04648" />
+        <rect x="5" y="4" width="6" height="3" fill="#d27d2c" />
+        <rect x="4" y="7" width="8" height="4" fill="#d27d2c" />
+        <rect x="3" y="11" width="10" height="3" fill="#d04648" />
+        <rect x="6" y="8" width="4" height="4" fill="#dad45e" />
+      </PixelSvg>
+    );
+  }
+  if (normType === 'water') {
+    return (
+      <PixelSvg {...props}>
+        <rect x="7" y="2" width="2" height="2" fill="#4d9be6" />
+        <rect x="6" y="4" width="4" height="2" fill="#4d9be6" />
+        <rect x="5" y="6" width="6" height="3" fill="#597dce" />
+        <rect x="4" y="9" width="8" height="4" fill="#597dce" />
+        <rect x="6" y="13" width="4" height="1" fill="#30346d" />
+        <rect x="6" y="7" width="2" height="3" fill="#deeed6" opacity="0.8" />
+      </PixelSvg>
+    );
+  }
+  if (normType === 'grass') {
+    return (
+      <PixelSvg {...props}>
+        <rect x="4" y="3" width="3" height="3" fill="#6daa2c" />
+        <rect x="9" y="3" width="3" height="3" fill="#6daa2c" />
+        <rect x="5" y="6" width="6" height="3" fill="#346524" />
+        <rect x="7" y="9" width="2" height="5" fill="#346524" />
+        <rect x="3" y="14" width="10" height="1" fill="#854c30" />
+      </PixelSvg>
+    );
+  }
+  if (normType === 'electric') {
+    return (
+      <PixelSvg {...props}>
+        <rect x="8" y="1" width="3" height="4" fill="#dad45e" />
+        <rect x="6" y="5" width="4" height="3" fill="#dad45e" />
+        <rect x="4" y="8" width="8" height="2" fill="#d27d2c" />
+        <rect x="5" y="10" width="4" height="3" fill="#dad45e" />
+        <rect x="6" y="13" width="2" height="2" fill="#dad45e" />
+      </PixelSvg>
+    );
+  }
+  if (normType === 'ice') {
+    return (
+      <PixelSvg {...props}>
+        <rect x="7" y="1" width="2" height="14" fill="#98d8d8" />
+        <rect x="1" y="7" width="14" height="2" fill="#98d8d8" />
+        <rect x="4" y="4" width="2" height="2" fill="#deeed6" />
+        <rect x="10" y="4" width="2" height="2" fill="#deeed6" />
+        <rect x="4" y="10" width="2" height="2" fill="#deeed6" />
+        <rect x="10" y="10" width="2" height="2" fill="#deeed6" />
+      </PixelSvg>
+    );
+  }
+  if (normType === 'flying') {
+    return (
+      <PixelSvg {...props}>
+        <rect x="2" y="5" width="5" height="2" fill="#8595a1" />
+        <rect x="9" y="5" width="5" height="2" fill="#8595a1" />
+        <rect x="4" y="7" width="3" height="2" fill="#deeed6" />
+        <rect x="9" y="7" width="3" height="2" fill="#deeed6" />
+        <rect x="6" y="9" width="4" height="4" fill="#4d9be6" />
+      </PixelSvg>
+    );
+  }
+  if (normType === 'bug') {
+    return (
+      <PixelSvg {...props}>
+        <rect x="5" y="2" width="2" height="2" fill="#a8b820" />
+        <rect x="9" y="2" width="2" height="2" fill="#a8b820" />
+        <rect x="6" y="4" width="4" height="3" fill="#6daa2c" />
+        <rect x="5" y="7" width="6" height="5" fill="#346524" />
+        <rect x="3" y="8" width="2" height="1" fill="#a8b820" />
+        <rect x="11" y="8" width="2" height="1" fill="#a8b820" />
+        <rect x="6" y="12" width="4" height="2" fill="#6daa2c" />
+      </PixelSvg>
+    );
+  }
+  if (normType === 'rock' || normType === 'ground') {
+    return (
+      <PixelSvg {...props}>
+        <rect x="5" y="3" width="6" height="3" fill="#854c30" />
+        <rect x="3" y="6" width="10" height="5" fill="#757161" />
+        <rect x="4" y="11" width="8" height="3" fill="#854c30" />
+        <rect x="6" y="6" width="3" height="3" fill="#d2a474" opacity="0.6" />
+      </PixelSvg>
+    );
+  }
+  if (normType === 'ghost' || normType === 'poison' || normType === 'psychic') {
+    return (
+      <PixelSvg {...props}>
+        <rect x="5" y="2" width="6" height="3" fill="#705898" />
+        <rect x="4" y="5" width="8" height="6" fill="#7038f8" />
+        <rect x="6" y="6" width="1" height="2" fill="#deeed6" />
+        <rect x="9" y="6" width="1" height="2" fill="#deeed6" />
+        <rect x="3" y="11" width="3" height="3" fill="#442434" />
+        <rect x="7" y="11" width="2" height="3" fill="#442434" />
+        <rect x="10" y="11" width="3" height="3" fill="#442434" />
+      </PixelSvg>
+    );
+  }
+  if (normType === 'fighting') {
+    return (
+      <PixelSvg {...props}>
+        <rect x="5" y="2" width="6" height="4" fill="#c03028" />
+        <rect x="4" y="6" width="8" height="4" fill="#d04648" />
+        <rect x="5" y="10" width="6" height="4" fill="#854c30" />
+      </PixelSvg>
+    );
+  }
+  if (normType === 'steel') {
+    return (
+      <PixelSvg {...props}>
+        <rect x="3" y="3" width="10" height="3" fill="#b8b8d0" />
+        <rect x="5" y="6" width="6" height="5" fill="#8595a1" />
+        <rect x="2" y="11" width="12" height="3" fill="#4e4a4e" />
+      </PixelSvg>
+    );
+  }
+  if (normType === 'dragon' || normType === 'champion') {
+    return (
+      <PixelSvg {...props}>
+        <rect x="2" y="11" width="12" height="2" fill="#b45309" />
+        <rect x="2" y="6" width="2" height="5" fill="#f59e0b" />
+        <rect x="7" y="4" width="2" height="7" fill="#f59e0b" />
+        <rect x="12" y="6" width="2" height="5" fill="#f59e0b" />
+        <rect x="4" y="9" width="3" height="2" fill="#b45309" />
+        <rect x="9" y="9" width="3" height="2" fill="#b45309" />
+        <rect x="7" y="3" width="2" height="1" fill="#dc2626" />
+      </PixelSvg>
+    );
+  }
+  // Normal / Fallback
+  return (
+    <PixelSvg {...props}>
+      <rect x="6" y="2" width="4" height="2" fill="#757161" />
+      <rect x="4" y="4" width="8" height="8" fill="#a8a878" />
+      <rect x="6" y="12" width="4" height="2" fill="#757161" />
+      <rect x="6" y="6" width="4" height="4" fill="#deeed6" opacity="0.6" />
+    </PixelSvg>
+  );
+};
+
+export interface PixelGymBadgeIconProps extends PixelIconProps {
+  order: number;
+  defeated?: boolean;
+}
+
+export const PixelGymBadgeIcon: React.FC<PixelGymBadgeIconProps> = ({ order, defeated = true, size = 16, className = '', ...props }) => {
+  const badgeColors: Record<number, { outer: string; inner: string; core: string }> = {
+    1: { outer: '#4d9be6', inner: '#cfe9f7', core: '#ffffff' }, // Zephyr (Flying)
+    2: { outer: '#6daa2c', inner: '#a8b820', core: '#dad45e' }, // Hive (Bug)
+    3: { outer: '#a8a878', inner: '#deeed6', core: '#ffffff' }, // Plain (Normal)
+    4: { outer: '#7038f8', inner: '#442434', core: '#c084fc' }, // Fog (Ghost)
+    5: { outer: '#c03028', inner: '#d04648', core: '#fef08a' }, // Storm (Fighting)
+    6: { outer: '#8595a1', inner: '#b8b8d0', core: '#ffffff' }, // Mineral (Steel)
+    7: { outer: '#98d8d8', inner: '#cfe9f7', core: '#67e8f9' }, // Glacier (Ice)
+    8: { outer: '#7038f8', inner: '#d27d2c', core: '#fbbf24' }, // Rising (Dragon)
+    9: { outer: '#854c30', inner: '#b45309', core: '#f59e0b' }, // Boulder (Rock)
+    10: { outer: '#30346d', inner: '#4d9be6', core: '#a5f3fc' }, // Cascade (Water)
+    11: { outer: '#b45309', inner: '#dad45e', core: '#fef08a' }, // Thunder (Electric)
+    12: { outer: '#346524', inner: '#6daa2c', core: '#ec4899' }, // Rainbow (Grass)
+    13: { outer: '#442434', inner: '#9333ea', core: '#f43f5e' }, // Soul (Poison)
+    14: { outer: '#9333ea', inner: '#f43f5e', core: '#fef08a' }, // Marsh (Psychic)
+    15: { outer: '#b91c1c', inner: '#d27d2c', core: '#fbbf24' }, // Volcano (Fire)
+    16: { outer: '#b45309', inner: '#346524', core: '#38bdf8' }, // Earth (Ground/Champion)
+  };
+
+  const scheme = badgeColors[order] ?? { outer: '#b45309', inner: '#f59e0b', core: '#fef08a' };
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+      className={`inline-block shrink-0 ${!defeated ? 'grayscale opacity-35' : ''} ${className}`}
+      {...props}
+    >
+      {/* Outer faceted metal crest */}
+      <rect x="5" y="1" width="6" height="1" fill={scheme.outer} />
+      <rect x="3" y="2" width="10" height="2" fill={scheme.outer} />
+      <rect x="2" y="4" width="12" height="8" fill={scheme.outer} />
+      <rect x="3" y="12" width="10" height="2" fill={scheme.outer} />
+      <rect x="5" y="14" width="6" height="1" fill={scheme.outer} />
+
+      {/* Gem inlay */}
+      <rect x="4" y="4" width="8" height="8" fill={scheme.inner} />
+
+      {/* Center jewel core & specular highlight */}
+      <rect x="6" y="6" width="4" height="4" fill={scheme.core} />
+      <rect x="5" y="5" width="2" height="2" fill="#ffffff" opacity="0.9" />
+    </svg>
+  );
+};

@@ -110,27 +110,25 @@ const WorldMap: React.FC<WorldMapProps> = ({ activeTheme, onSelect }) => {
                             style={{ top: spot.top, left: spot.left }}
                             title={getRegionName(spot.theme, spot.label)}
                         >
-                            {/* Pulse ring when active */}
+                            {/* Diamond pin when active */}
                             {isActive && (
                                 <span
-                                    className="absolute inset-0 rounded-full animate-ping opacity-60"
-                                    style={{ backgroundColor: spot.color, transform: 'scale(1.8)' }}
+                                    className="absolute inset-0 rotate-45 border-2 animate-pulse"
+                                    style={{ borderColor: spot.color, transform: 'scale(1.5) rotate(45deg)' }}
                                 />
                             )}
 
-                            {/* Dot */}
+                            {/* Diamond Map Pin */}
                             <span
-                                className="relative flex items-center justify-center rounded-full transition-all duration-200"
+                                className="relative flex items-center justify-center rotate-45 transition-all duration-200 border-2"
                                 style={{
-                                    width: isActive || isHovered ? '18px' : '12px',
-                                    height: isActive || isHovered ? '18px' : '12px',
+                                    width: isActive || isHovered ? '16px' : '11px',
+                                    height: isActive || isHovered ? '16px' : '11px',
                                     backgroundColor: spot.color,
+                                    borderColor: '#ffffff',
                                     boxShadow: isActive
-                                        ? `0 0 12px 4px ${spot.color}`
-                                        : isHovered
-                                            ? `0 0 8px 2px ${spot.color}`
-                                            : `0 0 4px 1px ${spot.color}88`,
-                                    border: '2px solid white',
+                                        ? '2px 2px 0 0 rgba(0,0,0,0.4)'
+                                        : '1px 1px 0 0 rgba(0,0,0,0.3)',
                                 }}
                             />
 

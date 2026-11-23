@@ -99,7 +99,7 @@ const Card: React.FC<CardProps> = ({
               {title}
             </h2>
             <span
-              className="text-xs font-mono px-2 py-0.5 border shrink-0"
+              className="text-[11px] font-pixel px-2 py-0.5 border shrink-0"
               style={{
                 backgroundColor: "var(--ws-paper-alt)",
                 borderColor: "var(--ws-border-soft)",

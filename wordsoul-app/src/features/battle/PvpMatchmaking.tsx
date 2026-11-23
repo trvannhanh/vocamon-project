@@ -134,26 +134,25 @@ export default function PvpMatchmaking() {
         return (
             <AppendixPageFrame title={t('matchmaking.title')} subtitle={t('matchmaking.subtitle')} backPath="/pvp">
                 <div className="max-w-md mx-auto py-8 flex flex-col items-center gap-6 font-noto">
-                    {/* Animated radar rings */}
+                    {/* Animated scrying rune beacon */}
                     <div className="relative w-36 h-36 flex items-center justify-center">
                         {[0, 1, 2].map(i => (
                             <div
                                 key={i}
-                                className="absolute rounded-full border-2 opacity-35 animate-ping"
+                                className="absolute rotate-45 border-2 opacity-35 animate-pulse"
                                 style={{
                                     borderColor: 'var(--ws-soul)',
-                                    width: `${72 + i * 32}px`,
-                                    height: `${72 + i * 32}px`,
-                                    animationDelay: `${i * 0.5}s`,
-                                    animationDuration: '2s',
+                                    width: `${64 + i * 28}px`,
+                                    height: `${64 + i * 28}px`,
+                                    animationDelay: `${i * 0.4}s`,
                                 }}
                             />
                         ))}
                         <div
-                            className="w-16 h-16 rounded-full border-2 flex items-center justify-center text-3xl"
+                            className="w-16 h-16 border-2 flex items-center justify-center pixel-frame-raised"
                             style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-soul)' }}
                         >
-                            <PixelSwordIcon size={30} className="text-[var(--ws-soul)]" />
+                            <PixelSwordIcon size={28} className="text-[var(--ws-soul)]" />
                         </div>
                     </div>
 
@@ -239,7 +238,7 @@ export default function PvpMatchmaking() {
             <AppendixPageFrame title={t('matchmaking.title')} backPath="/pvp">
                 <div className="max-w-md mx-auto py-16 flex flex-col items-center gap-4 font-noto">
                     <div
-                        className="w-10 h-10 rounded-full border-4 border-t-transparent animate-spin"
+                        className="w-10 h-10 border-4 border-t-transparent animate-spin"
                         style={{ borderColor: 'var(--ws-soul)', borderTopColor: 'transparent' }}
                     />
                     <p className="font-pixel text-xs animate-pulse" style={{ color: 'var(--ws-ink-muted)' }}>

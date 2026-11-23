@@ -17,6 +17,7 @@ import {
     FillInBlankInput,
 } from './components';
 import type { SpriteState } from './components';
+import { PixelAntennaIcon } from '../../shared/components/pixel-icons/PixelIcons';
 
 export default function PvpBattleArena() {
     const { t } = useTranslation('pvp');
@@ -90,8 +91,10 @@ export default function PvpBattleArena() {
     if (state.phase === 'connecting') {
         return (
             <div className="h-screen w-full desk-bg overflow-hidden flex items-center justify-center p-4">
-                <div className="double-ink rounded-lg px-8 py-7 text-center max-w-sm w-full">
-                    <div className="text-4xl mb-4 animate-pulse">📡</div>
+                <div className="double-ink px-8 py-7 text-center max-w-sm w-full">
+                    <div className="flex justify-center mb-4">
+                        <PixelAntennaIcon size={36} className="animate-pulse" style={{ color: 'var(--ws-soul)' }} />
+                    </div>
                     <p className="font-press text-xs animate-pulse" style={{ color: 'var(--ws-ink)' }}>
                         {t('arena.connecting')}
                     </p>
@@ -103,13 +106,13 @@ export default function PvpBattleArena() {
     if (state.phase === 'error') {
         return (
             <div className="h-screen w-full desk-bg overflow-hidden flex items-center justify-center p-4">
-                <div className="double-ink rounded-lg p-7 text-center max-w-sm w-full">
+                <div className="double-ink p-7 text-center max-w-sm w-full">
                     <p className="font-noto font-semibold text-sm mb-5" style={{ color: 'var(--ws-crimson)' }}>
                         {state.errorMsg}
                     </p>
                     <button
                         onClick={() => navigate('/pvp')}
-                        className="desk-tool font-pixel text-xs font-bold rounded px-4 py-2 cursor-pointer"
+                        className="desk-tool font-pixel text-xs font-bold px-4 py-2 cursor-pointer"
                     >
                         {t('arena.back_to_lobby')}
                     </button>
@@ -121,13 +124,13 @@ export default function PvpBattleArena() {
     if (state.phase === 'waiting' && state.totalRounds === 0) {
         return (
             <div className="h-screen w-full desk-bg overflow-hidden flex flex-col items-center justify-center p-4">
-                <div className="double-ink rounded-lg p-7 sm:p-9 max-w-md w-full text-center space-y-6">
+                <div className="double-ink p-7 sm:p-9 max-w-md w-full text-center space-y-6">
                     <h1 className="font-press text-lg sm:text-xl" style={{ color: 'var(--ws-soul)' }}>
                         {t('arena.waiting_title')}
                     </h1>
                     
                     {roomCode && (
-                        <div className="ledger-box border-2 rounded p-6" style={{ borderColor: 'var(--ws-soul)' }}>
+                        <div className="ledger-box border-2 p-6" style={{ borderColor: 'var(--ws-soul)' }}>
                             <p className="font-pixel text-xs mb-3 uppercase tracking-wider" style={{ color: 'var(--ws-ink-muted)' }}>
                                 {t('arena.room_code_label')}
                             </p>
@@ -141,13 +144,13 @@ export default function PvpBattleArena() {
                     )}
                     
                     <div className="flex gap-2 items-center justify-center font-pixel text-xs animate-pulse" style={{ color: 'var(--ws-ink-muted)' }}>
-                        <div className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--ws-soul)' }} />
+                        <div className="w-2 h-2" style={{ backgroundColor: 'var(--ws-soul)' }} />
                         <span>{state.waitingMessage}</span>
                     </div>
                     
                     <button
                         onClick={() => navigate('/pvp')}
-                        className="desk-tool px-5 py-2 rounded font-pixel text-xs font-bold cursor-pointer"
+                        className="desk-tool px-5 py-2 font-pixel text-xs font-bold cursor-pointer"
                     >
                         {t('arena.cancel_leave')}
                     </button>
@@ -174,7 +177,7 @@ export default function PvpBattleArena() {
                 />
             )}
 
-            <div className="double-ink relative w-full max-w-[1680px] h-full rounded-lg overflow-hidden flex flex-col">
+            <div className="double-ink relative w-full max-w-[1680px] h-full overflow-hidden flex flex-col">
                 {/* ── BATTLEFIELD (Top Scenic Viewport) ─────────────────────────────── */}
                 <div
                     className="relative flex-1 min-h-[240px] w-full overflow-hidden border-b-2"
@@ -193,7 +196,7 @@ export default function PvpBattleArena() {
                         <div className="mt-1.5 flex flex-col gap-1">
                             <PartyBalls pets={state.p2Pets} />
                             {state.opponent && (
-                                <div className="bg-black/60 border border-white/25 rounded px-2.5 py-0.5 mt-0.5 inline-block w-fit">
+                                <div className="bg-black/60 border border-white/25 px-2.5 py-0.5 mt-0.5 inline-block w-fit">
                                     <span className="font-pixel text-xs font-bold text-white">{state.opponent.name}</span>
                                 </div>
                             )}
@@ -217,7 +220,7 @@ export default function PvpBattleArena() {
                         {p1Active && <Nameplate pet={p1Active} flipped />}
                         <div className="mt-1.5 flex flex-col items-end gap-1">
                             <PartyBalls pets={state.p1Pets} flipped />
-                            <div className="bg-black/60 border border-white/25 rounded px-2.5 py-0.5 mt-0.5 inline-block">
+                            <div className="bg-black/60 border border-white/25 px-2.5 py-0.5 mt-0.5 inline-block">
                                 <span className="font-pixel text-xs text-white">{user?.username || t('arena.you_fallback')}</span>
                             </div>
                         </div>
@@ -250,7 +253,7 @@ export default function PvpBattleArena() {
                                 />
                             </div>
                             <div
-                                className={`shrink-0 px-2.5 py-1 rounded border font-pixel text-xs font-bold ${(q.roundIndex ?? 0) >= 9 ? 'animate-pulse' : ''}`}
+                                className={`shrink-0 px-2.5 py-1 border font-pixel text-xs font-bold ${(q.roundIndex ?? 0) >= 9 ? 'animate-pulse' : ''}`}
                                 style={
                                     (q.roundIndex ?? 0) >= 9
                                         ? {
@@ -284,23 +287,23 @@ export default function PvpBattleArena() {
                     {/* Waiting overlay inside UI panel */}
                     {state.phase === 'waiting' && state.totalRounds > 0 ? (
                         <div
-                            className="ledger-box rounded border-2 p-6 flex flex-col items-center justify-center text-center"
+                            className="ledger-box border-2 p-6 flex flex-col items-center justify-center text-center"
                             style={{ borderColor: 'var(--ws-soul)' }}
                         >
                             <p className="font-pixel text-xs font-bold mb-3 uppercase animate-pulse" style={{ color: 'var(--ws-soul)' }}>
                                 {state.waitingMessage}
                             </p>
-                            <div className="flex gap-1.5 justify-center">
-                                <span className="w-1.5 h-1.5 rounded-full animate-bounce" style={{ backgroundColor: 'var(--ws-soul)' }} />
-                                <span className="w-1.5 h-1.5 rounded-full animate-bounce" style={{ backgroundColor: 'var(--ws-soul)', animationDelay: '0.15s' }} />
-                                <span className="w-1.5 h-1.5 rounded-full animate-bounce" style={{ backgroundColor: 'var(--ws-soul)', animationDelay: '0.3s' }} />
+                            <div className="flex gap-2 justify-center">
+                                <span className="w-2 h-2 animate-pulse" style={{ backgroundColor: 'var(--ws-soul)' }} />
+                                <span className="w-2 h-2 animate-pulse" style={{ backgroundColor: 'var(--ws-soul)', animationDelay: '0.15s' }} />
+                                <span className="w-2 h-2 animate-pulse" style={{ backgroundColor: 'var(--ws-soul)', animationDelay: '0.3s' }} />
                             </div>
                         </div>
                     ) : q ? (
                         <>
                             {/* Question box */}
                             <div
-                                className="ledger-box rounded border-2 p-3.5 sm:p-4 mb-3"
+                                className="ledger-box border-2 p-3.5 sm:p-4 mb-3"
                                 style={{ borderColor: 'var(--ws-border)' }}
                             >
                                 {q.questionType === 'MultipleChoice' ? (
@@ -348,7 +351,7 @@ export default function PvpBattleArena() {
                                                 key={i}
                                                 onClick={() => !state.answered && handleChoice(opt)}
                                                 disabled={state.answered}
-                                                className={`relative p-3 rounded border-2 text-left font-noto font-medium text-xs sm:text-sm transition-all duration-100 active:scale-95 cursor-pointer ${state.answered
+                                                className={`relative p-3 border-2 text-left font-noto font-medium text-xs sm:text-sm transition-all duration-100 active:scale-95 cursor-pointer ${state.answered
                                                     ? 'opacity-45 cursor-not-allowed'
                                                     : 'hover:border-[var(--ws-soul)] hover:bg-[var(--ws-soul-soft)]'
                                                     }`}
@@ -359,7 +362,7 @@ export default function PvpBattleArena() {
                                                 }}
                                             >
                                                 <span
-                                                    className="inline-block w-6 h-6 rounded text-center mr-2 font-pixel text-xs leading-6 border"
+                                                    className="inline-block w-6 h-6 text-center mr-2 font-pixel text-xs leading-6 border"
                                                     style={{
                                                         backgroundColor: 'var(--ws-paper)',
                                                         borderColor: 'var(--ws-border-soft)',
@@ -384,7 +387,7 @@ export default function PvpBattleArena() {
                         </>
                     ) : (
                         <div
-                            className="ledger-box rounded border-2 p-4 flex flex-col items-center justify-center min-h-[100px]"
+                            className="ledger-box border-2 p-4 flex flex-col items-center justify-center min-h-[100px]"
                             style={{ borderColor: 'var(--ws-border-soft)' }}
                         >
                             <span className="font-pixel text-xs animate-pulse" style={{ color: 'var(--ws-soul)' }}>
