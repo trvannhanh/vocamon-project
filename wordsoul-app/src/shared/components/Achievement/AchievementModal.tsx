@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import type { UserAchievementDto } from '../../../types/AchievementDto';
 import { claimAchievement } from '../../../services/achievement';
+import { PixelTrophyIcon, PixelLockIcon } from '../pixel-icons/PixelIcons';
 
 interface AchievementModalProps {
     achievement: UserAchievementDto;
@@ -71,7 +72,7 @@ const AchievementModal: React.FC<AchievementModalProps> = ({
                     <AnimatePresence>
                         {showSuccess && (
                             <motion.div
-                                className="absolute inset-0 flex flex-col items-center justify-center bg-yellow-400/20 rounded-2xl z-20"
+                                className="absolute inset-0 flex flex-col items-center justify-center bg-yellow-400/20 border-2 border-yellow-400/80 z-20"
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
                                 exit={{ opacity: 0 }}
@@ -96,13 +97,14 @@ const AchievementModal: React.FC<AchievementModalProps> = ({
                                     />
                                 ))}
                                 <motion.div
-                                    className="font-pixel text-yellow-300 text-xl drop-shadow-lg"
+                                    className="font-pixel text-yellow-300 text-xl drop-shadow-lg flex items-center gap-2"
                                     initial={{ scale: 0.5, opacity: 0 }}
                                     animate={{ scale: 1.2, opacity: 1 }}
                                     exit={{ opacity: 0 }}
                                     transition={{ type: 'spring', stiffness: 300 }}
                                 >
-                                    🏆 {t('achievements.claim_success')}
+                                    <PixelTrophyIcon size={24} className="text-yellow-300" />
+                                    <span>{t('achievements.claim_success')}</span>
                                 </motion.div>
                             </motion.div>
                         )}
@@ -119,10 +121,12 @@ const AchievementModal: React.FC<AchievementModalProps> = ({
                     </button>
 
                     {/* Lock / trophy icon */}
-                    <div className="text-center mb-3">
-                        <span className="text-4xl">
-                            {achievement.isCompleted ? '🏆' : '🔒'}
-                        </span>
+                    <div className="flex justify-center mb-3">
+                        {achievement.isCompleted ? (
+                            <PixelTrophyIcon size={40} className="text-amber-500" />
+                        ) : (
+                            <PixelLockIcon size={40} className="text-zinc-500" />
+                        )}
                     </div>
 
                     {/* Title */}
@@ -216,7 +220,7 @@ const AchievementModal: React.FC<AchievementModalProps> = ({
                             : isClaimed
                                 ? t('achievements.claimed')
                                 : achievement.isCompleted
-                                    ? `${t('achievements.claim_reward_btn')} 🎁`
+                                    ? t('achievements.claim_reward_btn')
                                     : t('achievements.incomplete_btn')}
                     </button>
                 </motion.div>

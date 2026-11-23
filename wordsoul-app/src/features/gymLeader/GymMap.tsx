@@ -6,6 +6,7 @@ import { fetchGyms } from '../../services/gym';
 import type { GymLeaderDto } from '../../types/GymTypes';
 import { GymStatus } from '../../types/GymTypes';
 import { translatePetType } from '../../shared/utils/i18nBridge';
+import { PixelCreatureIcon } from '../../shared/components/pixel-icons/PixelIcons';
 
 // ── Johto & Kanto Gym theme colors & type icons ─────────────────────────────────
 const GYM_THEMES: Record<number, { color: string; glow: string; type: string; emoji: string }> = {
@@ -215,7 +216,7 @@ export default function GymMap() {
                   {gym.avatarUrl ? (
                     <img src={gym.avatarUrl} alt={gym.name} className="w-full h-full object-cover pixel-art" />
                   ) : (
-                    theme.emoji
+                    <PixelCreatureIcon size={24} style={{ color: theme.color }} />
                   )}
                 </div>
                 <div className="min-w-0">

@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { BattleResultDto } from '../../types/GymTypes';
 import { AppendixPageFrame } from '../../shared/components/book-shell';
+import { PixelTrophyIcon, PixelSwordIcon, PixelMedalIcon } from '../../shared/components/pixel-icons/PixelIcons';
 
 const THEME_COLORS: Record<number, string> = {
   1: '#a0c8f0', 2: '#a8b820', 3: '#a8a878', 4: '#705898',
@@ -72,7 +73,13 @@ export default function GymResult() {
           className={`w-full double-ink p-6 text-center transition-all duration-500 ${animate ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}
           style={{ background: 'var(--ws-paper-alt)', borderColor: accentColor }}
         >
-          <div className="text-4xl mb-2">{isVictory ? '🏆' : '⚔'}</div>
+          <div className="flex justify-center mb-2">
+            {isVictory ? (
+              <PixelTrophyIcon size={40} className="text-amber-500" />
+            ) : (
+              <PixelSwordIcon size={40} className="text-zinc-400" />
+            )}
+          </div>
           <h2 className="font-display-serif text-xl font-bold mb-1" style={{ color: accentColor }}>
             {isVictory ? t('result.victory') : t('result.defeat')}
           </h2>
@@ -120,7 +127,7 @@ export default function GymResult() {
                   {badgeImageUrl ? (
                     <img src={badgeImageUrl} alt={badgeName} className="w-6 h-6 object-contain pixel-art" />
                   ) : (
-                    <span className="text-xl">🏅</span>
+                    <PixelMedalIcon size={24} className="text-amber-500" />
                   )}
                   <span className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-ink)' }}>{t('result.badge_earned', { name: badgeName })}</span>
                 </div>

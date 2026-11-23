@@ -169,7 +169,7 @@ const PetList = () => {
       {/* Bulk create */}
       <div className="mb-6">
         <input type="file" multiple onChange={(e) => setBulkPets(Array.from(e.target.files || []))} />
-        <button onClick={handleCreateBulkPets} className="bg-purple-500 text-white p-2 rounded ml-2">{t('admin.create_bulk_pets')}</button>
+        <button onClick={handleCreateBulkPets} className="bg-amber-600 hover:bg-amber-500 text-white p-2 rounded ml-2 font-pixel text-xs">{t('admin.create_bulk_pets')}</button>
       </div>
       <table className="min-w-full divide-y divide-gray-200">
         <tbody>

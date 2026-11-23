@@ -6,6 +6,7 @@ import { connectMatchmakingHub, disconnectBattleHub } from './services/battleHub
 import { joinMatchmakingQueue, leaveMatchmakingQueue } from '../../services/pvp';
 import { ACCESS_TOKEN_KEY, getToken } from '../../helpers/authHelpers';
 import { AppendixPageFrame } from '../../shared/components/book-shell';
+import { PixelSwordIcon, PixelCreatureIcon, PixelClockIcon } from '../../shared/components/pixel-icons/PixelIcons';
 
 type MatchState = 'connecting' | 'searching' | 'found' | 'error' | 'timeout' | 'cancelled';
 
@@ -152,7 +153,7 @@ export default function PvpMatchmaking() {
                             className="w-16 h-16 rounded-full border-2 flex items-center justify-center text-3xl"
                             style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-soul)' }}
                         >
-                            ⚔
+                            <PixelSwordIcon size={30} className="text-[var(--ws-soul)]" />
                         </div>
                     </div>
 
@@ -191,7 +192,7 @@ export default function PvpMatchmaking() {
                                 className="w-10 h-10 border-2 flex items-center justify-center text-base"
                                 style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-soul)' }}
                             >
-                                🐾
+                                <PixelCreatureIcon size={18} className="text-[var(--ws-soul)]" />
                             </div>
                         ))}
                     </div>
@@ -218,7 +219,9 @@ export default function PvpMatchmaking() {
         return (
             <AppendixPageFrame title={t('matchmaking.title')} backPath="/pvp">
                 <div className="max-w-md mx-auto py-16 flex flex-col items-center gap-4 text-center font-noto">
-                    <div className="text-5xl animate-bounce">⚔</div>
+                    <div className="flex justify-center mb-1">
+                        <PixelSwordIcon size={48} className="text-[var(--ws-emerald)] animate-pulse" />
+                    </div>
                     <h2 className="font-display-serif text-2xl font-bold" style={{ color: 'var(--ws-emerald)' }}>
                         {t('matchmaking.found_title')}
                     </h2>
@@ -253,7 +256,9 @@ export default function PvpMatchmaking() {
             <AppendixPageFrame title={t('matchmaking.timeout_frame_title')} backPath="/pvp">
                 <div className="max-w-sm mx-auto py-10 flex flex-col items-center gap-5 text-center font-noto">
                     <div className="double-ink p-6 w-full space-y-3" style={{ background: 'var(--ws-paper-alt)' }}>
-                        <div className="text-4xl">⏳</div>
+                        <div className="flex justify-center mb-1">
+                            <PixelClockIcon size={40} className="text-[var(--ws-amber)]" />
+                        </div>
                         <h2 className="font-display-serif text-lg font-bold" style={{ color: 'var(--ws-amber)' }}>
                             {t('matchmaking.timeout_title')}
                         </h2>

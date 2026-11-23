@@ -9,6 +9,7 @@ import { getBattleHistory, getBattleHistoryDetail } from '../../services/pvp';
 import type { BattleHistoryEntryDto, BattleHistoryDetailDto } from '../../services/pvp';
 import { AppendixPageFrame } from '../../shared/components/book-shell';
 import { translateTheme } from '../../shared/utils/i18nBridge';
+import { PixelMedalIcon } from '../../shared/components/pixel-icons/PixelIcons';
 
 
 const THEME_COLORS: Record<string, string> = {
@@ -17,13 +18,6 @@ const THEME_COLORS: Record<string, string> = {
   Business: '#b8b8d0', Science: '#f85888', Art: '#a8b820', Communication: '#6890f0',
   Mystery: '#705898', Dark: '#705848', Academic: '#98d8d8',
   Challenge: '#b8a038', TrapWords: '#a040a0', System: '#7038f8', Custom: '#a8a8a8',
-};
-const THEME_EMOJI: Record<string, string> = {
-  DailyLife: '⭐', Nature: '🌿', Food: '🔥', Weather: '🦅',
-  Technology: '⚡', Travel: '🏜️', Health: '✨', Sports: '🥋',
-  Business: '⚙️', Science: '🔮', Art: '🐛', Communication: '💧',
-  Mystery: '👻', Dark: '🌙', Academic: '❄️',
-  Challenge: '🪨', TrapWords: '☠️', System: '🐉', Custom: '👑',
 };
 
 function useCooldownTimer(cooldownEndsAt?: string) {
@@ -263,7 +257,7 @@ export default function GymDetail() {
             {gym.avatarUrl ? (
               <img src={gym.avatarUrl} alt={gym.name} className="w-full h-full object-cover pixel-art" />
             ) : (
-              THEME_EMOJI[gym.theme] ?? '🏅'
+              <PixelMedalIcon size={36} className="text-amber-500" />
             )}
           </div>
           <div className="text-center sm:text-left min-w-0 flex-1">

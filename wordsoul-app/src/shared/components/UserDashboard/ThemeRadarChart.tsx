@@ -15,25 +15,6 @@ import { translateTheme } from '../../utils/i18nBridge';
 
 ChartJS.register(RadialLinearScale, PointElement, LineElement, Filler, Tooltip, Legend);
 
-const themeEmoji: Record<string, string> = {
-  DailyLife: '🏠',
-  Nature: '🌿',
-  Weather: '❄️',
-  Food: '🍜',
-  Technology: '⚡',
-  Travel: '✈️',
-  Health: '💖',
-  Sports: '🥊',
-  Business: '⚙️',
-  Science: '🔮',
-  Art: '🐉',
-  Mystery: '👻',
-  Dark: '🌑',
-  Custom: '🔥',
-  Challenge: '🪨',
-  Poison: '☠️',
-};
-
 interface ThemeRadarChartProps {
   preferences: ThemePreferenceDto[];
 }
@@ -63,7 +44,7 @@ const ThemeRadarChart: React.FC<ThemeRadarChartProps> = ({ preferences }) => {
   }
 
   const labels = preferences.map(
-    (p) => `${themeEmoji[p.theme] ?? '📚'} ${translateTheme(p.theme)}`,
+    (p) => translateTheme(p.theme),
   );
   const values = preferences.map((p) => p.completedSessionsCount);
   const maxVal = Math.max(...values, 1);

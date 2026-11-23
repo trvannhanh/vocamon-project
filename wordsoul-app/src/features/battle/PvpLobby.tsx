@@ -15,6 +15,13 @@ import type {
     BattleHistoryEntryDto,
     BattleHistoryDetailDto,
 } from '../../services/pvp';
+import {
+    PixelTrophyIcon,
+    PixelSwordIcon,
+    PixelUserIcon,
+    PixelCrownIcon,
+    PixelMedalIcon,
+} from '../../shared/components/pixel-icons/PixelIcons';
 
 const TIER_COLORS: Record<string, { color: string }> = {
     Bronze: { color: '#b4742a' },
@@ -24,8 +31,16 @@ const TIER_COLORS: Record<string, { color: string }> = {
     Diamond: { color: 'var(--ws-emerald)' },
 };
 
-const TIER_ICONS: Record<string, string> = {
-    Bronze: '🥉', Silver: '🥈', Gold: '🥇', Platinum: '💎', Diamond: '👑',
+const renderTierIcon = (tier: string) => {
+    switch (tier) {
+        case 'Diamond': return <PixelCrownIcon size={24} className="text-emerald-400" />;
+        case 'Platinum': return <PixelMedalIcon size={24} className="text-cyan-400" />;
+        case 'Gold': return <PixelTrophyIcon size={24} className="text-amber-400" />;
+        case 'Silver': return <PixelMedalIcon size={24} className="text-zinc-300" />;
+        case 'Bronze':
+        default:
+            return <PixelMedalIcon size={24} className="text-amber-700" />;
+    }
 };
 
 const TIER_LABEL_KEYS: Record<string, 'tiers.Bronze' | 'tiers.Silver' | 'tiers.Gold' | 'tiers.Platinum' | 'tiers.Diamond'> = {
@@ -238,7 +253,7 @@ export default function PvpLobby() {
                         style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}
                     >
                         <div className="flex items-center gap-1.5" style={{ color: 'var(--ws-ink)' }}>
-                            <span>⚔</span>
+                            <PixelSwordIcon size={12} />
                             <span>{dmgText}</span>
                         </div>
                         {faintText && (
@@ -259,10 +274,10 @@ export default function PvpLobby() {
                 <div className="double-ink p-3.5" style={{ background: 'var(--ws-paper-alt)' }}>
                     <div className="flex items-center gap-3 mb-3">
                         <div
-                            className="w-11 h-11 shrink-0 flex items-center justify-center text-2xl border-2"
+                            className="w-11 h-11 shrink-0 flex items-center justify-center border-2"
                             style={{ background: 'var(--ws-paper)', borderColor: tierStyle.color }}
                         >
-                            {TIER_ICONS[ratingInfo.tier] ?? '🏆'}
+                            {renderTierIcon(ratingInfo.tier)}
                         </div>
                         <div>
                             <div className="font-pixel text-xs uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
@@ -745,8 +760,8 @@ export default function PvpLobby() {
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                                     {[
-                                        { data: detailData.p1, roleLabel: t('lobby.role_p1'), avatar: '👤' },
-                                        { data: detailData.p2, roleLabel: detailData.matchMode === 'PVE_SOLO' ? t('lobby.role_leader') : t('lobby.role_p2'), avatar: '⚔' },
+                                        { data: detailData.p1, roleLabel: t('lobby.role_p1'), avatar: <PixelUserIcon size={18} /> },
+                                        { data: detailData.p2, roleLabel: detailData.matchMode === 'PVE_SOLO' ? t('lobby.role_leader') : t('lobby.role_p2'), avatar: <PixelSwordIcon size={18} /> },
                                     ].map((side, sideIdx) => (
                                         <div
                                             key={sideIdx}

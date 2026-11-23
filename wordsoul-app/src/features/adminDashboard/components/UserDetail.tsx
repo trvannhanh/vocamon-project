@@ -103,7 +103,7 @@ const UserDetail = () => {
               <div className="mt-2">
                 <button
                   onClick={handleAssignRole}
-                  className="bg-indigo-600 text-white px-4 py-2 rounded-md hover:bg-indigo-700"
+                  className="bg-amber-600 text-white px-4 py-2 rounded-md hover:bg-amber-700 font-pixel text-xs"
                 >
                   {t('admin.assign_role')}
                 </button>
