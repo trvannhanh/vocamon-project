@@ -38,6 +38,7 @@ Trạng thái hợp lệ: `Chưa bắt đầu`, `Đang thực hiện`, `Bị ch�
 | **LRN-102** | Backend | Xác thực thuật toán SuperMemo-2 (`SRSAlgorithm.cs`) và lịch ôn tập | **Chưa bắt đầu** | Đảm bảo tính toán Ease Factor, Interval chính xác khi người dùng submit điểm phản xạ $q \in [0, 5]$. |
 | **LRN-103** | Web | Giao diện "Ôn tập hàng ngày" (Daily SRS Review Queue) | **Chưa bắt đầu** | Hiển thị danh sách từ vựng đến hạn ôn tập (`DueForReview`), thống kê số từ đã thuộc. |
 | **LRN-104** | API / Media | Tích hợp Azure Speech TTS cho phát âm từ vựng & câu ví dụ | **Chưa bắt đầu** | Đảm bảo phát âm chuẩn US-UK, lưu cache audio file (.mp3) tránh gọi lặp lại. |
+| **LRN-105** | Fullstack | Hệ thống Phản hồi theo loại lỗi & Sửa sai tại chỗ (Error-Aware Remediation) | **Hoàn thành** | Nhận diện lỗi gần đúng (Levenshtein NearMiss), nhầm từ trong phiên (WrongWord) và quên từ (Forgotten). Cho phép gõ lại ngay tại chỗ khi NearMiss mà không lùi stage, không phạt tỷ lệ bắt Pet. Bộ test 26/26 pass. |
 
 ---
 

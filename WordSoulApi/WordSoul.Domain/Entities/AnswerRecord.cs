@@ -27,6 +27,14 @@ namespace WordSoul.Domain.Entities
         public int HintCount { get; set; } = 0; // Số gợi ý đã sử dụng trong lần trả lời này
         public double ResponseTimeSeconds { get; set; } // Thời gian phản hồi tính bằng giây
         public double? CatchRateAfter { get; set; }
+
+        // Error-aware remediation (Adaptive Question Flow v3).
+        // Null for records created before v3; populated for error-aware sessions.
+        public AnswerOutcome? Outcome { get; set; }
+        public int? LevenshteinDistance { get; set; }
+        [MaxLength(100)]
+        public string? ConfusedWithWord { get; set; }
+
         [MaxLength(50)]
         public string? PetEffectBoundaryPolicyVersion { get; set; }
         [MaxLength(30)]
@@ -37,7 +45,4 @@ namespace WordSoul.Domain.Entities
         public string? AppliedPetEffectsJson { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
-
-    
-
 }

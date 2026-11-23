@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { QuestionTypeEnum, type QuizQuestionDto } from "../../../types/LearningSessionDto";
+import { QuestionTypeEnum, type AnswerSubmissionResult, type QuizQuestionDto } from "../../../types/LearningSessionDto";
 import { consumeHint } from "../../../services/user";
 
 interface AnswerScreenProps {
@@ -14,7 +14,7 @@ interface AnswerScreenProps {
     onResult?: (isCorrect: boolean) => void,
     responseTimeSeconds?: number,
     usedHintCount?: number
-  ) => Promise<boolean>;
+  ) => Promise<boolean | AnswerSubmissionResult>;
   /** Called when user explicitly confirms to go to next question */
   confirmAndNext?: () => void;
   showPopup: (question: QuizQuestionDto) => void;
@@ -37,7 +37,8 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
   comboCount = 0,
 }) => {
   const { t } = useTranslation("learning");
-  const [answerFeedback, setAnswerFeedback] = useState<"correct" | "wrong" | null>(null);
+  const [answerFeedback, setAnswerFeedback] = useState<"correct" | "wrong" | "near_miss" | null>(null);
+  const [nearMissHint, setNearMissHint] = useState<string | null>(null);
   const [showFeedback, setShowFeedback] = useState(false);
   /** true = waiting for user to click "Tiếp theo" before loading next question */
   const [waitingConfirm, setWaitingConfirm] = useState(false);
@@ -67,6 +68,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
       setWaitingConfirm(false);
       setShowFeedback(false);
       setAnswerFeedback(null);
+      setNearMissHint(null);
       setShowXpFloaty(false);
     }
   }, [question]);
@@ -91,13 +93,30 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
   const handleSubmitAnswer = async (answer: string) => {
     if (!question || waitingConfirm) return;
     const responseTimeSeconds = (Date.now() - startTimeRef.current) / 1000;
-    const isCorrect = await handleAnswer(
+    const res = await handleAnswer(
       question,
       answer,
       (result) => { onAnswerResult?.(result); },
       responseTimeSeconds,
       usedHint ? 1 : 0
     );
+
+    const isCorrect = typeof res === "boolean" ? res : res.isCorrect;
+    const allowRetry = typeof res === "object" && !!res.allowImmediateRetry;
+    const feedbackHint = typeof res === "object" ? res.feedbackHint : undefined;
+
+    if (allowRetry) {
+      // Near-miss (typo): prompt immediate in-place retry without regressing stage
+      setAnswerFeedback("near_miss");
+      setNearMissHint(feedbackHint || "Gần đúng rồi! Hãy kiểm tra lại chính tả.");
+      setShowFeedback(true);
+      if (inputRef.current) {
+        inputRef.current.focus();
+      }
+      return;
+    }
+
+    setNearMissHint(null);
     setUserAnswer("");
     setShowFeedback(true);
     setAnswerFeedback(isCorrect ? "correct" : "wrong");
@@ -177,14 +196,16 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
         borderColor: showFeedback
           ? answerFeedback === "correct"
             ? "#059669"
-            : "#dc2626"
+            : answerFeedback === "near_miss"
+              ? "var(--ws-brass)"
+              : "#dc2626"
           : "transparent",
         borderWidth: showFeedback ? 2 : 0,
       }}
       transition={{ duration: 0.2 }}
     >
       {/* Feedback sound */}
-      {showFeedback && (
+      {showFeedback && answerFeedback !== "near_miss" && (
         <audio
           autoPlay
           src={
@@ -197,22 +218,34 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
 
       {/* Answer content area */}
       <div className="flex-1 flex items-center justify-center relative p-3">
-        {/* Correct/Wrong banner */}
+        {/* Correct/Wrong/NearMiss banner */}
         <AnimatePresence>
           {showFeedback && (
             <motion.div
-              className="absolute top-2 left-1/2 -translate-x-1/2 z-10 font-pixel text-sm font-bold px-4 py-1 rounded-full border-2"
+              className="absolute top-2 left-1/2 -translate-x-1/2 z-10 font-pixel text-sm font-bold px-4 py-1 rounded-full border-2 text-center max-w-sm"
               style={{
                 backgroundColor: "var(--ws-paper)",
-                borderColor: answerFeedback === "correct" ? "var(--ws-emerald)" : "var(--ws-crimson)",
-                color: answerFeedback === "correct" ? "var(--ws-emerald)" : "var(--ws-crimson)",
+                borderColor: answerFeedback === "correct"
+                  ? "var(--ws-emerald)"
+                  : answerFeedback === "near_miss"
+                    ? "var(--ws-brass)"
+                    : "var(--ws-crimson)",
+                color: answerFeedback === "correct"
+                  ? "var(--ws-emerald)"
+                  : answerFeedback === "near_miss"
+                    ? "var(--ws-brass)"
+                    : "var(--ws-crimson)",
               }}
               initial={{ scale: 0, opacity: 0, y: -10 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0, opacity: 0 }}
               transition={{ duration: 0.25 }}
             >
-              {answerFeedback === "correct" ? t("answer.correct") : t("answer.incorrect")}
+              {answerFeedback === "correct"
+                ? t("answer.correct")
+                : answerFeedback === "near_miss"
+                  ? (nearMissHint ?? "Gần đúng rồi! Hãy kiểm tra lại.")
+                  : t("answer.incorrect")}
             </motion.div>
           )}
         </AnimatePresence>

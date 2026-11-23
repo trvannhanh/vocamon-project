@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import GameScreen from "./GameScreen";
 import AnswerScreen from "./AnswerScreen";
-import type { QuizQuestionDto } from "../../../types/LearningSessionDto";
+import type { AnswerSubmissionResult, QuizQuestionDto } from "../../../types/LearningSessionDto";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Gen 5 sprite URL helpers
@@ -84,7 +84,7 @@ interface ReviewLayoutProps {
         onResult?: (isCorrect: boolean) => void,
         responseTimeSeconds?: number,
         usedHintCount?: number
-    ) => Promise<boolean>;
+    ) => Promise<boolean | AnswerSubmissionResult>;
     /** Called when user explicitly confirms to go to next question */
     confirmAndNext: () => void;
     showPopup: (question: QuizQuestionDto) => void;

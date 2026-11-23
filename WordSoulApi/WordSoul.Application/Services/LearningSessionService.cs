@@ -985,9 +985,19 @@ namespace WordSoul.Application.Services
                     throw new InvalidOperationException(
                         $"Question type mismatch. Expected {expectedQuestionType}, received {request.QuestionType}.");
 
+                var allSessionVocabs = await _uow.SessionVocabulary
+                    .GetSessionVocabulariesBySessionIdAsync(sessionId, ct);
+                var allWords = allSessionVocabs
+                    .Select(GetPinnedVocabulary)
+                    .Select(v => v?.Word)
+                    .Where(w => !string.IsNullOrWhiteSpace(w))
+                    .Select(w => w!)
+                    .ToList();
+
                 // Academic truth is computed before any pet effect is resolved. Pet effects
                 // may change assistance or rewards, never this result or the flow transition.
-                var isCorrect = CheckAnswer(expectedQuestionType, request.Answer, vocab);
+                var verdict = EvaluateAnswer(expectedQuestionType, request.Answer, vocab, allWords);
+                var isCorrect = verdict.AcademicCorrect;
 
                 // Đảm bảo UserVocabularyProgress tồn tại
                 await EnsureUserVocabularyProgressAsync(userId, vocab.Id, ct);
@@ -1031,19 +1041,31 @@ namespace WordSoul.Application.Services
 
                 // Lưu AnswerRecord
                 // Cập nhật SessionVocabulary
-                var transition = flowPolicy.Evaluate(
-                    sessionVocab.CurrentStageIndex,
-                    isCorrect);
-                sessionVocab.IsCompleted = transition.IsCompleted;
-                sessionVocab.CurrentStageIndex = transition.IsCompleted
-                    ? flowPolicy.TotalStages
-                    : transition.NextStageIndex
-                        ?? throw new InvalidOperationException(
-                            "An incomplete flow transition must provide the next stage.");
+                var isNearMissRetry = verdict.Outcome == AnswerOutcome.NearMiss &&
+                    (session.Type == SessionType.Learning || flowStep.IsRemediation);
+
+                if (isNearMissRetry)
+                {
+                    // Near-miss (minor typo): keep current stage for immediate in-place retry
+                    sessionVocab.CurrentStageIndex = previousStageIndex;
+                    sessionVocab.IsCompleted = false;
+                }
+                else
+                {
+                    var transition = flowPolicy.Evaluate(
+                        sessionVocab.CurrentStageIndex,
+                        isCorrect);
+                    sessionVocab.IsCompleted = transition.IsCompleted;
+                    sessionVocab.CurrentStageIndex = transition.IsCompleted
+                        ? flowPolicy.TotalStages
+                        : transition.NextStageIndex
+                            ?? throw new InvalidOperationException(
+                                "An incomplete flow transition must provide the next stage.");
+                }
 
                 PetEffectCompositionDto? runtimePetEffects = null;
                 var appliedPetEffects = new List<AppliedLearningPetEffectDto>();
-                if (!isCorrect)
+                if (!isCorrect && !isNearMissRetry)
                 {
                     runtimePetEffects = await ResolvePinnedLearningEffectsAsync(session, ct);
                     var reducePenalty = runtimePetEffects is null
@@ -1074,7 +1096,7 @@ namespace WordSoul.Application.Services
                     sessionId,
                     vocab.Id,
                     request,
-                    isCorrect,
+                    verdict,
                     session.FlowVersion,
                     flowStep.Phase,
                     previousStageIndex,
@@ -1204,6 +1226,7 @@ namespace WordSoul.Application.Services
                     }
                 }
 
+                var feedbackHint = BuildFeedbackHint(verdict.Outcome, verdict.ConfusedWithWord);
                 var response = new SubmitAnswerResponseDto
                 {
                     IsCorrect = isCorrect,
@@ -1212,6 +1235,9 @@ namespace WordSoul.Application.Services
                     NewStageIndex = sessionVocab.CurrentStageIndex,
                     IsVocabularyCompleted = sessionVocab.IsCompleted,
                     CatchRate = session.CatchRate,
+                    AnswerOutcome = verdict.Outcome,
+                    FeedbackHint = feedbackHint,
+                    AllowImmediateRetry = isNearMissRetry,
                     PetEffectBoundaryPolicyVersion = LearningPetEffectBoundaryPolicy.ContractVersion,
                     PetEffectPolicyVersion = answerRecord.PetEffectPolicyVersion,
                     PetEffectCompositionVersion = answerRecord.PetEffectCompositionVersion,
@@ -1342,6 +1368,9 @@ namespace WordSoul.Application.Services
                 NewStageIndex = existingAnswer.ResultingLevel,
                 IsVocabularyCompleted = existingAnswer.IsVocabularyCompleted,
                 CatchRate = existingAnswer.CatchRateAfter,
+                AnswerOutcome = existingAnswer.Outcome,
+                FeedbackHint = BuildFeedbackHint(existingAnswer.Outcome, existingAnswer.ConfusedWithWord),
+                AllowImmediateRetry = existingAnswer.Outcome == AnswerOutcome.NearMiss,
                 PetEffectBoundaryPolicyVersion = existingAnswer.PetEffectBoundaryPolicyVersion
                     ?? LearningPetEffectBoundaryPolicy.ContractVersion,
                 PetEffectPolicyVersion = existingAnswer.PetEffectPolicyVersion,
@@ -1414,6 +1443,21 @@ namespace WordSoul.Application.Services
             return 1;
         }
 
+        private static AnswerVerdict EvaluateAnswer(
+            QuestionType questionType,
+            string answer,
+            Vocabulary vocab,
+            IReadOnlyList<string> allWords) =>
+            AnswerEvaluator.Evaluate(questionType, answer, vocab.Word, allWords);
+
+        private static string? BuildFeedbackHint(AnswerOutcome? outcome, string? confusedWithWord) => outcome switch
+        {
+            AnswerOutcome.NearMiss => "Gần đúng rồi! Hãy kiểm tra lại chính tả.",
+            AnswerOutcome.WrongWord when !string.IsNullOrWhiteSpace(confusedWithWord) =>
+                $"Bạn đang nhầm với từ '{confusedWithWord}'!",
+            _ => null
+        };
+
         // Helper: kiểm tra câu trả lời đúng sai dựa trên loại câu hỏi
         private static bool CheckAnswer(
             QuestionType questionType,
@@ -1485,7 +1529,7 @@ namespace WordSoul.Application.Services
             int sessionId,
             int vocabId,
             SubmitAnswerRequestDto request,
-            bool isCorrect,
+            AnswerVerdict verdict,
             int flowVersion,
             QuestionPhase questionPhase,
             int stageIndexBefore,
@@ -1509,7 +1553,10 @@ namespace WordSoul.Application.Services
                 StageIndexBefore = stageIndexBefore,
                 Answer = request.Answer,
                 AttemptCount = attempt + 1,
-                IsCorrect = isCorrect,
+                IsCorrect = verdict.AcademicCorrect,
+                Outcome = verdict.Outcome,
+                LevenshteinDistance = verdict.LevenshteinDistance,
+                ConfusedWithWord = verdict.ConfusedWithWord,
                 ResultingLevel = resultingLevel,
                 IsVocabularyCompleted = isVocabularyCompleted,
                 HintCount = request.HintCount,

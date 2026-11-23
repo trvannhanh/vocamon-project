@@ -1,4 +1,6 @@
-﻿namespace WordSoul.Application.DTOs.AnswerRecord
+﻿using WordSoul.Domain.Enums;
+
+namespace WordSoul.Application.DTOs.AnswerRecord
 {
     public class SubmitAnswerResponseDto
     {
@@ -8,10 +10,16 @@
         public int NewStageIndex { get; set; }
         public bool IsVocabularyCompleted { get; set; }
         public double? CatchRate { get; set; }
+
+        // Error-aware remediation (Adaptive Question Flow v3).
+        // Null for v1/v2 legacy; populated for error-aware evaluation.
+        public AnswerOutcome? AnswerOutcome { get; set; }
+        public string? FeedbackHint { get; set; }
+        public bool? AllowImmediateRetry { get; set; }
+
         public string PetEffectBoundaryPolicyVersion { get; set; } = string.Empty;
         public string? PetEffectPolicyVersion { get; set; }
         public string? PetEffectCompositionVersion { get; set; }
         public IReadOnlyList<AppliedLearningPetEffectDto> AppliedPetEffects { get; set; } = [];
-       
     }
 }

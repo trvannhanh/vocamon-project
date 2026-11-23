@@ -11,7 +11,7 @@ import MilestoneOverlay from "./components/MilestoneOverlay";
 import PokemonProgressBar from "./components/PetProgressBar";
 import BuffBadge from "./components/BuffBadge";
 import { useQuizSession } from "./hooks/useQuizSession";
-import type { QuizQuestionDto } from "../../types/LearningSessionDto";
+import type { AnswerSubmissionResult, QuizQuestionDto } from "../../types/LearningSessionDto";
 import type { PetDto } from "../../types/PetDto";
 import LoadingScreen from "./components/LoadingScreen";
 import { useAuth } from "../../hooks/Auth/useAuth";
@@ -242,7 +242,7 @@ const LearningSession: React.FC = () => {
       onResult?: (isCorrect: boolean) => void,
       responseTimeSeconds?: number,
       usedHintCount?: number
-    ): Promise<boolean> => {
+    ): Promise<AnswerSubmissionResult | boolean> => {
       return originalHandleAnswer(question, answer, onResult, responseTimeSeconds, usedHintCount);
     },
     [originalHandleAnswer]

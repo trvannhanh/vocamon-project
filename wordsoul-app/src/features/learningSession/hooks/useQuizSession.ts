@@ -3,7 +3,7 @@ import i18n from "../../../i18n";
 import { fetchQuizOfSession, completeLearningSession, completeReviewSession, answerQuiz } from "../../../services/learningSession";
 import { getCurrentUser } from "../../../services/user";
 import { fetchPetById } from "../../../services/pet";
-import { QuestionPhaseEnum, type AnswerResponseDto, type CompleteLearningSessionResponseDto, type CompleteReviewSessionResponseDto, type QuizQuestionDto } from "../../../types/LearningSessionDto";
+import { QuestionPhaseEnum, type AnswerResponseDto, type AnswerSubmissionResult, type CompleteLearningSessionResponseDto, type CompleteReviewSessionResponseDto, type QuizQuestionDto } from "../../../types/LearningSessionDto";
 import type { AnswerRequestDto } from "../../../types/LearningSessionDto";
 
 export const useQuizSession = (
@@ -155,7 +155,7 @@ export const useQuizSession = (
     onResult?: (isCorrect: boolean) => void,
     responseTimeSeconds?: number,
     usedHintCount = 0
-  ): Promise<boolean> => {
+  ): Promise<AnswerSubmissionResult> => {
     try {
       setLoading(true);
       setError(null);
@@ -185,6 +185,21 @@ export const useQuizSession = (
       if (response.catchRate !== undefined && response.catchRate !== null) {
         setCatchRate(response.catchRate);
       }
+
+      // If near-miss allows immediate retry, keep current state and prompt user to re-type
+      if (response.allowImmediateRetry) {
+        setLevelFeedback({
+          message: response.feedbackHint || i18n.t("learning:quiz.near_miss", "Gần đúng rồi! Hãy kiểm tra lại chính tả."),
+        });
+        setTimeout(() => setLevelFeedback(null), 3000);
+        return {
+          isCorrect: false,
+          allowImmediateRetry: true,
+          feedbackHint: response.feedbackHint,
+          answerOutcome: response.answerOutcome,
+        };
+      }
+
       // The answer is intentionally absent from recall-question payloads.
       // Reveal it only after the server has graded the submission.
       question.word = response.correctAnswer;
@@ -224,12 +239,20 @@ export const useQuizSession = (
 
       setTimeout(() => setLevelFeedback(null), 3000);
 
-      return response.isCorrect;
+      return {
+        isCorrect: response.isCorrect,
+        allowImmediateRetry: false,
+        feedbackHint: response.feedbackHint,
+        answerOutcome: response.answerOutcome,
+      };
     } catch (err) {
       setError(i18n.t("learning:quiz.process_error"));
       console.error("Answer error:", err);
       onResult?.(false);
-      return false;
+      return {
+        isCorrect: false,
+        allowImmediateRetry: false,
+      };
     } finally {
       setLoading(false);
     }

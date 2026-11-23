@@ -62,10 +62,20 @@ export interface AnswerResponseDto {
   newStageIndex: number; // 0-3: Flashcard → Listening
   isVocabularyCompleted: boolean;
   catchRate?: number;
+  answerOutcome?: AnswerOutcomeEnum | string;
+  feedbackHint?: string;
+  allowImmediateRetry?: boolean;
   petEffectBoundaryPolicyVersion: string;
   petEffectPolicyVersion?: string;
   petEffectCompositionVersion?: string;
   appliedPetEffects: AppliedLearningPetEffectDto[];
+}
+
+export interface AnswerSubmissionResult {
+  isCorrect: boolean;
+  allowImmediateRetry?: boolean;
+  feedbackHint?: string;
+  answerOutcome?: AnswerOutcomeEnum | string;
 }
 
 export interface AppliedLearningPetEffectDto {
@@ -111,6 +121,16 @@ export const QuestionTypeEnum = {
 } as const;
 
 export type QuestionTypeEnum = typeof QuestionTypeEnum[keyof typeof QuestionTypeEnum];
+
+export const AnswerOutcomeEnum = {
+  Correct: "Correct",
+  NearMiss: "NearMiss",
+  WrongWord: "WrongWord",
+  Forgotten: "Forgotten",
+} as const;
+
+export type AnswerOutcomeEnum =
+  typeof AnswerOutcomeEnum[keyof typeof AnswerOutcomeEnum];
 
 export const QuestionPhaseEnum = {
   Study: "Study",
