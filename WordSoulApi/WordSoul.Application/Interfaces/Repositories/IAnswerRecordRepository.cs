@@ -39,6 +39,9 @@ namespace WordSoul.Application.Interfaces.Repositories
         Task<List<AnswerRecord>> GetAllAnswerRecordAttemptsForVocabInSession(
             int sessionId, int vocabularyId, CancellationToken ct = default);
 
+        Task<List<AnswerRecord>> GetAnswerRecordsForSessionAsync(
+            int sessionId, CancellationToken cancellationToken = default);
+
         // ----------------------------- UPDATE -----------------------------
         Task<AnswerRecord> UpdateAnswerRecordAsync(
             AnswerRecord answerRecord,

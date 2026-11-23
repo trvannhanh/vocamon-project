@@ -430,7 +430,29 @@ namespace WordSoul.Application.Services
                     flowStep.IsRemediation));
             }
 
-            return questions.OrderBy(q => sessionVocabs.First(sv => sv.VocabularyId == q.VocabularyId).Order);
+                        // Lấy lịch sử AnswerRecord trong session để nhận diện các từ vừa bị trả lời sai
+            var sessionAnswerRecords = await _uow.AnswerRecord
+                .GetAnswerRecordsForSessionAsync(sessionId, ct);
+
+            var recentlyFailedVocabIds = sessionAnswerRecords
+                .GroupBy(ar => ar.VocabularyId)
+                .Where(g =>
+                {
+                    var latest = g.OrderByDescending(ar => ar.CreatedAt).First();
+                    return !latest.IsCorrect
+                        || latest.Outcome == AnswerOutcome.Forgotten
+                        || latest.Outcome == AnswerOutcome.WrongWord;
+                })
+                .Select(g => g.Key)
+                .ToHashSet();
+
+            // Sắp xếp câu hỏi ban đầu theo Order của SessionVocabulary
+            var orderedByOrder = questions
+                .OrderBy(q => sessionVocabs.First(sv => sv.VocabularyId == q.VocabularyId).Order)
+                .ToList();
+
+            // Áp dụng Spacing Effect (Expanding Retry) & Interleaving Effect
+            return QuestionInterleaver.Interleave(orderedByOrder, recentlyFailedVocabIds);
         }
 
         private static Vocabulary? GetPinnedVocabulary(SessionVocabulary sessionVocabulary)

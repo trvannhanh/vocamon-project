@@ -86,6 +86,16 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
                 .ToListAsync(cancellationToken);
         }
 
+
+        public async Task<List<AnswerRecord>> GetAnswerRecordsForSessionAsync(
+            int sessionId,
+            CancellationToken cancellationToken = default)
+        {
+            return await _context.AnswerRecords
+                .Where(ar => ar.LearningSessionId == sessionId)
+                .OrderByDescending(ar => ar.CreatedAt)
+                .ToListAsync(cancellationToken);
+        }
         //------------------------------- UPDATE -----------------------------------
         // Cập nhật AnswerRecord
         public async Task<AnswerRecord> UpdateAnswerRecordAsync(AnswerRecord answerRecord, CancellationToken cancellationToken = default)

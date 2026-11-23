@@ -105,6 +105,9 @@ namespace WordSoul.Tests.Services
             uowMock.SetupGet(x => x.LearningSession).Returns(sessionRepo.Object);
             uowMock.SetupGet(x => x.SessionVocabulary).Returns(sessionVocabRepo.Object);
             uowMock.SetupGet(x => x.AnswerRecord).Returns(answerRecordRepo.Object);
+            answerRecordRepo
+                .Setup(x => x.GetAnswerRecordsForSessionAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new List<AnswerRecord>());
             uowMock.SetupGet(x => x.UserVocabularySet).Returns(userVocabSetRepo.Object);
             uowMock.SetupGet(x => x.VocabularySet).Returns(vocabSetRepo.Object);
             uowMock.SetupGet(x => x.SetVocabulary).Returns(setVocabRepo.Object);
@@ -522,7 +525,7 @@ namespace WordSoul.Tests.Services
 
             result.Id.Should().Be(42);
             createdSession.Should().NotBeNull();
-            createdSession!.FlowVersion.Should().Be(QuestionFlowVersions.Current);
+            createdSession!.FlowVersion.Should().Be(QuestionFlowVersions.Adaptive);
             createdSession.SessionVocabularies.Should().ContainSingle();
             createdSession.SessionVocabularies.Single().ContentSnapshotJson.Should().Contain("Ephemeral");
             createdSession.SessionVocabularies.Single().ContentRevisionDigest.Should().HaveLength(64);
