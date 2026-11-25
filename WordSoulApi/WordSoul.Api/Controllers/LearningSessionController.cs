@@ -239,6 +239,53 @@ namespace WordSoulApi.Controllers
             }
         }
 
+        // PATCH: api/learning-sessions/{sessionId}/listening-mode : Tạm tắt hoặc bật lại câu hỏi Listening theo cooldown
+        [Authorize(Roles = "User")]
+        [HttpPatch("{sessionId:int}/listening-mode")]
+        public async Task<ActionResult<ListeningModeResponseDto>> SetListeningMode(
+            int sessionId,
+            [FromBody] UpdateListeningModeRequestDto request,
+            CancellationToken ct = default)
+        {
+            var userId = User.GetUserId();
+            if (userId == 0) return Unauthorized();
+
+            try
+            {
+                var result = await _learningSessionService.SetListeningModeAsync(
+                    userId,
+                    sessionId,
+                    request.IsMuted,
+                    ct);
+                return Ok(result);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                _logger.LogWarning(ex, "Unauthorized access for user {UserId}, session {SessionId}", userId, sessionId);
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                _logger.LogWarning(ex, "Session {SessionId} was not found", sessionId);
+                return NotFound(new { message = ex.Message });
+            }
+            catch (ArgumentException ex)
+            {
+                _logger.LogWarning(ex, "Invalid request for listening mode on user {UserId}, session {SessionId}", userId, sessionId);
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning(ex, "Cannot update listening mode on user {UserId}, session {SessionId}", userId, sessionId);
+                return Conflict(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error updating listening mode for user {UserId}, session {SessionId}", userId, sessionId);
+                return StatusCode(500, "Internal server error");
+            }
+        }
+
         private async Task<ActionResult<T>> ExecuteForSetAsync<T>(
             int vocaSetId,
             Func<int, Task<T>> action,

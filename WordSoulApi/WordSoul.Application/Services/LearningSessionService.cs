@@ -551,15 +551,69 @@ namespace WordSoul.Application.Services
                 throw new UnauthorizedAccessException("User does not have access to this session.");
             if (session.IsCompleted) return Enumerable.Empty<QuizQuestionDto>();
 
+            var user = _uow.User is null
+                ? null
+                : await _uow.User.GetUserByIdAsync(userId, ct);
+            var isListeningMuted = IsListeningCooldownActive(user, _timeProvider.UtcNow);
+
+            return await GetSessionQuestionsCoreAsync(session, isListeningMuted, ct);
+        }
+
+        public async Task<ListeningModeResponseDto> SetListeningModeAsync(
+            int userId,
+            int sessionId,
+            bool isMuted,
+            CancellationToken ct = default)
+        {
+            if (userId <= 0)
+                throw new ArgumentException("UserId must be greater than zero.", nameof(userId));
+            if (sessionId <= 0)
+                throw new ArgumentException("SessionId must be greater than zero.", nameof(sessionId));
+
+            var session = await _uow.LearningSession.GetLearningSessionByIdAsync(sessionId, ct)
+                ?? throw new KeyNotFoundException("Learning session not found.");
+            if (session.UserId != userId)
+                throw new UnauthorizedAccessException("User does not have access to this session.");
+            if (session.IsCompleted)
+                throw new InvalidOperationException("Cannot update listening mode for a completed session.");
+
+            DateTime? mutedUntilUtc = null;
+            if (isMuted)
+            {
+                var cooldownMinutes = Math.Clamp(
+                    await _sysConfig.GetValueAsync("ListeningMuteCooldownMinutes", 30, ct),
+                    1,
+                    1440);
+                mutedUntilUtc = _timeProvider.UtcNow.AddMinutes(cooldownMinutes);
+            }
+
+            await _uow.User.UpdateListeningMutedUntilAsync(userId, mutedUntilUtc, ct);
+            await _uow.SaveChangesAsync(ct);
+
+            var questions = (await GetSessionQuestionsCoreAsync(session, isMuted, ct)).ToList();
+
+            return new ListeningModeResponseDto
+            {
+                IsListeningMuted = isMuted,
+                ListeningMutedUntilUtc = mutedUntilUtc,
+                Questions = questions
+            };
+        }
+
+        private async Task<IReadOnlyList<QuizQuestionDto>> GetSessionQuestionsCoreAsync(
+            LearningSession session,
+            bool isListeningMuted,
+            CancellationToken ct)
+        {
             // Lấy tất cả từ vựng trong session
-            var sessionVocabs = await _uow.SessionVocabulary.GetSessionVocabulariesBySessionIdAsync(sessionId, ct);
+            var sessionVocabs = await _uow.SessionVocabulary.GetSessionVocabulariesBySessionIdAsync(session.Id, ct);
             // Lọc từ vựng chưa hoàn thành
             var incompleteVocabs = sessionVocabs.Where(sv => !sv.IsCompleted).ToList();
             // Nếu tất cả từ vựng đã hoàn thành, trả về rỗng
             if (!incompleteVocabs.Any())
             {
-                _logger.LogInformation("All vocabularies completed for session {SessionId}", sessionId);
-                return Enumerable.Empty<QuizQuestionDto>();
+                _logger.LogInformation("All vocabularies completed for session {SessionId}", session.Id);
+                return Array.Empty<QuizQuestionDto>();
             }
 
             // Tạo danh sách câu hỏi quiz từ từ vựng chưa hoàn thành
@@ -587,7 +641,8 @@ namespace WordSoul.Application.Services
                 var vocab = GetPinnedVocabulary(sv);
                 if (vocab == null) continue;
 
-                var flowStep = flowPolicy.GetStep(sv.CurrentStageIndex);
+                var baseStep = flowPolicy.GetStep(sv.CurrentStageIndex);
+                var flowStep = ResolveEffectiveFlowStep(baseStep, isListeningMuted);
                 questions.Add(CreateQuizQuestionDto(
                     vocab,
                     flowStep,
@@ -598,7 +653,7 @@ namespace WordSoul.Application.Services
 
                         // Lấy lịch sử AnswerRecord trong session để nhận diện các từ vừa bị trả lời sai
             var sessionAnswerRecords = await _uow.AnswerRecord
-                .GetAnswerRecordsForSessionAsync(sessionId, ct);
+                .GetAnswerRecordsForSessionAsync(session.Id, ct);
 
             var recentlyFailedVocabIds = sessionAnswerRecords
                 .GroupBy(ar => ar.VocabularyId)
@@ -871,6 +926,38 @@ namespace WordSoul.Application.Services
                 pattern,
                 "___",
                 System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        }
+
+        private static bool IsListeningCooldownActive(User? user, DateTime utcNow) =>
+            user?.ListeningMutedUntilUtc is DateTime mutedUntil && mutedUntil > utcNow;
+
+        private static bool IsListeningCooldownOrGraceActive(User? user, DateTime utcNow) =>
+            user?.ListeningMutedUntilUtc is DateTime mutedUntil &&
+            mutedUntil.AddMinutes(5) > utcNow;
+
+        private static FlowStep ResolveEffectiveFlowStep(
+            FlowStep baseStep,
+            bool useAudioFallback) =>
+            useAudioFallback && baseStep.QuestionType == QuestionType.Listening
+                ? baseStep with
+                {
+                    QuestionType = QuestionType.FillInBlank,
+                    Variant = QuestionVariant.RecallFromMeaning
+                }
+                : baseStep;
+
+        private static FlowStep ResolveEffectiveSubmitStep(
+            FlowStep baseStep,
+            SubmitAnswerRequestDto request,
+            User? user,
+            DateTime utcNow)
+        {
+            var canUseFallback = baseStep.QuestionType == QuestionType.Listening
+                && request.QuestionType == QuestionType.FillInBlank
+                && request.Variant == QuestionVariant.RecallFromMeaning
+                && IsListeningCooldownOrGraceActive(user, utcNow);
+
+            return ResolveEffectiveFlowStep(baseStep, canUseFallback);
         }
 
         //------------------------------------UPDATE-----------------------------------------
@@ -1211,8 +1298,16 @@ namespace WordSoul.Application.Services
                 var flowPolicy = _questionFlowResolver.Resolve(
                     session.Type,
                     session.FlowVersion);
-                var flowStep = flowPolicy.GetStep(
+                var baseStep = flowPolicy.GetStep(
                     sessionVocab.CurrentStageIndex);
+                var user = _uow.User is null
+                    ? null
+                    : await _uow.User.GetUserByIdAsync(userId, ct);
+                var flowStep = ResolveEffectiveSubmitStep(
+                    baseStep,
+                    request,
+                    user,
+                    _timeProvider.UtcNow);
                 var previousStageIndex = sessionVocab.CurrentStageIndex;
                 var expectedQuestionType = flowStep.QuestionType;
                 if (request.QuestionType != expectedQuestionType)

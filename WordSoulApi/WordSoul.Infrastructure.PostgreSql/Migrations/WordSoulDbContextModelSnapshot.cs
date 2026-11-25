@@ -3804,6 +3804,19 @@ namespace WordSoul.Infrastructure.PostgreSql.Migrations
                         },
                         new
                         {
+                            Key = "ListeningMuteCooldownMinutes",
+                            Category = "LEARNING",
+                            DataType = "Integer",
+                            Description = "Cooldown duration in minutes when a user temporarily disables listening questions",
+                            IsLiveEditable = true,
+                            LastUpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            LastUpdatedBy = "System",
+                            MaxValue = 1440.0,
+                            MinValue = 1.0,
+                            Value = "30"
+                        },
+                        new
+                        {
                             Key = "CatchRateWrongPenalty",
                             Category = "GAME_BALANCE",
                             DataType = "Float",
@@ -4115,6 +4128,9 @@ namespace WordSoul.Infrastructure.PostgreSql.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime?>("LastReminderEmailSentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ListeningMutedUntilUtc")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("PasswordHash")

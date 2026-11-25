@@ -2042,6 +2042,287 @@ namespace WordSoul.Tests.Services
             await invalidMembershipAct.Should().ThrowAsync<ArgumentException>().WithMessage("*invalid, already learned*");
         }
 
+        [Fact]
+        [Trait("Suite", "MandatoryQuestionFlow")]
+        public async Task GetSessionQuestions_WhenListeningCooldownActive_ConvertsListeningToRecallFromMeaning()
+        {
+            var (service, deps) = CreateService();
+            var userRepo = new Mock<IUserRepository>();
+            userRepo.Setup(r => r.GetUserByIdAsync(1, default))
+                .ReturnsAsync(new User
+                {
+                    Id = 1,
+                    Email = "muted@example.test",
+                    ListeningMutedUntilUtc = FakeNow.AddMinutes(20)
+                });
+            deps.Uow.SetupGet(x => x.User).Returns(userRepo.Object);
+
+            var target = new Vocabulary
+            {
+                Id = 10,
+                Word = "Ephemeral",
+                Meaning = "short-lived",
+                Description = "Fame is ephemeral.",
+                PronunciationUrl = "https://audio.test/ephemeral.mp3"
+            };
+            deps.SessionRepo
+                .Setup(r => r.GetLearningSessionByIdAsync(1, default))
+                .ReturnsAsync(new LearningSession
+                {
+                    Id = 1,
+                    UserId = 1,
+                    Type = SessionType.Learning,
+                    FlowVersion = QuestionFlowVersions.Adaptive,
+                    IsCompleted = false
+                });
+            deps.SessionVocabRepo
+                .Setup(r => r.GetSessionVocabulariesBySessionIdAsync(1, default))
+                .ReturnsAsync([
+                    new SessionVocabulary
+                    {
+                        LearningSessionId = 1,
+                        VocabularyId = target.Id,
+                        Order = 1,
+                        CurrentStageIndex = 4, // Adaptive Stage 4 = ProductiveRecall (Listening)
+                        IsCompleted = false,
+                        Vocabulary = target
+                    }
+                ]);
+
+            var question = (await service.GetSessionQuestionsAsync(1, 1))
+                .Should().ContainSingle().Which;
+
+            question.QuestionType.Should().Be(QuestionType.FillInBlank);
+            question.Variant.Should().Be(QuestionVariant.RecallFromMeaning);
+            question.Phase.Should().Be(QuestionPhase.ProductiveRecall);
+            question.CountsAsRecall.Should().BeTrue();
+            question.RevealsAnswer.Should().BeFalse();
+            question.Word.Should().BeNull();
+            question.PronunciationUrl.Should().BeNull();
+            question.Meaning.Should().Be("short-lived");
+            question.QuestionPrompt.Should().Be("Fame is ___.");
+            question.HintText.Should().Be("Bắt đầu: E · Kết thúc: L · 9 ký tự");
+        }
+
+        [Fact]
+        [Trait("Suite", "MandatoryQuestionFlow")]
+        public async Task GetSessionQuestions_WhenListeningCooldownExpired_ReturnsListening()
+        {
+            var (service, deps) = CreateService();
+            var userRepo = new Mock<IUserRepository>();
+            userRepo.Setup(r => r.GetUserByIdAsync(1, default))
+                .ReturnsAsync(new User
+                {
+                    Id = 1,
+                    Email = "expired@example.test",
+                    ListeningMutedUntilUtc = FakeNow.AddMinutes(-1)
+                });
+            deps.Uow.SetupGet(x => x.User).Returns(userRepo.Object);
+
+            var target = new Vocabulary
+            {
+                Id = 10,
+                Word = "Ephemeral",
+                Meaning = "short-lived",
+                PronunciationUrl = "https://audio.test/ephemeral.mp3"
+            };
+            deps.SessionRepo
+                .Setup(r => r.GetLearningSessionByIdAsync(1, default))
+                .ReturnsAsync(new LearningSession
+                {
+                    Id = 1,
+                    UserId = 1,
+                    Type = SessionType.Review,
+                    FlowVersion = QuestionFlowVersions.Current,
+                    IsCompleted = false
+                });
+            deps.SessionVocabRepo
+                .Setup(r => r.GetSessionVocabulariesBySessionIdAsync(1, default))
+                .ReturnsAsync([
+                    new SessionVocabulary
+                    {
+                        LearningSessionId = 1,
+                        VocabularyId = target.Id,
+                        Order = 1,
+                        CurrentStageIndex = 2, // Review Stage 2 = CorrectiveRecall (Listening)
+                        IsCompleted = false,
+                        Vocabulary = target
+                    }
+                ]);
+
+            var question = (await service.GetSessionQuestionsAsync(1, 1))
+                .Should().ContainSingle().Which;
+
+            question.QuestionType.Should().Be(QuestionType.Listening);
+            question.Variant.Should().NotBe(QuestionVariant.RecallFromMeaning);
+            question.Phase.Should().Be(QuestionPhase.CorrectiveRecall);
+            question.PronunciationUrl.Should().Be("https://audio.test/ephemeral.mp3");
+        }
+
+        [Fact]
+        [Trait("Suite", "MandatoryQuestionFlow")]
+        public async Task SetListeningModeAsync_MuteAndUnmute_UpdatesUserCooldownAndRefreshesQuestions()
+        {
+            var (service, deps) = CreateService();
+            var userRepo = new Mock<IUserRepository>();
+            deps.Uow.SetupGet(x => x.User).Returns(userRepo.Object);
+
+            var target = new Vocabulary
+            {
+                Id = 10,
+                Word = "Lucid",
+                Meaning = "minh bạch",
+                PronunciationUrl = "https://audio.test/lucid.mp3"
+            };
+            deps.SessionRepo
+                .Setup(r => r.GetLearningSessionByIdAsync(1, default))
+                .ReturnsAsync(new LearningSession
+                {
+                    Id = 1,
+                    UserId = 1,
+                    Type = SessionType.Learning,
+                    FlowVersion = QuestionFlowVersions.Current,
+                    IsCompleted = false
+                });
+            deps.SessionVocabRepo
+                .Setup(r => r.GetSessionVocabulariesBySessionIdAsync(1, default))
+                .ReturnsAsync([
+                    new SessionVocabulary
+                    {
+                        LearningSessionId = 1,
+                        VocabularyId = target.Id,
+                        Order = 1,
+                        CurrentStageIndex = 3, // Current Stage 3 = Listening
+                        IsCompleted = false,
+                        Vocabulary = target
+                    }
+                ]);
+
+            var muteResult = await service.SetListeningModeAsync(1, 1, isMuted: true);
+
+            muteResult.IsListeningMuted.Should().BeTrue();
+            muteResult.ListeningMutedUntilUtc.Should().Be(FakeNow.AddMinutes(30));
+            muteResult.Questions.Should().ContainSingle()
+                .Which.Variant.Should().Be(QuestionVariant.RecallFromMeaning);
+            userRepo.Verify(
+                r => r.UpdateListeningMutedUntilAsync(1, FakeNow.AddMinutes(30), default),
+                Times.Once);
+
+            var unmuteResult = await service.SetListeningModeAsync(1, 1, isMuted: false);
+
+            unmuteResult.IsListeningMuted.Should().BeFalse();
+            unmuteResult.ListeningMutedUntilUtc.Should().BeNull();
+            unmuteResult.Questions.Should().ContainSingle()
+                .Which.QuestionType.Should().Be(QuestionType.Listening);
+            userRepo.Verify(
+                r => r.UpdateListeningMutedUntilAsync(1, null, default),
+                Times.Once);
+        }
+
+        [Fact]
+        [Trait("Suite", "MandatoryQuestionFlow")]
+        public async Task SubmitAnswer_RecallFromMeaning_EnforcesCooldownAndGradesIdentically()
+        {
+            var (service, deps) = CreateService();
+            var currentMutedUntil = (DateTime?)null;
+            var userRepo = new Mock<IUserRepository>();
+            userRepo.Setup(r => r.GetUserByIdAsync(1, default))
+                .ReturnsAsync(() => new User
+                {
+                    Id = 1,
+                    Email = "learner@example.test",
+                    ListeningMutedUntilUtc = currentMutedUntil
+                });
+            deps.Uow.SetupGet(x => x.User).Returns(userRepo.Object);
+
+            var vocab = new Vocabulary
+            {
+                Id = 10,
+                Word = "Ephemeral",
+                Meaning = "ngắn ngủi",
+                PronunciationUrl = "https://audio.test/ephemeral.mp3"
+            };
+            var session = new LearningSession
+            {
+                Id = 1,
+                UserId = 1,
+                Type = SessionType.Learning,
+                FlowVersion = QuestionFlowVersions.Adaptive,
+                CatchRate = 0.65,
+                IsCompleted = false
+            };
+            var sessionVocab = new SessionVocabulary
+            {
+                LearningSessionId = 1,
+                VocabularyId = vocab.Id,
+                Order = 1,
+                CurrentStageIndex = 4, // Adaptive Stage 4 (Listening)
+                IsCompleted = false,
+                Vocabulary = vocab
+            };
+            var progress = new UserVocabularyProgress { UserId = 1, VocabularyId = vocab.Id };
+
+            deps.SessionRepo
+                .Setup(r => r.GetExistingLearningSessionForUserAsync(1, 1, default))
+                .ReturnsAsync(session);
+            deps.SessionVocabRepo
+                .Setup(r => r.GetSessionVocabularyAsync(1, vocab.Id, default))
+                .ReturnsAsync(sessionVocab);
+            deps.SessionVocabRepo
+                .Setup(r => r.GetSessionVocabulariesBySessionIdAsync(1, default))
+                .ReturnsAsync([sessionVocab]);
+            deps.ProgressRepo
+                .Setup(r => r.GetUserVocabularyProgressAsync(1, vocab.Id, default))
+                .ReturnsAsync(progress);
+            AnswerRecord? storedRecord = null;
+            deps.AnswerRecordRepo
+                .Setup(r => r.GetBySubmissionIdAsync(1, It.IsAny<Guid>(), default))
+                .ReturnsAsync((int _, Guid subId, CancellationToken _) =>
+                    storedRecord != null && storedRecord.SubmissionId == subId ? storedRecord : null);
+            deps.AnswerRecordRepo
+                .Setup(r => r.CreateAnswerRecordAsync(It.IsAny<AnswerRecord>(), default))
+                .ReturnsAsync((AnswerRecord r, CancellationToken _) =>
+                {
+                    r.Id = 99;
+                    storedRecord = r;
+                    return r;
+                });
+
+            // 1. Without active cooldown, submitting RecallFromMeaning must be rejected
+            var request = new SubmitAnswerRequestDto
+            {
+                SubmissionId = Guid.NewGuid(),
+                VocabularyId = vocab.Id,
+                QuestionType = QuestionType.FillInBlank,
+                Variant = QuestionVariant.RecallFromMeaning,
+                Answer = "ephemeral",
+                ResponseTimeSeconds = 3.5,
+                HintCount = 0
+            };
+            Func<Task> unmutedAct = () => service.SubmitAnswerAsync(1, 1, request);
+            await unmutedAct.Should().ThrowAsync<InvalidOperationException>()
+                .WithMessage("*Question type mismatch*");
+
+            // 2. Within 5-minute grace window after expiry (question rendered just before cooldown ended),
+            //    RecallFromMeaning is still accepted and completes the stage cleanly with CatchRate intact
+            currentMutedUntil = FakeNow.AddMinutes(-2);
+            var result = await service.SubmitAnswerAsync(1, 1, request);
+
+            result.IsCorrect.Should().BeTrue();
+            result.IsVocabularyCompleted.Should().BeTrue();
+            result.Variant.Should().Be(QuestionVariant.RecallFromMeaning);
+            result.CatchRate.Should().Be(0.65);
+            storedRecord!.QuestionType.Should().Be(QuestionType.FillInBlank);
+            storedRecord.Variant.Should().Be(QuestionVariant.RecallFromMeaning);
+            storedRecord.QuestionPhase.Should().Be(QuestionPhase.ProductiveRecall);
+
+            // 3. Idempotent replay returns identical response
+            var replay = await service.SubmitAnswerAsync(1, 1, request);
+            replay.IsCorrect.Should().BeTrue();
+            replay.Variant.Should().Be(QuestionVariant.RecallFromMeaning);
+            replay.IsVocabularyCompleted.Should().BeTrue();
+        }
+
         #endregion
     }
 }

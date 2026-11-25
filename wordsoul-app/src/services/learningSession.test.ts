@@ -3,6 +3,7 @@ import { authApi, endpoints } from './api';
 import {
   createLearningSession,
   fetchLearningSessionPreview,
+  setLearningSessionListeningMode,
   swapPreviewVocabulary,
 } from './learningSession';
 
@@ -70,5 +71,23 @@ describe('learningSession preview & creation service', () => {
       vocabularyIds: [1, 6, 3, 4, 5],
     });
     expect(result).toEqual(sessionDto);
+  });
+
+  it('setLearningSessionListeningMode calls PATCH /learning-sessions/:sessionId/listening-mode', async () => {
+    const responseDto = {
+      isListeningMuted: true,
+      listeningMutedUntilUtc: '2026-11-25T09:30:00Z',
+      questions: [],
+    };
+    const patchSpy = vi
+      .spyOn(authApi, 'patch')
+      .mockResolvedValue({ data: responseDto } as never);
+
+    const result = await setLearningSessionListeningMode(88, true);
+
+    expect(patchSpy).toHaveBeenCalledWith(endpoints.listeningMode(88), {
+      isMuted: true,
+    });
+    expect(result).toEqual(responseDto);
   });
 });

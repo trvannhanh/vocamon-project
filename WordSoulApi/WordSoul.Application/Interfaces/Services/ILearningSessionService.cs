@@ -79,5 +79,14 @@ namespace WordSoul.Application.Interfaces.Services
             int sessionId,
             SubmitAnswerRequestDto request,
             CancellationToken ct = default);
+
+        /// <summary>
+        /// Tạm tắt hoặc bật lại dạng câu hỏi Listening theo cooldown trên tài khoản người dùng.
+        /// </summary>
+        Task<ListeningModeResponseDto> SetListeningModeAsync(
+            int userId,
+            int sessionId,
+            bool isMuted,
+            CancellationToken ct = default);
     }
 }

@@ -1022,5 +1022,167 @@ namespace WordSoul.IntegrationTests.Services
             activePreview.CanSwap.Should().BeFalse();
             activePreview.Vocabularies.Select(v => v.Id).Should().Equal(customIds);
         }
+
+        [Fact]
+        [Trait("Suite", "MandatoryQuestionFlow")]
+        public async Task SetListeningMode_UserCooldown_AppliesAcrossLearningAndReviewAndPreservesAcademicTruth()
+        {
+            var user = await _dataBuilder.CreateUserAsync("cant_listen_learner");
+            var vocabLearning = await _dataBuilder.CreateVocabularyAsync("ephemeral", "ngắn ngủi");
+            vocabLearning.Description = "Fame is ephemeral.";
+            vocabLearning.PronunciationUrl = "https://audio.test/ephemeral.mp3";
+            var vocabReview = await _dataBuilder.CreateVocabularyAsync("lucid", "minh bạch");
+            vocabReview.Description = "A lucid explanation.";
+            vocabReview.PronunciationUrl = "https://audio.test/lucid.mp3";
+            await _context.SaveChangesAsync();
+
+            await _dataBuilder.CreateProgressAsync(user.Id, vocabReview.Id);
+
+            var learningSession = new LearningSession
+            {
+                UserId = user.Id,
+                Type = SessionType.Learning,
+                FlowVersion = QuestionFlowVersions.Adaptive,
+                CatchRate = 0.70,
+                IsCompleted = false
+            };
+            var reviewSession = new LearningSession
+            {
+                UserId = user.Id,
+                Type = SessionType.Review,
+                FlowVersion = QuestionFlowVersions.Current,
+                CatchRate = 0.80,
+                IsCompleted = false
+            };
+            _context.AddRange(learningSession, reviewSession);
+            await _context.SaveChangesAsync();
+
+            var learningSv = new SessionVocabulary
+            {
+                LearningSessionId = learningSession.Id,
+                VocabularyId = vocabLearning.Id,
+                Order = 1,
+                CurrentStageIndex = 4, // Adaptive Stage 4 (Listening)
+                IsCompleted = false
+            };
+            var reviewSv = new SessionVocabulary
+            {
+                LearningSessionId = reviewSession.Id,
+                VocabularyId = vocabReview.Id,
+                Order = 1,
+                CurrentStageIndex = 2, // Review Stage 2 (CorrectiveRecall Listening)
+                InitialRecallCorrect = false,
+                InitialRecallGrade = 1,
+                InitialRecallGradingPolicyVersion = 1,
+                InitialRecallGradeReason = ReviewGradeReason.FailedInitialRecall,
+                InitialRecallAt = _timeProvider.UtcNow.AddMinutes(-1),
+                IsCompleted = false
+            };
+            _context.AddRange(learningSv, reviewSv);
+            await _context.SaveChangesAsync();
+            _context.ChangeTracker.Clear();
+
+            var service = CreateService();
+
+            // 1. Activate 30-minute user cooldown via learning session
+            var muteResponse = await service.SetListeningModeAsync(user.Id, learningSession.Id, isMuted: true);
+            muteResponse.IsListeningMuted.Should().BeTrue();
+            muteResponse.ListeningMutedUntilUtc.Should().Be(_timeProvider.UtcNow.AddMinutes(30));
+            muteResponse.Questions.Should().ContainSingle().Which.Variant.Should().Be(QuestionVariant.RecallFromMeaning);
+
+            _context.ChangeTracker.Clear();
+            var dbUser = await _context.Users.SingleAsync(u => u.Id == user.Id);
+            dbUser.ListeningMutedUntilUtc.Should().Be(_timeProvider.UtcNow.AddMinutes(30));
+
+            // 2. Review session for the same user automatically switches Stage 2 Listening -> RecallFromMeaning
+            var reviewQuestions = (await service.GetSessionQuestionsAsync(user.Id, reviewSession.Id)).ToList();
+            var reviewQ = reviewQuestions.Should().ContainSingle().Which;
+            reviewQ.QuestionType.Should().Be(QuestionType.FillInBlank);
+            reviewQ.Variant.Should().Be(QuestionVariant.RecallFromMeaning);
+            reviewQ.Phase.Should().Be(QuestionPhase.CorrectiveRecall);
+            reviewQ.PronunciationUrl.Should().BeNull();
+            reviewQ.Meaning.Should().Be("minh bạch");
+
+            // 3. Learning Stage 4: NearMiss allows in-place retry without penalty; exact answer completes cleanly
+            var nearMissResp = await service.SubmitAnswerAsync(user.Id, learningSession.Id, new SubmitAnswerRequestDto
+            {
+                SubmissionId = Guid.NewGuid(),
+                VocabularyId = vocabLearning.Id,
+                QuestionType = QuestionType.FillInBlank,
+                Variant = QuestionVariant.RecallFromMeaning,
+                Answer = "ephemerel",
+                ResponseTimeSeconds = 4.0,
+                HintCount = 0
+            });
+            nearMissResp.AllowImmediateRetry.Should().BeTrue();
+            nearMissResp.IsVocabularyCompleted.Should().BeFalse();
+            nearMissResp.CatchRate.Should().Be(0.70);
+
+            var correctLearningResp = await service.SubmitAnswerAsync(user.Id, learningSession.Id, new SubmitAnswerRequestDto
+            {
+                SubmissionId = Guid.NewGuid(),
+                VocabularyId = vocabLearning.Id,
+                QuestionType = QuestionType.FillInBlank,
+                Variant = QuestionVariant.RecallFromMeaning,
+                Answer = "ephemeral",
+                ResponseTimeSeconds = 5.0,
+                HintCount = 0
+            });
+            correctLearningResp.IsCorrect.Should().BeTrue();
+            correctLearningResp.IsVocabularyCompleted.Should().BeTrue();
+            correctLearningResp.CatchRate.Should().Be(0.70);
+
+            // 4. Review Stage 2: RecallFromMeaning completes corrective recall while preserving initial recall grade
+            var correctReviewResp = await service.SubmitAnswerAsync(user.Id, reviewSession.Id, new SubmitAnswerRequestDto
+            {
+                SubmissionId = Guid.NewGuid(),
+                VocabularyId = vocabReview.Id,
+                QuestionType = QuestionType.FillInBlank,
+                Variant = QuestionVariant.RecallFromMeaning,
+                Answer = "lucid",
+                ResponseTimeSeconds = 3.0,
+                HintCount = 0
+            });
+            correctReviewResp.IsCorrect.Should().BeTrue();
+            correctReviewResp.IsVocabularyCompleted.Should().BeTrue();
+            correctReviewResp.CatchRate.Should().Be(0.80);
+
+            _context.ChangeTracker.Clear();
+            var updatedProgress = await _context.UserVocabularyProgresses
+                .SingleAsync(p => p.UserId == user.Id && p.VocabularyId == vocabReview.Id);
+            updatedProgress.RemediationAttemptCount.Should().Be(1);
+            updatedProgress.RemediationSuccessCount.Should().Be(1);
+
+            var updatedReviewSv = await _context.SessionVocabularies
+                .SingleAsync(sv => sv.LearningSessionId == reviewSession.Id && sv.VocabularyId == vocabReview.Id);
+            updatedProgress.Should().NotBeNull();
+            updatedReviewSv.InitialRecallGrade.Should().Be(1);
+
+            // 5. Re-enabling listening clears user cooldown immediately
+            var newLearningSession = new LearningSession
+            {
+                UserId = user.Id,
+                Type = SessionType.Learning,
+                FlowVersion = QuestionFlowVersions.Current,
+                IsCompleted = false
+            };
+            _context.Add(newLearningSession);
+            await _context.SaveChangesAsync();
+            _context.Add(new SessionVocabulary
+            {
+                LearningSessionId = newLearningSession.Id,
+                VocabularyId = vocabReview.Id,
+                Order = 1,
+                CurrentStageIndex = 3,
+                IsCompleted = false
+            });
+            await _context.SaveChangesAsync();
+            _context.ChangeTracker.Clear();
+
+            var unmuteResp = await service.SetListeningModeAsync(user.Id, newLearningSession.Id, isMuted: false);
+            unmuteResp.IsListeningMuted.Should().BeFalse();
+            unmuteResp.ListeningMutedUntilUtc.Should().BeNull();
+            unmuteResp.Questions.Should().ContainSingle().Which.QuestionType.Should().Be(QuestionType.Listening);
+        }
     }
 }

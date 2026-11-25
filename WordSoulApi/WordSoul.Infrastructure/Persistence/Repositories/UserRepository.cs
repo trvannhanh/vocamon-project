@@ -126,6 +126,19 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
             return (user.XP, user.AP);
         }
 
+        // Cập nhật cooldown tạm tắt câu hỏi Listening
+        public async Task UpdateListeningMutedUntilAsync(
+            int userId,
+            DateTime? mutedUntilUtc,
+            CancellationToken cancellationToken = default)
+        {
+            var user = await _context.Users.FindAsync(new object[] { userId }, cancellationToken);
+            if (user == null)
+                throw new KeyNotFoundException($"User with ID {userId} not found.");
+
+            user.ListeningMutedUntilUtc = mutedUntilUtc;
+        }
+
         //------------------------------- DELETE -----------------------------------
 
         // Xóa người dùng theo ID

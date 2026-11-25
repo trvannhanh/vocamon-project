@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { QuestionTypeEnum, type AnswerSubmissionResult, type QuizQuestionDto } from "../../../types/LearningSessionDto";
+import { QuestionTypeEnum, QuestionVariantEnum, type AnswerSubmissionResult, type QuizQuestionDto } from "../../../types/LearningSessionDto";
 import { consumeHint } from "../../../services/user";
 
 interface AnswerScreenProps {
@@ -23,6 +23,10 @@ interface AnswerScreenProps {
   /** Called with result so parent (ReviewLayout) can react */
   onAnswerResult?: (isCorrect: boolean) => void;
   comboCount?: number;
+  isListeningMuted?: boolean;
+  remainingListeningMuteMinutes?: number;
+  isTogglingListeningMode?: boolean;
+  onToggleListeningMode?: (muted: boolean) => Promise<void> | void;
 }
 
 const AnswerScreen: React.FC<AnswerScreenProps> = ({
@@ -35,6 +39,10 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
   setHintBalance,
   onAnswerResult,
   comboCount = 0,
+  isListeningMuted = false,
+  remainingListeningMuteMinutes = 0,
+  isTogglingListeningMode = false,
+  onToggleListeningMode,
 }) => {
   const { t } = useTranslation("learning");
   const [answerFeedback, setAnswerFeedback] = useState<"correct" | "wrong" | "near_miss" | null>(null);
@@ -49,6 +57,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
   const [isPlaying, setIsPlaying] = useState(false);
   const [audioProgress, setAudioProgress] = useState(0);
   const [audioDuration, setAudioDuration] = useState(0);
+  const [audioError, setAudioError] = useState(false);
 
   // XP floaty text
   const [showXpFloaty, setShowXpFloaty] = useState(false);
@@ -65,11 +74,16 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
       startTimeRef.current = Date.now();
       setUsedHint(false);
       setEliminatedOptions([]);
+      setUserAnswer("");
       setWaitingConfirm(false);
       setShowFeedback(false);
       setAnswerFeedback(null);
       setNearMissHint(null);
       setShowXpFloaty(false);
+      setIsPlaying(false);
+      setAudioProgress(0);
+      setAudioDuration(0);
+      setAudioError(false);
     }
   }, [question]);
 
@@ -359,6 +373,24 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                   >
                     {t("answer.submit")}
                   </motion.button>
+                  {question.variant === QuestionVariantEnum.RecallFromMeaning && onToggleListeningMode && !waitingConfirm && !showFeedback && (
+                    <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-noto text-center" style={{ color: "var(--ws-ink-muted)" }}>
+                      {isListeningMuted && (
+                        <span>
+                          {t("answer.listening_muted_notice", { minutes: remainingListeningMuteMinutes || 1 })}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onToggleListeningMode(false)}
+                        disabled={isTogglingListeningMode}
+                        className="underline underline-offset-4 font-medium transition-opacity hover:opacity-80 disabled:opacity-40 cursor-pointer"
+                        style={{ color: "var(--ws-soul)" }}
+                      >
+                        {t("answer.enable_listening")}
+                      </button>
+                    </div>
+                  )}
                 </div>
               );
 
@@ -451,8 +483,17 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                         onPlay={() => setIsPlaying(true)}
                         onPause={() => setIsPlaying(false)}
                         onEnded={handleAudioEnded}
+                        onError={() => {
+                          setIsPlaying(false);
+                          setAudioError(true);
+                        }}
                         className="hidden"
                       />
+                    )}
+                    {(!question.pronunciationUrl || audioError) && (
+                      <p className="text-xs font-noto text-center mt-2" style={{ color: "var(--ws-crimson)" }}>
+                        {t("answer.audio_unavailable")}
+                      </p>
                     )}
                   </div>
 
@@ -474,6 +515,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                   </AnimatePresence>
 
                   <input
+                    ref={inputRef}
                     type="text"
                     value={userAnswer}
                     placeholder={t("answer.type_heard_placeholder")}
@@ -506,6 +548,17 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                   >
                     {t("answer.submit")}
                   </motion.button>
+                  {onToggleListeningMode && !waitingConfirm && !showFeedback && (
+                    <button
+                      type="button"
+                      onClick={() => onToggleListeningMode(true)}
+                      disabled={isTogglingListeningMode}
+                      className="text-xs font-noto underline underline-offset-4 py-1 transition-opacity hover:opacity-80 disabled:opacity-40 cursor-pointer"
+                      style={{ color: "var(--ws-ink-muted)" }}
+                    >
+                      {t("answer.cant_listen_now")}
+                    </button>
+                  )}
                 </div>
               );
 

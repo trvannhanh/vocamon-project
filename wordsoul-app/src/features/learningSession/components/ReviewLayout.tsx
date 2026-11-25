@@ -94,6 +94,10 @@ interface ReviewLayoutProps {
     currentCorrectAnswered: number;
     maxQuestions: number;
     comboCount?: number;
+    isListeningMuted?: boolean;
+    remainingListeningMuteMinutes?: number;
+    isTogglingListeningMode?: boolean;
+    onToggleListeningMode?: (muted: boolean) => Promise<void> | void;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -291,6 +295,10 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
     setHintBalance,
     userPet,
     comboCount = 0,
+    isListeningMuted = false,
+    remainingListeningMuteMinutes = 0,
+    isTogglingListeningMode = false,
+    onToggleListeningMode,
 }, ref) => {
     const { t } = useTranslation("learning");
     const [petMood, setPetMood] = useState<PetMood>("idle");
@@ -659,6 +667,10 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
                             setHintBalance={setHintBalance}
                             onAnswerResult={handleAnswerResult}
                             comboCount={comboCount}
+                            isListeningMuted={isListeningMuted}
+                            remainingListeningMuteMinutes={remainingListeningMuteMinutes}
+                            isTogglingListeningMode={isTogglingListeningMode}
+                            onToggleListeningMode={onToggleListeningMode}
                         />
                     </div>
                 </div>

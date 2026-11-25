@@ -59,6 +59,15 @@ namespace WordSoul.Application.Interfaces.Repositories
             int ap,
             CancellationToken cancellationToken = default);
 
+        /// <summary>
+        /// Cập nhật mốc thời gian tạm tắt câu hỏi Listening của người dùng (UTC).
+        /// Truyền null để bật lại nghe ngay lập tức.
+        /// </summary>
+        Task UpdateListeningMutedUntilAsync(
+            int userId,
+            DateTime? mutedUntilUtc,
+            CancellationToken cancellationToken = default);
+
         // ----------------------------- DELETE -----------------------------
         /// <summary>
         /// Xóa người dùng theo Id.

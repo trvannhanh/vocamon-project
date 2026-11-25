@@ -56,7 +56,8 @@
     "learn_new_label": "Study New Word",
     "corrective_recall_label": "Reinforcement Check",
     "listening_label": "Listen & Type",
-    "listening_instruction": "Listen closely to the audio and type the matching word"
+    "listening_instruction": "Listen closely to the audio and type the matching word",
+    "recall_without_audio_label": "Recall from Meaning"
   },
   "answer": {
     "session_completed": "Study session complete.",
@@ -71,6 +72,11 @@
     "play_audio": "▶ Play Audio",
     "hint_listen_fallback": "Listen again at a slower pace and focus on each syllable.",
     "type_heard_placeholder": "Type the word you heard...",
+    "cant_listen_now": "🔇 Can't listen right now",
+    "enable_listening": "🔊 Re-enable audio",
+    "listening_muted_notice": "Listening paused (~{{minutes}} min left)",
+    "audio_unavailable": "Audio is unavailable for this word. You can switch to meaning-based recall.",
+    "listening_mute_error": "Could not update listening mode right now.",
     "invalid_question_type": "Unsupported question type",
     "hint_btn": "Hint",
     "select_option_prompt": "Choose an answer",

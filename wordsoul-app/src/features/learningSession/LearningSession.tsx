@@ -59,6 +59,10 @@ const LearningSession: React.FC = () => {
     hintBalance,
     setHintBalance,
     comboCount,
+    isListeningMuted,
+    remainingListeningMuteMinutes,
+    isTogglingListeningMode,
+    toggleListeningMode,
     buffPetId,
     buffName,
     buffDescription,
@@ -397,6 +401,10 @@ const LearningSession: React.FC = () => {
                   hintBalance={hintBalance}
                   setHintBalance={setHintBalance}
                   comboCount={comboCount}
+                  isListeningMuted={isListeningMuted}
+                  remainingListeningMuteMinutes={remainingListeningMuteMinutes}
+                  isTogglingListeningMode={isTogglingListeningMode}
+                  onToggleListeningMode={toggleListeningMode}
                 />
               </div>
             </div>
@@ -420,6 +428,10 @@ const LearningSession: React.FC = () => {
               currentCorrectAnswered={currentCorrectAnswered}
               maxQuestions={MAX_QUESTIONS}
               comboCount={comboCount}
+              isListeningMuted={isListeningMuted}
+              remainingListeningMuteMinutes={remainingListeningMuteMinutes}
+              isTogglingListeningMode={isTogglingListeningMode}
+              onToggleListeningMode={toggleListeningMode}
             />
           </div>
         )}

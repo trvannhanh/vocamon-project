@@ -56,7 +56,8 @@
     "learn_new_label": "Ghi nhớ từ mới",
     "corrective_recall_label": "Kiểm tra lại sau củng cố",
     "listening_label": "Nghe và gõ lại từ",
-    "listening_instruction": "Nghe kỹ âm thanh và ghi lại từ tương ứng"
+    "listening_instruction": "Nghe kỹ âm thanh và ghi lại từ tương ứng",
+    "recall_without_audio_label": "Nhớ từ qua nghĩa"
   },
   "answer": {
     "session_completed": "Hoàn thành phiên học.",
@@ -71,6 +72,11 @@
     "play_audio": "▶ Nghe phát âm",
     "hint_listen_fallback": "Nghe lại chậm và chú ý từng âm tiết.",
     "type_heard_placeholder": "Gõ từ bạn nghe được...",
+    "cant_listen_now": "🔇 Không thể nghe lúc này",
+    "enable_listening": "🔊 Bật lại nghe",
+    "listening_muted_notice": "Đang tạm tắt câu hỏi nghe (còn ~{{minutes}} phút)",
+    "audio_unavailable": "Không phát được âm thanh cho từ này. Bạn có thể chuyển sang gõ từ qua nghĩa.",
+    "listening_mute_error": "Không thể cập nhật chế độ nghe lúc này.",
     "invalid_question_type": "Lỗi loại câu hỏi",
     "hint_btn": "Gợi ý",
     "select_option_prompt": "Chọn một đáp án",

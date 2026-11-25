@@ -35,6 +35,7 @@ export interface UserDto {
   avatarUrl?: string;
   petCount?: number;
   petActiveId?: number;
+  listeningMutedUntilUtc?: string | null;
 }
 
 export interface LevelStatDto {

@@ -187,22 +187,38 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
 
   // ── FillInBlank ───────────────────────────────────────────────────
   if (questionType === QuestionTypeEnum.FillInBlank) {
+    const isRecallWithoutAudio = variant === QuestionVariantEnum.RecallFromMeaning;
     return (
       <motion.div
         className="relative w-full h-full flex flex-col items-center justify-center gap-3 px-6"
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        key={word + "fib"}
+        key={(word ?? String(question.vocabularyId)) + (variant ?? "") + "fib"}
       >
         <TypeBadge
-          label={phase === QuestionPhaseEnum.InitialRecall ? t("game.initial_recall_label") : t("game.fill_blank_label")}
-          variant="blue"
+          label={
+            isRecallWithoutAudio
+              ? phase === QuestionPhaseEnum.CorrectiveRecall
+                ? t("game.corrective_recall_label")
+                : t("game.recall_without_audio_label")
+              : phase === QuestionPhaseEnum.InitialRecall
+              ? t("game.initial_recall_label")
+              : t("game.fill_blank_label")
+          }
+          variant={isRecallWithoutAudio ? "purple" : "blue"}
         />
 
         <div className="w-20 h-px" style={{ backgroundColor: "var(--ws-border-soft)" }} />
 
-        {questionPrompt ? (
+        {isRecallWithoutAudio ? (
+          <div className="flex flex-col items-center gap-2 max-w-md">
+            <p className="font-pixel text-2xl sm:text-3xl font-bold text-center" style={{ color: "var(--ws-ink)" }}>
+              {meaning}
+            </p>
+            {questionPrompt && <ContextSentence sentence={questionPrompt} />}
+          </div>
+        ) : questionPrompt ? (
           <ContextSentence sentence={questionPrompt} />
         ) : (
           <p className="font-pixel text-2xl font-bold text-center" style={{ color: "var(--ws-ink)" }}>

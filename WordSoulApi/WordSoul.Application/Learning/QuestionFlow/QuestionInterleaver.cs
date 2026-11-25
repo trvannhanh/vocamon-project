@@ -77,9 +77,9 @@ public static class QuestionInterleaver
         if (questions.Count <= 2)
             return questions;
 
-        // Gom nhóm theo QuestionType
+        // Gom nhóm theo (QuestionType, Variant) để đan xen cả các biến thể khác nhau
         var groups = questions
-            .GroupBy(q => q.QuestionType)
+            .GroupBy(q => (q.QuestionType, q.Variant))
             .Select(g => new Queue<QuizQuestionDto>(g))
             .ToList();
 

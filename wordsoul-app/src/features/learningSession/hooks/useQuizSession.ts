@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import i18n from "../../../i18n";
-import { fetchQuizOfSession, completeLearningSession, completeReviewSession, answerQuiz } from "../../../services/learningSession";
+import { fetchQuizOfSession, completeLearningSession, completeReviewSession, answerQuiz, setLearningSessionListeningMode } from "../../../services/learningSession";
 import { getCurrentUser } from "../../../services/user";
 import { fetchPetById } from "../../../services/pet";
+import { toast } from "../../../shared/toast";
 import { QuestionPhaseEnum, type AnswerResponseDto, type AnswerSubmissionResult, type CompleteLearningSessionResponseDto, type CompleteReviewSessionResponseDto, type QuizQuestionDto } from "../../../types/LearningSessionDto";
 import type { AnswerRequestDto } from "../../../types/LearningSessionDto";
+import { computeListeningCooldownState, mergeListeningModeQuestions } from "./listeningCooldown";
 
 export const useQuizSession = (
   sessionId: number,
@@ -53,6 +55,9 @@ export const useQuizSession = (
   const [catchRate, setCatchRate] = useState<number>(initialCatchRate || 0);
   const [hintBalance, setHintBalance] = useState<number>(0);
   const [comboCount, setComboCount] = useState(0);
+  const [listeningMutedUntilUtc, setListeningMutedUntilUtc] = useState<string | null>(null);
+  const [isTogglingListeningMode, setIsTogglingListeningMode] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const submissionIdsRef = useRef(new WeakMap<QuizQuestionDto, string>());
 
   useEffect(() => {
@@ -60,12 +65,27 @@ export const useQuizSession = (
       try {
          const user = await getCurrentUser();
          setHintBalance(user.hintBalance || 0);
+         setListeningMutedUntilUtc(user.listeningMutedUntilUtc ?? null);
       } catch (e) {
          console.warn("Could not fetch user hints", e);
       }
     };
     fetchUserHints();
   }, []);
+
+  useEffect(() => {
+    if (!listeningMutedUntilUtc) return;
+    const targetMs = new Date(listeningMutedUntilUtc).getTime();
+    const currentMs = Date.now();
+    setNowMs(currentMs);
+    if (Number.isNaN(targetMs) || targetMs <= currentMs) {
+      return;
+    }
+    const timeoutId = window.setTimeout(() => {
+      setNowMs(Date.now());
+    }, targetMs - currentMs + 250);
+    return () => window.clearTimeout(timeoutId);
+  }, [listeningMutedUntilUtc]);
 
   const handleCompleteSession = useCallback(async () => {
     try {
@@ -267,6 +287,36 @@ export const useQuizSession = (
     loadNextQuestion();
   }, [loadNextQuestion]);
 
+  const toggleListeningMode = useCallback(async (isMuted: boolean) => {
+    if (isTogglingListeningMode) return;
+    try {
+      setIsTogglingListeningMode(true);
+      const response = await setLearningSessionListeningMode(sessionId, isMuted);
+      setListeningMutedUntilUtc(response.listeningMutedUntilUtc ?? null);
+      setNowMs(Date.now());
+
+      if (questionsBatch.length > 0) {
+        const updatedBatch = mergeListeningModeQuestions(
+          questionsBatch,
+          currentQuestionIndex,
+          response.questions
+        );
+        setQuestionsBatch(updatedBatch);
+        setCurrentQuestion(updatedBatch[currentQuestionIndex] ?? null);
+      }
+    } catch (err) {
+      console.error("Failed to toggle listening mode", err);
+      toast.error(i18n.t("learning:answer.listening_mute_error"));
+    } finally {
+      setIsTogglingListeningMode(false);
+    }
+  }, [isTogglingListeningMode, sessionId, questionsBatch, currentQuestionIndex]);
+
+  const {
+    isMuted: isListeningMuted,
+    remainingMinutes: remainingListeningMuteMinutes,
+  } = computeListeningCooldownState(listeningMutedUntilUtc, nowMs);
+
 
   useEffect(() => {
     if (questionsBatch.length === 0 && currentQuestion === null && !loading && !sessionData) {
@@ -296,6 +346,10 @@ export const useQuizSession = (
     hintBalance,
     setHintBalance,
     comboCount,
+    isListeningMuted,
+    remainingListeningMuteMinutes,
+    isTogglingListeningMode,
+    toggleListeningMode,
     // ── Buff fields ──
     buffPetId,
     buffName,

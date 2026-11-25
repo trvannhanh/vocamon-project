@@ -5,6 +5,7 @@ import type {
   CompleteReviewSessionResponseDto,
   LearningSessionDto,
   LearningSessionPreviewDto,
+  ListeningModeResponseDto,
   QuizQuestionDto,
   SwapPreviewVocabularyResponseDto,
 } from "../types/LearningSessionDto";
@@ -57,6 +58,17 @@ export const fetchQuizOfSession = async (
   id: number
 ): Promise<QuizQuestionDto[]> => {
   const response = await authApi.get<QuizQuestionDto[]>(endpoints.quizQuestions(id));
+  return response.data;
+};
+
+export const setLearningSessionListeningMode = async (
+  sessionId: number,
+  isMuted: boolean
+): Promise<ListeningModeResponseDto> => {
+  const response = await authApi.patch<ListeningModeResponseDto>(
+    endpoints.listeningMode(sessionId),
+    { isMuted }
+  );
   return response.data;
 };
 

@@ -12,6 +12,7 @@ public enum QuestionVariant
 
     // Productive Recall variants
     ListenAndType = 20,        // Mặc định: Nghe phát âm -> gõ từ
+    RecallFromMeaning = 21,    // Thay thế khi không thể nghe: Xem nghĩa/ngữ cảnh -> gõ từ
 
     // Flashcard variants
     StandardFlashcard = 30     // Mặc định: Xem flashcard thông thường

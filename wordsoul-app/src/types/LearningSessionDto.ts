@@ -4,6 +4,7 @@ export const QuestionVariantEnum = {
   FillInContext: "FillInContext",
   FillWithFirstLetter: "FillWithFirstLetter",
   ListenAndType: "ListenAndType",
+  RecallFromMeaning: "RecallFromMeaning",
   StandardFlashcard: "StandardFlashcard",
 } as const;
 
@@ -115,6 +116,12 @@ export interface AnswerResponseDto {
   petEffectPolicyVersion?: string;
   petEffectCompositionVersion?: string;
   appliedPetEffects: AppliedLearningPetEffectDto[];
+}
+
+export interface ListeningModeResponseDto {
+  isListeningMuted: boolean;
+  listeningMutedUntilUtc?: string | null;
+  questions: QuizQuestionDto[];
 }
 
 export interface AnswerSubmissionResult {
