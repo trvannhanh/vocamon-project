@@ -54,6 +54,8 @@ export const endpoints = {
 
   // LearningSession
   reviewSession: '/learning-sessions', // Phiên ôn tập
+  learningSessionPreview: (vocabSetId: number) => `/learning-sessions/preview/${vocabSetId}`, // Xem trước từ vựng trước khi tạo phiên
+  learningSessionPreviewSwap: (vocabSetId: number) => `/learning-sessions/preview/${vocabSetId}/swap`, // Đổi 1 từ trong preview
   learningSession: (vocabSetId: number) => `/learning-sessions/${vocabSetId}`, // Phiên học cho bộ từ vựng
   quizQuestions: (sessionId: number) => `/learning-sessions/${sessionId}/questions`, // Câu hỏi quiz trong phiên
   answerRecord: (sessionId: number) => `/learning-sessions/${sessionId}/answers`, // Ghi lại câu trả lời trong phiên

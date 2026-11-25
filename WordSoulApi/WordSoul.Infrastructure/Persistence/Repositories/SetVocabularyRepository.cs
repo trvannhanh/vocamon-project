@@ -83,34 +83,95 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
         }
 
         // Return effective set content in display order, ready for immutable session pinning.
-        public async Task<IEnumerable<Vocabulary>> GetUnlearnedVocabulariesFromSetAsync(int userId, int setId, int take = 5, CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<Vocabulary>> GetUnlearnedVocabulariesFromSetAsync(
+            int userId,
+            int setId,
+            int take = 5,
+            CancellationToken cancellationToken = default)
         {
-            // Lấy các từ vựng trong bộ mà người dùng chưa học
-            // Sử dụng AsNoTracking để tối ưu hiệu suất khi chỉ đọc dữ liệu
-            return await _context.SetVocabularies
+            return await GetUnlearnedVocabulariesExcludingAsync(userId, setId, [], take, cancellationToken);
+        }
+
+        public async Task<IEnumerable<Vocabulary>> GetUnlearnedVocabulariesExcludingAsync(
+            int userId,
+            int setId,
+            IReadOnlyCollection<int> excludeVocabularyIds,
+            int take = 1,
+            CancellationToken cancellationToken = default)
+        {
+            if (take <= 0) return [];
+
+            return await ProjectEffectiveVocabularies(
+                    BuildUnlearnedSetQuery(userId, setId, excludeVocabularyIds)
+                        .OrderBy(sv => sv.Order)
+                        .ThenBy(sv => sv.VocabularyId)
+                        .Take(take))
+                .ToListAsync(cancellationToken);
+        }
+
+        public async Task<List<Vocabulary>> GetUnlearnedVocabulariesByIdsFromSetAsync(
+            int userId,
+            int setId,
+            IReadOnlyCollection<int> vocabularyIds,
+            CancellationToken cancellationToken = default)
+        {
+            if (vocabularyIds.Count == 0) return [];
+
+            return await ProjectEffectiveVocabularies(
+                    BuildUnlearnedSetQuery(userId, setId)
+                        .Where(sv => vocabularyIds.Contains(sv.VocabularyId))
+                        .OrderBy(sv => sv.Order)
+                        .ThenBy(sv => sv.VocabularyId))
+                .ToListAsync(cancellationToken);
+        }
+
+        public async Task<int> CountUnlearnedVocabulariesExcludingAsync(
+            int userId,
+            int setId,
+            IReadOnlyCollection<int> excludeVocabularyIds,
+            CancellationToken cancellationToken = default)
+        {
+            return await BuildUnlearnedSetQuery(userId, setId, excludeVocabularyIds)
+                .CountAsync(cancellationToken);
+        }
+
+        private IQueryable<SetVocabulary> BuildUnlearnedSetQuery(
+            int userId,
+            int setId,
+            IReadOnlyCollection<int>? excludeVocabularyIds = null)
+        {
+            // Lấy các từ vựng trong bộ mà người dùng chưa học (chưa có UserVocabularyProgress).
+            var query = _context.SetVocabularies
                 .AsNoTracking()
                 .Where(sv => sv.VocabularySetId == setId && !_context.UserVocabularyProgresses
-                    .Any(uvp => uvp.UserId == userId && uvp.VocabularyId == sv.VocabularyId))
-                .OrderBy(sv => sv.Order)
-                .ThenBy(sv => sv.VocabularyId)
-                .Take(take)
-                .Select(sv => new Vocabulary
-                {
-                    Id = sv.VocabularyId,
-                    Word = sv.Vocabulary!.Word,
-                    Meaning = sv.OverrideMeaning ?? sv.Vocabulary.Meaning,
-                    Pronunciation = sv.OverridePronunciation ?? sv.Vocabulary.Pronunciation,
-                    Description = sv.OverrideDescription ?? sv.Vocabulary.Description,
-                    ExampleSentence = sv.OverrideExampleSentence ?? sv.Vocabulary.ExampleSentence,
-                    PartOfSpeech = sv.Vocabulary.PartOfSpeech,
-                    CEFRLevel = sv.Vocabulary.CEFRLevel,
-                    ImageUrl = sv.Vocabulary.ImageUrl,
-                    PronunciationUrl = sv.Vocabulary.PronunciationUrl,
-                    ExampleSentenceAudioUrl = sv.Vocabulary.ExampleSentenceAudioUrl,
-                    ImageAssetId = sv.Vocabulary.ImageAssetId,
-                    PronunciationAssetId = sv.Vocabulary.PronunciationAssetId
-                })
-                .ToListAsync(cancellationToken);
+                    .Any(uvp => uvp.UserId == userId && uvp.VocabularyId == sv.VocabularyId));
+
+            if (excludeVocabularyIds is { Count: > 0 })
+            {
+                query = query.Where(sv => !excludeVocabularyIds.Contains(sv.VocabularyId));
+            }
+
+            return query;
+        }
+
+        private static IQueryable<Vocabulary> ProjectEffectiveVocabularies(IQueryable<SetVocabulary> query)
+        {
+            return query.Select(sv => new Vocabulary
+            {
+                Id = sv.VocabularyId,
+                Word = sv.Vocabulary!.Word,
+                Meaning = sv.OverrideMeaning ?? sv.Vocabulary.Meaning,
+                Pronunciation = sv.OverridePronunciation ?? sv.Vocabulary.Pronunciation,
+                Description = sv.OverrideDescription ?? sv.Vocabulary.Description,
+                ExampleSentence = sv.OverrideExampleSentence ?? sv.Vocabulary.ExampleSentence,
+                PartOfSpeech = sv.Vocabulary.PartOfSpeech,
+                CEFRLevel = sv.Vocabulary.CEFRLevel,
+                ImageUrl = sv.Vocabulary.ImageUrl,
+                PronunciationUrl = sv.Vocabulary.PronunciationUrl,
+                ExampleSentenceAudioUrl = sv.Vocabulary.ExampleSentenceAudioUrl,
+                ImageAssetId = sv.Vocabulary.ImageAssetId,
+                PronunciationAssetId = sv.Vocabulary.PronunciationAssetId
+            });
         }
 
         // Lấy các từ vựng cần ôn tập của user

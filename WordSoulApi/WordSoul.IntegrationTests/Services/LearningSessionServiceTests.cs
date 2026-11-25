@@ -2,6 +2,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using WordSoul.Application.DTOs.AnswerRecord;
+using WordSoul.Application.DTOs.LearningSession;
 using WordSoul.Application.DTOs.SRS;
 using WordSoul.Application.Interfaces.Services;
 using WordSoul.Application.Learning.InitialRecall;
@@ -909,5 +910,122 @@ namespace WordSoul.IntegrationTests.Services
 
         private static IInitialRecallRecorder CreateInitialRecallRecorder() =>
             new InitialRecallRecorder(new InitialRecallGradingPolicy());
+
+        [Fact]
+        [Trait("Suite", "M02CrossFunctional")]
+        public async Task PreviewSwapAndCreateCustomSession_RealRepository_PreservesOverridesAndKeepsSkippedWordsUnlearned()
+        {
+            var user = await _dataBuilder.CreateUserAsync("preview_learner");
+            var words = new List<Vocabulary>();
+            for (var i = 1; i <= 7; i++)
+            {
+                words.Add(await _dataBuilder.CreateVocabularyAsync($"word{i}", $"canonical meaning {i}"));
+            }
+            var otherSetWord = await _dataBuilder.CreateVocabularyAsync("outsider", "outsider meaning");
+            var learnedWord = await _dataBuilder.CreateVocabularyAsync("learned", "learned meaning");
+
+            var set = new VocabularySet { Title = "preview set" };
+            var otherSet = new VocabularySet { Title = "other set" };
+            var pet = new Pet { Name = "preview pet" };
+            _context.AddRange(set, otherSet, pet);
+            await _context.SaveChangesAsync();
+
+            _context.Add(new UserVocabularySet { UserId = user.Id, VocabularySetId = set.Id });
+            _context.Add(new UserVocabularyProgress
+            {
+                UserId = user.Id,
+                VocabularyId = learnedWord.Id,
+                EasinessFactor = 2.5,
+                Interval = 1,
+                Repetition = 1,
+                NextReviewTime = _timeProvider.UtcNow.AddDays(1)
+            });
+            _context.Add(new SetVocabulary { VocabularySetId = set.Id, VocabularyId = learnedWord.Id, Order = 1 });
+            for (var i = 0; i < words.Count; i++)
+            {
+                var sv = new SetVocabulary
+                {
+                    VocabularySetId = set.Id,
+                    VocabularyId = words[i].Id,
+                    Order = i + 2,
+                    OverrideMeaning = i == 5 ? "override word6 meaning" : null
+                };
+                _context.Add(sv);
+            }
+            _context.Add(new SetVocabulary { VocabularySetId = otherSet.Id, VocabularyId = otherSetWord.Id, Order = 1 });
+            await _context.SaveChangesAsync();
+            _context.ChangeTracker.Clear();
+
+            var service = CreateService(new FakeSetRewardPetService(pet));
+
+            // 1. Preview returns first 5 unlearned words (excludes learnedWord), remaining = 2
+            var preview = await service.GetLearningSessionPreviewAsync(user.Id, set.Id);
+            preview.HasActiveSession.Should().BeFalse();
+            preview.Vocabularies.Select(v => v.Id).Should().Equal(words.Take(5).Select(w => w.Id));
+            preview.RemainingSwapCandidates.Should().Be(2);
+            preview.TotalUnlearnedCount.Should().Be(7);
+            preview.CanSwap.Should().BeTrue();
+
+            // 2. Swap word2 with word6 (override meaning should be projected)
+            var excludeAfterFirst = words.Take(5).Select(w => w.Id).ToList();
+            var swap1 = await service.SwapPreviewVocabularyAsync(user.Id, set.Id, new SwapPreviewVocabularyRequestDto
+            {
+                ExcludeVocabularyIds = excludeAfterFirst
+            });
+            swap1.ReplacementVocabulary.Id.Should().Be(words[5].Id);
+            swap1.ReplacementVocabulary.Meaning.Should().Be("override word6 meaning");
+            swap1.RemainingSwapCandidates.Should().Be(1);
+            swap1.CanSwap.Should().BeTrue();
+
+            // 3. Swap word3 with word7 (must exclude previously skipped word2 too)
+            var excludeAfterSecond = excludeAfterFirst.Append(swap1.ReplacementVocabulary.Id).ToList();
+            var swap2 = await service.SwapPreviewVocabularyAsync(user.Id, set.Id, new SwapPreviewVocabularyRequestDto
+            {
+                ExcludeVocabularyIds = excludeAfterSecond
+            });
+            swap2.ReplacementVocabulary.Id.Should().Be(words[6].Id);
+            swap2.RemainingSwapCandidates.Should().Be(0);
+            swap2.CanSwap.Should().BeFalse();
+
+            // 4. Reject invalid IDs (outsider or already learned)
+            Func<Task> outsiderAct = () => service.CreateLearningSessionAsync(user.Id, set.Id, new CreateLearningSessionRequestDto
+            {
+                VocabularyIds = [words[0].Id, otherSetWord.Id]
+            });
+            await outsiderAct.Should().ThrowAsync<ArgumentException>();
+
+            Func<Task> learnedAct = () => service.CreateLearningSessionAsync(user.Id, set.Id, new CreateLearningSessionRequestDto
+            {
+                VocabularyIds = [words[0].Id, learnedWord.Id]
+            });
+            await learnedAct.Should().ThrowAsync<ArgumentException>();
+
+            // 5. Create session with customized IDs [word1, word6, word7, word4, word5]
+            var customIds = new List<int> { words[0].Id, words[5].Id, words[6].Id, words[3].Id, words[4].Id };
+            var created = await service.CreateLearningSessionAsync(user.Id, set.Id, new CreateLearningSessionRequestDto
+            {
+                VocabularyIds = customIds
+            });
+            created.VocabularyIds.Should().Equal(customIds);
+
+            // Verify override meaning was pinned in snapshot & skipped words remain unlearned
+            _context.ChangeTracker.Clear();
+            var sessionVocab6 = await _context.SessionVocabularies
+                .SingleAsync(sv => sv.LearningSessionId == created.Id && sv.VocabularyId == words[5].Id);
+            VocabularyContentSnapshot.Deserialize(sessionVocab6.ContentSnapshotJson)!.Meaning
+                .Should().Be("override word6 meaning");
+
+            var stillUnlearned = (await _unitOfWork.SetVocabulary
+                .GetUnlearnedVocabulariesFromSetAsync(user.Id, set.Id, 10)).Select(v => v.Id).ToList();
+            stillUnlearned.Should().Contain(new[] { words[1].Id, words[2].Id });
+            stillUnlearned.Should().NotContain(learnedWord.Id);
+
+            // 6. Preview while session is active reports HasActiveSession = true and disables swapping
+            var activePreview = await service.GetLearningSessionPreviewAsync(user.Id, set.Id);
+            activePreview.HasActiveSession.Should().BeTrue();
+            activePreview.ExistingSessionId.Should().Be(created.Id);
+            activePreview.CanSwap.Should().BeFalse();
+            activePreview.Vocabularies.Select(v => v.Id).Should().Equal(customIds);
+        }
     }
 }

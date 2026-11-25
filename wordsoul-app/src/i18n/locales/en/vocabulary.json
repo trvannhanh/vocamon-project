@@ -145,6 +145,26 @@
     "choose_image": "Choose new image...",
     "clear_image": "Remove"
   },
+  "session_preview": {
+    "title": "Learning Session Preview",
+    "subtitle": "Review the upcoming words. Skip any word you want to postpone to swap in another unlearned word from this set.",
+    "active_session_banner": "You already have an unfinished learning session with these {{count}} words. Finish it before choosing new words.",
+    "word_count_badge": "{{count}} words in session",
+    "remaining_pool": "{{count}} backup words left",
+    "no_swap_left": "No other unlearned words left to swap",
+    "skipped_count": "Skipped {{count}} word(s)",
+    "swapped_note": "Skipped \"{{oldWord}}\" and replaced with \"{{newWord}}\".",
+    "swap_btn": "Swap",
+    "swapping_btn": "Swapping...",
+    "reset_btn": "Reset list",
+    "play_audio": "Play pronunciation",
+    "cancel_btn": "Close",
+    "start_btn": "Start Learning ({{count}} words)",
+    "resume_btn": "Resume Session",
+    "starting_btn": "Starting...",
+    "loading_preview": "Preparing preview words...",
+    "retry_btn": "Retry"
+  },
   "vocab_list": {
     "err_word_empty": "Word cannot be empty",
     "err_meaning_empty": "Meaning cannot be empty",

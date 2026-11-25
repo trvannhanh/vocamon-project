@@ -97,16 +97,25 @@ namespace WordSoul.Application.Services
         /// Tạo một phiên học mới cho user dựa trên VocabularySet đã chọn.
         /// Nếu user đã có session chưa hoàn thành sẽ trả về session hiện tại.
         /// </summary>
+        public Task<LearningSessionDto> CreateLearningSessionAsync(
+            int userId,
+            int setId,
+            CancellationToken ct = default) =>
+            CreateLearningSessionAsync(userId, setId, request: null, ct);
+
+        /// <summary>
+        /// Tạo một phiên học mới với danh sách VocabularyIds tùy chọn từ màn hình xem trước.
+        /// Nếu request là null hoặc không truyền VocabularyIds, giữ hành vi tự động chọn N từ chưa học đầu tiên.
+        /// </summary>
         public async Task<LearningSessionDto> CreateLearningSessionAsync(
             int userId,
             int setId,
+            CreateLearningSessionRequestDto? request,
             CancellationToken ct = default)
         {
-            if (userId <= 0) throw new ArgumentException("UserId must be greater than zero.", nameof(userId));
-            if (setId <= 0) throw new ArgumentException("VocabularySetId must be greater than zero.", nameof(setId));
+            ValidateLearningIdentifiers(userId, setId);
 
-            var wordCount = await _sysConfig.GetValueAsync("WordsPerSession", 5, ct);
-            if (wordCount <= 0) wordCount = 5;
+            var wordCount = await GetConfiguredWordsPerSessionAsync(ct);
 
             var existingSession = await _uow.LearningSession
                 .GetExistingLearningSessionUnCompletedForUserAsync(userId, setId, ct);
@@ -114,57 +123,12 @@ namespace WordSoul.Application.Services
             if (existingSession != null)
             {
                 _logger.LogInformation("User {UserId} already has an existing uncompleted learning session for set {SetId}", userId, setId);
-
-                var correctAnswerNumber = await _uow.AnswerRecord.GetCorrectAnswerRecordNumberFromSession(existingSession.Id, ct);
-
-                return new LearningSessionDto
-                {
-                    Id = existingSession.Id,
-                    IsCompleted = existingSession.IsCompleted,
-                    VocabularyIds = existingSession.SessionVocabularies.Select(v => v.VocabularyId).ToList(),
-                    PetId = existingSession.PetId,
-                    CatchRate = existingSession.CatchRate,
-                    CurrentCorrectAnswered = correctAnswerNumber,
-                    BuffPetId = existingSession?.BuffPetId,
-                    BuffName = existingSession?.BuffName,
-                    BuffDescription = existingSession?.BuffDescription,
-                    BuffIcon = existingSession?.BuffIcon,
-
-                    PetXpMultiplier = existingSession?.PetXpMultiplier ?? 1.0,
-                    PetCatchBonus = existingSession?.PetCatchBonus ?? 0,
-                    PetHintShield = existingSession?.PetHintShield ?? false,
-                    PetReducePenalty = existingSession?.PetReducePenalty ?? false,
-                    PetSnapshotContractVersion = existingSession?.PetSnapshotContractVersion,
-                    PetEffectPolicyVersion = existingSession?.PetEffectPolicyVersion,
-                    PetEffectCompositionVersion = existingSession?.PetEffectCompositionVersion,
-                    PetEffectsEmergencyDisabled = existingSession?.PetEffectsEmergencyDisabled ?? false,
-                    PetEffectSnapshottedAtUtc = existingSession?.PetEffectSnapshottedAtUtc,
-                    PetEffectValidUntilUtc = existingSession?.PetEffectValidUntilUtc,
-                };
+                return await BuildExistingSessionDtoAsync(existingSession, ct);
             }
 
-            var exists = await _uow.UserVocabularySet.GetUserVocabularySetAsync(userId, setId, ct);
-            if (exists == null)
-            {
-                _logger.LogWarning("User {UserId} doesn't own VocabularySet {SetId}", userId, setId);
-                throw new InvalidOperationException("VocabularySet doesn't exist for this user");
-            }
+            var exists = await ValidateLearningSetEligibilityAsync(userId, setId, ct);
 
-            var vocabularySet = await _uow.VocabularySet.GetVocabularySetByIdAsync(setId, ct);
-            if (vocabularySet is null || !vocabularySet.IsActive)
-            {
-                _logger.LogWarning(
-                    "User {UserId} attempted to start a new session for recalled VocabularySet {SetId}",
-                    userId, setId);
-                throw new InvalidOperationException("VocabularySet has been recalled; new learning sessions are unavailable");
-            }
-
-            var vocabularies = await _uow.SetVocabulary.GetUnlearnedVocabulariesFromSetAsync(userId, setId, wordCount, ct);
-            if (!vocabularies.Any())
-            {
-                _logger.LogInformation("No unlearned vocabularies for user {UserId} in set {SetId}", userId, setId);
-                throw new InvalidOperationException("No unlearned vocabularies available in this set");
-            }
+            var vocabularies = await ResolveSessionVocabulariesAsync(userId, setId, wordCount, request, ct);
 
             var rewardSelection = await _setRewardPetService.SelectRewardPetAsync(setId, exists.TotalCompletedSession, ct);
             if (rewardSelection == null)
@@ -181,6 +145,116 @@ namespace WordSoul.Application.Services
         }
 
         /// <summary>
+        /// Xem trước danh sách từ vựng sẽ được tạo thành phiên học mới (hoặc phiên đang học dở).
+        /// Không lưu bản ghi LearningSession hay roll phần thưởng Pet.
+        /// </summary>
+        public async Task<LearningSessionPreviewDto> GetLearningSessionPreviewAsync(
+            int userId,
+            int setId,
+            CancellationToken ct = default)
+        {
+            ValidateLearningIdentifiers(userId, setId);
+
+            var wordCount = await GetConfiguredWordsPerSessionAsync(ct);
+
+            var existingSession = await _uow.LearningSession
+                .GetExistingLearningSessionUnCompletedForUserAsync(userId, setId, ct);
+
+            if (existingSession != null)
+            {
+                var activeItems = await ExtractExistingSessionPreviewItemsAsync(existingSession, ct);
+
+                return new LearningSessionPreviewDto
+                {
+                    VocabularySetId = setId,
+                    HasActiveSession = true,
+                    ExistingSessionId = existingSession.Id,
+                    TargetWordCount = wordCount,
+                    TotalUnlearnedCount = activeItems.Count,
+                    RemainingSwapCandidates = 0,
+                    CanSwap = false,
+                    Vocabularies = activeItems
+                };
+            }
+
+            await ValidateLearningSetEligibilityAsync(userId, setId, ct);
+
+            var vocabularies = (await _uow.SetVocabulary
+                .GetUnlearnedVocabulariesFromSetAsync(userId, setId, wordCount, ct))
+                .ToList();
+
+            if (!vocabularies.Any())
+            {
+                _logger.LogInformation("No unlearned vocabularies for user {UserId} in set {SetId}", userId, setId);
+                throw new InvalidOperationException("No unlearned vocabularies available in this set");
+            }
+
+            var selectedIds = vocabularies.Select(v => v.Id).Distinct().ToList();
+            var remaining = await _uow.SetVocabulary
+                .CountUnlearnedVocabulariesExcludingAsync(userId, setId, selectedIds, ct);
+
+            return new LearningSessionPreviewDto
+            {
+                VocabularySetId = setId,
+                HasActiveSession = false,
+                ExistingSessionId = null,
+                TargetWordCount = wordCount,
+                TotalUnlearnedCount = selectedIds.Count + remaining,
+                RemainingSwapCandidates = remaining,
+                CanSwap = remaining > 0,
+                Vocabularies = vocabularies.Select(MapToPreviewVocabularyItemDto).ToList()
+            };
+        }
+
+        /// <summary>
+        /// Đổi 1 từ trong danh sách xem trước lấy 1 từ khác chưa học thuộc bộ từ vựng.
+        /// </summary>
+        public async Task<SwapPreviewVocabularyResponseDto> SwapPreviewVocabularyAsync(
+            int userId,
+            int setId,
+            SwapPreviewVocabularyRequestDto request,
+            CancellationToken ct = default)
+        {
+            ValidateLearningIdentifiers(userId, setId);
+            if (request == null) throw new ArgumentNullException(nameof(request));
+
+            var existingSession = await _uow.LearningSession
+                .GetExistingLearningSessionUnCompletedForUserAsync(userId, setId, ct);
+            if (existingSession != null)
+            {
+                throw new InvalidOperationException("Cannot swap preview words while an uncompleted learning session exists.");
+            }
+
+            await ValidateLearningSetEligibilityAsync(userId, setId, ct);
+
+            var excludeIds = (request.ExcludeVocabularyIds ?? [])
+                .Where(id => id > 0)
+                .Distinct()
+                .ToList();
+
+            var candidates = (await _uow.SetVocabulary
+                .GetUnlearnedVocabulariesExcludingAsync(userId, setId, excludeIds, take: 1, ct))
+                .ToList();
+
+            if (!candidates.Any())
+            {
+                throw new InvalidOperationException("No more unlearned vocabularies available to swap in this set");
+            }
+
+            var replacement = candidates[0];
+            var updatedExcludeIds = excludeIds.Append(replacement.Id).Distinct().ToList();
+            var remaining = await _uow.SetVocabulary
+                .CountUnlearnedVocabulariesExcludingAsync(userId, setId, updatedExcludeIds, ct);
+
+            return new SwapPreviewVocabularyResponseDto
+            {
+                ReplacementVocabulary = MapToPreviewVocabularyItemDto(replacement),
+                RemainingSwapCandidates = remaining,
+                CanSwap = remaining > 0
+            };
+        }
+
+        /// <summary>
         /// Tạo một phiên học ôn tập mới cho user.
         /// </summary>
         public async Task<LearningSessionDto> CreateReviewingSessionAsync(
@@ -190,8 +264,7 @@ namespace WordSoul.Application.Services
             // Validation
             if (userId <= 0) throw new ArgumentException("UserId must be greater than zero.", nameof(userId));
 
-            var wordCount = await _sysConfig.GetValueAsync("WordsPerSession", 5, ct);
-            if (wordCount <= 0) wordCount = 5;
+            var wordCount = await GetConfiguredWordsPerSessionAsync(ct);
 
             // Kiểm tra session ôn tập chưa hoàn thành hiện có
             var existingSession = await _uow.LearningSession
@@ -201,32 +274,7 @@ namespace WordSoul.Application.Services
             if (existingSession != null)
             {
                 _logger.LogInformation("User {UserId} already has an existing uncompleted review session", userId);
-
-                // Trả về session hiện tại
-                var correctAnswerNumber = await _uow.AnswerRecord.GetCorrectAnswerRecordNumberFromSession(existingSession.Id, ct);
-                return new LearningSessionDto
-                {
-                    Id = existingSession.Id,
-                    IsCompleted = existingSession.IsCompleted,
-                    VocabularyIds = existingSession.SessionVocabularies.Select(v => v.VocabularyId).ToList(),
-                    PetId = existingSession.PetId,
-                    CatchRate = existingSession.CatchRate,
-                    CurrentCorrectAnswered = correctAnswerNumber,
-                    BuffPetId = existingSession.BuffPetId,
-                    BuffName = existingSession.BuffName,
-                    BuffDescription = existingSession.BuffDescription,
-                    BuffIcon = existingSession.BuffIcon,
-                    PetXpMultiplier = existingSession.PetXpMultiplier,
-                    PetCatchBonus = existingSession.PetCatchBonus,
-                    PetHintShield = existingSession.PetHintShield,
-                    PetReducePenalty = existingSession.PetReducePenalty,
-                    PetSnapshotContractVersion = existingSession.PetSnapshotContractVersion,
-                    PetEffectPolicyVersion = existingSession.PetEffectPolicyVersion,
-                    PetEffectCompositionVersion = existingSession.PetEffectCompositionVersion,
-                    PetEffectsEmergencyDisabled = existingSession.PetEffectsEmergencyDisabled,
-                    PetEffectSnapshottedAtUtc = existingSession.PetEffectSnapshottedAtUtc,
-                    PetEffectValidUntilUtc = existingSession.PetEffectValidUntilUtc
-                };
+                return await BuildExistingSessionDtoAsync(existingSession, ct);
             }
 
             // có thêm biến đầu vào setID để lấy từ vựng từ bộ cụ thể...
@@ -247,6 +295,164 @@ namespace WordSoul.Application.Services
 
             return await CreateSessionAsync(userId, null, SessionType.Review, vocabularies, null, null, null, ct);
         }
+
+        private static void ValidateLearningIdentifiers(int userId, int setId)
+        {
+            if (userId <= 0) throw new ArgumentException("UserId must be greater than zero.", nameof(userId));
+            if (setId <= 0) throw new ArgumentException("VocabularySetId must be greater than zero.", nameof(setId));
+        }
+
+        private async Task<int> GetConfiguredWordsPerSessionAsync(CancellationToken ct)
+        {
+            var wordCount = await _sysConfig.GetValueAsync("WordsPerSession", 5, ct);
+            return wordCount <= 0 ? 5 : wordCount;
+        }
+
+        private async Task<UserVocabularySet> ValidateLearningSetEligibilityAsync(
+            int userId,
+            int setId,
+            CancellationToken ct)
+        {
+            var exists = await _uow.UserVocabularySet.GetUserVocabularySetAsync(userId, setId, ct);
+            if (exists == null)
+            {
+                _logger.LogWarning("User {UserId} doesn't own VocabularySet {SetId}", userId, setId);
+                throw new InvalidOperationException("VocabularySet doesn't exist for this user");
+            }
+
+            var vocabularySet = await _uow.VocabularySet.GetVocabularySetByIdAsync(setId, ct);
+            if (vocabularySet is null || !vocabularySet.IsActive)
+            {
+                _logger.LogWarning(
+                    "User {UserId} attempted to start a new session for recalled VocabularySet {SetId}",
+                    userId, setId);
+                throw new InvalidOperationException("VocabularySet has been recalled; new learning sessions are unavailable");
+            }
+
+            return exists;
+        }
+
+        private async Task<List<Vocabulary>> ResolveSessionVocabulariesAsync(
+            int userId,
+            int setId,
+            int wordCount,
+            CreateLearningSessionRequestDto? request,
+            CancellationToken ct)
+        {
+            if (request?.VocabularyIds is { } requestedIds)
+            {
+                if (requestedIds.Count == 0)
+                    throw new ArgumentException("VocabularyIds must contain at least one vocabulary ID when specified.", nameof(request));
+
+                if (requestedIds.Any(id => id <= 0))
+                    throw new ArgumentException("VocabularyIds must contain positive integers.", nameof(request));
+
+                if (requestedIds.Distinct().Count() != requestedIds.Count)
+                    throw new ArgumentException("VocabularyIds must not contain duplicate values.", nameof(request));
+
+                if (requestedIds.Count > wordCount)
+                    throw new ArgumentException($"Cannot include more than {wordCount} vocabularies in a learning session.", nameof(request));
+
+                var resolved = await _uow.SetVocabulary
+                    .GetUnlearnedVocabulariesByIdsFromSetAsync(userId, setId, requestedIds, ct);
+
+                var byId = resolved.ToDictionary(v => v.Id);
+                if (byId.Count != requestedIds.Count)
+                {
+                    throw new ArgumentException("One or more selected vocabularies are invalid, already learned, or do not belong to this vocabulary set.", nameof(request));
+                }
+
+                return requestedIds.Select(id => byId[id]).ToList();
+            }
+
+            var defaultVocabularies = (await _uow.SetVocabulary
+                .GetUnlearnedVocabulariesFromSetAsync(userId, setId, wordCount, ct))
+                .ToList();
+
+            if (!defaultVocabularies.Any())
+            {
+                _logger.LogInformation("No unlearned vocabularies for user {UserId} in set {SetId}", userId, setId);
+                throw new InvalidOperationException("No unlearned vocabularies available in this set");
+            }
+
+            return defaultVocabularies;
+        }
+
+        private async Task<LearningSessionDto> BuildExistingSessionDtoAsync(
+            LearningSession existingSession,
+            CancellationToken ct)
+        {
+            var correctAnswerNumber = await _uow.AnswerRecord
+                .GetCorrectAnswerRecordNumberFromSession(existingSession.Id, ct);
+
+            return new LearningSessionDto
+            {
+                Id = existingSession.Id,
+                IsCompleted = existingSession.IsCompleted,
+                VocabularyIds = existingSession.SessionVocabularies.Select(v => v.VocabularyId).ToList(),
+                PetId = existingSession.PetId,
+                CatchRate = existingSession.CatchRate,
+                CurrentCorrectAnswered = correctAnswerNumber,
+                BuffPetId = existingSession.BuffPetId,
+                BuffName = existingSession.BuffName,
+                BuffDescription = existingSession.BuffDescription,
+                BuffIcon = existingSession.BuffIcon,
+                PetXpMultiplier = existingSession.PetXpMultiplier,
+                PetCatchBonus = existingSession.PetCatchBonus,
+                PetHintShield = existingSession.PetHintShield,
+                PetReducePenalty = existingSession.PetReducePenalty,
+                PetSnapshotContractVersion = existingSession.PetSnapshotContractVersion,
+                PetEffectPolicyVersion = existingSession.PetEffectPolicyVersion,
+                PetEffectCompositionVersion = existingSession.PetEffectCompositionVersion,
+                PetEffectsEmergencyDisabled = existingSession.PetEffectsEmergencyDisabled,
+                PetEffectSnapshottedAtUtc = existingSession.PetEffectSnapshottedAtUtc,
+                PetEffectValidUntilUtc = existingSession.PetEffectValidUntilUtc,
+            };
+        }
+
+        private async Task<List<PreviewVocabularyItemDto>> ExtractExistingSessionPreviewItemsAsync(
+            LearningSession existingSession,
+            CancellationToken ct)
+        {
+            var orderedSessionVocabs = existingSession.SessionVocabularies
+                .OrderBy(sv => sv.Order)
+                .ToList();
+
+            var pinned = orderedSessionVocabs
+                .Select(GetPinnedVocabulary)
+                .Where(v => v is not null)
+                .Select(v => MapToPreviewVocabularyItemDto(v!))
+                .ToList();
+
+            if (pinned.Count > 0 || orderedSessionVocabs.Count == 0)
+            {
+                return pinned;
+            }
+
+            // Legacy sessions without ContentSnapshotJson or eager-loaded Vocabulary fallback to Vocabulary lookup
+            var legacyIds = orderedSessionVocabs.Select(sv => sv.VocabularyId).ToList();
+            var legacyVocabs = (await _uow.Vocabulary.GetVocabulariesByIdsAsync(legacyIds, ct))
+                .ToDictionary(v => v.Id);
+
+            return legacyIds
+                .Where(legacyVocabs.ContainsKey)
+                .Select(id => MapToPreviewVocabularyItemDto(legacyVocabs[id]))
+                .ToList();
+        }
+
+        private static PreviewVocabularyItemDto MapToPreviewVocabularyItemDto(Vocabulary vocab) => new()
+        {
+            Id = vocab.Id,
+            Word = vocab.Word ?? string.Empty,
+            Meaning = vocab.Meaning ?? string.Empty,
+            Pronunciation = vocab.Pronunciation,
+            PartOfSpeech = vocab.PartOfSpeech?.ToString(),
+            CEFRLevel = vocab.CEFRLevel?.ToString(),
+            Description = vocab.Description,
+            ExampleSentence = vocab.ExampleSentence,
+            ImageUrl = vocab.ImageUrl,
+            PronunciationUrl = vocab.PronunciationUrl
+        };
 
         /// <summary>
         /// Helper: tạo session và persist qua UnitOfWork.

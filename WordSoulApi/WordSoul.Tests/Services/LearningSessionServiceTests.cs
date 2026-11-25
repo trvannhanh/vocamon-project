@@ -1833,5 +1833,231 @@ namespace WordSoul.Tests.Services
         }
 
         #endregion
+
+        // ──────────────────────────────────────────────────────────────────
+        #region Preview, Swap, and Custom Session Creation
+        // ──────────────────────────────────────────────────────────────────
+
+        [Fact]
+        public async Task GetLearningSessionPreview_ReturnsInitialWordsAndRemainingPool()
+        {
+            var (service, deps) = CreateService();
+            deps.SessionRepo
+                .Setup(r => r.GetExistingLearningSessionUnCompletedForUserAsync(1, 1, default))
+                .ReturnsAsync((LearningSession?)null);
+            deps.UserVocabSetRepo
+                .Setup(r => r.GetUserVocabularySetAsync(1, 1, default))
+                .ReturnsAsync(new UserVocabularySet { UserId = 1, VocabularySetId = 1 });
+            deps.SetVocabRepo
+                .Setup(r => r.GetUnlearnedVocabulariesFromSetAsync(1, 1, 5, default))
+                .ReturnsAsync(new[]
+                {
+                    new Vocabulary { Id = 1, Word = "alpha", Meaning = "m1" },
+                    new Vocabulary { Id = 2, Word = "beta", Meaning = "m2" }
+                });
+            deps.SetVocabRepo
+                .Setup(r => r.CountUnlearnedVocabulariesExcludingAsync(
+                    1, 1, It.Is<IReadOnlyCollection<int>>(ids => ids.SequenceEqual(new[] { 1, 2 })), default))
+                .ReturnsAsync(3);
+
+            var preview = await service.GetLearningSessionPreviewAsync(1, 1);
+
+            preview.HasActiveSession.Should().BeFalse();
+            preview.TargetWordCount.Should().Be(5);
+            preview.Vocabularies.Select(v => v.Id).Should().Equal(1, 2);
+            preview.RemainingSwapCandidates.Should().Be(3);
+            preview.TotalUnlearnedCount.Should().Be(5);
+            preview.CanSwap.Should().BeTrue();
+            deps.RewardPetService.Verify(
+                x => x.SelectRewardPetAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+        }
+
+        [Fact]
+        public async Task GetLearningSessionPreview_WithActiveSession_ReturnsPinnedWordsAndDisablesSwap()
+        {
+            var (service, deps) = CreateService();
+            var snap1 = VocabularyContentSnapshot.From(new Vocabulary { Id = 10, Word = "one", Meaning = "một" });
+            var snap2 = VocabularyContentSnapshot.From(new Vocabulary { Id = 11, Word = "two", Meaning = "hai" });
+            deps.SessionRepo
+                .Setup(r => r.GetExistingLearningSessionUnCompletedForUserAsync(1, 1, default))
+                .ReturnsAsync(new LearningSession
+                {
+                    Id = 77,
+                    UserId = 1,
+                    SessionVocabularies =
+                    [
+                        new SessionVocabulary { VocabularyId = 11, Order = 2, ContentSnapshotJson = snap2.Serialize(), ContentRevisionDigest = snap2.Digest() },
+                        new SessionVocabulary { VocabularyId = 10, Order = 1, ContentSnapshotJson = snap1.Serialize(), ContentRevisionDigest = snap1.Digest() }
+                    ]
+                });
+
+            var preview = await service.GetLearningSessionPreviewAsync(1, 1);
+
+            preview.HasActiveSession.Should().BeTrue();
+            preview.ExistingSessionId.Should().Be(77);
+            preview.CanSwap.Should().BeFalse();
+            preview.RemainingSwapCandidates.Should().Be(0);
+            preview.Vocabularies.Select(v => v.Id).Should().Equal(10, 11);
+        }
+
+        [Fact]
+        public async Task SwapPreviewVocabulary_ExcludesSpecifiedIdsAndUpdatesRemainingCount()
+        {
+            var (service, deps) = CreateService();
+            deps.SessionRepo
+                .Setup(r => r.GetExistingLearningSessionUnCompletedForUserAsync(1, 1, default))
+                .ReturnsAsync((LearningSession?)null);
+            deps.UserVocabSetRepo
+                .Setup(r => r.GetUserVocabularySetAsync(1, 1, default))
+                .ReturnsAsync(new UserVocabularySet { UserId = 1, VocabularySetId = 1 });
+            deps.SetVocabRepo
+                .Setup(r => r.GetUnlearnedVocabulariesExcludingAsync(
+                    1, 1, It.Is<IReadOnlyCollection<int>>(ids => ids.SequenceEqual(new[] { 1, 2, 3 })), 1, default))
+                .ReturnsAsync(new[] { new Vocabulary { Id = 6, Word = "zeta", Meaning = "m6" } });
+            deps.SetVocabRepo
+                .Setup(r => r.CountUnlearnedVocabulariesExcludingAsync(
+                    1, 1, It.Is<IReadOnlyCollection<int>>(ids => ids.SequenceEqual(new[] { 1, 2, 3, 6 })), default))
+                .ReturnsAsync(0);
+
+            var result = await service.SwapPreviewVocabularyAsync(1, 1, new SwapPreviewVocabularyRequestDto
+            {
+                ExcludeVocabularyIds = [1, 2, 3, 2]
+            });
+
+            result.ReplacementVocabulary.Id.Should().Be(6);
+            result.ReplacementVocabulary.Word.Should().Be("zeta");
+            result.RemainingSwapCandidates.Should().Be(0);
+            result.CanSwap.Should().BeFalse();
+        }
+
+        [Fact]
+        public async Task SwapPreviewVocabulary_WhenNoCandidatesLeft_ThrowsInvalidOperation()
+        {
+            var (service, deps) = CreateService();
+            deps.SessionRepo
+                .Setup(r => r.GetExistingLearningSessionUnCompletedForUserAsync(1, 1, default))
+                .ReturnsAsync((LearningSession?)null);
+            deps.UserVocabSetRepo
+                .Setup(r => r.GetUserVocabularySetAsync(1, 1, default))
+                .ReturnsAsync(new UserVocabularySet { UserId = 1, VocabularySetId = 1 });
+            deps.SetVocabRepo
+                .Setup(r => r.GetUnlearnedVocabulariesExcludingAsync(
+                    1, 1, It.IsAny<IReadOnlyCollection<int>>(), 1, default))
+                .ReturnsAsync(Enumerable.Empty<Vocabulary>());
+
+            Func<Task> act = () => service.SwapPreviewVocabularyAsync(1, 1, new SwapPreviewVocabularyRequestDto
+            {
+                ExcludeVocabularyIds = [1, 2, 3, 4, 5]
+            });
+
+            await act.Should().ThrowAsync<InvalidOperationException>()
+                .WithMessage("*No more unlearned vocabularies*");
+        }
+
+        [Fact]
+        public async Task SwapPreviewVocabulary_WhenActiveSessionExists_ThrowsInvalidOperation()
+        {
+            var (service, deps) = CreateService();
+            deps.SessionRepo
+                .Setup(r => r.GetExistingLearningSessionUnCompletedForUserAsync(1, 1, default))
+                .ReturnsAsync(new LearningSession { Id = 99, UserId = 1 });
+
+            Func<Task> act = () => service.SwapPreviewVocabularyAsync(1, 1, new SwapPreviewVocabularyRequestDto
+            {
+                ExcludeVocabularyIds = [1]
+            });
+
+            await act.Should().ThrowAsync<InvalidOperationException>()
+                .WithMessage("*uncompleted learning session*");
+        }
+
+        [Fact]
+        public async Task CreateLearningSession_WithCustomVocabularyIds_PreservesRequestedOrder()
+        {
+            var (service, deps) = CreateService();
+            LearningSession? createdSession = null;
+            deps.SessionRepo
+                .Setup(r => r.GetExistingLearningSessionUnCompletedForUserAsync(1, 1, default))
+                .ReturnsAsync((LearningSession?)null);
+            deps.UserVocabSetRepo
+                .Setup(r => r.GetUserVocabularySetAsync(1, 1, default))
+                .ReturnsAsync(new UserVocabularySet { UserId = 1, VocabularySetId = 1 });
+            deps.SetVocabRepo
+                .Setup(r => r.GetUnlearnedVocabulariesByIdsFromSetAsync(
+                    1, 1, It.Is<IReadOnlyCollection<int>>(ids => ids.SequenceEqual(new[] { 5, 2, 8 })), default))
+                .ReturnsAsync(new List<Vocabulary>
+                {
+                    new() { Id = 2, Word = "two", Meaning = "hai" },
+                    new() { Id = 5, Word = "five", Meaning = "năm" },
+                    new() { Id = 8, Word = "eight", Meaning = "tám" }
+                });
+            deps.RewardPetService
+                .Setup(s => s.SelectRewardPetAsync(1, 0, default))
+                .ReturnsAsync(new PetRewardSelection(
+                    new Pet { Id = 7, Name = "FlowPet", Rarity = PetRarity.Common },
+                    1,
+                    SetRewardPetService.PolicyVersion,
+                    new string('a', 64),
+                    "[]",
+                    0.1,
+                    1.0,
+                    FakeNow));
+            deps.SessionRepo
+                .Setup(r => r.CreateLearningSessionAsync(It.IsAny<LearningSession>(), default))
+                .ReturnsAsync((LearningSession session, CancellationToken _) =>
+                {
+                    session.Id = 55;
+                    createdSession = session;
+                    return session;
+                });
+
+            var result = await service.CreateLearningSessionAsync(1, 1, new CreateLearningSessionRequestDto
+            {
+                VocabularyIds = [5, 2, 8]
+            });
+
+            result.Id.Should().Be(55);
+            result.VocabularyIds.Should().Equal(5, 2, 8);
+            createdSession!.SessionVocabularies.OrderBy(sv => sv.Order)
+                .Select(sv => sv.VocabularyId)
+                .Should().Equal(5, 2, 8);
+        }
+
+        [Fact]
+        public async Task CreateLearningSession_WithDuplicateOrUnknownCustomIds_ThrowsArgumentException()
+        {
+            var (service, deps) = CreateService();
+            deps.SessionRepo
+                .Setup(r => r.GetExistingLearningSessionUnCompletedForUserAsync(1, 1, default))
+                .ReturnsAsync((LearningSession?)null);
+            deps.UserVocabSetRepo
+                .Setup(r => r.GetUserVocabularySetAsync(1, 1, default))
+                .ReturnsAsync(new UserVocabularySet { UserId = 1, VocabularySetId = 1 });
+            deps.SetVocabRepo
+                .Setup(r => r.GetUnlearnedVocabulariesByIdsFromSetAsync(
+                    1, 1, It.IsAny<IReadOnlyCollection<int>>(), default))
+                .ReturnsAsync(new List<Vocabulary> { new() { Id = 1, Word = "one", Meaning = "một" } });
+
+            Func<Task> duplicateAct = () => service.CreateLearningSessionAsync(1, 1, new CreateLearningSessionRequestDto
+            {
+                VocabularyIds = [1, 1]
+            });
+            await duplicateAct.Should().ThrowAsync<ArgumentException>().WithMessage("*duplicate*");
+
+            Func<Task> tooManyAct = () => service.CreateLearningSessionAsync(1, 1, new CreateLearningSessionRequestDto
+            {
+                VocabularyIds = [1, 2, 3, 4, 5, 6]
+            });
+            await tooManyAct.Should().ThrowAsync<ArgumentException>().WithMessage("*more than 5*");
+
+            Func<Task> invalidMembershipAct = () => service.CreateLearningSessionAsync(1, 1, new CreateLearningSessionRequestDto
+            {
+                VocabularyIds = [1, 999]
+            });
+            await invalidMembershipAct.Should().ThrowAsync<ArgumentException>().WithMessage("*invalid, already learned*");
+        }
+
+        #endregion
     }
 }

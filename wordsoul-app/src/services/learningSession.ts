@@ -1,10 +1,43 @@
-
-
-import type { AnswerRequestDto, AnswerResponseDto, CompleteLearningSessionResponseDto, CompleteReviewSessionResponseDto, LearningSessionDto, QuizQuestionDto } from "../types/LearningSessionDto";
+import type {
+  AnswerRequestDto,
+  AnswerResponseDto,
+  CompleteLearningSessionResponseDto,
+  CompleteReviewSessionResponseDto,
+  LearningSessionDto,
+  LearningSessionPreviewDto,
+  QuizQuestionDto,
+  SwapPreviewVocabularyResponseDto,
+} from "../types/LearningSessionDto";
 import { authApi, endpoints } from "./api";
 
-export const createLearningSession = async (id: number): Promise<LearningSessionDto> => {
-  const response = await authApi.post<LearningSessionDto>(endpoints.learningSession(id));
+export const fetchLearningSessionPreview = async (
+  vocabSetId: number
+): Promise<LearningSessionPreviewDto> => {
+  const response = await authApi.get<LearningSessionPreviewDto>(
+    endpoints.learningSessionPreview(vocabSetId)
+  );
+  return response.data;
+};
+
+export const swapPreviewVocabulary = async (
+  vocabSetId: number,
+  excludeVocabularyIds: number[]
+): Promise<SwapPreviewVocabularyResponseDto> => {
+  const response = await authApi.post<SwapPreviewVocabularyResponseDto>(
+    endpoints.learningSessionPreviewSwap(vocabSetId),
+    { excludeVocabularyIds }
+  );
+  return response.data;
+};
+
+export const createLearningSession = async (
+  id: number,
+  vocabularyIds?: number[]
+): Promise<LearningSessionDto> => {
+  const response = await authApi.post<LearningSessionDto>(
+    endpoints.learningSession(id),
+    vocabularyIds && vocabularyIds.length > 0 ? { vocabularyIds } : undefined
+  );
   return response.data;
 };
 
@@ -30,8 +63,6 @@ export const answerQuiz = async (
   );
   return response.data;
 };
-
-
 
 export const completeLearningSession = async (
   sessionId: number

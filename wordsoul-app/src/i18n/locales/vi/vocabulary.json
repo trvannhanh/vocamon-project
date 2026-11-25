@@ -145,6 +145,26 @@
     "choose_image": "Chọn ảnh mới...",
     "clear_image": "Xóa"
   },
+  "session_preview": {
+    "title": "Xem trước từ vựng phiên học",
+    "subtitle": "Kiểm tra các từ sắp học. Bạn có thể bỏ qua từ đã quen để thay thế bằng 1 từ khác chưa học trong bộ.",
+    "active_session_banner": "Bạn đang có phiên học chưa hoàn thành với {{count}} từ dưới đây. Hoàn tất phiên này trước khi chọn danh sách từ mới.",
+    "word_count_badge": "{{count}} từ trong phiên",
+    "remaining_pool": "Còn {{count}} từ dự phòng để đổi",
+    "no_swap_left": "Đã hết từ chưa học khác để đổi",
+    "skipped_count": "Đã bỏ qua {{count}} từ",
+    "swapped_note": "Đã bỏ qua \"{{oldWord}}\" và thay bằng \"{{newWord}}\".",
+    "swap_btn": "Đổi từ",
+    "swapping_btn": "Đang đổi...",
+    "reset_btn": "Đặt lại gợi ý",
+    "play_audio": "Nghe phát âm",
+    "cancel_btn": "Đóng",
+    "start_btn": "Bắt đầu học ({{count}} từ)",
+    "resume_btn": "Tiếp tục phiên học",
+    "starting_btn": "Đang khởi tạo...",
+    "loading_preview": "Đang chuẩn bị danh sách từ vựng...",
+    "retry_btn": "Thử lại"
+  },
   "vocab_list": {
     "err_word_empty": "Từ vựng không được để trống",
     "err_meaning_empty": "Nghĩa không được để trống",

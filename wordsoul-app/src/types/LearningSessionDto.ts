@@ -10,6 +10,40 @@ export const QuestionVariantEnum = {
 export type QuestionVariantEnum =
   typeof QuestionVariantEnum[keyof typeof QuestionVariantEnum];
 
+export interface PreviewVocabularyItemDto {
+  id: number;
+  word: string;
+  meaning: string;
+  pronunciation?: string | null;
+  partOfSpeech?: string | null;
+  cefrLevel?: string | null;
+  description?: string | null;
+  exampleSentence?: string | null;
+  imageUrl?: string | null;
+  pronunciationUrl?: string | null;
+}
+
+export interface LearningSessionPreviewDto {
+  vocabularySetId: number;
+  hasActiveSession: boolean;
+  existingSessionId?: number | null;
+  targetWordCount: number;
+  totalUnlearnedCount: number;
+  remainingSwapCandidates: number;
+  canSwap: boolean;
+  vocabularies: PreviewVocabularyItemDto[];
+}
+
+export interface SwapPreviewVocabularyRequestDto {
+  excludeVocabularyIds: number[];
+}
+
+export interface SwapPreviewVocabularyResponseDto {
+  replacementVocabulary: PreviewVocabularyItemDto;
+  remainingSwapCandidates: number;
+  canSwap: boolean;
+}
+
 export interface LearningSessionDto {
   id: number;
   vocabularyIds: number[];

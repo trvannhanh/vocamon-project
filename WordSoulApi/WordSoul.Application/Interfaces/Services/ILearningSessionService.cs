@@ -14,11 +14,37 @@ namespace WordSoul.Application.Interfaces.Services
     public interface ILearningSessionService
     {
         /// <summary>
-        /// Tạo phiên học mới.
+        /// Tạo phiên học mới (tự động chọn N từ chưa học đầu tiên).
         /// </summary>
         Task<LearningSessionDto> CreateLearningSessionAsync(
             int userId,
             int setId,
+            CancellationToken ct = default);
+
+        /// <summary>
+        /// Tạo phiên học mới với danh sách từ vựng tùy chọn đã được xem trước (hoặc mặc định nếu request null).
+        /// </summary>
+        Task<LearningSessionDto> CreateLearningSessionAsync(
+            int userId,
+            int setId,
+            CreateLearningSessionRequestDto? request,
+            CancellationToken ct = default);
+
+        /// <summary>
+        /// Xem trước danh sách từ vựng sẽ được đưa vào phiên học mới (hoặc phiên đang học dở).
+        /// </summary>
+        Task<LearningSessionPreviewDto> GetLearningSessionPreviewAsync(
+            int userId,
+            int setId,
+            CancellationToken ct = default);
+
+        /// <summary>
+        /// Đổi 1 từ trong danh sách xem trước sang 1 từ khác chưa học trong bộ từ vựng.
+        /// </summary>
+        Task<SwapPreviewVocabularyResponseDto> SwapPreviewVocabularyAsync(
+            int userId,
+            int setId,
+            SwapPreviewVocabularyRequestDto request,
             CancellationToken ct = default);
 
         /// <summary>

@@ -5,13 +5,15 @@ import { useTranslation } from "react-i18next";
 import rootI18n from "../../i18n";
 import VocabSetHeroSection from "./components/VocabSetHeroSection";
 import { fetchVocabularySetDetail, updateVocabularySet, publishVocabularySet, fetchMySetProgress, unregisterVocabularySet, updateVocabCore } from "../../services/vocabularySet";
-import { createLearningSession } from "../../services/learningSession";
+import { createLearningSession, fetchLearningSessionPreview, swapPreviewVocabulary } from "../../services/learningSession";
 import { AppendixPageFrame } from "../../shared/components/book-shell";
 import VocabularyList from "./components/VocabularyList";
+import LearningSessionPreviewModal from "./components/LearningSessionPreviewModal";
 import { getUserVocabularySets, registerVocabularySet } from "../../services/user";
 import { fetchPets } from "../../services/pet";
 import PetCard from "../../shared/components/PetCard/PetCard";
 import type { UserVocabularySetDto } from "../../types/UserDto";
+import type { LearningSessionPreviewDto } from "../../types/LearningSessionDto";
 import { extractApiError } from "../../shared/errors";
 import type { PetDto } from "../../types/PetDto";
 import type { VocabularySetProgressDto, VocabularyDetailDto, UpdateVocabularyCoreDto } from "../../types/VocabularySetDto";
@@ -76,13 +78,93 @@ const VocabularySetDetail: React.FC = () => {
   const [progress, setProgress] = useState<VocabularySetProgressDto | null>(null);
   const [showProgress, setShowProgress] = useState(true);
 
+  // ── Session preview modal ──────────────────────────────────────────────────
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [previewData, setPreviewData] = useState<LearningSessionPreviewDto | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [swappingVocabId, setSwappingVocabId] = useState<number | null>(null);
+  const [skippedVocabIds, setSkippedVocabIds] = useState<number[]>([]);
+  const [lastSwapNote, setLastSwapNote] = useState<string | null>(null);
+
   const isOwner = !!user && !!meta?.createdById && user.id === meta.createdById;
 
-  const handleCreateLearningSession = async () => {
+  const loadSessionPreview = async () => {
+    setPreviewLoading(true);
+    setPreviewError(null);
+    setSkippedVocabIds([]);
+    setLastSwapNote(null);
+    try {
+      const data = await fetchLearningSessionPreview(Number(id));
+      setPreviewData(data);
+    } catch (err: unknown) {
+      setPreviewError(extractApiError(err).message);
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  const handleOpenSessionPreview = () => {
     setError(null);
+    setShowPreviewModal(true);
+    void loadSessionPreview();
+  };
+
+  const handleSwapPreviewWord = async (vocabId: number) => {
+    if (!previewData || previewData.hasActiveSession || !previewData.canSwap || swappingVocabId !== null) {
+      return;
+    }
+    const targetIndex = previewData.vocabularies.findIndex(v => v.id === vocabId);
+    if (targetIndex < 0) return;
+
+    const oldWord = previewData.vocabularies[targetIndex].word;
+    const excludeIds = Array.from(
+      new Set([...previewData.vocabularies.map(v => v.id), ...skippedVocabIds])
+    );
+
+    setSwappingVocabId(vocabId);
+    setPreviewError(null);
+    try {
+      const res = await swapPreviewVocabulary(Number(id), excludeIds);
+      setPreviewData(prev => {
+        if (!prev) return prev;
+        const nextVocabs = [...prev.vocabularies];
+        const idx = nextVocabs.findIndex(v => v.id === vocabId);
+        if (idx >= 0) {
+          nextVocabs[idx] = res.replacementVocabulary;
+        }
+        return {
+          ...prev,
+          vocabularies: nextVocabs,
+          remainingSwapCandidates: res.remainingSwapCandidates,
+          canSwap: res.canSwap,
+        };
+      });
+      setSkippedVocabIds(prev => (prev.includes(vocabId) ? prev : [...prev, vocabId]));
+      setLastSwapNote(
+        t('session_preview.swapped_note', {
+          oldWord,
+          newWord: res.replacementVocabulary.word,
+        })
+      );
+    } catch (err: unknown) {
+      setPreviewError(extractApiError(err).message);
+    } finally {
+      setSwappingVocabId(null);
+    }
+  };
+
+  const handleConfirmStartSession = async () => {
+    if (!previewData) return;
+    setError(null);
+    setPreviewError(null);
     setIsLoading(true);
     try {
-      const session = await createLearningSession(Number(id));
+      const selectedIds = previewData.hasActiveSession
+        ? undefined
+        : previewData.vocabularies.map(v => v.id);
+      const session = await createLearningSession(Number(id), selectedIds);
+      setShowPreviewModal(false);
       navigate(`/learningSession/${session.id}?mode=learning`, {
         state: {
           petId: session.petId,
@@ -99,7 +181,7 @@ const VocabularySetDetail: React.FC = () => {
         },
       });
     } catch (err: unknown) {
-      setError(extractApiError(err).message);
+      setPreviewError(extractApiError(err).message);
     } finally {
       setIsLoading(false);
     }
@@ -362,7 +444,7 @@ const VocabularySetDetail: React.FC = () => {
           isLoggedIn={!!user}
           userSetInfo={userSetInfo}
           isLoading={isLoading}
-          onLearnOrRegister={userSetInfo ? handleCreateLearningSession : handleRegisterSet}
+          onLearnOrRegister={userSetInfo ? handleOpenSessionPreview : handleRegisterSet}
           onNavigateToLogin={() => navigate('/login')}
           petsLoading={petsLoading}
           onShowPets={handleShowPets}
@@ -829,6 +911,26 @@ const VocabularySetDetail: React.FC = () => {
           </div>
         </div>
       )}
+      <LearningSessionPreviewModal
+        isOpen={showPreviewModal}
+        setTitle={meta.title}
+        preview={previewData}
+        loading={previewLoading}
+        error={previewError}
+        swappingVocabId={swappingVocabId}
+        starting={isLoading}
+        skippedCount={skippedVocabIds.length}
+        lastSwapNote={lastSwapNote}
+        onSwapWord={handleSwapPreviewWord}
+        onResetPreview={() => void loadSessionPreview()}
+        onRetryLoad={() => void loadSessionPreview()}
+        onConfirmStart={() => void handleConfirmStartSession()}
+        onClose={() => {
+          if (!isLoading) {
+            setShowPreviewModal(false);
+          }
+        }}
+      />
     </AppendixPageFrame>
   );
 };

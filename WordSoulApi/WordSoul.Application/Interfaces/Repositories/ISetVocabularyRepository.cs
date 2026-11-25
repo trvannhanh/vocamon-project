@@ -41,12 +41,40 @@ namespace WordSoul.Application.Interfaces.Repositories
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Lấy danh sách từ vựng chưa học của người dùng từ một bộ từ vựng cụ thể (ngẫu nhiên).
+        /// Lấy danh sách từ vựng chưa học của người dùng từ một bộ từ vựng cụ thể.
         /// </summary>
         Task<IEnumerable<Vocabulary>> GetUnlearnedVocabulariesFromSetAsync(
             int userId,
             int setId,
             int take = 5,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Lấy danh sách từ vựng chưa học trong bộ, loại trừ các VocabularyId đã chọn hoặc đã bỏ qua.
+        /// </summary>
+        Task<IEnumerable<Vocabulary>> GetUnlearnedVocabulariesExcludingAsync(
+            int userId,
+            int setId,
+            IReadOnlyCollection<int> excludeVocabularyIds,
+            int take = 1,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Lấy danh sách từ vựng chưa học thuộc bộ theo tập ID chỉ định (giữ nguyên per-set override).
+        /// </summary>
+        Task<List<Vocabulary>> GetUnlearnedVocabulariesByIdsFromSetAsync(
+            int userId,
+            int setId,
+            IReadOnlyCollection<int> vocabularyIds,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Đếm số từ vựng chưa học còn lại trong bộ (loại trừ các VocabularyId chỉ định nếu có).
+        /// </summary>
+        Task<int> CountUnlearnedVocabulariesExcludingAsync(
+            int userId,
+            int setId,
+            IReadOnlyCollection<int> excludeVocabularyIds,
             CancellationToken cancellationToken = default);
 
         /// <summary>
