@@ -370,6 +370,86 @@ namespace WordSoul.Application.Services
             return defaultVocabularies;
         }
 
+        private sealed record SessionProgressSnapshot(
+            int CompletedVocabularies,
+            int TotalVocabularies,
+            int CompletedStageSteps,
+            int TotalStageSteps,
+            double ProgressPercent);
+
+        private SessionProgressSnapshot ComputeSessionProgress(
+            LearningSession session,
+            IReadOnlyCollection<SessionVocabulary> sessionVocabs)
+        {
+            var flowPolicy = _questionFlowResolver.Resolve(
+                session.Type,
+                session.FlowVersion);
+            var totalStages = Math.Max(1, flowPolicy.TotalStages);
+            var totalVocabularies = sessionVocabs.Count;
+            var totalStageSteps = totalVocabularies * totalStages;
+            var completedVocabularies = session.IsCompleted
+                ? totalVocabularies
+                : sessionVocabs.Count(sv => sv.IsCompleted);
+            var completedStageSteps = session.IsCompleted
+                ? totalStageSteps
+                : sessionVocabs.Sum(sv =>
+                    sv.IsCompleted
+                        ? totalStages
+                        : Math.Clamp(sv.CurrentStageIndex, 0, totalStages));
+
+            var progressPercent = session.IsCompleted
+                ? 100.0
+                : totalStageSteps > 0
+                    ? Math.Round(completedStageSteps * 100.0 / totalStageSteps, 1)
+                    : 0.0;
+
+            return new SessionProgressSnapshot(
+                completedVocabularies,
+                totalVocabularies,
+                completedStageSteps,
+                totalStageSteps,
+                progressPercent);
+        }
+
+        private LearningSessionDto BuildSessionDto(
+            LearningSession session,
+            IReadOnlyCollection<SessionVocabulary> sessionVocabs,
+            int currentCorrectAnswered)
+        {
+            var progress = ComputeSessionProgress(session, sessionVocabs);
+            return new LearningSessionDto
+            {
+                Id = session.Id,
+                IsCompleted = session.IsCompleted,
+                VocabularyIds = sessionVocabs
+                    .OrderBy(sv => sv.Order)
+                    .Select(v => v.VocabularyId)
+                    .ToList(),
+                PetId = session.PetId,
+                BuffPetId = session.BuffPetId,
+                CatchRate = session.CatchRate,
+                CurrentCorrectAnswered = currentCorrectAnswered,
+                CompletedVocabularies = progress.CompletedVocabularies,
+                TotalVocabularies = progress.TotalVocabularies,
+                CompletedStageSteps = progress.CompletedStageSteps,
+                TotalStageSteps = progress.TotalStageSteps,
+                ProgressPercent = progress.ProgressPercent,
+                BuffName = session.BuffName,
+                BuffDescription = session.BuffDescription,
+                BuffIcon = session.BuffIcon,
+                PetXpMultiplier = session.PetXpMultiplier,
+                PetCatchBonus = session.PetCatchBonus,
+                PetHintShield = session.PetHintShield,
+                PetReducePenalty = session.PetReducePenalty,
+                PetSnapshotContractVersion = session.PetSnapshotContractVersion,
+                PetEffectPolicyVersion = session.PetEffectPolicyVersion,
+                PetEffectCompositionVersion = session.PetEffectCompositionVersion,
+                PetEffectsEmergencyDisabled = session.PetEffectsEmergencyDisabled,
+                PetEffectSnapshottedAtUtc = session.PetEffectSnapshottedAtUtc,
+                PetEffectValidUntilUtc = session.PetEffectValidUntilUtc,
+            };
+        }
+
         private async Task<LearningSessionDto> BuildExistingSessionDtoAsync(
             LearningSession existingSession,
             CancellationToken ct)
@@ -377,29 +457,10 @@ namespace WordSoul.Application.Services
             var correctAnswerNumber = await _uow.AnswerRecord
                 .GetCorrectAnswerRecordNumberFromSession(existingSession.Id, ct);
 
-            return new LearningSessionDto
-            {
-                Id = existingSession.Id,
-                IsCompleted = existingSession.IsCompleted,
-                VocabularyIds = existingSession.SessionVocabularies.Select(v => v.VocabularyId).ToList(),
-                PetId = existingSession.PetId,
-                CatchRate = existingSession.CatchRate,
-                CurrentCorrectAnswered = correctAnswerNumber,
-                BuffPetId = existingSession.BuffPetId,
-                BuffName = existingSession.BuffName,
-                BuffDescription = existingSession.BuffDescription,
-                BuffIcon = existingSession.BuffIcon,
-                PetXpMultiplier = existingSession.PetXpMultiplier,
-                PetCatchBonus = existingSession.PetCatchBonus,
-                PetHintShield = existingSession.PetHintShield,
-                PetReducePenalty = existingSession.PetReducePenalty,
-                PetSnapshotContractVersion = existingSession.PetSnapshotContractVersion,
-                PetEffectPolicyVersion = existingSession.PetEffectPolicyVersion,
-                PetEffectCompositionVersion = existingSession.PetEffectCompositionVersion,
-                PetEffectsEmergencyDisabled = existingSession.PetEffectsEmergencyDisabled,
-                PetEffectSnapshottedAtUtc = existingSession.PetEffectSnapshottedAtUtc,
-                PetEffectValidUntilUtc = existingSession.PetEffectValidUntilUtc,
-            };
+            return BuildSessionDto(
+                existingSession,
+                existingSession.SessionVocabularies,
+                correctAnswerNumber);
         }
 
         private static PreviewVocabularyItemDto MapToPreviewVocabularyItemDto(Vocabulary vocab) => new()
@@ -502,33 +563,34 @@ namespace WordSoul.Application.Services
 
             await _activityLogService.TrackStartLearningSessionAsync(userId, savedSession.Id, ct);
 
-            return new LearningSessionDto
-            {
-                Id = savedSession.Id,
-                IsCompleted = savedSession.IsCompleted,
-                VocabularyIds = savedSession.SessionVocabularies.Select(v => v.VocabularyId).ToList(),
-                PetId = savedSession.PetId,
-                BuffPetId = savedSession.BuffPetId,
-                CatchRate = savedSession.CatchRate,
-                CurrentCorrectAnswered = 0,
-                BuffName = savedSession.BuffName,
-                BuffDescription = savedSession.BuffDescription,
-                BuffIcon = savedSession.BuffIcon,
-
-                PetXpMultiplier = savedSession.PetXpMultiplier,
-                PetCatchBonus = savedSession.PetCatchBonus,
-                PetHintShield = savedSession.PetHintShield,
-                PetReducePenalty = savedSession.PetReducePenalty,
-                PetSnapshotContractVersion = savedSession.PetSnapshotContractVersion,
-                PetEffectPolicyVersion = savedSession.PetEffectPolicyVersion,
-                PetEffectCompositionVersion = savedSession.PetEffectCompositionVersion,
-                PetEffectsEmergencyDisabled = savedSession.PetEffectsEmergencyDisabled,
-                PetEffectSnapshottedAtUtc = savedSession.PetEffectSnapshottedAtUtc,
-                PetEffectValidUntilUtc = savedSession.PetEffectValidUntilUtc,
-            };
+            return BuildSessionDto(savedSession, savedSession.SessionVocabularies, currentCorrectAnswered: 0);
         }
 
         //------------------------------------READ-------------------------------------------
+
+        public async Task<LearningSessionDto> GetLearningSessionByIdAsync(
+            int userId,
+            int sessionId,
+            CancellationToken ct = default)
+        {
+            if (userId <= 0)
+                throw new ArgumentException("UserId must be greater than zero.", nameof(userId));
+            if (sessionId <= 0)
+                throw new ArgumentException("SessionId must be greater than zero.", nameof(sessionId));
+
+            var session = await _uow.LearningSession.GetLearningSessionByIdAsync(sessionId, ct)
+                ?? throw new KeyNotFoundException("Learning session not found.");
+            if (session.UserId != userId)
+                throw new UnauthorizedAccessException("User does not have access to this session.");
+
+            var sessionVocabs = (await _uow.SessionVocabulary
+                .GetSessionVocabulariesBySessionIdAsync(sessionId, ct))
+                .ToList();
+            var correctAnswerNumber = await _uow.AnswerRecord
+                .GetCorrectAnswerRecordNumberFromSession(sessionId, ct);
+
+            return BuildSessionDto(session, sessionVocabs, correctAnswerNumber);
+        }
 
         /// <summary>
         /// Lấy danh sách câu hỏi quiz cho một phiên học cụ thể.
@@ -1421,6 +1483,7 @@ namespace WordSoul.Application.Services
                 PetEffectCompositionDto? runtimePetEffects = null;
                 var appliedPetEffects = new List<AppliedLearningPetEffectDto>();
                 double? bonusCatchRateAwarded = null;
+                var isCatchRateUpdated = false;
 
                 if (request.IsBonusChallenge)
                 {
@@ -1429,6 +1492,7 @@ namespace WordSoul.Application.Services
                         const double bonusBoost = 0.05;
                         session.CatchRate = Math.Min(1.0, (session.CatchRate ?? 0.0) + bonusBoost);
                         bonusCatchRateAwarded = bonusBoost;
+                        isCatchRateUpdated = true;
                     }
                     // Academic Truth: Wrong answers on bonus challenges never penalize CatchRate
                 }
@@ -1453,6 +1517,7 @@ namespace WordSoul.Application.Services
                             0.05,
                             ct);
                         session.CatchRate = Math.Max(0, session.CatchRate.Value - penalty);
+                        isCatchRateUpdated = true;
                     }
 
                 }
@@ -1482,6 +1547,8 @@ namespace WordSoul.Application.Services
                     flowStep);
 
                 await _uow.SessionVocabulary.UpdateSessionVocabularyAsync(sessionVocab, ct);
+                if (isCatchRateUpdated)
+                    await _uow.LearningSession.UpdateLearningSessionAsync(session, ct);
 
                 await _uow.SaveChangesAsync(ct);
 
@@ -1594,6 +1661,12 @@ namespace WordSoul.Application.Services
                     }
                 }
 
+                var effectiveSessionVocabs = allSessionVocabs
+                    .Where(sv => sv.VocabularyId != sessionVocab.VocabularyId)
+                    .Append(sessionVocab)
+                    .ToList();
+                var progressSnapshot = ComputeSessionProgress(session, effectiveSessionVocabs);
+
                 var feedbackHint = request.IsBonusChallenge
                     ? (isCorrect
                         ? "Thử thách Pet thành công! +5% Tỷ lệ bắt Pet!"
@@ -1609,6 +1682,11 @@ namespace WordSoul.Application.Services
                     AttemptNumber = answerRecord.AttemptCount,
                     NewStageIndex = sessionVocab.CurrentStageIndex,
                     IsVocabularyCompleted = sessionVocab.IsCompleted,
+                    CompletedVocabularies = progressSnapshot.CompletedVocabularies,
+                    TotalVocabularies = progressSnapshot.TotalVocabularies,
+                    CompletedStageSteps = progressSnapshot.CompletedStageSteps,
+                    TotalStageSteps = progressSnapshot.TotalStageSteps,
+                    ProgressPercent = progressSnapshot.ProgressPercent,
                     CatchRate = session.CatchRate,
                     AnswerOutcome = verdict.Outcome,
                     FeedbackHint = feedbackHint,
@@ -1735,6 +1813,14 @@ namespace WordSoul.Application.Services
                     "SubmissionId was already used for a different answer request.");
             }
 
+            var session = await _uow.LearningSession.GetLearningSessionByIdAsync(sessionId, ct);
+            var sessionVocabs = (await _uow.SessionVocabulary
+                .GetSessionVocabulariesBySessionIdAsync(sessionId, ct))
+                .ToList();
+            var progressSnapshot = session is not null && sessionVocabs.Count > 0
+                ? ComputeSessionProgress(session, sessionVocabs)
+                : null;
+
             return new SubmitAnswerResponseDto
             {
                 IsCorrect = existingAnswer.IsCorrect,
@@ -1745,6 +1831,11 @@ namespace WordSoul.Application.Services
                 AttemptNumber = existingAnswer.AttemptCount,
                 NewStageIndex = existingAnswer.ResultingLevel,
                 IsVocabularyCompleted = existingAnswer.IsVocabularyCompleted,
+                CompletedVocabularies = progressSnapshot?.CompletedVocabularies ?? 0,
+                TotalVocabularies = progressSnapshot?.TotalVocabularies ?? 0,
+                CompletedStageSteps = progressSnapshot?.CompletedStageSteps ?? 0,
+                TotalStageSteps = progressSnapshot?.TotalStageSteps ?? 0,
+                ProgressPercent = progressSnapshot?.ProgressPercent ?? 0,
                 CatchRate = existingAnswer.CatchRateAfter,
                 AnswerOutcome = existingAnswer.Outcome,
                 FeedbackHint = BuildFeedbackHint(existingAnswer.Outcome, existingAnswer.ConfusedWithWord),

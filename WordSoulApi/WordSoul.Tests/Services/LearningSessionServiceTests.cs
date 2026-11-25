@@ -2323,6 +2323,157 @@ namespace WordSoul.Tests.Services
             replay.IsVocabularyCompleted.Should().BeTrue();
         }
 
+        [Fact]
+        [Trait("Suite", "MandatoryQuestionFlow")]
+        public async Task GetLearningSessionByIdAsync_ExistingSession_ReturnsServerAuthoritativeProgress()
+        {
+            var (service, deps) = CreateService();
+            var session = new LearningSession
+            {
+                Id = 77,
+                UserId = 1,
+                Type = SessionType.Learning,
+                FlowVersion = QuestionFlowVersions.Adaptive,
+                PetId = 5,
+                CatchRate = 0.65,
+                IsCompleted = false
+            };
+            var sessionVocabs = new List<SessionVocabulary>
+            {
+                new() { LearningSessionId = 77, VocabularyId = 1, Order = 1, CurrentStageIndex = 5, IsCompleted = true },
+                new() { LearningSessionId = 77, VocabularyId = 2, Order = 2, CurrentStageIndex = 4, IsCompleted = false },
+                new() { LearningSessionId = 77, VocabularyId = 3, Order = 3, CurrentStageIndex = 2, IsCompleted = false },
+                new() { LearningSessionId = 77, VocabularyId = 4, Order = 4, CurrentStageIndex = 0, IsCompleted = false },
+                new() { LearningSessionId = 77, VocabularyId = 5, Order = 5, CurrentStageIndex = 0, IsCompleted = false },
+            };
+
+            deps.SessionRepo.Setup(r => r.GetLearningSessionByIdAsync(77, default)).ReturnsAsync(session);
+            deps.SessionVocabRepo.Setup(r => r.GetSessionVocabulariesBySessionIdAsync(77, default)).ReturnsAsync(sessionVocabs);
+            deps.AnswerRecordRepo.Setup(r => r.GetCorrectAnswerRecordNumberFromSession(77, default)).ReturnsAsync(6);
+
+            var result = await service.GetLearningSessionByIdAsync(1, 77);
+
+            result.Id.Should().Be(77);
+            result.PetId.Should().Be(5);
+            result.CatchRate.Should().Be(0.65);
+            result.VocabularyIds.Should().Equal(1, 2, 3, 4, 5);
+            result.CompletedVocabularies.Should().Be(1);
+            result.TotalVocabularies.Should().Be(5);
+            result.CompletedStageSteps.Should().Be(11);
+            result.TotalStageSteps.Should().Be(25);
+            result.ProgressPercent.Should().Be(44.0);
+        }
+
+        [Fact]
+        [Trait("Suite", "MandatoryQuestionFlow")]
+        public async Task SubmitAnswer_FastPreTestAndBonusChallenge_ReportAccurateStageProgress()
+        {
+            var (service, deps) = CreateService();
+            var vocab1 = new Vocabulary { Id = 10, Word = "ephemeral", Meaning = "ngắn ngủi" };
+            var vocab2 = new Vocabulary { Id = 11, Word = "lucid", Meaning = "minh bạch" };
+            var session = new LearningSession
+            {
+                Id = 1,
+                UserId = 1,
+                Type = SessionType.Learning,
+                FlowVersion = QuestionFlowVersions.Adaptive,
+                CatchRate = 0.60,
+                IsCompleted = false
+            };
+            var sv1 = new SessionVocabulary
+            {
+                LearningSessionId = 1,
+                VocabularyId = vocab1.Id,
+                Order = 1,
+                CurrentStageIndex = 0,
+                IsCompleted = false,
+                Vocabulary = vocab1
+            };
+            var sv2 = new SessionVocabulary
+            {
+                LearningSessionId = 1,
+                VocabularyId = vocab2.Id,
+                Order = 2,
+                CurrentStageIndex = 0,
+                IsCompleted = false,
+                Vocabulary = vocab2
+            };
+
+            deps.SessionRepo.Setup(r => r.GetExistingLearningSessionForUserAsync(1, 1, default)).ReturnsAsync(session);
+            deps.SessionRepo.Setup(r => r.GetLearningSessionByIdAsync(1, default)).ReturnsAsync(session);
+            deps.SessionVocabRepo.Setup(r => r.GetSessionVocabularyAsync(1, vocab1.Id, default)).ReturnsAsync(sv1);
+            deps.SessionVocabRepo.Setup(r => r.GetSessionVocabularyAsync(1, vocab2.Id, default)).ReturnsAsync(sv2);
+            deps.SessionVocabRepo.Setup(r => r.GetSessionVocabulariesBySessionIdAsync(1, default)).ReturnsAsync([sv1, sv2]);
+            deps.ProgressRepo.Setup(r => r.GetUserVocabularyProgressAsync(1, It.IsAny<int>(), default))
+                .ReturnsAsync((int _, int vId, CancellationToken _) => new UserVocabularyProgress { UserId = 1, VocabularyId = vId });
+
+            var stored = new Dictionary<Guid, AnswerRecord>();
+            deps.AnswerRecordRepo
+                .Setup(r => r.GetBySubmissionIdAsync(1, It.IsAny<Guid>(), default))
+                .ReturnsAsync((int _, Guid id, CancellationToken _) => stored.GetValueOrDefault(id));
+            deps.AnswerRecordRepo
+                .Setup(r => r.CreateAnswerRecordAsync(It.IsAny<AnswerRecord>(), default))
+                .ReturnsAsync((AnswerRecord r, CancellationToken _) =>
+                {
+                    stored[r.SubmissionId] = r;
+                    return r;
+                });
+
+            // 1. Fast PreTest on vocab1 completes vocab1 immediately (5/10 steps = 50%, 1/2 words)
+            var sub1 = Guid.NewGuid();
+            var preTestResult = await service.SubmitAnswerAsync(1, 1, new SubmitAnswerRequestDto
+            {
+                SubmissionId = sub1,
+                VocabularyId = vocab1.Id,
+                QuestionType = QuestionType.MultipleChoice,
+                Variant = QuestionVariant.WordFromMeaning,
+                Answer = "ephemeral",
+                ResponseTimeSeconds = 2.0,
+                HintCount = 0
+            });
+
+            preTestResult.IsVocabularyCompleted.Should().BeTrue();
+            preTestResult.CompletedVocabularies.Should().Be(1);
+            preTestResult.TotalVocabularies.Should().Be(2);
+            preTestResult.CompletedStageSteps.Should().Be(5);
+            preTestResult.TotalStageSteps.Should().Be(10);
+            preTestResult.ProgressPercent.Should().Be(50.0);
+
+            // 2. BonusChallenge on vocab2 boosts CatchRate without changing stage progress
+            var bonusResult = await service.SubmitAnswerAsync(1, 1, new SubmitAnswerRequestDto
+            {
+                SubmissionId = Guid.NewGuid(),
+                VocabularyId = vocab2.Id,
+                QuestionType = QuestionType.MultipleChoice,
+                Variant = QuestionVariant.WordFromMeaning,
+                IsBonusChallenge = true,
+                Answer = "lucid",
+                ResponseTimeSeconds = 2.0,
+                HintCount = 0
+            });
+
+            bonusResult.CompletedVocabularies.Should().Be(1);
+            bonusResult.TotalVocabularies.Should().Be(2);
+            bonusResult.CompletedStageSteps.Should().Be(5);
+            bonusResult.TotalStageSteps.Should().Be(10);
+            bonusResult.ProgressPercent.Should().Be(50.0);
+
+            // 3. Replaying sub1 returns accurate progress snapshot too
+            var replay = await service.SubmitAnswerAsync(1, 1, new SubmitAnswerRequestDto
+            {
+                SubmissionId = sub1,
+                VocabularyId = vocab1.Id,
+                QuestionType = QuestionType.MultipleChoice,
+                Variant = QuestionVariant.WordFromMeaning,
+                Answer = "ephemeral",
+                ResponseTimeSeconds = 2.0,
+                HintCount = 0
+            });
+            replay.CompletedVocabularies.Should().Be(1);
+            replay.TotalVocabularies.Should().Be(2);
+            replay.ProgressPercent.Should().Be(50.0);
+        }
+
         #endregion
     }
 }

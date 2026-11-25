@@ -61,6 +61,13 @@ export const fetchQuizOfSession = async (
   return response.data;
 };
 
+export const fetchLearningSessionById = async (
+  sessionId: number
+): Promise<LearningSessionDto> => {
+  const response = await authApi.get<LearningSessionDto>(endpoints.learningSessionDetail(sessionId));
+  return response.data;
+};
+
 export const setLearningSessionListeningMode = async (
   sessionId: number,
   isMuted: boolean

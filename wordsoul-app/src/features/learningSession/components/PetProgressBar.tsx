@@ -2,8 +2,11 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 
 interface PokemonProgressBarProps {
-    currentCorrectAnswered: number;
-    maxQuestions: number;
+    currentCorrectAnswered?: number;
+    maxQuestions?: number;
+    progressPercent?: number;
+    completedVocabularies?: number;
+    totalVocabularies?: number;
     catchRate: number;
     encounteredPet: { id: number; name: string; imageUrl: string } | null;
 }
@@ -13,14 +16,24 @@ const MILESTONES = [25, 50, 75];
 const PokemonProgressBar: React.FC<PokemonProgressBarProps> = ({
     currentCorrectAnswered,
     maxQuestions,
+    progressPercent: serverProgressPercent,
+    completedVocabularies,
+    totalVocabularies,
     catchRate,
     encounteredPet,
 }) => {
     const { t } = useTranslation("learning");
-    const progressPercent = Math.min(
-        Math.max((currentCorrectAnswered / maxQuestions) * 100, 0),
-        100
-    );
+    const hasServerProgress =
+        typeof serverProgressPercent === "number" &&
+        typeof totalVocabularies === "number" &&
+        totalVocabularies > 0;
+
+    const rawPercent = hasServerProgress
+        ? serverProgressPercent
+        : maxQuestions && maxQuestions > 0
+            ? ((currentCorrectAnswered ?? 0) / maxQuestions) * 100
+            : 0;
+    const progressPercent = Math.min(Math.max(rawPercent, 0), 100);
 
     const petImageUrl = encounteredPet
         ? `https://img.pokemondb.net/sprites/black-white/anim/normal/${encounteredPet.name.toLowerCase()}.gif`
@@ -42,7 +55,16 @@ const PokemonProgressBar: React.FC<PokemonProgressBarProps> = ({
             {/* Header row: label + catch rate */}
             <div className="flex items-center justify-between mb-1.5">
                 <p className="font-pixel text-xs font-bold" style={{ color: "var(--ws-ink)" }}>
-                    {t("progress.label", { current: currentCorrectAnswered, max: maxQuestions })}
+                    {hasServerProgress
+                        ? t("progress.session_label", {
+                            completed: completedVocabularies ?? 0,
+                            total: totalVocabularies ?? 0,
+                            percent: Math.round(progressPercent),
+                        })
+                        : t("progress.label", {
+                            current: currentCorrectAnswered ?? 0,
+                            max: maxQuestions ?? 0,
+                        })}
                 </p>
                 {encounteredPet && (
                     <div className="flex items-center gap-1.5">

@@ -52,7 +52,7 @@ const UserDashboard: React.FC = () => {
     try {
       const session = await createReviewSession();
       navigate(`/learningSession/${session.id}?mode=review`, {
-        state: { currentCorrectAnswered: session.currentCorrectAnswered },
+        state: { ...session },
       });
     } catch (err: unknown) {
       setError(extractApiError(err).message);

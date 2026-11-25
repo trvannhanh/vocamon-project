@@ -11,15 +11,14 @@ import MilestoneOverlay from "./components/MilestoneOverlay";
 import PokemonProgressBar from "./components/PetProgressBar";
 import BuffBadge from "./components/BuffBadge";
 import { useQuizSession } from "./hooks/useQuizSession";
-import type { AnswerSubmissionResult, QuizQuestionDto } from "../../types/LearningSessionDto";
+import type { AnswerSubmissionResult, LearningSessionDto, QuizQuestionDto } from "../../types/LearningSessionDto";
 import type { PetDto } from "../../types/PetDto";
 import LoadingScreen from "./components/LoadingScreen";
 import { useAuth } from "../../hooks/Auth/useAuth";
 import { fetchPetById } from "../../services/pet";
 import { translatePetRarity, translatePetType } from "../../shared/utils/i18nBridge";
 
-const MILESTONE_THRESHOLDS = [5, 10, 15] as const;
-const MAX_QUESTIONS = 20;
+const MILESTONE_PERCENTAGES = [25, 50, 75] as const;
 
 const LearningSession: React.FC = () => {
   const { t } = useTranslation("learning");
@@ -29,20 +28,7 @@ const LearningSession: React.FC = () => {
   const sessionId = Number(id);
   const { state } = useLocation();
   const navigate = useNavigate();
-  const petId = state?.petId;
-  const catchRate = state?.catchRate;
-  const initialBuffPetId = state?.buffPetId;
-  const initialBuffName = state?.buffName;
-  const initialBuffDescription = state?.buffDescription;
-  const initialBuffIcon = state?.buffIcon;
-  const initialPetXpMultiplier = state?.petXpMultiplier;
-  const initialPetCatchBonus = state?.petCatchBonus;
-  const initialPetHintShield = state?.petHintShield;
-  const initialPetReducePenalty = state?.petReducePenalty;
-
-  const [currentCorrectAnswered, setCurrentCorrectAnswered] = useState(
-    state?.currentCorrectAnswered || 0
-  );
+  const initialSessionState = (state as Partial<LearningSessionDto> | null) ?? undefined;
 
   const {
     currentQuestion,
@@ -55,7 +41,13 @@ const LearningSession: React.FC = () => {
     showRewardAnimation,
     captureComplete,
     setCaptureComplete,
+    sessionHydrated,
+    petId: resolvedPetId,
     catchRate: currentCatchRate,
+    completedVocabularies,
+    totalVocabularies,
+    completedStageSteps,
+    progressPercent,
     hintBalance,
     setHintBalance,
     comboCount,
@@ -71,18 +63,7 @@ const LearningSession: React.FC = () => {
     petCatchBonus,
     petHintShield,
     petReducePenalty,
-  } = useQuizSession(
-    sessionId, mode, petId, catchRate,
-    currentCorrectAnswered, setCurrentCorrectAnswered,
-    initialBuffPetId,
-    initialBuffName,
-    initialBuffDescription,
-    initialBuffIcon,
-    initialPetXpMultiplier,
-    initialPetCatchBonus,
-    initialPetHintShield,
-    initialPetReducePenalty
-  );
+  } = useQuizSession(sessionId, mode, initialSessionState);
 
   const { user } = useAuth();
   const [showPopup, setShowPopup] = useState(false);
@@ -100,6 +81,7 @@ const LearningSession: React.FC = () => {
 
   const [activeMilestone, setActiveMilestone] = useState<25 | 50 | 75 | null>(null);
   const reachedMilestones = useRef<Set<number>>(new Set());
+  const milestonesInitializedRef = useRef(false);
 
   const [userPet, setUserPet] = useState<{
     id: number;
@@ -212,6 +194,8 @@ const LearningSession: React.FC = () => {
   useEffect(() => {
     if (
       mode === "learning" &&
+      sessionHydrated &&
+      completedStageSteps === 0 &&
       encounteredPet &&
       !showIntro &&
       !encounterShownRef.current
@@ -219,23 +203,28 @@ const LearningSession: React.FC = () => {
       encounterShownRef.current = true;
       setShowEncounterIntro(true);
     }
-  }, [encounteredPet, showIntro, mode]);
+  }, [encounteredPet, showIntro, mode, sessionHydrated, completedStageSteps]);
 
   useEffect(() => {
-    if (showEncounterIntro || showIntro) return;
-    const thresholdMap: Record<number, 25 | 50 | 75> = { 5: 25, 10: 50, 15: 75 };
-    for (const threshold of MILESTONE_THRESHOLDS) {
-      if (
-        currentCorrectAnswered >= threshold &&
-        !reachedMilestones.current.has(threshold) &&
-        !showRewardAnimation
-      ) {
+    if (!sessionHydrated) return;
+    if (!milestonesInitializedRef.current) {
+      milestonesInitializedRef.current = true;
+      for (const threshold of MILESTONE_PERCENTAGES) {
+        if (progressPercent >= threshold) {
+          reachedMilestones.current.add(threshold);
+        }
+      }
+      return;
+    }
+    if (showEncounterIntro || showIntro || showRewardAnimation || progressPercent >= 100) return;
+    for (const threshold of MILESTONE_PERCENTAGES) {
+      if (progressPercent >= threshold && !reachedMilestones.current.has(threshold)) {
         reachedMilestones.current.add(threshold);
-        setActiveMilestone(thresholdMap[threshold]);
+        setActiveMilestone(threshold);
         break;
       }
     }
-  }, [currentCorrectAnswered, showEncounterIntro, showIntro, showRewardAnimation]);
+  }, [sessionHydrated, progressPercent, showEncounterIntro, showIntro, showRewardAnimation]);
 
   const handleCloseReward = () => navigate(-1);
 
@@ -360,8 +349,9 @@ const LearningSession: React.FC = () => {
 
         {/* Progress bar — always shown */}
         <PokemonProgressBar
-          currentCorrectAnswered={currentCorrectAnswered}
-          maxQuestions={MAX_QUESTIONS}
+          progressPercent={progressPercent}
+          completedVocabularies={completedVocabularies}
+          totalVocabularies={totalVocabularies}
           catchRate={currentCatchRate}
           encounteredPet={mode === "learning" ? encounteredPet : null}
         />
@@ -425,8 +415,6 @@ const LearningSession: React.FC = () => {
               hintBalance={hintBalance}
               setHintBalance={setHintBalance}
               userPet={userPet}
-              currentCorrectAnswered={currentCorrectAnswered}
-              maxQuestions={MAX_QUESTIONS}
               comboCount={comboCount}
               isListeningMuted={isListeningMuted}
               remainingListeningMuteMinutes={remainingListeningMuteMinutes}
@@ -456,7 +444,7 @@ const LearningSession: React.FC = () => {
           userPet={userPet}
           sessionData={sessionData}
           mode={mode}
-          petId={petId}
+          petId={resolvedPetId}
           catchRate={currentCatchRate}
           handleCloseReward={handleCloseReward}
           showBattleAnimation={false}

@@ -91,8 +91,6 @@ interface ReviewLayoutProps {
     hintBalance?: number;
     setHintBalance?: (value: number) => void;
     userPet: { id: number; name: string; imageUrl: string } | null;
-    currentCorrectAnswered: number;
-    maxQuestions: number;
     comboCount?: number;
     isListeningMuted?: boolean;
     remainingListeningMuteMinutes?: number;

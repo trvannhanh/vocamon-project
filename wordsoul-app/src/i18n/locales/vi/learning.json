@@ -9,6 +9,7 @@
   },
   "progress": {
     "label": "Tiến độ: {{current}} / {{max}}",
+    "session_label": "Từ hoàn thành: {{completed}} / {{total}} ({{percent}}%)",
     "catch_rate": "Tỷ lệ bắt:"
   },
   "buff": {

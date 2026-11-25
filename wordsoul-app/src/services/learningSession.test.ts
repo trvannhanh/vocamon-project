@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { authApi, endpoints } from './api';
 import {
   createLearningSession,
+  fetchLearningSessionById,
   fetchLearningSessionPreview,
   setLearningSessionListeningMode,
   swapPreviewVocabulary,
@@ -89,5 +90,26 @@ describe('learningSession preview & creation service', () => {
       isMuted: true,
     });
     expect(result).toEqual(responseDto);
+  });
+
+  it('fetchLearningSessionById calls GET /learning-sessions/:sessionId', async () => {
+    const sessionDto = {
+      id: 88,
+      vocabularyIds: [1, 2],
+      isCompleted: false,
+      completedVocabularies: 1,
+      totalVocabularies: 2,
+      completedStageSteps: 5,
+      totalStageSteps: 10,
+      progressPercent: 50,
+    };
+    const getSpy = vi
+      .spyOn(authApi, 'get')
+      .mockResolvedValue({ data: sessionDto } as never);
+
+    const result = await fetchLearningSessionById(88);
+
+    expect(getSpy).toHaveBeenCalledWith(endpoints.learningSessionDetail(88));
+    expect(result).toEqual(sessionDto);
   });
 });

@@ -1,4 +1,4 @@
-﻿namespace WordSoul.Application.DTOs.LearningSession
+namespace WordSoul.Application.DTOs.LearningSession
 {
     public class LearningSessionDto
     {
@@ -9,6 +9,11 @@
         public int? BuffPetId { get; set; }
         public double? CatchRate { get; set; }
         public int CurrentCorrectAnswered { get; set; }
+        public int CompletedVocabularies { get; set; }
+        public int TotalVocabularies { get; set; }
+        public int CompletedStageSteps { get; set; }
+        public int TotalStageSteps { get; set; }
+        public double ProgressPercent { get; set; }
 
         public string? BuffName { get; set; }
         public string? BuffDescription { get; set; }

@@ -12,6 +12,11 @@ namespace WordSoul.Application.DTOs.AnswerRecord
         public int AttemptNumber { get; set; }
         public int NewStageIndex { get; set; }
         public bool IsVocabularyCompleted { get; set; }
+        public int CompletedVocabularies { get; set; }
+        public int TotalVocabularies { get; set; }
+        public int CompletedStageSteps { get; set; }
+        public int TotalStageSteps { get; set; }
+        public double ProgressPercent { get; set; }
         public double? CatchRate { get; set; }
 
         // Error-aware remediation (Adaptive Question Flow v3).

@@ -1184,5 +1184,78 @@ namespace WordSoul.IntegrationTests.Services
             unmuteResp.ListeningMutedUntilUtc.Should().BeNull();
             unmuteResp.Questions.Should().ContainSingle().Which.QuestionType.Should().Be(QuestionType.Listening);
         }
+
+        [Fact]
+        [Trait("Suite", "MandatoryQuestionFlow")]
+        public async Task SessionProgress_RealRepository_SynchronizesAcrossCreateResumeSubmitAndCompletion()
+        {
+            var user = await _dataBuilder.CreateUserAsync("progress_sync_learner");
+            var w1 = await _dataBuilder.CreateVocabularyAsync("ephemeral", "ngắn ngủi");
+            var w2 = await _dataBuilder.CreateVocabularyAsync("lucid", "minh bạch");
+            var w3 = await _dataBuilder.CreateVocabularyAsync("candid", "thẳng thắn");
+            var set = new VocabularySet { Title = "progress set" };
+            var pet = new Pet { Name = "ProgressPet", Rarity = PetRarity.Common };
+            _context.AddRange(set, pet);
+            await _context.SaveChangesAsync();
+            _context.AddRange(
+                new UserVocabularySet { UserId = user.Id, VocabularySetId = set.Id },
+                new SetVocabulary { VocabularySetId = set.Id, VocabularyId = w1.Id, Order = 1 },
+                new SetVocabulary { VocabularySetId = set.Id, VocabularyId = w2.Id, Order = 2 },
+                new SetVocabulary { VocabularySetId = set.Id, VocabularyId = w3.Id, Order = 3 });
+            await _context.SaveChangesAsync();
+            _context.ChangeTracker.Clear();
+
+            var service = CreateService(new FakeSetRewardPetService(pet));
+            var created = await service.CreateLearningSessionAsync(user.Id, set.Id);
+
+            created.CompletedVocabularies.Should().Be(0);
+            created.TotalVocabularies.Should().Be(3);
+            created.CompletedStageSteps.Should().Be(0);
+            created.TotalStageSteps.Should().Be(15);
+            created.ProgressPercent.Should().Be(0.0);
+
+            // Fast PreTest on w1 completes w1 immediately (5/15 steps = 33.3%)
+            var step1 = await service.SubmitAnswerAsync(user.Id, created.Id, new SubmitAnswerRequestDto
+            {
+                SubmissionId = Guid.NewGuid(),
+                VocabularyId = w1.Id,
+                QuestionType = QuestionType.MultipleChoice,
+                Variant = QuestionVariant.WordFromMeaning,
+                Answer = "ephemeral",
+                ResponseTimeSeconds = 2.0,
+                HintCount = 0
+            });
+            step1.CompletedVocabularies.Should().Be(1);
+            step1.TotalVocabularies.Should().Be(3);
+            step1.CompletedStageSteps.Should().Be(5);
+            step1.TotalStageSteps.Should().Be(15);
+            step1.ProgressPercent.Should().Be(33.3);
+
+            // Wrong PreTest on w2 moves w2 from Stage 0 -> Stage 1 (Study): steps = 6/15 = 40.0%
+            var step2 = await service.SubmitAnswerAsync(user.Id, created.Id, new SubmitAnswerRequestDto
+            {
+                SubmissionId = Guid.NewGuid(),
+                VocabularyId = w2.Id,
+                QuestionType = QuestionType.MultipleChoice,
+                Variant = QuestionVariant.WordFromMeaning,
+                Answer = "ephemeral",
+                ResponseTimeSeconds = 4.0,
+                HintCount = 0
+            });
+            step2.CompletedVocabularies.Should().Be(1);
+            step2.CompletedStageSteps.Should().Be(6);
+            step2.ProgressPercent.Should().Be(40.0);
+
+            // Simulating browser refresh (GET /api/learning-sessions/{id}) returns identical authoritative state
+            _context.ChangeTracker.Clear();
+            var hydrated = await service.GetLearningSessionByIdAsync(user.Id, created.Id);
+            hydrated.PetId.Should().Be(pet.Id);
+            hydrated.CatchRate.Should().Be(step2.CatchRate);
+            hydrated.CompletedVocabularies.Should().Be(1);
+            hydrated.TotalVocabularies.Should().Be(3);
+            hydrated.CompletedStageSteps.Should().Be(6);
+            hydrated.TotalStageSteps.Should().Be(15);
+            hydrated.ProgressPercent.Should().Be(40.0);
+        }
     }
 }

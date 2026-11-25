@@ -205,6 +205,42 @@ namespace WordSoulApi.Controllers
 
         //------------------------------ GET -----------------------------------
 
+        // GET: api/learning-sessions/{sessionId} : Lấy thông tin & tiến độ thực tế của phiên học/ôn tập
+        [Authorize(Roles = "User")]
+        [HttpGet("{sessionId:int}")]
+        public async Task<ActionResult<LearningSessionDto>> GetLearningSession(
+            int sessionId,
+            CancellationToken ct = default)
+        {
+            var userId = User.GetUserId();
+            if (userId == 0) return Unauthorized();
+
+            try
+            {
+                var session = await _learningSessionService.GetLearningSessionByIdAsync(userId, sessionId, ct);
+                return Ok(session);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                _logger.LogWarning(ex, "User {UserId} does not have access to session {SessionId}", userId, sessionId);
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                _logger.LogWarning(ex, "Session {SessionId} was not found", sessionId);
+                return NotFound(new { message = ex.Message });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error retrieving session {SessionId}", sessionId);
+                return StatusCode(500, "Internal server error");
+            }
+        }
+
         // GET: api/learning-sessions/{sessionId}/questions : Lấy danh sách câu hỏi cho phiên học cụ thể
         [Authorize(Roles = "User")]
         [HttpGet("{sessionId}/questions")]

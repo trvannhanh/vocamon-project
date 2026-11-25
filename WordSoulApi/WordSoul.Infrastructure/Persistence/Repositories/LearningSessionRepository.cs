@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using WordSoul.Application.Interfaces.Repositories;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
@@ -64,6 +64,13 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
         // Cập nhật một LearningSession hiện có
         public async Task<LearningSession> UpdateLearningSessionAsync(LearningSession learningSession, CancellationToken cancellationToken = default)
         {
+            var tracked = _context.LearningSessions.Local.FirstOrDefault(ls => ls.Id == learningSession.Id);
+            if (tracked != null && !ReferenceEquals(tracked, learningSession))
+            {
+                _context.Entry(tracked).CurrentValues.SetValues(learningSession);
+                return await Task.FromResult(tracked);
+            }
+
             _context.LearningSessions.Update(learningSession);
             return await Task.FromResult(learningSession);
         }

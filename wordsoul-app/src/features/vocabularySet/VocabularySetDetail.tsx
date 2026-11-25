@@ -86,17 +86,7 @@ const VocabularySetDetail: React.FC = () => {
   const navigateToLearningSession = (session: LearningSessionDto) => {
     navigate(`/learningSession/${session.id}?mode=learning`, {
       state: {
-        petId: session.petId,
-        catchRate: session.catchRate,
-        currentCorrectAnswered: session.currentCorrectAnswered,
-        buffPetId: session.buffPetId,
-        buffName: session.buffName,
-        buffDescription: session.buffDescription,
-        buffIcon: session.buffIcon,
-        petXpMultiplier: session.petXpMultiplier,
-        petCatchBonus: session.petCatchBonus,
-        petHintShield: session.petHintShield,
-        petReducePenalty: session.petReducePenalty,
+        ...session,
       },
     });
   };

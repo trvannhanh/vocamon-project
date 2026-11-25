@@ -46,6 +46,11 @@ export interface LearningSessionDto {
   buffPetId?: number;
   catchRate?: number;
   currentCorrectAnswered?: number;
+  completedVocabularies?: number;
+  totalVocabularies?: number;
+  completedStageSteps?: number;
+  totalStageSteps?: number;
+  progressPercent?: number;
 
   buffName?: string;
   buffDescription?: string;
@@ -108,6 +113,11 @@ export interface AnswerResponseDto {
   attemptNumber: number;
   newStageIndex: number; // 0-3: Flashcard → Listening
   isVocabularyCompleted: boolean;
+  completedVocabularies?: number;
+  totalVocabularies?: number;
+  completedStageSteps?: number;
+  totalStageSteps?: number;
+  progressPercent?: number;
   catchRate?: number;
   answerOutcome?: AnswerOutcomeEnum | string;
   feedbackHint?: string;

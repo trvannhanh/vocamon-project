@@ -55,6 +55,14 @@ namespace WordSoul.Application.Interfaces.Services
             CancellationToken ct = default);
 
         /// <summary>
+        /// Lấy metadata và tiến độ thực tế của một phiên học/ôn tập.
+        /// </summary>
+        Task<LearningSessionDto> GetLearningSessionByIdAsync(
+            int userId,
+            int sessionId,
+            CancellationToken ct = default);
+
+        /// <summary>
         /// Lấy danh sách câu hỏi của session.
         /// </summary>
         Task<IEnumerable<QuizQuestionDto>> GetSessionQuestionsAsync(
