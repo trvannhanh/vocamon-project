@@ -3,6 +3,7 @@ import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { QuestionTypeEnum, QuestionVariantEnum, type AnswerSubmissionResult, type QuizQuestionDto } from "../../../types/LearningSessionDto";
 import { consumeHint } from "../../../services/user";
+import { isAnswerSubmissionLocked, type AnswerFeedbackState } from "./answerFeedbackState";
 
 interface AnswerScreenProps {
   question: QuizQuestionDto | null;
@@ -45,13 +46,14 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
   onToggleListeningMode,
 }) => {
   const { t } = useTranslation("learning");
-  const [answerFeedback, setAnswerFeedback] = useState<"correct" | "wrong" | "near_miss" | null>(null);
+  const [answerFeedback, setAnswerFeedback] = useState<AnswerFeedbackState>(null);
   const [nearMissHint, setNearMissHint] = useState<string | null>(null);
   const [showFeedback, setShowFeedback] = useState(false);
   /** true = waiting for user to click "Tiếp theo" before loading next question */
   const [waitingConfirm, setWaitingConfirm] = useState(false);
   const [userAnswer, setUserAnswer] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const isAnswerLocked = isAnswerSubmissionLocked(waitingConfirm, showFeedback, answerFeedback);
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -105,7 +107,12 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
   };
 
   const handleSubmitAnswer = async (answer: string) => {
-    if (!question || waitingConfirm) return;
+    if (!question || isAnswerLocked) return;
+    if (answerFeedback === "near_miss") {
+      setShowFeedback(false);
+      setAnswerFeedback(null);
+      setNearMissHint(null);
+    }
     const responseTimeSeconds = (Date.now() - startTimeRef.current) / 1000;
     const res = await handleAnswer(
       question,
@@ -124,9 +131,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
       setAnswerFeedback("near_miss");
       setNearMissHint(feedbackHint || "Gần đúng rồi! Hãy kiểm tra lại chính tả.");
       setShowFeedback(true);
-      if (inputRef.current) {
-        inputRef.current.focus();
-      }
+      inputRef.current?.focus();
       return;
     }
 
@@ -154,6 +159,12 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
     setIsPlaying(false);
     setAudioProgress(0);
   };
+
+  useEffect(() => {
+    if (!loading && answerFeedback === "near_miss" && inputRef.current) {
+      inputRef.current.focus();
+    }
+  }, [loading, answerFeedback]);
 
   useEffect(() => {
     if (question && question.questionType === QuestionTypeEnum.Listening && inputRef.current) {
@@ -236,7 +247,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
         <AnimatePresence>
           {showFeedback && (
             <motion.div
-              className="absolute top-2 left-1/2 -translate-x-1/2 z-10 font-pixel text-sm font-bold px-4 py-1 rounded-full border-2 text-center max-w-sm"
+              className="absolute top-2 left-1/2 -translate-x-1/2 z-10 pointer-events-none font-pixel text-sm font-bold px-4 py-1 rounded-full border-2 text-center max-w-sm"
               style={{
                 backgroundColor: "var(--ws-paper)",
                 borderColor: answerFeedback === "correct"
@@ -314,7 +325,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                     backgroundColor: "var(--ws-emerald)",
                     borderColor: "var(--ws-border)",
                   }}
-                  disabled={showFeedback}
+                  disabled={isAnswerLocked}
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                 >
@@ -354,16 +365,16 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                     autoFocus
                     onChange={(e) => setUserAnswer(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter" && !showFeedback && !waitingConfirm && userAnswer.trim()) {
+                      if (e.key === "Enter" && !isAnswerLocked && userAnswer.trim()) {
                         handleSubmitAnswer(userAnswer);
                       }
                     }}
-                    disabled={showFeedback || waitingConfirm}
+                    disabled={isAnswerLocked}
                     placeholder={t("answer.type_word_placeholder")}
                   />
                   <motion.button
                     onClick={() => userAnswer.trim() && handleSubmitAnswer(userAnswer)}
-                    disabled={showFeedback || waitingConfirm || !userAnswer.trim()}
+                    disabled={isAnswerLocked || !userAnswer.trim()}
                     className="w-full py-2.5 border-2 rounded font-pixel font-bold text-sm text-white disabled:opacity-40 transition-opacity custom-cursor"
                     style={{
                       backgroundColor: "var(--ws-emerald)",
@@ -374,7 +385,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                   >
                     {t("answer.submit")}
                   </motion.button>
-                  {question.variant === QuestionVariantEnum.RecallFromMeaning && onToggleListeningMode && !waitingConfirm && !showFeedback && (
+                  {question.variant === QuestionVariantEnum.RecallFromMeaning && onToggleListeningMode && !isAnswerLocked && (
                     <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-noto text-center" style={{ color: "var(--ws-ink-muted)" }}>
                       {isListeningMuted && (
                         <span>
@@ -413,7 +424,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                           borderColor: isEliminated ? "var(--ws-border-soft)" : "var(--ws-border)",
                           color: isEliminated ? "var(--ws-ink-muted)" : "var(--ws-ink)",
                         }}
-                        disabled={showFeedback || waitingConfirm || isEliminated}
+                        disabled={isAnswerLocked || isEliminated}
                         whileHover={!isEliminated ? { scale: 1.02, y: -1 } : {}}
                         whileTap={!isEliminated ? { scale: 0.98 } : {}}
                       >
@@ -435,7 +446,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                     <div className="flex flex-wrap items-center justify-center gap-2">
                       <motion.button
                         onClick={handlePlayAudio}
-                        disabled={isPlaying || showFeedback || isAudioUnavailable}
+                        disabled={isPlaying || isAnswerLocked || isAudioUnavailable}
                         className="px-4 py-1.5 rounded-full font-pixel font-bold text-xs sm:text-sm border-2 disabled:opacity-45 disabled:cursor-not-allowed transition-all"
                         style={
                           isPlaying
@@ -456,7 +467,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                         {isPlaying ? t("answer.playing_audio") : t("answer.play_audio")}
                       </motion.button>
 
-                      {onToggleListeningMode && !waitingConfirm && !showFeedback && (
+                      {onToggleListeningMode && !isAnswerLocked && (
                         <button
                           type="button"
                           onClick={() => onToggleListeningMode(true)}
@@ -552,17 +563,17 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                       color: "var(--ws-ink)",
                     }}
                     autoFocus
-                    disabled={showFeedback || waitingConfirm}
+                    disabled={isAnswerLocked}
                     onChange={(e) => setUserAnswer(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter" && !showFeedback && !waitingConfirm && userAnswer.trim()) {
+                      if (e.key === "Enter" && !isAnswerLocked && userAnswer.trim()) {
                         handleSubmitAnswer(userAnswer);
                       }
                     }}
                   />
                   <motion.button
                     onClick={() => userAnswer.trim() && handleSubmitAnswer(userAnswer)}
-                    disabled={showFeedback || waitingConfirm || !userAnswer.trim()}
+                    disabled={isAnswerLocked || !userAnswer.trim()}
                     className="w-full py-2 sm:py-2.5 border-2 rounded font-pixel font-bold text-sm disabled:opacity-40 transition-opacity custom-cursor"
                     style={{
                       backgroundColor: "var(--ws-soul)",
@@ -596,7 +607,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
         >
           <button
             onClick={handleUseHint}
-            disabled={usedHint || isConsumingHint || !hintBalance || hintBalance <= 0 || showFeedback}
+            disabled={usedHint || isConsumingHint || !hintBalance || hintBalance <= 0 || isAnswerLocked}
             className="flex items-center gap-2 px-3 py-1 rounded-full font-pixel text-xs font-bold transition-opacity border custom-cursor disabled:opacity-45 disabled:cursor-not-allowed"
             style={{
               backgroundColor: "var(--ws-paper)",
