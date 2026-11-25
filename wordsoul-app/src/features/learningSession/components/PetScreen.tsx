@@ -5,6 +5,7 @@ import type {
   CompleteReviewSessionResponseDto,
 } from "../../../types/LearningSessionDto";
 import { translatePetRarity, translatePetType } from "../../../shared/utils/i18nBridge";
+import { resolvePetScreenOutcome } from "./petScreenSummary";
 
 interface PetScreenProps {
   showRewardAnimation: boolean;
@@ -14,7 +15,6 @@ interface PetScreenProps {
   userPet: { id: number; name: string; imageUrl: string } | null;
   sessionData: CompleteLearningSessionResponseDto | CompleteReviewSessionResponseDto | null;
   mode: "learning" | "review";
-  petId?: number;
   handleCloseReward: () => void;
   catchRate: number;
   // kept for interface compatibility; no longer used for battle
@@ -30,7 +30,6 @@ const PetScreen: React.FC<PetScreenProps> = ({
   userPet,
   sessionData,
   mode,
-  petId,
   handleCloseReward,
 }) => {
   const { t } = useTranslation("learning");
@@ -39,33 +38,26 @@ const PetScreen: React.FC<PetScreenProps> = ({
   const getEndPet = () => {
     if (encounteredPet) return encounteredPet;
     if (mode === "review") {
-      return userPet || {
-        id: petId || 0,
-        name: "Zapdos",
-        imageUrl:
-          "https://img.pokemondb.net/sprites/black-white/anim/normal/charizard.gif",
-      };
+      return userPet;
     }
     return null;
   };
 
   const endPet = getEndPet();
 
-  const getMessage = () => {
-    if (mode === "learning" && sessionData && "isPetAlreadyOwned" in sessionData) {
-      if (sessionData.isPetAlreadyOwned) return t("pet_screen.already_owned");
-      if (sessionData.isPetRewardGranted)
-        return t("pet_screen.captured", { name: sessionData.petName });
-      return t("pet_screen.fled", { name: sessionData.petName });
-    }
-    return sessionData?.message || t("pet_screen.default_complete");
-  };
-
   if (!showRewardAnimation || !sessionData) return null;
+
+  const outcome = resolvePetScreenOutcome(mode, sessionData);
+  const outcomeText =
+    outcome.key === null
+      ? outcome.rawText
+      : "params" in outcome
+        ? t(outcome.key, outcome.params)
+        : t(outcome.key);
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ backgroundColor: "rgba(10, 12, 18, 0.58)" }}
     >
       <AnimatePresence>
@@ -116,6 +108,7 @@ const PetScreen: React.FC<PetScreenProps> = ({
             "isPetRewardGranted" in sessionData &&
             sessionData.petId &&
             !sessionData.isPetRewardGranted &&
+            !sessionData.isPetAlreadyOwned &&
             !captureComplete ? (
             <motion.div
               className="double-ink rounded-lg px-8 py-6 flex flex-col items-center"
@@ -176,19 +169,6 @@ const PetScreen: React.FC<PetScreenProps> = ({
               animate={{ scale: 1, opacity: 1 }}
               transition={{ duration: 0.4, type: "spring" }}
             >
-              {mode === "learning" &&
-                !("isPetRewardGranted" in sessionData && sessionData.isPetRewardGranted) && (
-                  <motion.p
-                    className="font-pixel font-bold mb-3 text-sm"
-                    style={{ color: "var(--ws-crimson)" }}
-                    initial={{ scale: 0.8, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                  >
-                    {"petName" in sessionData && sessionData.petName
-                      ? t("pet_screen.fled", { name: sessionData.petName })
-                      : t("pet_screen.not_captured_fallback")}
-                  </motion.p>
-                )}
               {mode === "review" && endPet && (
                 <motion.div
                   className="ledger-box flex flex-col items-center space-y-2 mb-5 p-4 rounded w-full border"
@@ -220,11 +200,13 @@ const PetScreen: React.FC<PetScreenProps> = ({
 
               <motion.h2
                 className="text-xl sm:text-2xl font-pixel font-bold mb-4"
-                style={{ color: "var(--ws-ink)" }}
+                style={{
+                  color: outcome.tone === "crimson" ? "var(--ws-crimson)" : "var(--ws-ink)",
+                }}
                 initial={{ y: 20, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
               >
-                {getMessage()}
+                {outcomeText}
               </motion.h2>
 
               {/* Pet reward display */}
@@ -252,8 +234,8 @@ const PetScreen: React.FC<PetScreenProps> = ({
                       {sessionData.petName}
                     </h3>
                     <div className="text-xs font-noto space-y-0.5 text-center" style={{ color: "var(--ws-ink-muted)" }}>
-                      <p>{t("pet_screen.type_label", { type: translatePetType(sessionData.petType) })}</p>
-                      <p>{t("pet_screen.rarity_label", { rarity: translatePetRarity(sessionData.petRarity) })}</p>
+                      <p>{t("pet_screen.type_label")} {translatePetType(sessionData.petType)}</p>
+                      <p>{t("pet_screen.rarity_label")} {translatePetRarity(sessionData.petRarity)}</p>
                     </div>
                   </motion.div>
                 )}

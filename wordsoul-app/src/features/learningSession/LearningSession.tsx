@@ -16,7 +16,6 @@ import type { PetDto } from "../../types/PetDto";
 import LoadingScreen from "./components/LoadingScreen";
 import { useAuth } from "../../hooks/Auth/useAuth";
 import { fetchPetById } from "../../services/pet";
-import { translatePetRarity, translatePetType } from "../../shared/utils/i18nBridge";
 
 const MILESTONE_PERCENTAGES = [25, 50, 75] as const;
 
@@ -42,7 +41,6 @@ const LearningSession: React.FC = () => {
     captureComplete,
     setCaptureComplete,
     sessionHydrated,
-    petId: resolvedPetId,
     catchRate: currentCatchRate,
     completedVocabularies,
     totalVocabularies,
@@ -282,16 +280,6 @@ const LearningSession: React.FC = () => {
     }, 600);
   }, []);
 
-  const getMessage = () => {
-    if (mode === "learning" && sessionData && "isPetAlreadyOwned" in sessionData) {
-      if (sessionData.isPetAlreadyOwned) return t("pet_screen.already_owned");
-      if (sessionData.isPetRewardGranted)
-        return t("pet_screen.captured", { name: sessionData.petName });
-      return t("pet_screen.fled", { name: sessionData.petName });
-    }
-    return sessionData?.message || t("pet_screen.default_complete");
-  };
-
   // ─── Render gates ────────────────────────────────────────────────
   if (showIntro) return <LoadingScreen />;
 
@@ -444,7 +432,6 @@ const LearningSession: React.FC = () => {
           userPet={userPet}
           sessionData={sessionData}
           mode={mode}
-          petId={resolvedPetId}
           catchRate={currentCatchRate}
           handleCloseReward={handleCloseReward}
           showBattleAnimation={false}
@@ -623,141 +610,6 @@ const LearningSession: React.FC = () => {
                 {t("session.next_btn")}
               </motion.button>
             </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Reward Complete overlay */}
-      <AnimatePresence>
-        {showRewardAnimation && sessionData && captureComplete && (
-          <motion.div
-            className="absolute inset-0 flex items-center justify-center p-4 z-50"
-            style={{ backgroundColor: "rgba(10, 12, 18, 0.58)" }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
-          >
-            <div className="double-ink flex flex-col items-center justify-center text-center p-7 sm:p-8 rounded-lg w-full max-w-xl">
-              {mode === "learning" &&
-                !("isPetRewardGranted" in sessionData && sessionData.isPetRewardGranted) && (
-                  <motion.p
-                    className="font-pixel font-bold mb-4 text-sm"
-                    style={{ color: "var(--ws-crimson)" }}
-                    initial={{ scale: 0.8, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                  >
-                    {"petName" in sessionData && sessionData.petName
-                      ? t("pet_screen.fled", { name: sessionData.petName })
-                      : t("pet_screen.not_captured_fallback")}
-                  </motion.p>
-                )}
-              {/* Review mode: friendly companion fullness summary */}
-              {mode === "review" && (
-                <motion.div
-                  className="flex flex-col items-center gap-2 mb-4"
-                  initial={{ scale: 0.8, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                >
-                  {userPet ? (
-                    <>
-                      <motion.img
-                        src={`https://img.pokemondb.net/sprites/black-white/anim/normal/${userPet.name.toLowerCase()}.gif`}
-                        alt={userPet.name}
-                        className="w-24 h-24 object-contain"
-                        style={{ imageRendering: "pixelated" }}
-                        animate={{ y: [0, -6, 0] }}
-                        transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-                        onError={(e) => { e.currentTarget.src = userPet.imageUrl; }}
-                      />
-                      <motion.p
-                        className="font-pixel font-bold text-lg"
-                        style={{ color: "var(--ws-emerald)" }}
-                        animate={{ scale: [1, 1.05, 1] }}
-                        transition={{ duration: 2, repeat: Infinity }}
-                      >
-                        {t("pet_screen.full_pet", { name: userPet.name })}
-                      </motion.p>
-                    </>
-                  ) : (
-                    <motion.p
-                      className="font-pixel font-bold text-2xl"
-                      style={{ color: "var(--ws-emerald)" }}
-                      animate={{ scale: [1, 1.05, 1] }}
-                      transition={{ duration: 2, repeat: Infinity }}
-                    >
-                      {t("session.review_done_generic")}
-                    </motion.p>
-                  )}
-                </motion.div>
-              )}
-
-              <motion.h2
-                className="text-xl font-pixel font-bold mb-4"
-                style={{ color: "var(--ws-ink)" }}
-                initial={{ y: 20, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-              >
-                {getMessage()}
-              </motion.h2>
-
-              <div className="space-y-1.5 mb-5">
-                <motion.p className="font-pixel font-bold" style={{ color: "var(--ws-emerald)" }}>
-                  {t("pet_screen.xp_earned", { xp: sessionData.xpEarned })}
-                </motion.p>
-                {mode === "review" && "apEarned" in sessionData && (
-                  <motion.p className="font-pixel font-bold" style={{ color: "var(--ws-soul)" }}>
-                    {t("pet_screen.ap_earned", { ap: sessionData.apEarned })}
-                  </motion.p>
-                )}
-              </div>
-
-              {mode === "learning" &&
-                "isPetRewardGranted" in sessionData &&
-                sessionData.petId &&
-                sessionData.isPetRewardGranted && (
-                  <motion.div
-                    className="ledger-box flex flex-col items-center space-y-2 mb-6 p-4 rounded border w-full max-w-xs"
-                    style={{ borderColor: "var(--ws-brass)" }}
-                    initial={{ scale: 0, rotate: 180 }}
-                    animate={{ scale: 1, rotate: 0 }}
-                    transition={{ delay: 0.5, type: "spring" }}
-                  >
-                    <img
-                      src={`https://img.pokemondb.net/sprites/black-white/anim/normal/${encounteredPet?.name.toLowerCase()}.gif`}
-                      alt={sessionData.petName}
-                      className="w-28 h-28 object-contain pixel-art rounded border p-1 bg-[var(--ws-paper)]"
-                      style={{ borderColor: "var(--ws-brass)" }}
-                      onError={(e) => {
-                        e.currentTarget.src = encounteredPet?.imageUrl ?? "";
-                      }}
-                    />
-                    <h3 className="font-pixel font-bold text-lg" style={{ color: "var(--ws-brass)" }}>
-                      {sessionData.petName}
-                    </h3>
-                    <div className="text-xs font-noto space-y-0.5" style={{ color: "var(--ws-ink-muted)" }}>
-                      <p>{t("pet_screen.type_label")} {translatePetType(sessionData.petType)}</p>
-                      <p>{t("pet_screen.rarity_label")} {translatePetRarity(sessionData.petRarity)}</p>
-                    </div>
-                  </motion.div>
-                )}
-
-              <motion.button
-                onClick={handleCloseReward}
-                className="px-7 py-2.5 rounded text-white font-pixel font-bold border-2 hover:opacity-90 transition-opacity custom-cursor"
-                style={{
-                  backgroundColor: "var(--ws-emerald)",
-                  borderColor: "var(--ws-border)",
-                }}
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.96 }}
-                initial={{ y: 20, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ delay: 0.8 }}
-              >
-                {t("session.close_btn")}
-              </motion.button>
-            </div>
           </motion.div>
         )}
       </AnimatePresence>
