@@ -385,7 +385,7 @@ const LearningSession: React.FC = () => {
 
             <div className="flex-1 p-3 sm:p-4 min-h-0">
               <div
-                className="h-full rounded border flex items-center justify-center overflow-hidden"
+                className="h-full rounded border overflow-hidden"
                 style={{
                   backgroundColor: "var(--ws-paper)",
                   borderColor: "var(--ws-border-soft)",

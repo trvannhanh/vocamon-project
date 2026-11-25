@@ -197,15 +197,15 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
     }
   }, [question]);
 
-  if (loading) return <div className="font-pixel text-sm" style={{ color: "var(--ws-ink-muted)" }} />;
-  if (error) return <div className="font-pixel text-sm" style={{ color: "var(--ws-crimson)" }}>{error}</div>;
-  if (!question) return <div className="font-pixel text-sm" style={{ color: "var(--ws-ink)" }}>{t("answer.session_completed")}</div>;
+  if (loading) return <div className="h-full w-full flex items-center justify-center font-pixel text-sm" style={{ color: "var(--ws-ink-muted)" }} />;
+  if (error) return <div className="h-full w-full flex items-center justify-center font-pixel text-sm" style={{ color: "var(--ws-crimson)" }}>{error}</div>;
+  if (!question) return <div className="h-full w-full flex items-center justify-center font-pixel text-sm" style={{ color: "var(--ws-ink)" }}>{t("answer.session_completed")}</div>;
 
   const showHintButton = question.questionType !== QuestionTypeEnum.Flashcard;
 
   return (
     <motion.div
-      className="h-full w-full flex flex-col"
+      className="h-full w-full flex flex-col min-h-0"
       animate={{
         borderColor: showFeedback
           ? answerFeedback === "correct"
@@ -231,7 +231,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
       )}
 
       {/* Answer content area */}
-      <div className="flex-1 flex items-center justify-center relative p-3">
+      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center relative p-2 sm:p-3">
         {/* Correct/Wrong/NearMiss banner */}
         <AnimatePresence>
           {showFeedback && (
@@ -302,6 +302,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
         </AnimatePresence>
 
         {/* ── Question UI ── */}
+        <div className="my-auto w-full flex items-center justify-center">
         {(() => {
           switch (question.questionType) {
             case QuestionTypeEnum.Flashcard:
@@ -425,16 +426,17 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                 </div>
               );
 
-            case QuestionTypeEnum.Listening:
+            case QuestionTypeEnum.Listening: {
+              const isAudioUnavailable = !question.pronunciationUrl || audioError;
               return (
-                <div className="flex flex-col items-center gap-3 w-full max-w-md px-2">
+                <div className="flex flex-col items-center gap-2 sm:gap-2.5 w-full max-w-md px-2">
                   {/* Audio player */}
-                  <div className="w-full ledger-box rounded p-3">
-                    <div className="flex items-center justify-center gap-3 mb-2">
+                  <div className="w-full ledger-box rounded p-2.5 sm:p-3">
+                    <div className="flex flex-wrap items-center justify-center gap-2">
                       <motion.button
                         onClick={handlePlayAudio}
-                        disabled={isPlaying || showFeedback}
-                        className="px-5 py-1.5 rounded-full font-pixel font-bold text-sm border-2 disabled:opacity-50 transition-all"
+                        disabled={isPlaying || showFeedback || isAudioUnavailable}
+                        className="px-4 py-1.5 rounded-full font-pixel font-bold text-xs sm:text-sm border-2 disabled:opacity-45 disabled:cursor-not-allowed transition-all"
                         style={
                           isPlaying
                             ? {
@@ -448,15 +450,39 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                                 color: "var(--ws-text-on-soul)",
                               }
                         }
-                        whileHover={{ scale: 1.04 }}
-                        whileTap={{ scale: 0.96 }}
+                        whileHover={!isAudioUnavailable ? { scale: 1.04 } : {}}
+                        whileTap={!isAudioUnavailable ? { scale: 0.96 } : {}}
                       >
                         {isPlaying ? t("answer.playing_audio") : t("answer.play_audio")}
                       </motion.button>
+
+                      {onToggleListeningMode && !waitingConfirm && !showFeedback && (
+                        <button
+                          type="button"
+                          onClick={() => onToggleListeningMode(true)}
+                          disabled={isTogglingListeningMode}
+                          className="px-3 py-1.5 rounded-full font-pixel font-bold text-xs border transition-opacity hover:opacity-85 disabled:opacity-40 cursor-pointer"
+                          style={
+                            isAudioUnavailable
+                              ? {
+                                  backgroundColor: "var(--ws-crimson)",
+                                  borderColor: "var(--ws-border)",
+                                  color: "#ffffff",
+                                }
+                              : {
+                                  backgroundColor: "var(--ws-paper)",
+                                  borderColor: "var(--ws-border-soft)",
+                                  color: "var(--ws-ink-muted)",
+                                }
+                          }
+                        >
+                          {t("answer.cant_listen_now")}
+                        </button>
+                      )}
                     </div>
 
                     {audioDuration > 0 && (
-                      <div className="space-y-1">
+                      <div className="space-y-1 mt-2">
                         <div
                           className="w-full rounded-full h-1.5 overflow-hidden"
                           style={{ backgroundColor: "var(--ws-paper-back)" }}
@@ -490,7 +516,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                         className="hidden"
                       />
                     )}
-                    {(!question.pronunciationUrl || audioError) && (
+                    {isAudioUnavailable && (
                       <p className="text-xs font-noto text-center mt-2" style={{ color: "var(--ws-crimson)" }}>
                         {t("answer.audio_unavailable")}
                       </p>
@@ -519,7 +545,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                     type="text"
                     value={userAnswer}
                     placeholder={t("answer.type_heard_placeholder")}
-                    className="p-3 rounded w-full font-pixel text-center text-lg border-2 focus:outline-none transition-colors disabled:opacity-50"
+                    className="p-2.5 sm:p-3 rounded w-full font-pixel text-center text-lg border-2 focus:outline-none transition-colors disabled:opacity-50"
                     style={{
                       backgroundColor: "var(--ws-paper)",
                       borderColor: "var(--ws-border)",
@@ -537,7 +563,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                   <motion.button
                     onClick={() => userAnswer.trim() && handleSubmitAnswer(userAnswer)}
                     disabled={showFeedback || waitingConfirm || !userAnswer.trim()}
-                    className="w-full py-2.5 border-2 rounded font-pixel font-bold text-sm disabled:opacity-40 transition-opacity custom-cursor"
+                    className="w-full py-2 sm:py-2.5 border-2 rounded font-pixel font-bold text-sm disabled:opacity-40 transition-opacity custom-cursor"
                     style={{
                       backgroundColor: "var(--ws-soul)",
                       borderColor: "var(--ws-border)",
@@ -548,30 +574,21 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                   >
                     {t("answer.submit")}
                   </motion.button>
-                  {onToggleListeningMode && !waitingConfirm && !showFeedback && (
-                    <button
-                      type="button"
-                      onClick={() => onToggleListeningMode(true)}
-                      disabled={isTogglingListeningMode}
-                      className="text-xs font-noto underline underline-offset-4 py-1 transition-opacity hover:opacity-80 disabled:opacity-40 cursor-pointer"
-                      style={{ color: "var(--ws-ink-muted)" }}
-                    >
-                      {t("answer.cant_listen_now")}
-                    </button>
-                  )}
                 </div>
               );
+            }
 
             default:
               return <div className="font-pixel" style={{ color: "var(--ws-ink)" }}>{t("answer.invalid_question_type")}</div>;
           }
         })()}
+        </div>
       </div>
 
       {/* ── Hint Footer ── */}
       {showHintButton && !waitingConfirm && (
         <div
-          className="flex items-center justify-between px-4 py-2 border-t-2"
+          className="shrink-0 flex items-center justify-between px-4 py-2 border-t-2"
           style={{
             backgroundColor: "var(--ws-paper-alt)",
             borderColor: "var(--ws-border-soft)",

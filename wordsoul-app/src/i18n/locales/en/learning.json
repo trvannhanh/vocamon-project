@@ -75,7 +75,7 @@
     "cant_listen_now": "🔇 Can't listen right now",
     "enable_listening": "🔊 Re-enable audio",
     "listening_muted_notice": "Listening paused (~{{minutes}} min left)",
-    "audio_unavailable": "Audio is unavailable for this word. You can switch to meaning-based recall.",
+    "audio_unavailable": "Audio is unavailable for this word. Click \"Can't listen right now\" to switch to meaning-based recall.",
     "listening_mute_error": "Could not update listening mode right now.",
     "invalid_question_type": "Unsupported question type",
     "hint_btn": "Hint",

@@ -75,7 +75,7 @@
     "cant_listen_now": "🔇 Không thể nghe lúc này",
     "enable_listening": "🔊 Bật lại nghe",
     "listening_muted_notice": "Đang tạm tắt câu hỏi nghe (còn ~{{minutes}} phút)",
-    "audio_unavailable": "Không phát được âm thanh cho từ này. Bạn có thể chuyển sang gõ từ qua nghĩa.",
+    "audio_unavailable": "Từ này chưa có âm thanh. Bấm \"Không thể nghe lúc này\" để chuyển sang nhớ từ qua nghĩa.",
     "listening_mute_error": "Không thể cập nhật chế độ nghe lúc này.",
     "invalid_question_type": "Lỗi loại câu hỏi",
     "hint_btn": "Gợi ý",
