@@ -15,10 +15,6 @@ describe('learningSession preview & creation service', () => {
     const previewDto = {
       vocabularySetId: 12,
       hasActiveSession: false,
-      existingSessionId: null,
-      targetWordCount: 5,
-      totalUnlearnedCount: 10,
-      remainingSwapCandidates: 5,
       canSwap: true,
       vocabularies: [{ id: 1, word: 'ephemeral', meaning: 'ngắn ngủi' }],
     };
@@ -35,7 +31,6 @@ describe('learningSession preview & creation service', () => {
   it('swapPreviewVocabulary calls POST /learning-sessions/preview/:setId/swap with excludeVocabularyIds', async () => {
     const swapDto = {
       replacementVocabulary: { id: 6, word: 'lucid', meaning: 'minh bạch' },
-      remainingSwapCandidates: 4,
       canSwap: true,
     };
     const postSpy = vi
@@ -51,7 +46,7 @@ describe('learningSession preview & creation service', () => {
     expect(result).toEqual(swapDto);
   });
 
-  it('createLearningSession omits body when vocabularyIds are not provided', async () => {
+  it('createLearningSession calls legacy endpoint without body when vocabularyIds are omitted', async () => {
     const sessionDto = { id: 77, vocabularyIds: [1, 2], isCompleted: false };
     const postSpy = vi
       .spyOn(authApi, 'post')
@@ -59,11 +54,11 @@ describe('learningSession preview & creation service', () => {
 
     const result = await createLearningSession(12);
 
-    expect(postSpy).toHaveBeenCalledWith(endpoints.learningSession(12), undefined);
+    expect(postSpy).toHaveBeenCalledWith(endpoints.learningSession(12));
     expect(result).toEqual(sessionDto);
   });
 
-  it('createLearningSession passes vocabularyIds body when customized from preview', async () => {
+  it('createLearningSession calls /custom endpoint when vocabularyIds are provided', async () => {
     const sessionDto = { id: 78, vocabularyIds: [1, 6, 3, 4, 5], isCompleted: false };
     const postSpy = vi
       .spyOn(authApi, 'post')
@@ -71,7 +66,7 @@ describe('learningSession preview & creation service', () => {
 
     const result = await createLearningSession(12, [1, 6, 3, 4, 5]);
 
-    expect(postSpy).toHaveBeenCalledWith(endpoints.learningSession(12), {
+    expect(postSpy).toHaveBeenCalledWith(endpoints.learningSessionCustom(12), {
       vocabularyIds: [1, 6, 3, 4, 5],
     });
     expect(result).toEqual(sessionDto);

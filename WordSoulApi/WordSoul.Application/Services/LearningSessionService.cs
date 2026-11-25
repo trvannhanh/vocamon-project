@@ -162,16 +162,17 @@ namespace WordSoul.Application.Services
 
             if (existingSession != null)
             {
-                var activeItems = await ExtractExistingSessionPreviewItemsAsync(existingSession, ct);
+                var activeItems = existingSession.SessionVocabularies
+                    .OrderBy(sv => sv.Order)
+                    .Select(GetPinnedVocabulary)
+                    .Where(v => v is not null)
+                    .Select(v => MapToPreviewVocabularyItemDto(v!))
+                    .ToList();
 
                 return new LearningSessionPreviewDto
                 {
                     VocabularySetId = setId,
                     HasActiveSession = true,
-                    ExistingSessionId = existingSession.Id,
-                    TargetWordCount = wordCount,
-                    TotalUnlearnedCount = activeItems.Count,
-                    RemainingSwapCandidates = 0,
                     CanSwap = false,
                     Vocabularies = activeItems
                 };
@@ -179,30 +180,26 @@ namespace WordSoul.Application.Services
 
             await ValidateLearningSetEligibilityAsync(userId, setId, ct);
 
-            var vocabularies = (await _uow.SetVocabulary
-                .GetUnlearnedVocabulariesFromSetAsync(userId, setId, wordCount, ct))
+            // Fetch one extra item to determine whether swap candidates remain in a single query.
+            var fetched = (await _uow.SetVocabulary
+                .GetUnlearnedVocabulariesExcludingAsync(userId, setId, [], wordCount + 1, ct))
                 .ToList();
 
-            if (!vocabularies.Any())
+            if (!fetched.Any())
             {
                 _logger.LogInformation("No unlearned vocabularies for user {UserId} in set {SetId}", userId, setId);
                 throw new InvalidOperationException("No unlearned vocabularies available in this set");
             }
 
-            var selectedIds = vocabularies.Select(v => v.Id).Distinct().ToList();
-            var remaining = await _uow.SetVocabulary
-                .CountUnlearnedVocabulariesExcludingAsync(userId, setId, selectedIds, ct);
-
             return new LearningSessionPreviewDto
             {
                 VocabularySetId = setId,
                 HasActiveSession = false,
-                ExistingSessionId = null,
-                TargetWordCount = wordCount,
-                TotalUnlearnedCount = selectedIds.Count + remaining,
-                RemainingSwapCandidates = remaining,
-                CanSwap = remaining > 0,
-                Vocabularies = vocabularies.Select(MapToPreviewVocabularyItemDto).ToList()
+                CanSwap = fetched.Count > wordCount,
+                Vocabularies = fetched
+                    .Take(wordCount)
+                    .Select(MapToPreviewVocabularyItemDto)
+                    .ToList()
             };
         }
 
@@ -232,8 +229,9 @@ namespace WordSoul.Application.Services
                 .Distinct()
                 .ToList();
 
+            // Fetch 2 items: first is the replacement, second tells us if another swap remains.
             var candidates = (await _uow.SetVocabulary
-                .GetUnlearnedVocabulariesExcludingAsync(userId, setId, excludeIds, take: 1, ct))
+                .GetUnlearnedVocabulariesExcludingAsync(userId, setId, excludeIds, take: 2, ct))
                 .ToList();
 
             if (!candidates.Any())
@@ -241,16 +239,10 @@ namespace WordSoul.Application.Services
                 throw new InvalidOperationException("No more unlearned vocabularies available to swap in this set");
             }
 
-            var replacement = candidates[0];
-            var updatedExcludeIds = excludeIds.Append(replacement.Id).Distinct().ToList();
-            var remaining = await _uow.SetVocabulary
-                .CountUnlearnedVocabulariesExcludingAsync(userId, setId, updatedExcludeIds, ct);
-
             return new SwapPreviewVocabularyResponseDto
             {
-                ReplacementVocabulary = MapToPreviewVocabularyItemDto(replacement),
-                RemainingSwapCandidates = remaining,
-                CanSwap = remaining > 0
+                ReplacementVocabulary = MapToPreviewVocabularyItemDto(candidates[0]),
+                CanSwap = candidates.Count > 1
             };
         }
 
@@ -410,36 +402,6 @@ namespace WordSoul.Application.Services
             };
         }
 
-        private async Task<List<PreviewVocabularyItemDto>> ExtractExistingSessionPreviewItemsAsync(
-            LearningSession existingSession,
-            CancellationToken ct)
-        {
-            var orderedSessionVocabs = existingSession.SessionVocabularies
-                .OrderBy(sv => sv.Order)
-                .ToList();
-
-            var pinned = orderedSessionVocabs
-                .Select(GetPinnedVocabulary)
-                .Where(v => v is not null)
-                .Select(v => MapToPreviewVocabularyItemDto(v!))
-                .ToList();
-
-            if (pinned.Count > 0 || orderedSessionVocabs.Count == 0)
-            {
-                return pinned;
-            }
-
-            // Legacy sessions without ContentSnapshotJson or eager-loaded Vocabulary fallback to Vocabulary lookup
-            var legacyIds = orderedSessionVocabs.Select(sv => sv.VocabularyId).ToList();
-            var legacyVocabs = (await _uow.Vocabulary.GetVocabulariesByIdsAsync(legacyIds, ct))
-                .ToDictionary(v => v.Id);
-
-            return legacyIds
-                .Where(legacyVocabs.ContainsKey)
-                .Select(id => MapToPreviewVocabularyItemDto(legacyVocabs[id]))
-                .ToList();
-        }
-
         private static PreviewVocabularyItemDto MapToPreviewVocabularyItemDto(Vocabulary vocab) => new()
         {
             Id = vocab.Id,
@@ -448,9 +410,7 @@ namespace WordSoul.Application.Services
             Pronunciation = vocab.Pronunciation,
             PartOfSpeech = vocab.PartOfSpeech?.ToString(),
             CEFRLevel = vocab.CEFRLevel?.ToString(),
-            Description = vocab.Description,
             ExampleSentence = vocab.ExampleSentence,
-            ImageUrl = vocab.ImageUrl,
             PronunciationUrl = vocab.PronunciationUrl
         };
 

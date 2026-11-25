@@ -125,16 +125,6 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
                 .ToListAsync(cancellationToken);
         }
 
-        public async Task<int> CountUnlearnedVocabulariesExcludingAsync(
-            int userId,
-            int setId,
-            IReadOnlyCollection<int> excludeVocabularyIds,
-            CancellationToken cancellationToken = default)
-        {
-            return await BuildUnlearnedSetQuery(userId, setId, excludeVocabularyIds)
-                .CountAsync(cancellationToken);
-        }
-
         private IQueryable<SetVocabulary> BuildUnlearnedSetQuery(
             int userId,
             int setId,

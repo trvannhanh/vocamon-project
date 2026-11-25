@@ -1,4 +1,3 @@
-﻿using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
@@ -16,11 +15,6 @@ namespace WordSoulApi.Controllers
     [EnableCors("AllowLocalhost")]
     public class LearningSessionController : ControllerBase
     {
-        private static readonly JsonSerializerOptions OptionalBodyJsonOptions = new()
-        {
-            PropertyNameCaseInsensitive = true
-        };
-
         private readonly ILearningSessionService _learningSessionService;
         private readonly ILogger<LearningSessionController> _logger;
 
@@ -35,110 +29,51 @@ namespace WordSoulApi.Controllers
         // GET: api/learning-sessions/preview/{vocaSetId} : Xem trước danh sách từ vựng sẽ tạo thành phiên học mới
         [Authorize(Roles = "User")]
         [HttpGet("preview/{vocaSetId:int}")]
-        public async Task<ActionResult<LearningSessionPreviewDto>> GetLearningSessionPreview(
+        public Task<ActionResult<LearningSessionPreviewDto>> GetLearningSessionPreview(
             int vocaSetId,
-            CancellationToken ct = default)
-        {
-            var userId = User.GetUserId();
-            if (userId == 0) return Unauthorized();
-            if (vocaSetId <= 0) return BadRequest(new { message = "Invalid VocabularySet ID" });
-
-            try
-            {
-                var preview = await _learningSessionService.GetLearningSessionPreviewAsync(userId, vocaSetId, ct);
-                return Ok(preview);
-            }
-            catch (ArgumentException ex)
-            {
-                _logger.LogWarning(ex, "Invalid preview request for user {UserId} and set {SetId}", userId, vocaSetId);
-                return BadRequest(new { message = ex.Message });
-            }
-            catch (InvalidOperationException ex)
-            {
-                _logger.LogWarning(ex, "Preview unavailable for user {UserId} and set {SetId}", userId, vocaSetId);
-                if (ex.Message.Contains("recalled", StringComparison.OrdinalIgnoreCase))
-                    return Conflict(new { message = ex.Message });
-                return NotFound(new { message = ex.Message });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error generating learning session preview for user {UserId} and set {SetId}", userId, vocaSetId);
-                return StatusCode(500, "Internal server error");
-            }
-        }
+            CancellationToken ct = default) =>
+            ExecuteForSetAsync(
+                vocaSetId,
+                userId => _learningSessionService.GetLearningSessionPreviewAsync(userId, vocaSetId, ct),
+                "learning session preview");
 
         // POST: api/learning-sessions/preview/{vocaSetId}/swap : Đổi 1 từ trong preview bằng 1 từ khác chưa học trong bộ
         [Authorize(Roles = "User")]
         [HttpPost("preview/{vocaSetId:int}/swap")]
-        public async Task<ActionResult<SwapPreviewVocabularyResponseDto>> SwapPreviewVocabulary(
+        public Task<ActionResult<SwapPreviewVocabularyResponseDto>> SwapPreviewVocabulary(
             int vocaSetId,
             [FromBody] SwapPreviewVocabularyRequestDto request,
-            CancellationToken ct = default)
-        {
-            var userId = User.GetUserId();
-            if (userId == 0) return Unauthorized();
-            if (vocaSetId <= 0) return BadRequest(new { message = "Invalid VocabularySet ID" });
-
-            try
-            {
-                var swapped = await _learningSessionService.SwapPreviewVocabularyAsync(userId, vocaSetId, request, ct);
-                return Ok(swapped);
-            }
-            catch (ArgumentException ex)
-            {
-                _logger.LogWarning(ex, "Invalid swap request for user {UserId} and set {SetId}", userId, vocaSetId);
-                return BadRequest(new { message = ex.Message });
-            }
-            catch (InvalidOperationException ex)
-            {
-                _logger.LogWarning(ex, "Cannot swap preview vocabulary for user {UserId} and set {SetId}", userId, vocaSetId);
-                return Conflict(new { message = ex.Message });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error swapping preview vocabulary for user {UserId} and set {SetId}", userId, vocaSetId);
-                return StatusCode(500, "Internal server error");
-            }
-        }
+            CancellationToken ct = default) =>
+            ExecuteForSetAsync(
+                vocaSetId,
+                userId => _learningSessionService.SwapPreviewVocabularyAsync(userId, vocaSetId, request, ct),
+                "preview vocabulary swap",
+                conflictOnInvalidOperation: true);
 
         //------------------------------ POST -----------------------------------
 
-        // POST: api/learning-sessions/{vocaSetId} : Tạo một phiên học mới cho người dùng hiện tại dựa trên bộ từ vựng đã chọn (hỗ trợ tùy chọn danh sách vocabularyIds từ preview)
+        // POST: api/learning-sessions/{vocaSetId} : Tạo một phiên học mới cho người dùng hiện tại dựa trên bộ từ vựng đã chọn
         [Authorize(Roles = "User")]
         [HttpPost("{vocaSetId:int}")]
-        public async Task<ActionResult<LearningSessionDto>> CreateLearningSession(
+        public Task<ActionResult<LearningSessionDto>> CreateLearningSession(
             int vocaSetId,
-            CancellationToken ct = default)
-        {
-            var userId = User.GetUserId();
-            if (userId == 0) return Unauthorized();
-            if (vocaSetId <= 0) return BadRequest(new { message = "Invalid VocabularySet ID" });
+            CancellationToken ct = default) =>
+            ExecuteForSetAsync(
+                vocaSetId,
+                userId => _learningSessionService.CreateLearningSessionAsync(userId, vocaSetId, ct),
+                "create learning session");
 
-            var (bodyValid, request) = await TryReadOptionalBodyAsync<CreateLearningSessionRequestDto>(ct);
-            if (!bodyValid)
-                return BadRequest(new { message = "Invalid request body" });
-
-            try
-            {
-                var learningSessionDto = await _learningSessionService.CreateLearningSessionAsync(userId, vocaSetId, request, ct);
-                return Ok(learningSessionDto);
-            }
-            catch (ArgumentException ex)
-            {
-                _logger.LogWarning(ex, "Invalid custom vocabulary selection for user {UserId} and set {SetId}", userId, vocaSetId);
-                return BadRequest(new { message = ex.Message });
-            }
-            catch (InvalidOperationException ex)
-            {
-                _logger.LogWarning(ex, "No unlearned vocabularies for user {UserId} and set {SetId}", userId, vocaSetId);
-                return NotFound(new { message = ex.Message });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error creating learning session for user {UserId} and set {SetId}", userId, vocaSetId);
-                return StatusCode(500, "Internal server error");
-            }
-        }
+        // POST: api/learning-sessions/{vocaSetId}/custom : Tạo phiên học mới theo danh sách VocabularyIds đã chọn từ màn hình preview
+        [Authorize(Roles = "User")]
+        [HttpPost("{vocaSetId:int}/custom")]
+        public Task<ActionResult<LearningSessionDto>> CreateCustomLearningSession(
+            int vocaSetId,
+            [FromBody] CreateLearningSessionRequestDto request,
+            CancellationToken ct = default) =>
+            ExecuteForSetAsync(
+                vocaSetId,
+                userId => _learningSessionService.CreateLearningSessionAsync(userId, vocaSetId, request, ct),
+                "create custom learning session");
 
         // POST: api/learning-sessions/ : Tạo một phiên học ôn tập mới cho người dùng hiện tại 
         [Authorize(Roles = "User")]
@@ -304,31 +239,36 @@ namespace WordSoulApi.Controllers
             }
         }
 
-        private async Task<(bool IsValid, T? Value)> TryReadOptionalBodyAsync<T>(CancellationToken ct)
+        private async Task<ActionResult<T>> ExecuteForSetAsync<T>(
+            int vocaSetId,
+            Func<int, Task<T>> action,
+            string errorOperation,
+            bool conflictOnInvalidOperation = false)
         {
-            var httpRequest = HttpContext?.Request;
-            if (httpRequest?.Body is null)
-                return (true, default);
-
-            if (httpRequest.ContentLength == 0)
-                return (true, default);
-
-            if (httpRequest.Body.CanSeek && httpRequest.Body.Length == 0)
-                return (true, default);
-
-            using var reader = new StreamReader(httpRequest.Body, leaveOpen: true);
-            var rawBody = await reader.ReadToEndAsync(ct);
-            if (string.IsNullOrWhiteSpace(rawBody))
-                return (true, default);
+            var userId = User.GetUserId();
+            if (userId == 0) return Unauthorized();
+            if (vocaSetId <= 0) return BadRequest(new { message = "Invalid VocabularySet ID" });
 
             try
             {
-                var value = JsonSerializer.Deserialize<T>(rawBody, OptionalBodyJsonOptions);
-                return (true, value);
+                return Ok(await action(userId));
             }
-            catch (JsonException)
+            catch (ArgumentException ex)
             {
-                return (false, default);
+                _logger.LogWarning(ex, "Invalid request during {Operation} for user {UserId} and set {SetId}", errorOperation, userId, vocaSetId);
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning(ex, "Operation {Operation} blocked for user {UserId} and set {SetId}", errorOperation, userId, vocaSetId);
+                if (conflictOnInvalidOperation || ex.Message.Contains("recalled", StringComparison.OrdinalIgnoreCase))
+                    return Conflict(new { message = ex.Message });
+                return NotFound(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error during {Operation} for user {UserId} and set {SetId}", errorOperation, userId, vocaSetId);
+                return StatusCode(500, "Internal server error");
             }
         }
     }

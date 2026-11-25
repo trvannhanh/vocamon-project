@@ -958,12 +958,10 @@ namespace WordSoul.IntegrationTests.Services
 
             var service = CreateService(new FakeSetRewardPetService(pet));
 
-            // 1. Preview returns first 5 unlearned words (excludes learnedWord), remaining = 2
+            // 1. Preview returns first 5 unlearned words (excludes learnedWord), CanSwap = true
             var preview = await service.GetLearningSessionPreviewAsync(user.Id, set.Id);
             preview.HasActiveSession.Should().BeFalse();
             preview.Vocabularies.Select(v => v.Id).Should().Equal(words.Take(5).Select(w => w.Id));
-            preview.RemainingSwapCandidates.Should().Be(2);
-            preview.TotalUnlearnedCount.Should().Be(7);
             preview.CanSwap.Should().BeTrue();
 
             // 2. Swap word2 with word6 (override meaning should be projected)
@@ -974,7 +972,6 @@ namespace WordSoul.IntegrationTests.Services
             });
             swap1.ReplacementVocabulary.Id.Should().Be(words[5].Id);
             swap1.ReplacementVocabulary.Meaning.Should().Be("override word6 meaning");
-            swap1.RemainingSwapCandidates.Should().Be(1);
             swap1.CanSwap.Should().BeTrue();
 
             // 3. Swap word3 with word7 (must exclude previously skipped word2 too)
@@ -984,7 +981,6 @@ namespace WordSoul.IntegrationTests.Services
                 ExcludeVocabularyIds = excludeAfterSecond
             });
             swap2.ReplacementVocabulary.Id.Should().Be(words[6].Id);
-            swap2.RemainingSwapCandidates.Should().Be(0);
             swap2.CanSwap.Should().BeFalse();
 
             // 4. Reject invalid IDs (outsider or already learned)
@@ -1023,7 +1019,6 @@ namespace WordSoul.IntegrationTests.Services
             // 6. Preview while session is active reports HasActiveSession = true and disables swapping
             var activePreview = await service.GetLearningSessionPreviewAsync(user.Id, set.Id);
             activePreview.HasActiveSession.Should().BeTrue();
-            activePreview.ExistingSessionId.Should().Be(created.Id);
             activePreview.CanSwap.Should().BeFalse();
             activePreview.Vocabularies.Select(v => v.Id).Should().Equal(customIds);
         }

@@ -69,15 +69,6 @@ namespace WordSoul.Application.Interfaces.Repositories
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Đếm số từ vựng chưa học còn lại trong bộ (loại trừ các VocabularyId chỉ định nếu có).
-        /// </summary>
-        Task<int> CountUnlearnedVocabulariesExcludingAsync(
-            int userId,
-            int setId,
-            IReadOnlyCollection<int> excludeVocabularyIds,
-            CancellationToken cancellationToken = default);
-
-        /// <summary>
         /// Lấy các từ vựng mà người dùng cần ôn tập (theo thuật toán Spaced Repetition).
         /// </summary>
         Task<IEnumerable<Vocabulary>> GetUnreviewdVocabulariesFromSetAsync(

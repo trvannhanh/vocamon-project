@@ -1,10 +1,18 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
+import {
+  createLearningSession,
+  fetchLearningSessionPreview,
+  swapPreviewVocabulary,
+} from "../../../services/learningSession";
 import type {
+  LearningSessionDto,
   LearningSessionPreviewDto,
   PreviewVocabularyItemDto,
 } from "../../../types/LearningSessionDto";
+import { extractApiError } from "../../../shared/errors";
+import { playWordOrSpeech } from "../../../shared/utils/speechAudio";
 import {
   PixelAlertIcon,
   PixelArrowIcon,
@@ -15,39 +23,48 @@ import {
 
 interface LearningSessionPreviewModalProps {
   isOpen: boolean;
+  setId: number;
   setTitle: string;
-  preview: LearningSessionPreviewDto | null;
-  loading: boolean;
-  error: string | null;
-  swappingVocabId: number | null;
-  starting: boolean;
-  skippedCount: number;
-  lastSwapNote: string | null;
-  onSwapWord: (vocabId: number) => void;
-  onResetPreview: () => void;
-  onRetryLoad: () => void;
-  onConfirmStart: () => void;
   onClose: () => void;
+  onSessionStarted: (session: LearningSessionDto) => void;
 }
 
 const LearningSessionPreviewModal: React.FC<LearningSessionPreviewModalProps> = ({
   isOpen,
+  setId,
   setTitle,
-  preview,
-  loading,
-  error,
-  swappingVocabId,
-  starting,
-  skippedCount,
-  lastSwapNote,
-  onSwapWord,
-  onResetPreview,
-  onRetryLoad,
-  onConfirmStart,
   onClose,
+  onSessionStarted,
 }) => {
   const { t } = useTranslation("vocabulary");
+  const [preview, setPreview] = useState<LearningSessionPreviewDto | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [swappingVocabId, setSwappingVocabId] = useState<number | null>(null);
+  const [skippedIds, setSkippedIds] = useState<number[]>([]);
+  const [starting, setStarting] = useState(false);
   const [playingVocabId, setPlayingVocabId] = useState<number | null>(null);
+
+  const loadPreview = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    setSkippedIds([]);
+    try {
+      const data = await fetchLearningSessionPreview(setId);
+      setPreview(data);
+    } catch (err: unknown) {
+      setPreview(null);
+      setError(extractApiError(err).message);
+    } finally {
+      setLoading(false);
+    }
+  }, [setId]);
+
+  useEffect(() => {
+    if (isOpen) {
+      void loadPreview();
+    }
+  }, [isOpen, loadPreview]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -71,30 +88,67 @@ const LearningSessionPreviewModal: React.FC<LearningSessionPreviewModalProps> = 
   if (!isOpen) return null;
 
   const handlePlayWordAudio = (vocab: PreviewVocabularyItemDto) => {
-    const fallbackSpeech = () => {
-      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-        setPlayingVocabId(null);
-        return;
-      }
-      const utterance = new SpeechSynthesisUtterance(vocab.word);
-      utterance.lang = "en-US";
-      utterance.onend = () => setPlayingVocabId(null);
-      utterance.onerror = () => setPlayingVocabId(null);
-      window.speechSynthesis.speak(utterance);
-    };
-
     setPlayingVocabId(vocab.id);
-    if (vocab.pronunciationUrl) {
-      const audio = new Audio(vocab.pronunciationUrl);
-      audio.onended = () => setPlayingVocabId(null);
-      audio.onerror = fallbackSpeech;
-      audio.play().catch(fallbackSpeech);
-    } else {
-      fallbackSpeech();
+    playWordOrSpeech({
+      text: vocab.word,
+      audioUrl: vocab.pronunciationUrl,
+      onEnd: () => setPlayingVocabId(null),
+    });
+  };
+
+  const handleSwapWord = async (vocabId: number) => {
+    if (!preview || preview.hasActiveSession || !preview.canSwap || swappingVocabId !== null) {
+      return;
+    }
+
+    const excludeIds = Array.from(
+      new Set([...preview.vocabularies.map((v) => v.id), ...skippedIds])
+    );
+
+    setSwappingVocabId(vocabId);
+    setError(null);
+    try {
+      const res = await swapPreviewVocabulary(setId, excludeIds);
+      setPreview((prev) => {
+        if (!prev) return prev;
+        const nextVocabs = prev.vocabularies.map((item) =>
+          item.id === vocabId ? res.replacementVocabulary : item
+        );
+        return {
+          ...prev,
+          vocabularies: nextVocabs,
+          canSwap: res.canSwap,
+        };
+      });
+      setSkippedIds((prev) => (prev.includes(vocabId) ? prev : [...prev, vocabId]));
+    } catch (err: unknown) {
+      setError(extractApiError(err).message);
+    } finally {
+      setSwappingVocabId(null);
+    }
+  };
+
+  const handleConfirmStart = async () => {
+    if (!preview || starting) return;
+    setError(null);
+    setStarting(true);
+    try {
+      const selectedIds = preview.hasActiveSession
+        ? undefined
+        : preview.vocabularies.map((v) => v.id);
+      const session = await createLearningSession(setId, selectedIds);
+      onClose();
+      onSessionStarted(session);
+    } catch (err: unknown) {
+      setError(extractApiError(err).message);
+    } finally {
+      setStarting(false);
     }
   };
 
   const wordCount = preview?.vocabularies.length ?? 0;
+  const canConfirm =
+    !!preview && !loading && (preview.hasActiveSession || wordCount > 0);
 
   return (
     <div
@@ -186,7 +240,7 @@ const LearningSessionPreviewModal: React.FC<LearningSessionPreviewModalProps> = 
               </p>
               <button
                 type="button"
-                onClick={onRetryLoad}
+                onClick={() => void loadPreview()}
                 className="pixel-btn-base pixel-btn-ghost !min-h-[36px] !py-1.5 !px-4 text-xs"
               >
                 <PixelRefreshIcon size={13} />
@@ -208,7 +262,7 @@ const LearningSessionPreviewModal: React.FC<LearningSessionPreviewModalProps> = 
                   <span>{error}</span>
                 </div>
               )}
-              {/* Status & Pool Summary */}
+
               {preview.hasActiveSession ? (
                 <div
                   className="ledger-box p-3 flex items-start gap-2.5 text-xs border-l-4"
@@ -254,49 +308,22 @@ const LearningSessionPreviewModal: React.FC<LearningSessionPreviewModalProps> = 
                       }}
                     >
                       {preview.canSwap
-                        ? t("session_preview.remaining_pool", {
-                            count: preview.remainingSwapCandidates,
-                          })
+                        ? t("session_preview.swap_available")
                         : t("session_preview.no_swap_left")}
                     </span>
-                    {skippedCount > 0 && (
-                      <span
-                        className="font-pixel px-2 py-1 border"
-                        style={{
-                          background: "var(--ws-paper-alt)",
-                          borderColor: "var(--ws-amber)",
-                          color: "var(--ws-brass)",
-                        }}
-                      >
-                        {t("session_preview.skipped_count", { count: skippedCount })}
-                      </span>
-                    )}
                   </div>
 
-                  {skippedCount > 0 && (
+                  {skippedIds.length > 0 && (
                     <button
                       type="button"
                       disabled={starting || swappingVocabId !== null}
-                      onClick={onResetPreview}
+                      onClick={() => void loadPreview()}
                       className="text-xs font-pixel underline cursor-pointer disabled:opacity-50"
                       style={{ color: "var(--ws-brass)" }}
                     >
                       {t("session_preview.reset_btn")}
                     </button>
                   )}
-                </div>
-              )}
-
-              {lastSwapNote && (
-                <div
-                  className="text-xs px-3 py-1.5 border"
-                  style={{
-                    background: "var(--ws-paper-alt)",
-                    borderColor: "var(--ws-emerald)",
-                    color: "var(--ws-emerald)",
-                  }}
-                >
-                  {lastSwapNote}
                 </div>
               )}
 
@@ -422,7 +449,7 @@ const LearningSessionPreviewModal: React.FC<LearningSessionPreviewModalProps> = 
                           <button
                             type="button"
                             disabled={disableSwap}
-                            onClick={() => onSwapWord(vocab.id)}
+                            onClick={() => void handleSwapWord(vocab.id)}
                             className="pixel-btn-base pixel-btn-ghost !min-h-[36px] !py-1.5 !px-3 text-xs shrink-0"
                             title={
                               preview.canSwap
@@ -467,11 +494,11 @@ const LearningSessionPreviewModal: React.FC<LearningSessionPreviewModalProps> = 
             {t("session_preview.cancel_btn")}
           </button>
 
-          {preview && !loading && (!error || wordCount > 0) && wordCount > 0 && (
+          {canConfirm && (
             <button
               type="button"
               disabled={starting || swappingVocabId !== null}
-              onClick={onConfirmStart}
+              onClick={() => void handleConfirmStart()}
               className="pixel-btn-base pixel-btn-amber !min-h-[40px] !py-1.5 !px-5 text-xs sm:text-sm"
             >
               <span>

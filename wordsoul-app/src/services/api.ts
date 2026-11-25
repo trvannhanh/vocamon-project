@@ -57,6 +57,7 @@ export const endpoints = {
   learningSessionPreview: (vocabSetId: number) => `/learning-sessions/preview/${vocabSetId}`, // Xem trước từ vựng trước khi tạo phiên
   learningSessionPreviewSwap: (vocabSetId: number) => `/learning-sessions/preview/${vocabSetId}/swap`, // Đổi 1 từ trong preview
   learningSession: (vocabSetId: number) => `/learning-sessions/${vocabSetId}`, // Phiên học cho bộ từ vựng
+  learningSessionCustom: (vocabSetId: number) => `/learning-sessions/${vocabSetId}/custom`, // Tạo phiên học với danh sách từ chọn từ preview
   quizQuestions: (sessionId: number) => `/learning-sessions/${sessionId}/questions`, // Câu hỏi quiz trong phiên
   answerRecord: (sessionId: number) => `/learning-sessions/${sessionId}/answers`, // Ghi lại câu trả lời trong phiên
   learningProgress: (sessionId: number, vocabId: number) => `/learning-sessions/${sessionId}/progress/${vocabId}`, // Tiến độ học trong phiên

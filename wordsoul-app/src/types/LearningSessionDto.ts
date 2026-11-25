@@ -17,19 +17,13 @@ export interface PreviewVocabularyItemDto {
   pronunciation?: string | null;
   partOfSpeech?: string | null;
   cefrLevel?: string | null;
-  description?: string | null;
   exampleSentence?: string | null;
-  imageUrl?: string | null;
   pronunciationUrl?: string | null;
 }
 
 export interface LearningSessionPreviewDto {
   vocabularySetId: number;
   hasActiveSession: boolean;
-  existingSessionId?: number | null;
-  targetWordCount: number;
-  totalUnlearnedCount: number;
-  remainingSwapCandidates: number;
   canSwap: boolean;
   vocabularies: PreviewVocabularyItemDto[];
 }
@@ -40,7 +34,6 @@ export interface SwapPreviewVocabularyRequestDto {
 
 export interface SwapPreviewVocabularyResponseDto {
   replacementVocabulary: PreviewVocabularyItemDto;
-  remainingSwapCandidates: number;
   canSwap: boolean;
 }
 

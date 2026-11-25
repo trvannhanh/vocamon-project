@@ -1839,7 +1839,7 @@ namespace WordSoul.Tests.Services
         // ──────────────────────────────────────────────────────────────────
 
         [Fact]
-        public async Task GetLearningSessionPreview_ReturnsInitialWordsAndRemainingPool()
+        public async Task GetLearningSessionPreview_ReturnsInitialWordsAndCanSwapWhenExtraCandidatesExist()
         {
             var (service, deps) = CreateService();
             deps.SessionRepo
@@ -1849,24 +1849,15 @@ namespace WordSoul.Tests.Services
                 .Setup(r => r.GetUserVocabularySetAsync(1, 1, default))
                 .ReturnsAsync(new UserVocabularySet { UserId = 1, VocabularySetId = 1 });
             deps.SetVocabRepo
-                .Setup(r => r.GetUnlearnedVocabulariesFromSetAsync(1, 1, 5, default))
-                .ReturnsAsync(new[]
-                {
-                    new Vocabulary { Id = 1, Word = "alpha", Meaning = "m1" },
-                    new Vocabulary { Id = 2, Word = "beta", Meaning = "m2" }
-                });
-            deps.SetVocabRepo
-                .Setup(r => r.CountUnlearnedVocabulariesExcludingAsync(
-                    1, 1, It.Is<IReadOnlyCollection<int>>(ids => ids.SequenceEqual(new[] { 1, 2 })), default))
-                .ReturnsAsync(3);
+                .Setup(r => r.GetUnlearnedVocabulariesExcludingAsync(
+                    1, 1, It.Is<IReadOnlyCollection<int>>(ids => ids.Count == 0), 6, default))
+                .ReturnsAsync(Enumerable.Range(1, 6)
+                    .Select(i => new Vocabulary { Id = i, Word = $"w{i}", Meaning = $"m{i}" }));
 
             var preview = await service.GetLearningSessionPreviewAsync(1, 1);
 
             preview.HasActiveSession.Should().BeFalse();
-            preview.TargetWordCount.Should().Be(5);
-            preview.Vocabularies.Select(v => v.Id).Should().Equal(1, 2);
-            preview.RemainingSwapCandidates.Should().Be(3);
-            preview.TotalUnlearnedCount.Should().Be(5);
+            preview.Vocabularies.Select(v => v.Id).Should().Equal(1, 2, 3, 4, 5);
             preview.CanSwap.Should().BeTrue();
             deps.RewardPetService.Verify(
                 x => x.SelectRewardPetAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
@@ -1895,14 +1886,12 @@ namespace WordSoul.Tests.Services
             var preview = await service.GetLearningSessionPreviewAsync(1, 1);
 
             preview.HasActiveSession.Should().BeTrue();
-            preview.ExistingSessionId.Should().Be(77);
             preview.CanSwap.Should().BeFalse();
-            preview.RemainingSwapCandidates.Should().Be(0);
             preview.Vocabularies.Select(v => v.Id).Should().Equal(10, 11);
         }
 
         [Fact]
-        public async Task SwapPreviewVocabulary_ExcludesSpecifiedIdsAndUpdatesRemainingCount()
+        public async Task SwapPreviewVocabulary_ExcludesSpecifiedIdsAndDetectsLastCandidate()
         {
             var (service, deps) = CreateService();
             deps.SessionRepo
@@ -1913,12 +1902,8 @@ namespace WordSoul.Tests.Services
                 .ReturnsAsync(new UserVocabularySet { UserId = 1, VocabularySetId = 1 });
             deps.SetVocabRepo
                 .Setup(r => r.GetUnlearnedVocabulariesExcludingAsync(
-                    1, 1, It.Is<IReadOnlyCollection<int>>(ids => ids.SequenceEqual(new[] { 1, 2, 3 })), 1, default))
+                    1, 1, It.Is<IReadOnlyCollection<int>>(ids => ids.SequenceEqual(new[] { 1, 2, 3 })), 2, default))
                 .ReturnsAsync(new[] { new Vocabulary { Id = 6, Word = "zeta", Meaning = "m6" } });
-            deps.SetVocabRepo
-                .Setup(r => r.CountUnlearnedVocabulariesExcludingAsync(
-                    1, 1, It.Is<IReadOnlyCollection<int>>(ids => ids.SequenceEqual(new[] { 1, 2, 3, 6 })), default))
-                .ReturnsAsync(0);
 
             var result = await service.SwapPreviewVocabularyAsync(1, 1, new SwapPreviewVocabularyRequestDto
             {
@@ -1927,7 +1912,6 @@ namespace WordSoul.Tests.Services
 
             result.ReplacementVocabulary.Id.Should().Be(6);
             result.ReplacementVocabulary.Word.Should().Be("zeta");
-            result.RemainingSwapCandidates.Should().Be(0);
             result.CanSwap.Should().BeFalse();
         }
 
@@ -1943,7 +1927,7 @@ namespace WordSoul.Tests.Services
                 .ReturnsAsync(new UserVocabularySet { UserId = 1, VocabularySetId = 1 });
             deps.SetVocabRepo
                 .Setup(r => r.GetUnlearnedVocabulariesExcludingAsync(
-                    1, 1, It.IsAny<IReadOnlyCollection<int>>(), 1, default))
+                    1, 1, It.IsAny<IReadOnlyCollection<int>>(), 2, default))
                 .ReturnsAsync(Enumerable.Empty<Vocabulary>());
 
             Func<Task> act = () => service.SwapPreviewVocabularyAsync(1, 1, new SwapPreviewVocabularyRequestDto

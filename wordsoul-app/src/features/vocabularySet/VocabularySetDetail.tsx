@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import rootI18n from "../../i18n";
 import VocabSetHeroSection from "./components/VocabSetHeroSection";
 import { fetchVocabularySetDetail, updateVocabularySet, publishVocabularySet, fetchMySetProgress, unregisterVocabularySet, updateVocabCore } from "../../services/vocabularySet";
-import { createLearningSession, fetchLearningSessionPreview, swapPreviewVocabulary } from "../../services/learningSession";
 import { AppendixPageFrame } from "../../shared/components/book-shell";
 import VocabularyList from "./components/VocabularyList";
 import LearningSessionPreviewModal from "./components/LearningSessionPreviewModal";
@@ -13,8 +12,9 @@ import { getUserVocabularySets, registerVocabularySet } from "../../services/use
 import { fetchPets } from "../../services/pet";
 import PetCard from "../../shared/components/PetCard/PetCard";
 import type { UserVocabularySetDto } from "../../types/UserDto";
-import type { LearningSessionPreviewDto } from "../../types/LearningSessionDto";
+import type { LearningSessionDto } from "../../types/LearningSessionDto";
 import { extractApiError } from "../../shared/errors";
+import { playWordOrSpeech } from "../../shared/utils/speechAudio";
 import type { PetDto } from "../../types/PetDto";
 import type { VocabularySetProgressDto, VocabularyDetailDto, UpdateVocabularyCoreDto } from "../../types/VocabularySetDto";
 import { useAuth } from "../../hooks/Auth/useAuth";
@@ -80,111 +80,25 @@ const VocabularySetDetail: React.FC = () => {
 
   // ── Session preview modal ──────────────────────────────────────────────────
   const [showPreviewModal, setShowPreviewModal] = useState(false);
-  const [previewData, setPreviewData] = useState<LearningSessionPreviewDto | null>(null);
-  const [previewLoading, setPreviewLoading] = useState(false);
-  const [previewError, setPreviewError] = useState<string | null>(null);
-  const [swappingVocabId, setSwappingVocabId] = useState<number | null>(null);
-  const [skippedVocabIds, setSkippedVocabIds] = useState<number[]>([]);
-  const [lastSwapNote, setLastSwapNote] = useState<string | null>(null);
 
   const isOwner = !!user && !!meta?.createdById && user.id === meta.createdById;
 
-  const loadSessionPreview = async () => {
-    setPreviewLoading(true);
-    setPreviewError(null);
-    setSkippedVocabIds([]);
-    setLastSwapNote(null);
-    try {
-      const data = await fetchLearningSessionPreview(Number(id));
-      setPreviewData(data);
-    } catch (err: unknown) {
-      setPreviewError(extractApiError(err).message);
-    } finally {
-      setPreviewLoading(false);
-    }
-  };
-
-  const handleOpenSessionPreview = () => {
-    setError(null);
-    setShowPreviewModal(true);
-    void loadSessionPreview();
-  };
-
-  const handleSwapPreviewWord = async (vocabId: number) => {
-    if (!previewData || previewData.hasActiveSession || !previewData.canSwap || swappingVocabId !== null) {
-      return;
-    }
-    const targetIndex = previewData.vocabularies.findIndex(v => v.id === vocabId);
-    if (targetIndex < 0) return;
-
-    const oldWord = previewData.vocabularies[targetIndex].word;
-    const excludeIds = Array.from(
-      new Set([...previewData.vocabularies.map(v => v.id), ...skippedVocabIds])
-    );
-
-    setSwappingVocabId(vocabId);
-    setPreviewError(null);
-    try {
-      const res = await swapPreviewVocabulary(Number(id), excludeIds);
-      setPreviewData(prev => {
-        if (!prev) return prev;
-        const nextVocabs = [...prev.vocabularies];
-        const idx = nextVocabs.findIndex(v => v.id === vocabId);
-        if (idx >= 0) {
-          nextVocabs[idx] = res.replacementVocabulary;
-        }
-        return {
-          ...prev,
-          vocabularies: nextVocabs,
-          remainingSwapCandidates: res.remainingSwapCandidates,
-          canSwap: res.canSwap,
-        };
-      });
-      setSkippedVocabIds(prev => (prev.includes(vocabId) ? prev : [...prev, vocabId]));
-      setLastSwapNote(
-        t('session_preview.swapped_note', {
-          oldWord,
-          newWord: res.replacementVocabulary.word,
-        })
-      );
-    } catch (err: unknown) {
-      setPreviewError(extractApiError(err).message);
-    } finally {
-      setSwappingVocabId(null);
-    }
-  };
-
-  const handleConfirmStartSession = async () => {
-    if (!previewData) return;
-    setError(null);
-    setPreviewError(null);
-    setIsLoading(true);
-    try {
-      const selectedIds = previewData.hasActiveSession
-        ? undefined
-        : previewData.vocabularies.map(v => v.id);
-      const session = await createLearningSession(Number(id), selectedIds);
-      setShowPreviewModal(false);
-      navigate(`/learningSession/${session.id}?mode=learning`, {
-        state: {
-          petId: session.petId,
-          catchRate: session.catchRate,
-          currentCorrectAnswered: session.currentCorrectAnswered,
-          buffPetId: session.buffPetId,
-          buffName: session.buffName,
-          buffDescription: session.buffDescription,
-          buffIcon: session.buffIcon,
-          petXpMultiplier: session.petXpMultiplier,
-          petCatchBonus: session.petCatchBonus,
-          petHintShield: session.petHintShield,
-          petReducePenalty: session.petReducePenalty,
-        },
-      });
-    } catch (err: unknown) {
-      setPreviewError(extractApiError(err).message);
-    } finally {
-      setIsLoading(false);
-    }
+  const navigateToLearningSession = (session: LearningSessionDto) => {
+    navigate(`/learningSession/${session.id}?mode=learning`, {
+      state: {
+        petId: session.petId,
+        catchRate: session.catchRate,
+        currentCorrectAnswered: session.currentCorrectAnswered,
+        buffPetId: session.buffPetId,
+        buffName: session.buffName,
+        buffDescription: session.buffDescription,
+        buffIcon: session.buffIcon,
+        petXpMultiplier: session.petXpMultiplier,
+        petCatchBonus: session.petCatchBonus,
+        petHintShield: session.petHintShield,
+        petReducePenalty: session.petReducePenalty,
+      },
+    });
   };
 
   const handleRegisterSet = async () => {
@@ -332,30 +246,12 @@ const VocabularySetDetail: React.FC = () => {
   };
 
   const handlePlayAudio = (vocab: VocabularyDetailDto) => {
-    if (vocab.pronunciationUrl) {
-      setIsPlayingAudio(true);
-      const audio = new Audio(vocab.pronunciationUrl);
-      audio.onended = () => setIsPlayingAudio(false);
-      audio.onerror = () => {
-        // fallback to speechSynthesis
-        const utterance = new SpeechSynthesisUtterance(vocab.word ?? '');
-        utterance.lang = 'en-US';
-        utterance.onend = () => setIsPlayingAudio(false);
-        window.speechSynthesis.speak(utterance);
-      };
-      audio.play().catch(() => {
-        const utterance = new SpeechSynthesisUtterance(vocab.word ?? '');
-        utterance.lang = 'en-US';
-        utterance.onend = () => setIsPlayingAudio(false);
-        window.speechSynthesis.speak(utterance);
-      });
-    } else {
-      setIsPlayingAudio(true);
-      const utterance = new SpeechSynthesisUtterance(vocab.word ?? '');
-      utterance.lang = 'en-US';
-      utterance.onend = () => setIsPlayingAudio(false);
-      window.speechSynthesis.speak(utterance);
-    }
+    setIsPlayingAudio(true);
+    playWordOrSpeech({
+      text: vocab.word ?? '',
+      audioUrl: vocab.pronunciationUrl,
+      onEnd: () => setIsPlayingAudio(false),
+    });
   };
 
   useEffect(() => {
@@ -444,7 +340,7 @@ const VocabularySetDetail: React.FC = () => {
           isLoggedIn={!!user}
           userSetInfo={userSetInfo}
           isLoading={isLoading}
-          onLearnOrRegister={userSetInfo ? handleOpenSessionPreview : handleRegisterSet}
+          onLearnOrRegister={userSetInfo ? () => { setError(null); setShowPreviewModal(true); } : handleRegisterSet}
           onNavigateToLogin={() => navigate('/login')}
           petsLoading={petsLoading}
           onShowPets={handleShowPets}
@@ -758,24 +654,11 @@ const VocabularySetDetail: React.FC = () => {
                       onClick={() => {
                         if (!detailVocab.exampleSentence) return;
                         setIsPlayingExample(true);
-                        if (detailVocab.exampleSentenceAudioUrl) {
-                          const audio = new Audio(detailVocab.exampleSentenceAudioUrl);
-                          audio.onended = () => setIsPlayingExample(false);
-                          audio.onerror = () => {
-                            const utt = new SpeechSynthesisUtterance(detailVocab.exampleSentence!);
-                            utt.lang = 'en-US'; utt.onend = () => setIsPlayingExample(false);
-                            window.speechSynthesis.speak(utt);
-                          };
-                          audio.play().catch(() => {
-                            const utt = new SpeechSynthesisUtterance(detailVocab.exampleSentence!);
-                            utt.lang = 'en-US'; utt.onend = () => setIsPlayingExample(false);
-                            window.speechSynthesis.speak(utt);
-                          });
-                        } else {
-                          const utterance = new SpeechSynthesisUtterance(detailVocab.exampleSentence);
-                          utterance.lang = 'en-US'; utterance.onend = () => setIsPlayingExample(false);
-                          window.speechSynthesis.speak(utterance);
-                        }
+                        playWordOrSpeech({
+                          text: detailVocab.exampleSentence,
+                          audioUrl: detailVocab.exampleSentenceAudioUrl,
+                          onEnd: () => setIsPlayingExample(false),
+                        });
                       }}
                       disabled={isPlayingExample}
                       className="disabled:opacity-50 flex-shrink-0 mt-0.5 transition-colors"
@@ -913,23 +796,10 @@ const VocabularySetDetail: React.FC = () => {
       )}
       <LearningSessionPreviewModal
         isOpen={showPreviewModal}
+        setId={meta.id}
         setTitle={meta.title}
-        preview={previewData}
-        loading={previewLoading}
-        error={previewError}
-        swappingVocabId={swappingVocabId}
-        starting={isLoading}
-        skippedCount={skippedVocabIds.length}
-        lastSwapNote={lastSwapNote}
-        onSwapWord={handleSwapPreviewWord}
-        onResetPreview={() => void loadSessionPreview()}
-        onRetryLoad={() => void loadSessionPreview()}
-        onConfirmStart={() => void handleConfirmStartSession()}
-        onClose={() => {
-          if (!isLoading) {
-            setShowPreviewModal(false);
-          }
-        }}
+        onClose={() => setShowPreviewModal(false)}
+        onSessionStarted={navigateToLearningSession}
       />
     </AppendixPageFrame>
   );

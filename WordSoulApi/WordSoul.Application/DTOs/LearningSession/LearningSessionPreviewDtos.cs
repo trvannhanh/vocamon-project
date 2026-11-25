@@ -11,9 +11,7 @@ public class PreviewVocabularyItemDto
     public string? Pronunciation { get; set; }
     public string? PartOfSpeech { get; set; }
     public string? CEFRLevel { get; set; }
-    public string? Description { get; set; }
     public string? ExampleSentence { get; set; }
-    public string? ImageUrl { get; set; }
     public string? PronunciationUrl { get; set; }
 }
 
@@ -24,10 +22,6 @@ public class LearningSessionPreviewDto
 {
     public int VocabularySetId { get; set; }
     public bool HasActiveSession { get; set; }
-    public int? ExistingSessionId { get; set; }
-    public int TargetWordCount { get; set; }
-    public int TotalUnlearnedCount { get; set; }
-    public int RemainingSwapCandidates { get; set; }
     public bool CanSwap { get; set; }
     public List<PreviewVocabularyItemDto> Vocabularies { get; set; } = [];
 }
@@ -49,13 +43,11 @@ public class SwapPreviewVocabularyRequestDto
 public class SwapPreviewVocabularyResponseDto
 {
     public PreviewVocabularyItemDto ReplacementVocabulary { get; set; } = null!;
-    public int RemainingSwapCandidates { get; set; }
     public bool CanSwap { get; set; }
 }
 
 /// <summary>
-/// Request tùy chọn khi tạo phiên học mới từ danh sách từ vựng đã chốt trên màn hình preview.
-/// Nếu không truyền body hoặc VocabularyIds là null, hệ thống giữ hành vi tự động chọn N từ chưa học đầu tiên.
+/// Request tạo phiên học mới với danh sách từ vựng đã chọn từ màn hình xem trước.
 /// </summary>
 public class CreateLearningSessionRequestDto
 {
