@@ -661,6 +661,10 @@ namespace WordSoul.Infrastructure.PostgreSql.Migrations
                     b.Property<double?>("CatchRateAfter")
                         .HasColumnType("double precision");
 
+                    b.Property<string>("ConfusedWithWord")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<string>("CorrectAnswerSnapshot")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
@@ -681,6 +685,12 @@ namespace WordSoul.Infrastructure.PostgreSql.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<int>("LearningSessionId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("LevenshteinDistance")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Outcome")
                         .HasColumnType("integer");
 
                     b.Property<string>("PetEffectBoundaryPolicyVersion")
@@ -712,6 +722,9 @@ namespace WordSoul.Infrastructure.PostgreSql.Migrations
 
                     b.Property<Guid>("SubmissionId")
                         .HasColumnType("uuid");
+
+                    b.Property<int?>("Variant")
+                        .HasColumnType("integer");
 
                     b.Property<int>("VocabularyId")
                         .HasColumnType("integer");
