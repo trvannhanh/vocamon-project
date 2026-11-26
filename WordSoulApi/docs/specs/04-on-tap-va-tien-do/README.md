@@ -2,6 +2,7 @@
 
 ## Tài liệu phân tích và lập kế hoạch
 
+- [Tài liệu vòng đời ghi nhớ SRS SM-2 hiện tại](../../SRS_MEMORY_LIFECYCLE.md)
 - [Prompt phân tích chuyên sâu](../../90-luu-tru/PROMPT-PHAN-TICH-MODULE-MAU.md)
 - [Kết quả phân tích chuyên sâu](PHAN-TICH-CHUYEN-SAU.md)
 - [Backlog task](TASK-BACKLOG.md)

@@ -2,6 +2,7 @@
 
 ## Tài liệu phân tích và lập kế hoạch
 
+- [Tài liệu hệ thống Gamification trong phiên học và ôn tập](../../LEARNING_GAMIFICATION.md)
 - [Prompt phân tích chuyên sâu](../../90-luu-tru/PROMPT-PHAN-TICH-MODULE-MAU.md)
 - [Kết quả phân tích chuyên sâu](PHAN-TICH-CHUYEN-SAU.md)
 - [Backlog task](TASK-BACKLOG.md)
