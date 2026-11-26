@@ -7,7 +7,7 @@ public sealed class AdaptiveLearningFlowPolicy : IAdaptiveFlowPolicy
     public const double PreTestFastResponseThresholdSeconds = 5.0;
     public const double GuidedRecallFastResponseThresholdSeconds = 8.0;
 
-    private static readonly IReadOnlyList<FlowStep> Steps =
+    internal static readonly IReadOnlyList<FlowStep> BaseSteps =
     [
         new(QuestionType.MultipleChoice, QuestionPhase.PreTest, false, true, false, QuestionVariant.WordFromMeaning),       // Stage 0: PreTest
         new(QuestionType.Flashcard, QuestionPhase.Study, true, false, false, QuestionVariant.StandardFlashcard),              // Stage 1: Study
@@ -17,12 +17,12 @@ public sealed class AdaptiveLearningFlowPolicy : IAdaptiveFlowPolicy
     ];
 
     public int Version => QuestionFlowVersions.Adaptive;
-    public int TotalStages => Steps.Count;
+    public int TotalStages => BaseSteps.Count;
 
     public FlowStep GetStep(int stageIndex)
     {
         ValidateStageIndex(stageIndex);
-        return Steps[stageIndex];
+        return BaseSteps[stageIndex];
     }
 
     public FlowTransition Evaluate(int stageIndex, bool isCorrect)
@@ -41,7 +41,21 @@ public sealed class AdaptiveLearningFlowPolicy : IAdaptiveFlowPolicy
         int hintCount)
     {
         ValidateStageIndex(stageIndex);
+        return EvaluateCore(
+            stageIndex,
+            verdict,
+            responseTimeSeconds,
+            hintCount,
+            hasSpeakingStage: false);
+    }
 
+    internal static FlowTransition EvaluateCore(
+        int stageIndex,
+        AnswerVerdict verdict,
+        double responseTimeSeconds,
+        int hintCount,
+        bool hasSpeakingStage)
+    {
         var isCorrect = verdict.AcademicCorrect;
 
         switch (stageIndex)
@@ -95,12 +109,22 @@ public sealed class AdaptiveLearningFlowPolicy : IAdaptiveFlowPolicy
             case 4: // ProductiveRecall (Listening)
                 if (isCorrect)
                 {
-                    // Correct -> Completed!
-                    return new FlowTransition(null, IsCompleted: true);
+                    return hasSpeakingStage
+                        ? new FlowTransition(5, IsCompleted: false)
+                        : new FlowTransition(null, IsCompleted: true);
                 }
 
                 // Wrong -> Fallback to Recognition (Stage 3)
                 return new FlowTransition(3, IsCompleted: false);
+
+            case 5 when hasSpeakingStage: // Speaking (ProductiveRecall)
+                if (isCorrect)
+                {
+                    return new FlowTransition(null, IsCompleted: true);
+                }
+
+                // Wrong -> Fallback to Listening (Stage 4) to reinforce audio before speaking again
+                return new FlowTransition(4, IsCompleted: false);
 
             default:
                 throw new InvalidOperationException($"Unhandled stage index {stageIndex}.");

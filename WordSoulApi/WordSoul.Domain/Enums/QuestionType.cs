@@ -1,4 +1,4 @@
-﻿
+
 
 namespace WordSoul.Domain.Enums
 {
@@ -8,6 +8,7 @@ namespace WordSoul.Domain.Enums
         Flashcard = 0,
         FillInBlank = 1,
         MultipleChoice = 2,
-        Listening = 3
+        Listening = 3,
+        Speaking = 4
     }
 }

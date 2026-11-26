@@ -1,10 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
 using WordSoul.Api.Extensions;
 using WordSoul.Application.DTOs.AnswerRecord;
 using WordSoul.Application.DTOs.LearningSession;
 using WordSoul.Application.DTOs.QuizQuestion;
+using WordSoul.Application.Exceptions;
 using WordSoul.Application.Interfaces.Services;
 using WordSoul.Domain.Enums;
 
@@ -143,7 +146,91 @@ namespace WordSoulApi.Controllers
             }
         }
 
-        //POST: api/learning-sessions/{sessionId}/learning-completion : Hoàn thành phiên học (cập nhật trạng thái LearningSession, cấp phần thưởng)
+        // POST: api/learning-sessions/{sessionId}/speaking-answers : Gửi bản ghi âm phát âm cho câu hỏi Speaking trong phiên học
+        [Authorize(Roles = "User")]
+        [HttpPost("{sessionId:int}/speaking-answers")]
+        [RequestSizeLimit(3 * 1024 * 1024)]
+        [RequestFormLimits(
+            MemoryBufferThreshold = 3 * 1024 * 1024,
+            MultipartBodyLengthLimit = 3 * 1024 * 1024)]
+        public async Task<ActionResult<SubmitAnswerResponseDto>> SubmitSpeakingAnswer(
+            int sessionId,
+            [FromForm] SubmitSpeakingAnswerFormRequest request,
+            CancellationToken ct = default)
+        {
+            var userId = User.GetUserId();
+            if (userId == 0) return Unauthorized();
+
+            if (request.Audio.Length is <= 0 or > 3 * 1024 * 1024)
+            {
+                return BadRequest(new { message = "Audio file size must be between 1 byte and 3 MB." });
+            }
+
+            try
+            {
+                await using var ms = new MemoryStream();
+                await request.Audio.CopyToAsync(ms, ct);
+
+                var result = await _learningSessionService.SubmitSpeakingAnswerAsync(
+                    userId,
+                    sessionId,
+                    new SubmitSpeakingAnswerRequestDto
+                    {
+                        SubmissionId = request.SubmissionId,
+                        VocabularyId = request.VocabularyId,
+                        ResponseTimeSeconds = request.ResponseTimeSeconds,
+                        HintCount = request.HintCount,
+                        TargetAccent = request.TargetAccent,
+                        AudioBytes = ms.ToArray(),
+                        AudioContentType = request.Audio.ContentType ?? string.Empty
+                    },
+                    ct);
+
+                return Ok(result);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                _logger.LogWarning(ex, "Unauthorized access for user {UserId}, session {SessionId}", userId, sessionId);
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                _logger.LogWarning(ex, "Question not found for user {UserId}, session {SessionId}, vocabulary {VocabularyId}", userId, sessionId, request.VocabularyId);
+                return NotFound(new { message = ex.Message });
+            }
+            catch (BadRequestException ex)
+            {
+                _logger.LogWarning(ex, "Invalid speaking audio for user {UserId}, session {SessionId}", userId, sessionId);
+                return BadRequest(new { code = ex.Code, message = ex.Message });
+            }
+            catch (ArgumentException ex)
+            {
+                _logger.LogWarning(ex, "Invalid speaking request for user {UserId}, session {SessionId}", userId, sessionId);
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning(ex, "Invalid speaking state for user {UserId}, session {SessionId}", userId, sessionId);
+                return Conflict(new { message = ex.Message });
+            }
+            catch (PronunciationUnavailableException ex)
+            {
+                _logger.LogWarning(ex, "Speaking assessment unavailable for user {UserId}, session {SessionId}", userId, sessionId);
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, new { code = ex.Code, message = ex.Message });
+            }
+            catch (SpeechProviderPausedException ex)
+            {
+                _logger.LogWarning(ex, "Speaking provider paused for user {UserId}, session {SessionId}", userId, sessionId);
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, new { code = ex.FailureCode, message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error grading speaking answer for user {UserId}, session {SessionId}, vocabulary {VocabularyId}", userId, sessionId, request.VocabularyId);
+                return StatusCode(500, "Internal server error");
+            }
+        }
+
+        // POST: api/learning-sessions/{sessionId}/learning-completion : Hoàn thành phiên học (cập nhật trạng thái LearningSession, cấp phần thưởng)
         [Authorize(Roles = "User")]
         [HttpPost("{sessionId}/learning-completion")]
         public async Task<ActionResult<CompleteLearningSessionResponseDto>> CompleteLearningSession(int sessionId)
@@ -278,22 +365,38 @@ namespace WordSoulApi.Controllers
         // PATCH: api/learning-sessions/{sessionId}/listening-mode : Tạm tắt hoặc bật lại câu hỏi Listening theo cooldown
         [Authorize(Roles = "User")]
         [HttpPatch("{sessionId:int}/listening-mode")]
-        public async Task<ActionResult<ListeningModeResponseDto>> SetListeningMode(
+        public Task<ActionResult<ListeningModeResponseDto>> SetListeningMode(
             int sessionId,
             [FromBody] UpdateListeningModeRequestDto request,
-            CancellationToken ct = default)
+            CancellationToken ct = default) =>
+            ExecuteMediaModeUpdateAsync(
+                sessionId,
+                userId => _learningSessionService.SetListeningModeAsync(userId, sessionId, request.IsMuted, ct),
+                "listening mode");
+
+        // PATCH: api/learning-sessions/{sessionId}/speaking-mode : Tạm tắt hoặc bật lại câu hỏi Speaking theo cooldown
+        [Authorize(Roles = "User")]
+        [HttpPatch("{sessionId:int}/speaking-mode")]
+        public Task<ActionResult<SpeakingModeResponseDto>> SetSpeakingMode(
+            int sessionId,
+            [FromBody] UpdateSpeakingModeRequestDto request,
+            CancellationToken ct = default) =>
+            ExecuteMediaModeUpdateAsync(
+                sessionId,
+                userId => _learningSessionService.SetSpeakingModeAsync(userId, sessionId, request.IsMuted, ct),
+                "speaking mode");
+
+        private async Task<ActionResult<T>> ExecuteMediaModeUpdateAsync<T>(
+            int sessionId,
+            Func<int, Task<T>> action,
+            string modeLabel)
         {
             var userId = User.GetUserId();
             if (userId == 0) return Unauthorized();
 
             try
             {
-                var result = await _learningSessionService.SetListeningModeAsync(
-                    userId,
-                    sessionId,
-                    request.IsMuted,
-                    ct);
-                return Ok(result);
+                return Ok(await action(userId));
             }
             catch (UnauthorizedAccessException ex)
             {
@@ -307,17 +410,17 @@ namespace WordSoulApi.Controllers
             }
             catch (ArgumentException ex)
             {
-                _logger.LogWarning(ex, "Invalid request for listening mode on user {UserId}, session {SessionId}", userId, sessionId);
+                _logger.LogWarning(ex, "Invalid request for {ModeLabel} on user {UserId}, session {SessionId}", modeLabel, userId, sessionId);
                 return BadRequest(new { message = ex.Message });
             }
             catch (InvalidOperationException ex)
             {
-                _logger.LogWarning(ex, "Cannot update listening mode on user {UserId}, session {SessionId}", userId, sessionId);
+                _logger.LogWarning(ex, "Cannot update {ModeLabel} on user {UserId}, session {SessionId}", modeLabel, userId, sessionId);
                 return Conflict(new { message = ex.Message });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error updating listening mode for user {UserId}, session {SessionId}", userId, sessionId);
+                _logger.LogError(ex, "Error updating {ModeLabel} for user {UserId}, session {SessionId}", modeLabel, userId, sessionId);
                 return StatusCode(500, "Internal server error");
             }
         }
@@ -353,6 +456,26 @@ namespace WordSoulApi.Controllers
                 _logger.LogError(ex, "Error during {Operation} for user {UserId} and set {SetId}", errorOperation, userId, vocaSetId);
                 return StatusCode(500, "Internal server error");
             }
+        }
+
+        public class SubmitSpeakingAnswerFormRequest
+        {
+            [Required(ErrorMessage = "Audio file is required.")]
+            public required IFormFile Audio { get; set; }
+
+            [Required]
+            public Guid SubmissionId { get; set; }
+
+            [Range(1, int.MaxValue)]
+            public int VocabularyId { get; set; }
+
+            [Range(0, double.MaxValue)]
+            public double ResponseTimeSeconds { get; set; }
+
+            [Range(0, 100)]
+            public int HintCount { get; set; }
+
+            public string TargetAccent { get; set; } = "en-US";
         }
     }
 }

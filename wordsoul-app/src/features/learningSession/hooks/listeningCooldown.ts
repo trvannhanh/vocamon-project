@@ -28,10 +28,13 @@ export function computeListeningCooldownState(
   };
 }
 
-export function mergeListeningModeQuestions(
+export const computeMediaCooldownState = computeListeningCooldownState;
+
+function mergeMediaModeQuestions(
   currentBatch: QuizQuestionDto[],
   currentQuestionIndex: number,
-  refreshedQuestions: QuizQuestionDto[]
+  refreshedQuestions: QuizQuestionDto[],
+  matchesStage: (question: QuizQuestionDto) => boolean
 ): QuizQuestionDto[] {
   if (currentBatch.length === 0) {
     return currentBatch;
@@ -54,13 +57,40 @@ export function mergeListeningModeQuestions(
       return item;
     }
 
-    const isItemAudioStage =
-      item.questionType === QuestionTypeEnum.Listening ||
-      item.variant === QuestionVariantEnum.RecallFromMeaning;
-    const isRefreshedAudioStage =
-      refreshed.questionType === QuestionTypeEnum.Listening ||
-      refreshed.variant === QuestionVariantEnum.RecallFromMeaning;
-
-    return isItemAudioStage && isRefreshedAudioStage ? refreshed : item;
+    return matchesStage(item) && matchesStage(refreshed) ? refreshed : item;
   });
+}
+
+const isListeningAudioQuestion = (question: QuizQuestionDto) =>
+  question.questionType === QuestionTypeEnum.Listening ||
+  question.variant === QuestionVariantEnum.RecallFromMeaning;
+
+const isSpeakingQuestion = (question: QuizQuestionDto) =>
+  question.questionType === QuestionTypeEnum.Speaking ||
+  question.variant === QuestionVariantEnum.TypeInsteadOfSpeaking;
+
+export function mergeListeningModeQuestions(
+  currentBatch: QuizQuestionDto[],
+  currentQuestionIndex: number,
+  refreshedQuestions: QuizQuestionDto[]
+): QuizQuestionDto[] {
+  return mergeMediaModeQuestions(
+    currentBatch,
+    currentQuestionIndex,
+    refreshedQuestions,
+    isListeningAudioQuestion
+  );
+}
+
+export function mergeSpeakingModeQuestions(
+  currentBatch: QuizQuestionDto[],
+  currentQuestionIndex: number,
+  refreshedQuestions: QuizQuestionDto[]
+): QuizQuestionDto[] {
+  return mergeMediaModeQuestions(
+    currentBatch,
+    currentQuestionIndex,
+    refreshedQuestions,
+    isSpeakingQuestion
+  );
 }

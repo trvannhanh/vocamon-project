@@ -6,8 +6,11 @@ import {
   completeLearningSession,
   completeReviewSession,
   answerQuiz,
+  submitSpeakingAnswer,
   setLearningSessionListeningMode,
+  setLearningSessionSpeakingMode,
 } from "../../../services/learningSession";
+import { extractApiError } from "../../../shared/errors";
 import { getCurrentUser } from "../../../services/user";
 import { fetchPetById } from "../../../services/pet";
 import { toast } from "../../../shared/toast";
@@ -21,7 +24,11 @@ import {
   type QuizQuestionDto,
 } from "../../../types/LearningSessionDto";
 import type { AnswerRequestDto } from "../../../types/LearningSessionDto";
-import { computeListeningCooldownState, mergeListeningModeQuestions } from "./listeningCooldown";
+import {
+  computeMediaCooldownState,
+  mergeListeningModeQuestions,
+  mergeSpeakingModeQuestions,
+} from "./listeningCooldown";
 
 interface SessionRuntimeMeta {
   petId?: number;
@@ -94,6 +101,8 @@ export const useQuizSession = (
   const [comboCount, setComboCount] = useState(0);
   const [listeningMutedUntilUtc, setListeningMutedUntilUtc] = useState<string | null>(null);
   const [isTogglingListeningMode, setIsTogglingListeningMode] = useState(false);
+  const [speakingMutedUntilUtc, setSpeakingMutedUntilUtc] = useState<string | null>(null);
+  const [isTogglingSpeakingMode, setIsTogglingSpeakingMode] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const submissionIdsRef = useRef(new WeakMap<QuizQuestionDto, string>());
 
@@ -163,6 +172,7 @@ export const useQuizSession = (
          const user = await getCurrentUser();
          setHintBalance(user.hintBalance || 0);
          setListeningMutedUntilUtc(user.listeningMutedUntilUtc ?? null);
+         setSpeakingMutedUntilUtc(user.speakingMutedUntilUtc ?? null);
       } catch (e) {
          console.warn("Could not fetch user hints", e);
       }
@@ -171,18 +181,23 @@ export const useQuizSession = (
   }, []);
 
   useEffect(() => {
-    if (!listeningMutedUntilUtc) return;
-    const targetMs = new Date(listeningMutedUntilUtc).getTime();
+    const timestamps = [listeningMutedUntilUtc, speakingMutedUntilUtc]
+      .filter((ts): ts is string => Boolean(ts))
+      .map((ts) => new Date(ts).getTime())
+      .filter((targetMs) => !Number.isNaN(targetMs));
+    if (timestamps.length === 0) return;
+
     const currentMs = Date.now();
     setNowMs(currentMs);
-    if (Number.isNaN(targetMs) || targetMs <= currentMs) {
-      return;
-    }
+    const futureTargets = timestamps.filter((targetMs) => targetMs > currentMs);
+    if (futureTargets.length === 0) return;
+
+    const nearestTargetMs = Math.min(...futureTargets);
     const timeoutId = window.setTimeout(() => {
       setNowMs(Date.now());
-    }, targetMs - currentMs + 250);
+    }, Math.min(nearestTargetMs - currentMs + 250, 2_147_483_647));
     return () => window.clearTimeout(timeoutId);
-  }, [listeningMutedUntilUtc]);
+  }, [listeningMutedUntilUtc, speakingMutedUntilUtc]);
 
   const handleCompleteSession = useCallback(async () => {
     try {
@@ -259,6 +274,105 @@ export const useQuizSession = (
     loadNewQuestionsBatch();
   }, [loadNewQuestionsBatch]);
 
+  const applyAnswerResponse = useCallback((
+    question: QuizQuestionDto,
+    response: AnswerResponseDto,
+    onResult?: (isCorrect: boolean) => void
+  ): AnswerSubmissionResult => {
+    setSessionMeta((prev) => ({
+      ...prev,
+      catchRate:
+        response.catchRate !== undefined && response.catchRate !== null
+          ? response.catchRate
+          : prev.catchRate,
+      completedVocabularies:
+        typeof response.completedVocabularies === "number"
+          ? response.completedVocabularies
+          : prev.completedVocabularies,
+      totalVocabularies:
+        typeof response.totalVocabularies === "number" && response.totalVocabularies > 0
+          ? response.totalVocabularies
+          : prev.totalVocabularies,
+      completedStageSteps:
+        typeof response.completedStageSteps === "number"
+          ? response.completedStageSteps
+          : prev.completedStageSteps,
+      totalStageSteps:
+        typeof response.totalStageSteps === "number" && response.totalStageSteps > 0
+          ? response.totalStageSteps
+          : prev.totalStageSteps,
+      progressPercent:
+        typeof response.progressPercent === "number"
+          ? response.progressPercent
+          : prev.progressPercent,
+    }));
+
+    if (response.allowImmediateRetry) {
+      setLevelFeedback({
+        message: response.feedbackHint || i18n.t("learning:quiz.near_miss", "Gần đúng rồi! Hãy kiểm tra lại chính tả."),
+      });
+      setTimeout(() => setLevelFeedback(null), 3000);
+      return {
+        isCorrect: false,
+        allowImmediateRetry: true,
+        feedbackHint: response.feedbackHint,
+        answerOutcome: response.answerOutcome,
+        pronunciationScore: response.pronunciationScore,
+      };
+    }
+
+    // The answer is intentionally absent from recall-question payloads.
+    // Reveal it only after the server has graded the submission.
+    question.word = response.correctAnswer;
+
+    if (response.isCorrect) {
+      setComboCount(c => c + 1);
+      if (response.isVocabularyCompleted) {
+        setLevelFeedback({
+          message: mode === "review"
+            ? i18n.t("learning:quiz.remembered", { word: response.correctAnswer })
+            : i18n.t("learning:quiz.completed_word", { word: response.correctAnswer }),
+          isCompleted: true,
+        });
+      } else {
+        setLevelFeedback({
+          message: question.phase === QuestionPhaseEnum.Feedback
+            ? i18n.t("learning:quiz.reviewed_continue")
+            : i18n.t("learning:quiz.correct_next"),
+        });
+      }
+    } else {
+      setComboCount(0);
+      setLevelFeedback({
+        message: mode === "review"
+          ? i18n.t("learning:quiz.not_remembered", { word: response.correctAnswer })
+          : i18n.t("learning:quiz.try_again_word", { word: response.correctAnswer }),
+      });
+    }
+
+    onResult?.(response.isCorrect);
+    setTimeout(() => setLevelFeedback(null), 3000);
+
+    return {
+      isCorrect: response.isCorrect,
+      allowImmediateRetry: false,
+      feedbackHint: response.feedbackHint,
+      answerOutcome: response.answerOutcome,
+      isBonusChallenge: response.isBonusChallenge,
+      bonusCatchRateAwarded: response.bonusCatchRateAwarded,
+      pronunciationScore: response.pronunciationScore,
+    };
+  }, [mode]);
+
+  const getOrCreateSubmissionId = useCallback((question: QuizQuestionDto) => {
+    let submissionId = submissionIdsRef.current.get(question);
+    if (!submissionId) {
+      submissionId = crypto.randomUUID();
+      submissionIdsRef.current.set(question, submissionId);
+    }
+    return submissionId;
+  }, []);
+
   const handleAnswer = useCallback(async (
     question: QuizQuestionDto,
     answer: string,
@@ -270,12 +384,7 @@ export const useQuizSession = (
       setLoading(true);
       setError(null);
 
-
-      let submissionId = submissionIdsRef.current.get(question);
-      if (!submissionId) {
-        submissionId = crypto.randomUUID();
-        submissionIdsRef.current.set(question, submissionId);
-      }
+      const submissionId = getOrCreateSubmissionId(question);
 
       const requestPayload: AnswerRequestDto = {
         submissionId,
@@ -288,96 +397,12 @@ export const useQuizSession = (
         hintCount: usedHintCount,
       };
 
-      // ── Debug log ──
       console.group(`📤 [AnswerRequest] Q${currentQuestionIndex + 1}/${questionsBatch.length}`);
       console.groupEnd();
 
       const response: AnswerResponseDto = await answerQuiz(sessionId, requestPayload);
       submissionIdsRef.current.delete(question);
-
-      setSessionMeta((prev) => ({
-        ...prev,
-        catchRate:
-          response.catchRate !== undefined && response.catchRate !== null
-            ? response.catchRate
-            : prev.catchRate,
-        completedVocabularies:
-          typeof response.completedVocabularies === "number"
-            ? response.completedVocabularies
-            : prev.completedVocabularies,
-        totalVocabularies:
-          typeof response.totalVocabularies === "number" && response.totalVocabularies > 0
-            ? response.totalVocabularies
-            : prev.totalVocabularies,
-        completedStageSteps:
-          typeof response.completedStageSteps === "number"
-            ? response.completedStageSteps
-            : prev.completedStageSteps,
-        totalStageSteps:
-          typeof response.totalStageSteps === "number" && response.totalStageSteps > 0
-            ? response.totalStageSteps
-            : prev.totalStageSteps,
-        progressPercent:
-          typeof response.progressPercent === "number"
-            ? response.progressPercent
-            : prev.progressPercent,
-      }));
-
-      // If near-miss allows immediate retry, keep current state and prompt user to re-type
-      if (response.allowImmediateRetry) {
-        setLevelFeedback({
-          message: response.feedbackHint || i18n.t("learning:quiz.near_miss", "Gần đúng rồi! Hãy kiểm tra lại chính tả."),
-        });
-        setTimeout(() => setLevelFeedback(null), 3000);
-        return {
-          isCorrect: false,
-          allowImmediateRetry: true,
-          feedbackHint: response.feedbackHint,
-          answerOutcome: response.answerOutcome,
-        };
-      }
-
-      // The answer is intentionally absent from recall-question payloads.
-      // Reveal it only after the server has graded the submission.
-      question.word = response.correctAnswer;
-
-      if (response.isCorrect) {
-        setComboCount(c => c + 1);
-        if (response.isVocabularyCompleted) {
-          setLevelFeedback({
-            message: mode === "review"
-              ? i18n.t("learning:quiz.remembered", { word: response.correctAnswer })
-              : i18n.t("learning:quiz.completed_word", { word: response.correctAnswer }),
-            isCompleted: true,
-          });
-        } else {
-          setLevelFeedback({
-            message: question.phase === QuestionPhaseEnum.Feedback
-              ? i18n.t("learning:quiz.reviewed_continue")
-              : i18n.t("learning:quiz.correct_next"),
-          });
-        }
-      } else {
-        setComboCount(0);
-        setLevelFeedback({
-          message: mode === "review"
-            ? i18n.t("learning:quiz.not_remembered", { word: response.correctAnswer })
-            : i18n.t("learning:quiz.try_again_word", { word: response.correctAnswer }),
-        });
-      }
-
-      onResult?.(response.isCorrect);
-
-      setTimeout(() => setLevelFeedback(null), 3000);
-
-      return {
-        isCorrect: response.isCorrect,
-        allowImmediateRetry: false,
-        feedbackHint: response.feedbackHint,
-        answerOutcome: response.answerOutcome,
-        isBonusChallenge: response.isBonusChallenge,
-        bonusCatchRateAwarded: response.bonusCatchRateAwarded,
-      };
+      return applyAnswerResponse(question, response, onResult);
     } catch (err) {
       setError(i18n.t("learning:quiz.process_error"));
       console.error("Answer error:", err);
@@ -389,7 +414,37 @@ export const useQuizSession = (
     } finally {
       setLoading(false);
     }
-  }, [sessionId, currentQuestionIndex, questionsBatch.length, mode]);
+  }, [sessionId, currentQuestionIndex, questionsBatch.length, getOrCreateSubmissionId, applyAnswerResponse]);
+
+  const handleSpeakingAnswer = useCallback(async (
+    question: QuizQuestionDto,
+    audioBlob: Blob,
+    onResult?: (isCorrect: boolean) => void,
+    responseTimeSeconds?: number,
+    usedHintCount = 0
+  ): Promise<AnswerSubmissionResult> => {
+    try {
+      const submissionId = getOrCreateSubmissionId(question);
+      const response = await submitSpeakingAnswer(sessionId, {
+        submissionId,
+        vocabularyId: question.vocabularyId,
+        audio: audioBlob,
+        responseTimeSeconds: responseTimeSeconds ?? 0,
+        hintCount: usedHintCount,
+      });
+      submissionIdsRef.current.delete(question);
+      return applyAnswerResponse(question, response, onResult);
+    } catch (err) {
+      const apiError = extractApiError(err);
+      console.error("Speaking answer error:", err);
+      return {
+        isCorrect: false,
+        allowImmediateRetry: false,
+        speakingUnavailable: true,
+        feedbackHint: apiError.message || i18n.t("learning:answer.speaking_unavailable"),
+      };
+    }
+  }, [sessionId, getOrCreateSubmissionId, applyAnswerResponse]);
 
   // Called by AnswerScreen when user clicks "Tiếp theo" — loads next question
   const confirmAndNext = useCallback(() => {
@@ -421,10 +476,40 @@ export const useQuizSession = (
     }
   }, [isTogglingListeningMode, sessionId, questionsBatch, currentQuestionIndex]);
 
+  const toggleSpeakingMode = useCallback(async (isMuted: boolean) => {
+    if (isTogglingSpeakingMode) return;
+    try {
+      setIsTogglingSpeakingMode(true);
+      const response = await setLearningSessionSpeakingMode(sessionId, isMuted);
+      setSpeakingMutedUntilUtc(response.speakingMutedUntilUtc ?? null);
+      setNowMs(Date.now());
+
+      if (questionsBatch.length > 0) {
+        const updatedBatch = mergeSpeakingModeQuestions(
+          questionsBatch,
+          currentQuestionIndex,
+          response.questions
+        );
+        setQuestionsBatch(updatedBatch);
+        setCurrentQuestion(updatedBatch[currentQuestionIndex] ?? null);
+      }
+    } catch (err) {
+      console.error("Failed to toggle speaking mode", err);
+      toast.error(i18n.t("learning:answer.speaking_mute_error"));
+    } finally {
+      setIsTogglingSpeakingMode(false);
+    }
+  }, [isTogglingSpeakingMode, sessionId, questionsBatch, currentQuestionIndex]);
+
   const {
     isMuted: isListeningMuted,
     remainingMinutes: remainingListeningMuteMinutes,
-  } = computeListeningCooldownState(listeningMutedUntilUtc, nowMs);
+  } = computeMediaCooldownState(listeningMutedUntilUtc, nowMs);
+
+  const {
+    isMuted: isSpeakingMuted,
+    remainingMinutes: remainingSpeakingMuteMinutes,
+  } = computeMediaCooldownState(speakingMutedUntilUtc, nowMs);
 
 
   useEffect(() => {
@@ -439,6 +524,7 @@ export const useQuizSession = (
     loading,
     error,
     handleAnswer,
+    handleSpeakingAnswer,
     confirmAndNext,
     sessionData,
     levelFeedback,
@@ -466,6 +552,10 @@ export const useQuizSession = (
     remainingListeningMuteMinutes,
     isTogglingListeningMode,
     toggleListeningMode,
+    isSpeakingMuted,
+    remainingSpeakingMuteMinutes,
+    isTogglingSpeakingMode,
+    toggleSpeakingMode,
     // ── Buff fields ──
     buffPetId: sessionMeta.buffPetId,
     buffName: sessionMeta.buffName,

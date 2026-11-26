@@ -98,6 +98,7 @@ namespace WordSoul.Application.Services
                 PvpWins = user.PvpWins,
                 PvpLosses = user.PvpLosses,
                 ListeningMutedUntilUtc = user.ListeningMutedUntilUtc,
+                SpeakingMutedUntilUtc = user.SpeakingMutedUntilUtc,
             };
         }
 

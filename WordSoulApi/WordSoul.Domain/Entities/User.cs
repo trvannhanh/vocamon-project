@@ -28,6 +28,7 @@ namespace WordSoul.Domain.Entities
         public DateTime LastActiveAt { get; set; } = DateTime.UtcNow;
         public DateTime? LastReminderEmailSentAt { get; set; }
         public DateTime? ListeningMutedUntilUtc { get; set; }
+        public DateTime? SpeakingMutedUntilUtc { get; set; }
         public int? PreferredStudyHour { get; set; }
         public string? FcmToken { get; set; }
         public bool IsActive { get; set; } = true;

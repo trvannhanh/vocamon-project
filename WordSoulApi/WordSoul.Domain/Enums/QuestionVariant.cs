@@ -11,9 +11,13 @@ public enum QuestionVariant
     FillWithFirstLetter = 11,  // Điền từ với chữ cái đầu gợi ý
 
     // Productive Recall variants
-    ListenAndType = 20,        // Mặc định: Nghe phát âm -> gõ từ
-    RecallFromMeaning = 21,    // Thay thế khi không thể nghe: Xem nghĩa/ngữ cảnh -> gõ từ
+    ListenAndType = 20,          // Mặc định: Nghe phát âm -> gõ từ
+    RecallFromMeaning = 21,      // Thay thế khi không thể nghe: Xem nghĩa/ngữ cảnh -> gõ từ
+    TypeInsteadOfSpeaking = 22,  // Thay thế khi không thể phát âm: Xem nghĩa/ngữ cảnh -> gõ từ
 
     // Flashcard variants
-    StandardFlashcard = 30     // Mặc định: Xem flashcard thông thường
+    StandardFlashcard = 30,      // Mặc định: Xem flashcard thông thường
+
+    // Speaking variants
+    SpeakWord = 40               // Nhìn từ/IPA -> đọc phát âm từ
 }

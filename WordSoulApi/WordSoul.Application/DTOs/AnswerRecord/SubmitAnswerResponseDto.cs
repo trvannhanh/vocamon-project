@@ -24,6 +24,10 @@ namespace WordSoul.Application.DTOs.AnswerRecord
         public AnswerOutcome? AnswerOutcome { get; set; }
         public string? FeedbackHint { get; set; }
         public bool? AllowImmediateRetry { get; set; }
+        public double? PronunciationScore { get; set; }
+        public double? AccuracyScore { get; set; }
+        public double? FluencyScore { get; set; }
+        public double? CompletenessScore { get; set; }
 
         public string PetEffectBoundaryPolicyVersion { get; set; } = string.Empty;
         public string? PetEffectPolicyVersion { get; set; }

@@ -3,7 +3,25 @@ import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { QuestionTypeEnum, QuestionVariantEnum, type AnswerSubmissionResult, type QuizQuestionDto } from "../../../types/LearningSessionDto";
 import { consumeHint } from "../../../services/user";
+import { useAudioRecorder } from "../../../hooks/useAudioRecorder";
+import { validateAudioQuality } from "../../../services/pronunciation";
 import { isAnswerSubmissionLocked, type AnswerFeedbackState } from "./answerFeedbackState";
+
+const RECORDER_ERROR_KEYS = {
+  "permission-denied": "pronunciation.recorder_errors.permission-denied",
+  "permission-blocked": "pronunciation.recorder_errors.permission-blocked",
+  "missing-device": "pronunciation.recorder_errors.missing-device",
+  "recording-failed": "pronunciation.recorder_errors.recording-failed",
+} as const;
+
+const AUDIO_QUALITY_ERROR_KEYS = {
+  AUDIO_TOO_LARGE: "pronunciation.errors.audio_too_large",
+  AUDIO_SILENT: "pronunciation.errors.audio_silent",
+  AUDIO_CLIPPED: "pronunciation.errors.audio_clipped",
+  AUDIO_NOISY: "pronunciation.errors.audio_noisy",
+  AUDIO_DECODE_FAILED: "pronunciation.errors.audio_decode_failed",
+  AUDIO_DURATION_INVALID: "pronunciation.errors.audio_decode_failed",
+} as const;
 
 interface AnswerScreenProps {
   question: QuizQuestionDto | null;
@@ -16,6 +34,13 @@ interface AnswerScreenProps {
     responseTimeSeconds?: number,
     usedHintCount?: number
   ) => Promise<boolean | AnswerSubmissionResult>;
+  handleSpeakingAnswer?: (
+    question: QuizQuestionDto,
+    audioBlob: Blob,
+    onResult?: (isCorrect: boolean) => void,
+    responseTimeSeconds?: number,
+    usedHintCount?: number
+  ) => Promise<AnswerSubmissionResult>;
   /** Called when user explicitly confirms to go to next question */
   confirmAndNext?: () => void;
   showPopup: (question: QuizQuestionDto) => void;
@@ -28,6 +53,10 @@ interface AnswerScreenProps {
   remainingListeningMuteMinutes?: number;
   isTogglingListeningMode?: boolean;
   onToggleListeningMode?: (muted: boolean) => Promise<void> | void;
+  isSpeakingMuted?: boolean;
+  remainingSpeakingMuteMinutes?: number;
+  isTogglingSpeakingMode?: boolean;
+  onToggleSpeakingMode?: (muted: boolean) => Promise<void> | void;
 }
 
 const AnswerScreen: React.FC<AnswerScreenProps> = ({
@@ -35,6 +64,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
   loading,
   error,
   handleAnswer,
+  handleSpeakingAnswer,
   showPopup,
   hintBalance,
   setHintBalance,
@@ -44,6 +74,10 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
   remainingListeningMuteMinutes = 0,
   isTogglingListeningMode = false,
   onToggleListeningMode,
+  isSpeakingMuted = false,
+  remainingSpeakingMuteMinutes = 0,
+  isTogglingSpeakingMode = false,
+  onToggleSpeakingMode,
 }) => {
   const { t } = useTranslation("learning");
   const [answerFeedback, setAnswerFeedback] = useState<AnswerFeedbackState>(null);
@@ -61,6 +95,15 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
   const [audioDuration, setAudioDuration] = useState(0);
   const [audioError, setAudioError] = useState(false);
 
+  // Speaking recorder state (1-step auto-submit on stop)
+  const recorder = useAudioRecorder(6000);
+  const { reset: resetRecorder } = recorder;
+  const submittedBlobRef = useRef<Blob | null>(null);
+  const activeQuestionRef = useRef<QuizQuestionDto | null>(question);
+  const [isAssessingSpeaking, setIsAssessingSpeaking] = useState(false);
+  const [speakingErrorMessage, setSpeakingErrorMessage] = useState<string | null>(null);
+  const [speakingScore, setSpeakingScore] = useState<number | null>(null);
+
   // XP floaty text
   const [showXpFloaty, setShowXpFloaty] = useState(false);
 
@@ -72,6 +115,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
 
   // Reset per question
   useEffect(() => {
+    activeQuestionRef.current = question;
     if (question) {
       startTimeRef.current = Date.now();
       setUsedHint(false);
@@ -86,8 +130,13 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
       setAudioProgress(0);
       setAudioDuration(0);
       setAudioError(false);
+      setIsAssessingSpeaking(false);
+      setSpeakingErrorMessage(null);
+      setSpeakingScore(null);
+      submittedBlobRef.current = null;
+      resetRecorder();
     }
-  }, [question]);
+  }, [question, resetRecorder]);
 
   const handleUseHint = async () => {
     if (usedHint || !hintBalance || hintBalance <= 0 || !question || isConsumingHint) return;
@@ -106,6 +155,40 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
     }
   };
 
+  const applyCompletedOutcome = (
+    targetQuestion: QuizQuestionDto,
+    res: boolean | AnswerSubmissionResult
+  ) => {
+    const isCorrect = typeof res === "boolean" ? res : res.isCorrect;
+    const allowRetry = typeof res === "object" && !!res.allowImmediateRetry;
+    const feedbackHint = typeof res === "object" ? res.feedbackHint : undefined;
+    const score = typeof res === "object" ? res.pronunciationScore : undefined;
+
+    if (typeof score === "number") {
+      setSpeakingScore(Math.round(score));
+    }
+
+    if (allowRetry) {
+      setAnswerFeedback("near_miss");
+      setNearMissHint(feedbackHint || "Gần đúng rồi! Hãy kiểm tra lại chính tả.");
+      setShowFeedback(true);
+      inputRef.current?.focus();
+      return;
+    }
+
+    setNearMissHint(null);
+    setUserAnswer("");
+    setShowFeedback(true);
+    setAnswerFeedback(isCorrect ? "correct" : "wrong");
+    if (isCorrect) {
+      setShowXpFloaty(true);
+      setTimeout(() => setShowXpFloaty(false), 1400);
+    }
+    showPopup(targetQuestion);
+    // Enter "waiting for confirm" mode — user must press "Tiếp theo"
+    setWaitingConfirm(true);
+  };
+
   const handleSubmitAnswer = async (answer: string) => {
     if (!question || isAnswerLocked) return;
     if (answerFeedback === "near_miss") {
@@ -122,31 +205,73 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
       usedHint ? 1 : 0
     );
 
-    const isCorrect = typeof res === "boolean" ? res : res.isCorrect;
-    const allowRetry = typeof res === "object" && !!res.allowImmediateRetry;
-    const feedbackHint = typeof res === "object" ? res.feedbackHint : undefined;
+    applyCompletedOutcome(question, res);
+  };
 
-    if (allowRetry) {
-      // Near-miss (typo): prompt immediate in-place retry without regressing stage
-      setAnswerFeedback("near_miss");
-      setNearMissHint(feedbackHint || "Gần đúng rồi! Hãy kiểm tra lại chính tả.");
-      setShowFeedback(true);
-      inputRef.current?.focus();
+  useEffect(() => {
+    const blob = recorder.audioBlob;
+    if (
+      !question ||
+      question.questionType !== QuestionTypeEnum.Speaking ||
+      recorder.state !== "done" ||
+      !blob ||
+      isAnswerLocked ||
+      !handleSpeakingAnswer ||
+      submittedBlobRef.current === blob
+    ) {
       return;
     }
 
-    setNearMissHint(null);
-    setUserAnswer("");
-    setShowFeedback(true);
-    setAnswerFeedback(isCorrect ? "correct" : "wrong");
-    if (isCorrect) {
-      setShowXpFloaty(true);
-      setTimeout(() => setShowXpFloaty(false), 1400);
-    }
-    showPopup(question);
-    // Enter "waiting for confirm" mode — user must press "Tiếp theo"
-    setWaitingConfirm(true);
-  };
+    submittedBlobRef.current = blob;
+    const targetQuestion = question;
+
+    const assessRecordedSpeaking = async () => {
+      if (answerFeedback === "near_miss") {
+        setShowFeedback(false);
+        setAnswerFeedback(null);
+        setNearMissHint(null);
+      }
+      setSpeakingErrorMessage(null);
+      setIsAssessingSpeaking(true);
+
+      try {
+        await validateAudioQuality(blob);
+      } catch (audioErr) {
+        if (activeQuestionRef.current !== targetQuestion) return;
+        const code = audioErr instanceof Error ? audioErr.message : "AUDIO_DECODE_FAILED";
+        const key = code in AUDIO_QUALITY_ERROR_KEYS
+          ? AUDIO_QUALITY_ERROR_KEYS[code as keyof typeof AUDIO_QUALITY_ERROR_KEYS]
+          : "pronunciation.errors.audio_decode_failed";
+        setSpeakingErrorMessage(t(key));
+        setIsAssessingSpeaking(false);
+        resetRecorder();
+        return;
+      }
+
+      const responseTimeSeconds = (Date.now() - startTimeRef.current) / 1000;
+      const res = await handleSpeakingAnswer(
+        targetQuestion,
+        blob,
+        (result) => { onAnswerResult?.(result); },
+        responseTimeSeconds,
+        usedHint ? 1 : 0
+      );
+
+      if (activeQuestionRef.current !== targetQuestion) return;
+      setIsAssessingSpeaking(false);
+      resetRecorder();
+
+      if (res.speakingUnavailable) {
+        setSpeakingErrorMessage(res.feedbackHint || t("answer.speaking_unavailable"));
+        return;
+      }
+
+      applyCompletedOutcome(targetQuestion, res);
+    };
+
+    void assessRecordedSpeaking();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [question, recorder.state, recorder.audioBlob]);
 
   const handlePlayAudio = () => {
     if (audioRef.current && question?.pronunciationUrl) {
@@ -212,7 +337,9 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
   if (error) return <div className="h-full w-full flex items-center justify-center font-pixel text-sm" style={{ color: "var(--ws-crimson)" }}>{error}</div>;
   if (!question) return <div className="h-full w-full flex items-center justify-center font-pixel text-sm" style={{ color: "var(--ws-ink)" }}>{t("answer.session_completed")}</div>;
 
-  const showHintButton = question.questionType !== QuestionTypeEnum.Flashcard;
+  const showHintButton =
+    question.questionType !== QuestionTypeEnum.Flashcard &&
+    question.questionType !== QuestionTypeEnum.Speaking;
 
   return (
     <motion.div
@@ -386,22 +513,22 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                     {t("answer.submit")}
                   </motion.button>
                   {question.variant === QuestionVariantEnum.RecallFromMeaning && onToggleListeningMode && !isAnswerLocked && (
-                    <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-noto text-center" style={{ color: "var(--ws-ink-muted)" }}>
-                      {isListeningMuted && (
-                        <span>
-                          {t("answer.listening_muted_notice", { minutes: remainingListeningMuteMinutes || 1 })}
-                        </span>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => onToggleListeningMode(false)}
-                        disabled={isTogglingListeningMode}
-                        className="underline underline-offset-4 font-medium transition-opacity hover:opacity-80 disabled:opacity-40 cursor-pointer"
-                        style={{ color: "var(--ws-soul)" }}
-                      >
-                        {t("answer.enable_listening")}
-                      </button>
-                    </div>
+                    <MediaMuteNotice
+                      isMuted={isListeningMuted}
+                      noticeText={t("answer.listening_muted_notice", { minutes: remainingListeningMuteMinutes || 1 })}
+                      buttonText={t("answer.enable_listening")}
+                      disabled={isTogglingListeningMode}
+                      onEnable={() => onToggleListeningMode(false)}
+                    />
+                  )}
+                  {question.variant === QuestionVariantEnum.TypeInsteadOfSpeaking && onToggleSpeakingMode && !isAnswerLocked && (
+                    <MediaMuteNotice
+                      isMuted={isSpeakingMuted}
+                      noticeText={t("answer.speaking_muted_notice", { minutes: remainingSpeakingMuteMinutes || 1 })}
+                      buttonText={t("answer.enable_speaking")}
+                      disabled={isTogglingSpeakingMode}
+                      onEnable={() => onToggleSpeakingMode(false)}
+                    />
                   )}
                 </div>
               );
@@ -589,6 +716,104 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
               );
             }
 
+            case QuestionTypeEnum.Speaking: {
+              const isRecording = recorder.state === "recording";
+              const isRequestingMic = recorder.state === "requesting";
+              const isSpeakingBusy = isAssessingSpeaking || isRequestingMic || isAnswerLocked;
+              const recorderErrText = recorder.error ? t(RECORDER_ERROR_KEYS[recorder.error]) : null;
+              const hasMicIssue = Boolean(recorderErrText || speakingErrorMessage);
+
+              return (
+                <div className="flex flex-col items-center gap-2.5 w-full max-w-md px-2">
+                  <div className="w-full ledger-box rounded p-3 flex flex-col items-center gap-2.5">
+                    {speakingScore !== null && (
+                      <span
+                        className="px-3 py-0.5 rounded-full border font-pixel text-xs font-bold"
+                        style={{
+                          borderColor: "var(--ws-brass)",
+                          color: "var(--ws-brass)",
+                          backgroundColor: "var(--ws-paper)",
+                        }}
+                      >
+                        {t("answer.speaking_score_badge", { score: speakingScore })}
+                      </span>
+                    )}
+
+                    <motion.button
+                      type="button"
+                      disabled={isAssessingSpeaking || isRequestingMic || isAnswerLocked || !handleSpeakingAnswer}
+                      onClick={() => {
+                        setSpeakingErrorMessage(null);
+                        if (isRecording) {
+                          recorder.stopRecording();
+                        } else {
+                          void recorder.startRecording();
+                        }
+                      }}
+                      className="px-6 py-2.5 rounded-full font-pixel font-bold text-sm border-2 disabled:opacity-45 disabled:cursor-not-allowed transition-all cursor-pointer"
+                      style={
+                        isRecording
+                          ? {
+                              backgroundColor: "var(--ws-crimson)",
+                              borderColor: "var(--ws-border)",
+                              color: "#ffffff",
+                            }
+                          : {
+                              backgroundColor: "var(--ws-soul)",
+                              borderColor: "var(--ws-border)",
+                              color: "var(--ws-text-on-soul)",
+                            }
+                      }
+                      whileHover={!isSpeakingBusy ? { scale: 1.03 } : {}}
+                      whileTap={!isSpeakingBusy ? { scale: 0.97 } : {}}
+                    >
+                      {isAssessingSpeaking
+                        ? t("answer.speaking_grading")
+                        : isRequestingMic
+                          ? t("answer.speaking_requesting_mic")
+                          : isRecording
+                            ? t("answer.speaking_recording")
+                            : t("answer.speaking_tap_to_record")}
+                    </motion.button>
+
+                    <p className="text-xs font-noto text-center" style={{ color: "var(--ws-ink-muted)" }}>
+                      {t("answer.speaking_record_hint")}
+                    </p>
+
+                    {(recorderErrText || speakingErrorMessage) && (
+                      <p className="text-xs font-noto text-center" style={{ color: "var(--ws-crimson)" }}>
+                        {recorderErrText ?? speakingErrorMessage}
+                      </p>
+                    )}
+                  </div>
+
+                  {onToggleSpeakingMode && !isAnswerLocked && (
+                    <button
+                      type="button"
+                      onClick={() => onToggleSpeakingMode(true)}
+                      disabled={isTogglingSpeakingMode || isAssessingSpeaking}
+                      className="px-3 py-1.5 rounded-full font-pixel font-bold text-xs border transition-opacity hover:opacity-85 disabled:opacity-40 cursor-pointer"
+                      style={
+                        hasMicIssue
+                          ? {
+                              backgroundColor: "var(--ws-crimson)",
+                              borderColor: "var(--ws-border)",
+                              color: "#ffffff",
+                            }
+                          : {
+                              backgroundColor: "var(--ws-paper)",
+                              borderColor: "var(--ws-border-soft)",
+                              color: "var(--ws-ink-muted)",
+                            }
+                      }
+                    >
+                      {t("answer.cant_speak_now")}
+                    </button>
+                  )}
+                </div>
+              );
+            }
+
             default:
               return <div className="font-pixel" style={{ color: "var(--ws-ink)" }}>{t("answer.invalid_question_type")}</div>;
           }
@@ -638,5 +863,26 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
     </motion.div>
   );
 };
+
+const MediaMuteNotice: React.FC<{
+  isMuted: boolean;
+  noticeText: string;
+  buttonText: string;
+  disabled: boolean;
+  onEnable: () => void;
+}> = ({ isMuted, noticeText, buttonText, disabled, onEnable }) => (
+  <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-noto text-center" style={{ color: "var(--ws-ink-muted)" }}>
+    {isMuted && <span>{noticeText}</span>}
+    <button
+      type="button"
+      onClick={onEnable}
+      disabled={disabled}
+      className="underline underline-offset-4 font-medium transition-opacity hover:opacity-80 disabled:opacity-40 cursor-pointer"
+      style={{ color: "var(--ws-soul)" }}
+    >
+      {buttonText}
+    </button>
+  </div>
+);
 
 export default AnswerScreen;

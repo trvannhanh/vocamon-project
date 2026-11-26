@@ -10,6 +10,7 @@ public class QuestionFlowResolverTests
     private readonly LearningQuestionFlowPolicy _learningPolicy = new();
     private readonly ReviewQuestionFlowPolicy _reviewPolicy = new();
     private readonly AdaptiveLearningFlowPolicy _adaptivePolicy = new();
+    private readonly AdaptiveSpeakingLearningFlowPolicy _adaptiveSpeakingPolicy = new();
 
     [Theory]
     [InlineData(SessionType.Learning)]
@@ -47,6 +48,14 @@ public class QuestionFlowResolverTests
     }
 
     [Fact]
+    public void Resolve_AdaptiveSpeakingLearningVersion_UsesAdaptiveSpeakingPolicy()
+    {
+        CreateResolver()
+            .Resolve(SessionType.Learning, QuestionFlowVersions.AdaptiveWithSpeaking)
+            .Should().BeSameAs(_adaptiveSpeakingPolicy);
+    }
+
+    [Fact]
     public void Resolve_UnsupportedVersion_Throws()
     {
         var act = () => CreateResolver()
@@ -57,5 +66,5 @@ public class QuestionFlowResolverTests
     }
 
     private QuestionFlowResolver CreateResolver() =>
-        new(_legacyPolicy, _learningPolicy, _reviewPolicy, _adaptivePolicy);
+        new(_legacyPolicy, _learningPolicy, _reviewPolicy, _adaptivePolicy, _adaptiveSpeakingPolicy);
 }

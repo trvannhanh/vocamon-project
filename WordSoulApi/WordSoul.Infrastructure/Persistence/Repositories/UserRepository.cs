@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using WordSoul.Application.Interfaces.Repositories;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
@@ -127,16 +127,35 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
         }
 
         // Cập nhật cooldown tạm tắt câu hỏi Listening
-        public async Task UpdateListeningMutedUntilAsync(
+        public Task UpdateListeningMutedUntilAsync(
             int userId,
             DateTime? mutedUntilUtc,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+            UpdateUserMuteCooldownAsync(
+                userId,
+                user => user.ListeningMutedUntilUtc = mutedUntilUtc,
+                cancellationToken);
+
+        // Cập nhật cooldown tạm tắt câu hỏi Speaking
+        public Task UpdateSpeakingMutedUntilAsync(
+            int userId,
+            DateTime? mutedUntilUtc,
+            CancellationToken cancellationToken = default) =>
+            UpdateUserMuteCooldownAsync(
+                userId,
+                user => user.SpeakingMutedUntilUtc = mutedUntilUtc,
+                cancellationToken);
+
+        private async Task UpdateUserMuteCooldownAsync(
+            int userId,
+            Action<User> applyMute,
+            CancellationToken cancellationToken)
         {
             var user = await _context.Users.FindAsync(new object[] { userId }, cancellationToken);
             if (user == null)
                 throw new KeyNotFoundException($"User with ID {userId} not found.");
 
-            user.ListeningMutedUntilUtc = mutedUntilUtc;
+            applyMute(user);
         }
 
         //------------------------------- DELETE -----------------------------------

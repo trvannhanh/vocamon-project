@@ -4139,6 +4139,9 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<int>("Role")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("SpeakingMutedUntilUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Username")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");

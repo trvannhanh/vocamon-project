@@ -85,6 +85,13 @@ interface ReviewLayoutProps {
         responseTimeSeconds?: number,
         usedHintCount?: number
     ) => Promise<boolean | AnswerSubmissionResult>;
+    handleSpeakingAnswer?: (
+        question: QuizQuestionDto,
+        audioBlob: Blob,
+        onResult?: (isCorrect: boolean) => void,
+        responseTimeSeconds?: number,
+        usedHintCount?: number
+    ) => Promise<AnswerSubmissionResult>;
     /** Called when user explicitly confirms to go to next question */
     confirmAndNext: () => void;
     showPopup: (question: QuizQuestionDto) => void;
@@ -96,6 +103,10 @@ interface ReviewLayoutProps {
     remainingListeningMuteMinutes?: number;
     isTogglingListeningMode?: boolean;
     onToggleListeningMode?: (muted: boolean) => Promise<void> | void;
+    isSpeakingMuted?: boolean;
+    remainingSpeakingMuteMinutes?: number;
+    isTogglingSpeakingMode?: boolean;
+    onToggleSpeakingMode?: (muted: boolean) => Promise<void> | void;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -287,6 +298,7 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
     loading,
     error,
     handleAnswer,
+    handleSpeakingAnswer,
     confirmAndNext,
     showPopup,
     hintBalance,
@@ -297,6 +309,10 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
     remainingListeningMuteMinutes = 0,
     isTogglingListeningMode = false,
     onToggleListeningMode,
+    isSpeakingMuted = false,
+    remainingSpeakingMuteMinutes = 0,
+    isTogglingSpeakingMode = false,
+    onToggleSpeakingMode,
 }, ref) => {
     const { t } = useTranslation("learning");
     const [petMood, setPetMood] = useState<PetMood>("idle");
@@ -659,6 +675,7 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
                             loading={loading}
                             error={error}
                             handleAnswer={handleAnswer}
+                            handleSpeakingAnswer={handleSpeakingAnswer}
                             confirmAndNext={handleConfirmAndNext}
                             showPopup={showPopup}
                             hintBalance={hintBalance}
@@ -669,6 +686,10 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
                             remainingListeningMuteMinutes={remainingListeningMuteMinutes}
                             isTogglingListeningMode={isTogglingListeningMode}
                             onToggleListeningMode={onToggleListeningMode}
+                            isSpeakingMuted={isSpeakingMuted}
+                            remainingSpeakingMuteMinutes={remainingSpeakingMuteMinutes}
+                            isTogglingSpeakingMode={isTogglingSpeakingMode}
+                            onToggleSpeakingMode={onToggleSpeakingMode}
                         />
                     </div>
                 </div>

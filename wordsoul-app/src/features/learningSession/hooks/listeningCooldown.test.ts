@@ -8,6 +8,7 @@ import {
 import {
   computeListeningCooldownState,
   mergeListeningModeQuestions,
+  mergeSpeakingModeQuestions,
 } from "./listeningCooldown";
 
 const makeQuestion = (
@@ -77,5 +78,32 @@ describe("listeningCooldown helpers", () => {
     expect(merged[2].isBonusChallenge).toBe(true);
     expect(merged[3].questionType).toBe(QuestionTypeEnum.FillInBlank);
     expect(merged[3].variant).toBe(QuestionVariantEnum.RecallFromMeaning);
+  });
+
+  it("merges refreshed Speaking <-> TypeInsteadOfSpeaking questions in place without disturbing Listening questions", () => {
+    const currentBatch = [
+      makeQuestion(1, QuestionTypeEnum.Listening, QuestionVariantEnum.ListenAndType),
+      makeQuestion(2, QuestionTypeEnum.Speaking, QuestionVariantEnum.SpeakWord),
+      makeQuestion(3, QuestionTypeEnum.Speaking, QuestionVariantEnum.SpeakWord, {
+        isBonusChallenge: true,
+      }),
+      makeQuestion(4, QuestionTypeEnum.Speaking, QuestionVariantEnum.SpeakWord),
+    ];
+
+    const refreshed = [
+      makeQuestion(1, QuestionTypeEnum.Listening, QuestionVariantEnum.ListenAndType),
+      makeQuestion(2, QuestionTypeEnum.FillInBlank, QuestionVariantEnum.TypeInsteadOfSpeaking),
+      makeQuestion(4, QuestionTypeEnum.FillInBlank, QuestionVariantEnum.TypeInsteadOfSpeaking),
+    ];
+
+    const merged = mergeSpeakingModeQuestions(currentBatch, 1, refreshed);
+
+    expect(merged[0].questionType).toBe(QuestionTypeEnum.Listening);
+    expect(merged[1].questionType).toBe(QuestionTypeEnum.FillInBlank);
+    expect(merged[1].variant).toBe(QuestionVariantEnum.TypeInsteadOfSpeaking);
+    expect(merged[2].questionType).toBe(QuestionTypeEnum.Speaking);
+    expect(merged[2].isBonusChallenge).toBe(true);
+    expect(merged[3].questionType).toBe(QuestionTypeEnum.FillInBlank);
+    expect(merged[3].variant).toBe(QuestionVariantEnum.TypeInsteadOfSpeaking);
   });
 });

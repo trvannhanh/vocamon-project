@@ -28,6 +28,7 @@ namespace WordSoul.Application.DTOs.User
         public int PvpWins { get; set; }
         public int PvpLosses { get; set; }
         public DateTime? ListeningMutedUntilUtc { get; set; }
+        public DateTime? SpeakingMutedUntilUtc { get; set; }
     }
 
    

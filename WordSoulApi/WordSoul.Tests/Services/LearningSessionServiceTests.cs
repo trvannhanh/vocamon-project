@@ -1,13 +1,17 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
+using System.Buffers.Binary;
 using WordSoul.Application.Common;
+using WordSoul.Application.Configuration;
 using WordSoul.Application.DTOs.AnswerRecord;
 using WordSoul.Application.DTOs.LearningSession;
 using WordSoul.Application.DTOs.Pet;
 using WordSoul.Application.DTOs.SRS;
+using WordSoul.Application.Exceptions;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Repositories;
 using WordSoul.Application.Interfaces.Services;
@@ -89,7 +93,10 @@ namespace WordSoul.Tests.Services
             Mock<IDbContextTransaction> Transaction);
 
         // ─── Factory helper ───────────────────────────────────────────────
-        private static (LearningSessionService service, Deps deps) CreateService()
+        private static (LearningSessionService service, Deps deps) CreateService(
+            IPronunciationAssessmentProvider? pronunciationProvider = null,
+            ISpeechProviderGuard? speechProviderGuard = null,
+            IOptions<PronunciationOptions>? pronunciationOptions = null)
         {
             var uowMock = new Mock<IUnitOfWork>();
             var sessionRepo = new Mock<ILearningSessionRepository>();
@@ -198,7 +205,10 @@ namespace WordSoul.Tests.Services
                 sysConfig.Object,
                 CreateQuestionFlowResolver(),
                 CreateInitialRecallRecorder(),
-                new Mock<IReviewOutcomeProcessor>().Object);
+                new Mock<IReviewOutcomeProcessor>().Object,
+                pronunciationProvider,
+                speechProviderGuard,
+                pronunciationOptions);
 
             var deps = new Deps(
                 uowMock, sessionRepo, sessionVocabRepo, answerRecordRepo,
@@ -260,7 +270,8 @@ namespace WordSoul.Tests.Services
                 new LegacyQuestionFlowPolicy(),
                 new LearningQuestionFlowPolicy(),
                 new ReviewQuestionFlowPolicy(),
-                new AdaptiveLearningFlowPolicy());
+                new AdaptiveLearningFlowPolicy(),
+                new AdaptiveSpeakingLearningFlowPolicy());
 
         private static IInitialRecallRecorder CreateInitialRecallRecorder() =>
             new InitialRecallRecorder(new InitialRecallGradingPolicy());
@@ -525,7 +536,7 @@ namespace WordSoul.Tests.Services
 
             result.Id.Should().Be(42);
             createdSession.Should().NotBeNull();
-            createdSession!.FlowVersion.Should().Be(QuestionFlowVersions.Adaptive);
+            createdSession!.FlowVersion.Should().Be(QuestionFlowVersions.AdaptiveWithSpeaking);
             createdSession.SessionVocabularies.Should().ContainSingle();
             createdSession.SessionVocabularies.Single().ContentSnapshotJson.Should().Contain("Ephemeral");
             createdSession.SessionVocabularies.Single().ContentRevisionDigest.Should().HaveLength(64);
@@ -2472,6 +2483,399 @@ namespace WordSoul.Tests.Services
             replay.CompletedVocabularies.Should().Be(1);
             replay.TotalVocabularies.Should().Be(2);
             replay.ProgressPercent.Should().Be(50.0);
+        }
+
+        [Fact]
+        [Trait("Suite", "MandatoryQuestionFlow")]
+        public async Task GetSessionQuestions_AdaptiveWithSpeakingStage5_ReturnsSpeakingWithWordAndIpa()
+        {
+            var (service, deps) = CreateService();
+            var target = new Vocabulary
+            {
+                Id = 10,
+                Word = "Ephemeral",
+                Meaning = "short-lived",
+                Pronunciation = "/ɪˈfɛmərəl/",
+                PronunciationUrl = "https://audio.test/ephemeral.mp3"
+            };
+            deps.SessionRepo
+                .Setup(r => r.GetLearningSessionByIdAsync(1, default))
+                .ReturnsAsync(new LearningSession
+                {
+                    Id = 1,
+                    UserId = 1,
+                    Type = SessionType.Learning,
+                    FlowVersion = QuestionFlowVersions.AdaptiveWithSpeaking,
+                    IsCompleted = false
+                });
+            deps.SessionVocabRepo
+                .Setup(r => r.GetSessionVocabulariesBySessionIdAsync(1, default))
+                .ReturnsAsync([
+                    new SessionVocabulary
+                    {
+                        LearningSessionId = 1,
+                        VocabularyId = target.Id,
+                        Order = 1,
+                        CurrentStageIndex = 5,
+                        IsCompleted = false,
+                        Vocabulary = target
+                    }
+                ]);
+
+            var question = (await service.GetSessionQuestionsAsync(1, 1))
+                .Should().ContainSingle().Which;
+
+            question.QuestionType.Should().Be(QuestionType.Speaking);
+            question.Variant.Should().Be(QuestionVariant.SpeakWord);
+            question.Phase.Should().Be(QuestionPhase.ProductiveRecall);
+            question.RevealsAnswer.Should().BeFalse();
+            question.CountsAsRecall.Should().BeTrue();
+            question.Word.Should().Be("Ephemeral");
+            question.Pronunciation.Should().Be("/ɪˈfɛmərəl/");
+            question.PronunciationUrl.Should().Be("https://audio.test/ephemeral.mp3");
+        }
+
+        [Fact]
+        [Trait("Suite", "MandatoryQuestionFlow")]
+        public async Task GetSessionQuestions_WhenSpeakingCooldownOrDisabled_ConvertsToTypeInsteadOfSpeaking()
+        {
+            var userRepo = new Mock<IUserRepository>();
+            userRepo.Setup(r => r.GetUserByIdAsync(1, default))
+                .ReturnsAsync(new User
+                {
+                    Id = 1,
+                    Email = "muted@example.test",
+                    SpeakingMutedUntilUtc = FakeNow.AddMinutes(15)
+                });
+
+            var (serviceMuted, depsMuted) = CreateService();
+            depsMuted.Uow.SetupGet(x => x.User).Returns(userRepo.Object);
+            var target = new Vocabulary
+            {
+                Id = 10,
+                Word = "Ephemeral",
+                Meaning = "short-lived",
+                Description = "Fame is ephemeral.",
+                PronunciationUrl = "https://audio.test/ephemeral.mp3"
+            };
+            var session = new LearningSession
+            {
+                Id = 1,
+                UserId = 1,
+                Type = SessionType.Learning,
+                FlowVersion = QuestionFlowVersions.AdaptiveWithSpeaking,
+                IsCompleted = false
+            };
+            var sv = new SessionVocabulary
+            {
+                LearningSessionId = 1,
+                VocabularyId = target.Id,
+                Order = 1,
+                CurrentStageIndex = 5,
+                IsCompleted = false,
+                Vocabulary = target
+            };
+            depsMuted.SessionRepo.Setup(r => r.GetLearningSessionByIdAsync(1, default)).ReturnsAsync(session);
+            depsMuted.SessionVocabRepo.Setup(r => r.GetSessionVocabulariesBySessionIdAsync(1, default)).ReturnsAsync([sv]);
+
+            var qMuted = (await serviceMuted.GetSessionQuestionsAsync(1, 1)).Should().ContainSingle().Which;
+            qMuted.QuestionType.Should().Be(QuestionType.FillInBlank);
+            qMuted.Variant.Should().Be(QuestionVariant.TypeInsteadOfSpeaking);
+            qMuted.Word.Should().BeNull();
+            qMuted.QuestionPrompt.Should().Be("Fame is ___.");
+
+            var (serviceDisabled, depsDisabled) = CreateService(
+                pronunciationOptions: Options.Create(new PronunciationOptions { Enabled = false }));
+            depsDisabled.SessionRepo.Setup(r => r.GetLearningSessionByIdAsync(1, default)).ReturnsAsync(session);
+            depsDisabled.SessionVocabRepo.Setup(r => r.GetSessionVocabulariesBySessionIdAsync(1, default)).ReturnsAsync([sv]);
+
+            var qDisabled = (await serviceDisabled.GetSessionQuestionsAsync(1, 1)).Should().ContainSingle().Which;
+            qDisabled.QuestionType.Should().Be(QuestionType.FillInBlank);
+            qDisabled.Variant.Should().Be(QuestionVariant.TypeInsteadOfSpeaking);
+        }
+
+        [Fact]
+        [Trait("Suite", "MandatoryQuestionFlow")]
+        public async Task SetSpeakingModeAsync_MuteAndUnmute_UpdatesCooldownAndPreservesListeningCooldown()
+        {
+            var (service, deps) = CreateService();
+            DateTime? currentSpeakingMute = null;
+            var userRepo = new Mock<IUserRepository>();
+            userRepo.Setup(r => r.UpdateSpeakingMutedUntilAsync(1, It.IsAny<DateTime?>(), default))
+                .Callback((int _, DateTime? until, CancellationToken _) => currentSpeakingMute = until)
+                .Returns(Task.CompletedTask);
+            userRepo.Setup(r => r.GetUserByIdAsync(1, default))
+                .ReturnsAsync(() => new User
+                {
+                    Id = 1,
+                    Email = "user@example.test",
+                    ListeningMutedUntilUtc = FakeNow.AddMinutes(10),
+                    SpeakingMutedUntilUtc = currentSpeakingMute
+                });
+            deps.Uow.SetupGet(x => x.User).Returns(userRepo.Object);
+
+            var targetListening = new Vocabulary { Id = 10, Word = "Lucid", Meaning = "minh bạch" };
+            var targetSpeaking = new Vocabulary { Id = 11, Word = "Ephemeral", Meaning = "ngắn ngủi" };
+            deps.SessionRepo
+                .Setup(r => r.GetLearningSessionByIdAsync(1, default))
+                .ReturnsAsync(new LearningSession
+                {
+                    Id = 1,
+                    UserId = 1,
+                    Type = SessionType.Learning,
+                    FlowVersion = QuestionFlowVersions.AdaptiveWithSpeaking,
+                    IsCompleted = false
+                });
+            deps.SessionVocabRepo
+                .Setup(r => r.GetSessionVocabulariesBySessionIdAsync(1, default))
+                .ReturnsAsync([
+                    new SessionVocabulary { LearningSessionId = 1, VocabularyId = targetListening.Id, Order = 1, CurrentStageIndex = 4, Vocabulary = targetListening },
+                    new SessionVocabulary { LearningSessionId = 1, VocabularyId = targetSpeaking.Id, Order = 2, CurrentStageIndex = 5, Vocabulary = targetSpeaking },
+                ]);
+
+            var muteResult = await service.SetSpeakingModeAsync(1, 1, isMuted: true);
+
+            muteResult.IsSpeakingMuted.Should().BeTrue();
+            muteResult.SpeakingMutedUntilUtc.Should().Be(FakeNow.AddMinutes(30));
+            muteResult.Questions.Should().Contain(q => q.VocabularyId == targetListening.Id && q.Variant == QuestionVariant.RecallFromMeaning);
+            muteResult.Questions.Should().Contain(q => q.VocabularyId == targetSpeaking.Id && q.Variant == QuestionVariant.TypeInsteadOfSpeaking);
+
+            var unmuteResult = await service.SetSpeakingModeAsync(1, 1, isMuted: false);
+
+            unmuteResult.IsSpeakingMuted.Should().BeFalse();
+            unmuteResult.SpeakingMutedUntilUtc.Should().BeNull();
+            unmuteResult.Questions.Should().Contain(q => q.VocabularyId == targetSpeaking.Id && q.QuestionType == QuestionType.Speaking);
+        }
+
+        [Fact]
+        [Trait("Suite", "MandatoryQuestionFlow")]
+        public async Task SubmitSpeakingAnswerAsync_NeedsPracticeAllowsOneInPlaceRetryThenFailsAndReplayWorks()
+        {
+            var providerMock = new Mock<IPronunciationAssessmentProvider>();
+            var scoreQueue = new Queue<PronunciationAssessmentOutput>(new[]
+            {
+                new PronunciationAssessmentOutput { AccuracyScore = 58, FluencyScore = 58, CompletenessScore = 80, PronunciationScore = 58, Confidence = 0.9 },
+                new PronunciationAssessmentOutput { AccuracyScore = 60, FluencyScore = 60, CompletenessScore = 80, PronunciationScore = 60, Confidence = 0.9 },
+                new PronunciationAssessmentOutput { AccuracyScore = 85, FluencyScore = 82, CompletenessScore = 100, PronunciationScore = 85, Confidence = 0.95 },
+            });
+            providerMock
+                .Setup(p => p.AssessAsync(It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(() => scoreQueue.Dequeue());
+
+            var (service, deps) = CreateService(pronunciationProvider: providerMock.Object);
+            var vocab = new Vocabulary { Id = 10, Word = "ephemeral", Meaning = "ngắn ngủi" };
+            var session = new LearningSession
+            {
+                Id = 1,
+                UserId = 1,
+                Type = SessionType.Learning,
+                FlowVersion = QuestionFlowVersions.AdaptiveWithSpeaking,
+                CatchRate = 0.70,
+                IsCompleted = false
+            };
+            var sv = new SessionVocabulary
+            {
+                LearningSessionId = 1,
+                VocabularyId = vocab.Id,
+                Order = 1,
+                CurrentStageIndex = 5,
+                IsCompleted = false,
+                Vocabulary = vocab
+            };
+            var progress = new UserVocabularyProgress { UserId = 1, VocabularyId = vocab.Id };
+
+            deps.SessionRepo.Setup(r => r.GetExistingLearningSessionForUserAsync(1, 1, default)).ReturnsAsync(session);
+            deps.SessionRepo.Setup(r => r.GetLearningSessionByIdAsync(1, default)).ReturnsAsync(session);
+            deps.SessionVocabRepo.Setup(r => r.GetSessionVocabularyAsync(1, vocab.Id, default)).ReturnsAsync(sv);
+            deps.SessionVocabRepo.Setup(r => r.GetSessionVocabulariesBySessionIdAsync(1, default)).ReturnsAsync([sv]);
+            deps.ProgressRepo.Setup(r => r.GetUserVocabularyProgressAsync(1, vocab.Id, default)).ReturnsAsync(progress);
+
+            var records = new List<AnswerRecord>();
+            deps.AnswerRecordRepo
+                .Setup(r => r.GetAllAnswerRecordAttemptsForVocabInSession(1, vocab.Id, default))
+                .ReturnsAsync(() => records.ToList());
+            deps.AnswerRecordRepo
+                .Setup(r => r.GetBySubmissionIdAsync(1, It.IsAny<Guid>(), default))
+                .ReturnsAsync((int _, Guid id, CancellationToken _) => records.FirstOrDefault(r => r.SubmissionId == id));
+            deps.AnswerRecordRepo
+                .Setup(r => r.CreateAnswerRecordAsync(It.IsAny<AnswerRecord>(), default))
+                .ReturnsAsync((AnswerRecord r, CancellationToken _) =>
+                {
+                    r.Id = records.Count + 1;
+                    records.Add(r);
+                    return r;
+                });
+
+            var wav = CreateValidTestWavBytes();
+
+            // 1. First NeedsPractice (58) -> immediate in-place retry allowed (Stage stays 5, CatchRate intact)
+            var sub1 = Guid.NewGuid();
+            var retryResp = await service.SubmitSpeakingAnswerAsync(1, 1, new SubmitSpeakingAnswerRequestDto
+            {
+                SubmissionId = sub1,
+                VocabularyId = vocab.Id,
+                ResponseTimeSeconds = 2.0,
+                HintCount = 0,
+                AudioBytes = wav,
+                AudioContentType = "audio/wav"
+            });
+
+            retryResp.IsCorrect.Should().BeFalse();
+            retryResp.AllowImmediateRetry.Should().BeTrue();
+            retryResp.AnswerOutcome.Should().Be(AnswerOutcome.NearMiss);
+            retryResp.NewStageIndex.Should().Be(5);
+            retryResp.CatchRate.Should().Be(0.70);
+            retryResp.PronunciationScore.Should().Be(58);
+
+            // 2. Second NeedsPractice (60) -> retry already consumed; transitions back to Stage 4 Listening & penalizes CatchRate
+            var failResp = await service.SubmitSpeakingAnswerAsync(1, 1, new SubmitSpeakingAnswerRequestDto
+            {
+                SubmissionId = Guid.NewGuid(),
+                VocabularyId = vocab.Id,
+                ResponseTimeSeconds = 2.0,
+                HintCount = 0,
+                AudioBytes = wav,
+                AudioContentType = "audio/wav"
+            });
+
+            failResp.IsCorrect.Should().BeFalse();
+            failResp.AllowImmediateRetry.Should().BeFalse();
+            failResp.AnswerOutcome.Should().Be(AnswerOutcome.Forgotten);
+            failResp.NewStageIndex.Should().Be(4);
+            failResp.CatchRate.Should().BeApproximately(0.65, 0.0001);
+
+            // 3. Re-enter Stage 5 and score 85 -> completes vocabulary; replay returns cached score without invoking provider
+            sv.CurrentStageIndex = 5;
+            var passSubId = Guid.NewGuid();
+            var passResp = await service.SubmitSpeakingAnswerAsync(1, 1, new SubmitSpeakingAnswerRequestDto
+            {
+                SubmissionId = passSubId,
+                VocabularyId = vocab.Id,
+                ResponseTimeSeconds = 1.8,
+                HintCount = 0,
+                AudioBytes = wav,
+                AudioContentType = "audio/wav"
+            });
+
+            passResp.IsCorrect.Should().BeTrue();
+            passResp.IsVocabularyCompleted.Should().BeTrue();
+            passResp.PronunciationScore.Should().Be(85);
+            providerMock.Verify(
+                p => p.AssessAsync(It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
+                Times.Exactly(3));
+
+            var replayResp = await service.SubmitSpeakingAnswerAsync(1, 1, new SubmitSpeakingAnswerRequestDto
+            {
+                SubmissionId = passSubId,
+                VocabularyId = vocab.Id,
+                ResponseTimeSeconds = 1.8,
+                HintCount = 0,
+                AudioBytes = wav,
+                AudioContentType = "audio/wav"
+            });
+            replayResp.IsCorrect.Should().BeTrue();
+            replayResp.PronunciationScore.Should().Be(85);
+            providerMock.Verify(
+                p => p.AssessAsync(It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
+                Times.Exactly(3));
+        }
+
+        [Fact]
+        [Trait("Suite", "MandatoryQuestionFlow")]
+        public async Task SubmitSpeakingAnswerAsync_WhenRecognizedMismatchOrUnavailable_BehavesCorrectly()
+        {
+            var providerMock = new Mock<IPronunciationAssessmentProvider>();
+            providerMock
+                .Setup(p => p.AssessAsync(It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new PronunciationAssessmentOutput
+                {
+                    AccuracyScore = 72,
+                    FluencyScore = 70,
+                    CompletenessScore = 100,
+                    PronunciationScore = 72,
+                    Confidence = 0.9,
+                    QualityFlags = ["RECOGNIZED_TEXT_MISMATCH"]
+                });
+
+            var (serviceMismatch, depsMismatch) = CreateService(pronunciationProvider: providerMock.Object);
+            var vocab = new Vocabulary { Id = 10, Word = "ephemeral", Meaning = "ngắn ngủi" };
+            var session = new LearningSession
+            {
+                Id = 1,
+                UserId = 1,
+                Type = SessionType.Learning,
+                FlowVersion = QuestionFlowVersions.AdaptiveWithSpeaking,
+                CatchRate = 0.70,
+                IsCompleted = false
+            };
+            var sv = new SessionVocabulary
+            {
+                LearningSessionId = 1,
+                VocabularyId = vocab.Id,
+                Order = 1,
+                CurrentStageIndex = 5,
+                IsCompleted = false,
+                Vocabulary = vocab
+            };
+            depsMismatch.SessionRepo.Setup(r => r.GetExistingLearningSessionForUserAsync(1, 1, default)).ReturnsAsync(session);
+            depsMismatch.SessionVocabRepo.Setup(r => r.GetSessionVocabularyAsync(1, vocab.Id, default)).ReturnsAsync(sv);
+            depsMismatch.SessionVocabRepo.Setup(r => r.GetSessionVocabulariesBySessionIdAsync(1, default)).ReturnsAsync([sv]);
+            depsMismatch.ProgressRepo.Setup(r => r.GetUserVocabularyProgressAsync(1, vocab.Id, default))
+                .ReturnsAsync(new UserVocabularyProgress { UserId = 1, VocabularyId = vocab.Id });
+
+            var wav = CreateValidTestWavBytes();
+            var mismatchResp = await serviceMismatch.SubmitSpeakingAnswerAsync(1, 1, new SubmitSpeakingAnswerRequestDto
+            {
+                SubmissionId = Guid.NewGuid(),
+                VocabularyId = vocab.Id,
+                ResponseTimeSeconds = 2.0,
+                AudioBytes = wav,
+                AudioContentType = "audio/wav"
+            });
+
+            mismatchResp.IsCorrect.Should().BeFalse();
+            mismatchResp.AllowImmediateRetry.Should().BeFalse();
+            mismatchResp.AnswerOutcome.Should().Be(AnswerOutcome.Forgotten);
+            mismatchResp.PronunciationScore.Should().Be(35);
+            mismatchResp.NewStageIndex.Should().Be(4);
+
+            var (serviceUnavailable, depsUnavailable) = CreateService(
+                pronunciationProvider: null,
+                pronunciationOptions: Options.Create(new PronunciationOptions { Enabled = false }));
+            sv.CurrentStageIndex = 5;
+            depsUnavailable.SessionRepo.Setup(r => r.GetExistingLearningSessionForUserAsync(1, 1, default)).ReturnsAsync(session);
+            depsUnavailable.SessionVocabRepo.Setup(r => r.GetSessionVocabularyAsync(1, vocab.Id, default)).ReturnsAsync(sv);
+
+            Func<Task> act = () => serviceUnavailable.SubmitSpeakingAnswerAsync(1, 1, new SubmitSpeakingAnswerRequestDto
+            {
+                SubmissionId = Guid.NewGuid(),
+                VocabularyId = vocab.Id,
+                ResponseTimeSeconds = 1.0,
+                AudioBytes = wav,
+                AudioContentType = "audio/wav"
+            });
+            await act.Should().ThrowAsync<PronunciationUnavailableException>();
+            sv.CurrentStageIndex.Should().Be(5);
+        }
+
+        private static byte[] CreateValidTestWavBytes()
+        {
+            const int sampleCount = 160;
+            var buffer = new byte[44 + sampleCount * 2];
+            "RIFF"u8.CopyTo(buffer.AsSpan(0, 4));
+            BinaryPrimitives.WriteUInt32LittleEndian(buffer.AsSpan(4, 4), (uint)(buffer.Length - 8));
+            "WAVE"u8.CopyTo(buffer.AsSpan(8, 4));
+            "fmt "u8.CopyTo(buffer.AsSpan(12, 4));
+            BinaryPrimitives.WriteUInt32LittleEndian(buffer.AsSpan(16, 4), 16);
+            BinaryPrimitives.WriteUInt16LittleEndian(buffer.AsSpan(20, 2), 1);
+            BinaryPrimitives.WriteUInt16LittleEndian(buffer.AsSpan(22, 2), 1);
+            BinaryPrimitives.WriteUInt32LittleEndian(buffer.AsSpan(24, 4), 16000);
+            BinaryPrimitives.WriteUInt32LittleEndian(buffer.AsSpan(28, 4), 32000);
+            BinaryPrimitives.WriteUInt16LittleEndian(buffer.AsSpan(32, 2), 2);
+            BinaryPrimitives.WriteUInt16LittleEndian(buffer.AsSpan(34, 2), 16);
+            "data"u8.CopyTo(buffer.AsSpan(36, 4));
+            BinaryPrimitives.WriteUInt32LittleEndian(buffer.AsSpan(40, 4), (uint)(sampleCount * 2));
+            return buffer;
         }
 
         #endregion

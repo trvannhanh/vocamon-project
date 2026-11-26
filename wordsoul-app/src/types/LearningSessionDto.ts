@@ -5,7 +5,9 @@ export const QuestionVariantEnum = {
   FillWithFirstLetter: "FillWithFirstLetter",
   ListenAndType: "ListenAndType",
   RecallFromMeaning: "RecallFromMeaning",
+  TypeInsteadOfSpeaking: "TypeInsteadOfSpeaking",
   StandardFlashcard: "StandardFlashcard",
+  SpeakWord: "SpeakWord",
 } as const;
 
 export type QuestionVariantEnum =
@@ -122,6 +124,10 @@ export interface AnswerResponseDto {
   answerOutcome?: AnswerOutcomeEnum | string;
   feedbackHint?: string;
   allowImmediateRetry?: boolean;
+  pronunciationScore?: number | null;
+  accuracyScore?: number | null;
+  fluencyScore?: number | null;
+  completenessScore?: number | null;
   petEffectBoundaryPolicyVersion: string;
   petEffectPolicyVersion?: string;
   petEffectCompositionVersion?: string;
@@ -134,6 +140,12 @@ export interface ListeningModeResponseDto {
   questions: QuizQuestionDto[];
 }
 
+export interface SpeakingModeResponseDto {
+  isSpeakingMuted: boolean;
+  speakingMutedUntilUtc?: string | null;
+  questions: QuizQuestionDto[];
+}
+
 export interface AnswerSubmissionResult {
   isCorrect: boolean;
   allowImmediateRetry?: boolean;
@@ -141,6 +153,8 @@ export interface AnswerSubmissionResult {
   answerOutcome?: AnswerOutcomeEnum | string;
   isBonusChallenge?: boolean;
   bonusCatchRateAwarded?: number;
+  pronunciationScore?: number | null;
+  speakingUnavailable?: boolean;
 }
 
 export interface AppliedLearningPetEffectDto {
@@ -183,6 +197,7 @@ export const QuestionTypeEnum = {
   FillInBlank: "FillInBlank",
   MultipleChoice: "MultipleChoice",
   Listening: "Listening",
+  Speaking: "Speaking",
 } as const;
 
 export type QuestionTypeEnum = typeof QuestionTypeEnum[keyof typeof QuestionTypeEnum];

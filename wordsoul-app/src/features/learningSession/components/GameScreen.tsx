@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import type { QuizQuestionDto } from "../../../types/LearningSessionDto";
@@ -93,6 +94,32 @@ const MetaRow: React.FC<{ pronunciation?: string; partOfSpeech?: string }> = ({ 
 
 const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => {
   const { t } = useTranslation("learning");
+  const sampleAudioRef = useRef<HTMLAudioElement | null>(null);
+  const [isPlayingSample, setIsPlayingSample] = useState(false);
+
+  useEffect(() => {
+    setIsPlayingSample(false);
+    if (sampleAudioRef.current) {
+      sampleAudioRef.current.pause();
+      sampleAudioRef.current = null;
+    }
+    return () => {
+      if (sampleAudioRef.current) {
+        sampleAudioRef.current.pause();
+        sampleAudioRef.current = null;
+      }
+    };
+  }, [question]);
+
+  const handlePlaySample = (url?: string) => {
+    if (!url || isPlayingSample) return;
+    const audio = new Audio(url);
+    sampleAudioRef.current = audio;
+    setIsPlayingSample(true);
+    audio.onended = () => setIsPlayingSample(false);
+    audio.onerror = () => setIsPlayingSample(false);
+    audio.play().catch(() => setIsPlayingSample(false));
+  };
 
   if (loading) {
     return (
@@ -188,6 +215,8 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
   // ── FillInBlank ───────────────────────────────────────────────────
   if (questionType === QuestionTypeEnum.FillInBlank) {
     const isRecallWithoutAudio = variant === QuestionVariantEnum.RecallFromMeaning;
+    const isRecallWithoutSpeaking = variant === QuestionVariantEnum.TypeInsteadOfSpeaking;
+    const isFallbackRecall = isRecallWithoutAudio || isRecallWithoutSpeaking;
     return (
       <motion.div
         className="relative w-full h-full flex flex-col items-center justify-center gap-3 px-6"
@@ -198,7 +227,9 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
       >
         <TypeBadge
           label={
-            isRecallWithoutAudio
+            isRecallWithoutSpeaking
+              ? t("game.recall_without_speaking_label")
+              : isRecallWithoutAudio
               ? phase === QuestionPhaseEnum.CorrectiveRecall
                 ? t("game.corrective_recall_label")
                 : t("game.recall_without_audio_label")
@@ -206,12 +237,12 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
               ? t("game.initial_recall_label")
               : t("game.fill_blank_label")
           }
-          variant={isRecallWithoutAudio ? "purple" : "blue"}
+          variant={isFallbackRecall ? "purple" : "blue"}
         />
 
         <div className="w-20 h-px" style={{ backgroundColor: "var(--ws-border-soft)" }} />
 
-        {isRecallWithoutAudio ? (
+        {isFallbackRecall ? (
           <div className="flex flex-col items-center gap-2 max-w-md">
             <p className="font-pixel text-2xl sm:text-3xl font-bold text-center" style={{ color: "var(--ws-ink)" }}>
               {meaning}
@@ -285,6 +316,62 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
             transition={{ delay: 0.2 }}
           />
         )}
+      </motion.div>
+    );
+  }
+
+  // ── Speaking ──────────────────────────────────────────────────────
+  if (questionType === QuestionTypeEnum.Speaking) {
+    return (
+      <motion.div
+        className="relative w-full h-full flex flex-col items-center justify-center gap-2.5 px-6"
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+        key={(word ?? String(question.vocabularyId)) + "spk"}
+      >
+        <TypeBadge label={t("game.speaking_label")} variant="purple" />
+
+        <div className="w-20 h-px" style={{ backgroundColor: "var(--ws-border-soft)" }} />
+
+        <h2 className="text-3xl sm:text-4xl font-pixel font-bold text-center tracking-wide" style={{ color: "var(--ws-ink)" }}>
+          {word}
+        </h2>
+
+        {meaning && (
+          <p className="text-base font-noto font-medium text-center" style={{ color: "var(--ws-ink-muted)" }}>
+            {meaning}
+          </p>
+        )}
+
+        <MetaRow pronunciation={pronunciation} partOfSpeech={partOfSpeech} />
+
+        {question.pronunciationUrl && (
+          <button
+            type="button"
+            disabled={isPlayingSample}
+            onClick={() => handlePlaySample(question.pronunciationUrl)}
+            className="desk-tool px-3 py-1 rounded-full font-pixel text-xs font-bold disabled:opacity-50 cursor-pointer"
+          >
+            {isPlayingSample ? t("answer.playing_audio") : t("game.speaking_play_sample")}
+          </button>
+        )}
+
+        {imageUrl && (
+          <motion.img
+            src={imageUrl}
+            alt={word}
+            className="w-16 h-16 object-contain mx-auto rounded border p-1 bg-[var(--ws-paper-alt)]"
+            style={{ borderColor: "var(--ws-border-soft)" }}
+            initial={{ scale: 0.8, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ delay: 0.15 }}
+          />
+        )}
+
+        <p className="text-xs font-noto text-center" style={{ color: "var(--ws-ink-muted)" }}>
+          {t("game.speaking_instruction")}
+        </p>
       </motion.div>
     );
   }

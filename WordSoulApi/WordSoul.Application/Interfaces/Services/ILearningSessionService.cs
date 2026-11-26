@@ -89,9 +89,27 @@ namespace WordSoul.Application.Interfaces.Services
             CancellationToken ct = default);
 
         /// <summary>
+        /// Người dùng gửi bản ghi âm phát âm cho câu hỏi Speaking trong phiên học.
+        /// </summary>
+        Task<SubmitAnswerResponseDto> SubmitSpeakingAnswerAsync(
+            int userId,
+            int sessionId,
+            SubmitSpeakingAnswerRequestDto request,
+            CancellationToken ct = default);
+
+        /// <summary>
         /// Tạm tắt hoặc bật lại dạng câu hỏi Listening theo cooldown trên tài khoản người dùng.
         /// </summary>
         Task<ListeningModeResponseDto> SetListeningModeAsync(
+            int userId,
+            int sessionId,
+            bool isMuted,
+            CancellationToken ct = default);
+
+        /// <summary>
+        /// Tạm tắt hoặc bật lại dạng câu hỏi Speaking theo cooldown trên tài khoản người dùng.
+        /// </summary>
+        Task<SpeakingModeResponseDto> SetSpeakingModeAsync(
             int userId,
             int sessionId,
             bool isMuted,

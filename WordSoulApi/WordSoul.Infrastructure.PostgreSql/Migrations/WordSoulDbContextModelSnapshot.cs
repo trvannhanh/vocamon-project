@@ -4159,6 +4159,9 @@ namespace WordSoul.Infrastructure.PostgreSql.Migrations
                     b.Property<int>("Role")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("SpeakingMutedUntilUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Username")
                         .HasMaxLength(100)
                         .HasColumnType("citext");

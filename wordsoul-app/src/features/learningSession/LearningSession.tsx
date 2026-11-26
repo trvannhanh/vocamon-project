@@ -34,6 +34,7 @@ const LearningSession: React.FC = () => {
     loading,
     error,
     handleAnswer: originalHandleAnswer,
+    handleSpeakingAnswer: originalHandleSpeakingAnswer,
     confirmAndNext: originalConfirmAndNext,
     sessionData,
     encounteredPet,
@@ -53,6 +54,10 @@ const LearningSession: React.FC = () => {
     remainingListeningMuteMinutes,
     isTogglingListeningMode,
     toggleListeningMode,
+    isSpeakingMuted,
+    remainingSpeakingMuteMinutes,
+    isTogglingSpeakingMode,
+    toggleSpeakingMode,
     buffPetId,
     buffName,
     buffDescription,
@@ -239,6 +244,19 @@ const LearningSession: React.FC = () => {
     [originalHandleAnswer]
   );
 
+  const handleSpeakingAnswer = useCallback(
+    async (
+      question: QuizQuestionDto,
+      audioBlob: Blob,
+      onResult?: (isCorrect: boolean) => void,
+      responseTimeSeconds?: number,
+      usedHintCount?: number
+    ): Promise<AnswerSubmissionResult> => {
+      return originalHandleSpeakingAnswer(question, audioBlob, onResult, responseTimeSeconds, usedHintCount);
+    },
+    [originalHandleSpeakingAnswer]
+  );
+
   const confirmAndNext = useCallback(() => {
     setShowPopup(false);
     setAnsweredQuestion(null);
@@ -374,6 +392,7 @@ const LearningSession: React.FC = () => {
                   loading={loading}
                   error={error}
                   handleAnswer={handleAnswer}
+                  handleSpeakingAnswer={handleSpeakingAnswer}
                   confirmAndNext={confirmAndNext}
                   showPopup={handleShowPopup}
                   hintBalance={hintBalance}
@@ -383,6 +402,10 @@ const LearningSession: React.FC = () => {
                   remainingListeningMuteMinutes={remainingListeningMuteMinutes}
                   isTogglingListeningMode={isTogglingListeningMode}
                   onToggleListeningMode={toggleListeningMode}
+                  isSpeakingMuted={isSpeakingMuted}
+                  remainingSpeakingMuteMinutes={remainingSpeakingMuteMinutes}
+                  isTogglingSpeakingMode={isTogglingSpeakingMode}
+                  onToggleSpeakingMode={toggleSpeakingMode}
                 />
               </div>
             </div>
@@ -398,6 +421,7 @@ const LearningSession: React.FC = () => {
               loading={loading}
               error={error}
               handleAnswer={handleAnswer}
+              handleSpeakingAnswer={handleSpeakingAnswer}
               confirmAndNext={confirmAndNext}
               showPopup={handleShowPopup}
               hintBalance={hintBalance}
@@ -408,6 +432,10 @@ const LearningSession: React.FC = () => {
               remainingListeningMuteMinutes={remainingListeningMuteMinutes}
               isTogglingListeningMode={isTogglingListeningMode}
               onToggleListeningMode={toggleListeningMode}
+              isSpeakingMuted={isSpeakingMuted}
+              remainingSpeakingMuteMinutes={remainingSpeakingMuteMinutes}
+              isTogglingSpeakingMode={isTogglingSpeakingMode}
+              onToggleSpeakingMode={toggleSpeakingMode}
             />
           </div>
         )}

@@ -7,9 +7,11 @@ import type {
   LearningSessionPreviewDto,
   ListeningModeResponseDto,
   QuizQuestionDto,
+  SpeakingModeResponseDto,
   SwapPreviewVocabularyResponseDto,
 } from "../types/LearningSessionDto";
 import { authApi, endpoints } from "./api";
+import { normalizePronunciationAudio } from "./pronunciationAudio";
 
 export const fetchLearningSessionPreview = async (
   vocabSetId: number
@@ -79,6 +81,17 @@ export const setLearningSessionListeningMode = async (
   return response.data;
 };
 
+export const setLearningSessionSpeakingMode = async (
+  sessionId: number,
+  isMuted: boolean
+): Promise<SpeakingModeResponseDto> => {
+  const response = await authApi.patch<SpeakingModeResponseDto>(
+    endpoints.speakingMode(sessionId),
+    { isMuted }
+  );
+  return response.data;
+};
+
 export const answerQuiz = async (
   sessionId: number,
   req: AnswerRequestDto
@@ -86,6 +99,35 @@ export const answerQuiz = async (
   const response = await authApi.post<AnswerResponseDto>(
     endpoints.answerRecord(sessionId),
     req
+  );
+  return response.data;
+};
+
+export interface SubmitSpeakingAnswerPayload {
+  submissionId: string;
+  vocabularyId: number;
+  audio: Blob;
+  responseTimeSeconds: number;
+  hintCount: number;
+  targetAccent?: "en-US" | "en-GB";
+}
+
+export const submitSpeakingAnswer = async (
+  sessionId: number,
+  payload: SubmitSpeakingAnswerPayload
+): Promise<AnswerResponseDto> => {
+  const normalized = await normalizePronunciationAudio(payload.audio);
+  const formData = new FormData();
+  formData.append("audio", normalized.audio, "speaking.wav");
+  formData.append("submissionId", payload.submissionId);
+  formData.append("vocabularyId", payload.vocabularyId.toString());
+  formData.append("responseTimeSeconds", payload.responseTimeSeconds.toString());
+  formData.append("hintCount", payload.hintCount.toString());
+  formData.append("targetAccent", payload.targetAccent ?? "en-US");
+
+  const response = await authApi.post<AnswerResponseDto>(
+    endpoints.speakingAnswer(sessionId),
+    formData
   );
   return response.data;
 };

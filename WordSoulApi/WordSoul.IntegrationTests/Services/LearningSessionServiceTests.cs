@@ -1,6 +1,9 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using System.Buffers.Binary;
+using WordSoul.Application.Configuration;
 using WordSoul.Application.DTOs.AnswerRecord;
 using WordSoul.Application.DTOs.LearningSession;
 using WordSoul.Application.DTOs.SRS;
@@ -12,6 +15,7 @@ using WordSoul.Application.Services;
 using WordSoul.Application.Services.SRS;
 using WordSoul.Application.Models;
 using Microsoft.Extensions.Caching.Memory;
+using WordSoul.Infrastructure.ExternalServices;
 using WordSoul.Infrastructure.Services;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
@@ -37,7 +41,9 @@ namespace WordSoul.IntegrationTests.Services
         }
 
         private LearningSessionService CreateService(ISetRewardPetService? rewardService = null,
-            bool durableActivity = false, ISystemConfigurationService? config = null)
+            bool durableActivity = false, ISystemConfigurationService? config = null,
+            IPronunciationAssessmentProvider? pronunciationProvider = null,
+            IOptions<PronunciationOptions>? pronunciationOptions = null)
         {
 
             var srsService = new SRSService(
@@ -70,7 +76,10 @@ namespace WordSoul.IntegrationTests.Services
                     _unitOfWork,
                     srsService,
                     new FakeDailyQuestService(),
-                    _timeProvider)
+                    _timeProvider),
+                pronunciationProvider,
+                new NoOpSpeechProviderGuard(),
+                pronunciationOptions
             );
         }
 
@@ -906,7 +915,8 @@ namespace WordSoul.IntegrationTests.Services
                 new LegacyQuestionFlowPolicy(),
                 new LearningQuestionFlowPolicy(),
                 new ReviewQuestionFlowPolicy(),
-                new AdaptiveLearningFlowPolicy());
+                new AdaptiveLearningFlowPolicy(),
+                new AdaptiveSpeakingLearningFlowPolicy());
 
         private static IInitialRecallRecorder CreateInitialRecallRecorder() =>
             new InitialRecallRecorder(new InitialRecallGradingPolicy());
@@ -1211,10 +1221,10 @@ namespace WordSoul.IntegrationTests.Services
             created.CompletedVocabularies.Should().Be(0);
             created.TotalVocabularies.Should().Be(3);
             created.CompletedStageSteps.Should().Be(0);
-            created.TotalStageSteps.Should().Be(15);
+            created.TotalStageSteps.Should().Be(18);
             created.ProgressPercent.Should().Be(0.0);
 
-            // Fast PreTest on w1 completes w1 immediately (5/15 steps = 33.3%)
+            // Fast PreTest on w1 completes w1 immediately (6/18 steps = 33.3%)
             var step1 = await service.SubmitAnswerAsync(user.Id, created.Id, new SubmitAnswerRequestDto
             {
                 SubmissionId = Guid.NewGuid(),
@@ -1227,11 +1237,11 @@ namespace WordSoul.IntegrationTests.Services
             });
             step1.CompletedVocabularies.Should().Be(1);
             step1.TotalVocabularies.Should().Be(3);
-            step1.CompletedStageSteps.Should().Be(5);
-            step1.TotalStageSteps.Should().Be(15);
+            step1.CompletedStageSteps.Should().Be(6);
+            step1.TotalStageSteps.Should().Be(18);
             step1.ProgressPercent.Should().Be(33.3);
 
-            // Wrong PreTest on w2 moves w2 from Stage 0 -> Stage 1 (Study): steps = 6/15 = 40.0%
+            // Wrong PreTest on w2 moves w2 from Stage 0 -> Stage 1 (Study): steps = 7/18 = 38.9%
             var step2 = await service.SubmitAnswerAsync(user.Id, created.Id, new SubmitAnswerRequestDto
             {
                 SubmissionId = Guid.NewGuid(),
@@ -1243,8 +1253,8 @@ namespace WordSoul.IntegrationTests.Services
                 HintCount = 0
             });
             step2.CompletedVocabularies.Should().Be(1);
-            step2.CompletedStageSteps.Should().Be(6);
-            step2.ProgressPercent.Should().Be(40.0);
+            step2.CompletedStageSteps.Should().Be(7);
+            step2.ProgressPercent.Should().Be(38.9);
 
             // Simulating browser refresh (GET /api/learning-sessions/{id}) returns identical authoritative state
             _context.ChangeTracker.Clear();
@@ -1253,9 +1263,114 @@ namespace WordSoul.IntegrationTests.Services
             hydrated.CatchRate.Should().Be(step2.CatchRate);
             hydrated.CompletedVocabularies.Should().Be(1);
             hydrated.TotalVocabularies.Should().Be(3);
-            hydrated.CompletedStageSteps.Should().Be(6);
-            hydrated.TotalStageSteps.Should().Be(15);
-            hydrated.ProgressPercent.Should().Be(40.0);
+            hydrated.CompletedStageSteps.Should().Be(7);
+            hydrated.TotalStageSteps.Should().Be(18);
+            hydrated.ProgressPercent.Should().Be(38.9);
+        }
+
+        [Fact]
+        [Trait("Suite", "MandatoryQuestionFlow")]
+        public async Task SpeakingStageAndMuteCooldown_RealRepository_AssessesAndTogglesCleanly()
+        {
+            var user = await _dataBuilder.CreateUserAsync("speaking_learner");
+            var w1 = await _dataBuilder.CreateVocabularyAsync("ephemeral", "ngắn ngủi");
+            var w2 = await _dataBuilder.CreateVocabularyAsync("lucid", "minh bạch");
+            var set = new VocabularySet { Title = "speaking set" };
+            var pet = new Pet { Name = "SpeakingPet", Rarity = PetRarity.Common };
+            _context.AddRange(set, pet);
+            await _context.SaveChangesAsync();
+
+            var session = new LearningSession
+            {
+                UserId = user.Id,
+                VocabularySetId = set.Id,
+                Type = SessionType.Learning,
+                FlowVersion = QuestionFlowVersions.AdaptiveWithSpeaking,
+                PetId = pet.Id,
+                CatchRate = 0.75,
+                IsCompleted = false
+            };
+            _context.Add(session);
+            await _context.SaveChangesAsync();
+
+            _context.AddRange(
+                new SessionVocabulary
+                {
+                    LearningSessionId = session.Id,
+                    VocabularyId = w1.Id,
+                    Order = 1,
+                    CurrentStageIndex = 5,
+                    IsCompleted = false
+                },
+                new SessionVocabulary
+                {
+                    LearningSessionId = session.Id,
+                    VocabularyId = w2.Id,
+                    Order = 2,
+                    CurrentStageIndex = 5,
+                    IsCompleted = false
+                });
+            await _context.SaveChangesAsync();
+            _context.ChangeTracker.Clear();
+
+            var service = CreateService(
+                pronunciationProvider: new FakePronunciationAssessmentProvider(),
+                pronunciationOptions: Options.Create(new PronunciationOptions { Enabled = true }));
+
+            var initialQuestions = (await service.GetSessionQuestionsAsync(user.Id, session.Id)).ToList();
+            initialQuestions.Should().HaveCount(2);
+            initialQuestions.Should().OnlyContain(q => q.QuestionType == QuestionType.Speaking);
+
+            // Submit speaking answer on w1 using FakePronunciationAssessmentProvider
+            var wavBuffer = new byte[44 + 320];
+            "RIFF"u8.CopyTo(wavBuffer.AsSpan(0, 4));
+            BinaryPrimitives.WriteUInt32LittleEndian(wavBuffer.AsSpan(4, 4), (uint)(wavBuffer.Length - 8));
+            "WAVE"u8.CopyTo(wavBuffer.AsSpan(8, 4));
+            "fmt "u8.CopyTo(wavBuffer.AsSpan(12, 4));
+            BinaryPrimitives.WriteUInt32LittleEndian(wavBuffer.AsSpan(16, 4), 16);
+            BinaryPrimitives.WriteUInt16LittleEndian(wavBuffer.AsSpan(20, 2), 1);
+            BinaryPrimitives.WriteUInt16LittleEndian(wavBuffer.AsSpan(22, 2), 1);
+            BinaryPrimitives.WriteUInt32LittleEndian(wavBuffer.AsSpan(24, 4), 16000);
+            BinaryPrimitives.WriteUInt32LittleEndian(wavBuffer.AsSpan(28, 4), 32000);
+            BinaryPrimitives.WriteUInt16LittleEndian(wavBuffer.AsSpan(32, 2), 2);
+            BinaryPrimitives.WriteUInt16LittleEndian(wavBuffer.AsSpan(34, 2), 16);
+            "data"u8.CopyTo(wavBuffer.AsSpan(36, 4));
+            BinaryPrimitives.WriteUInt32LittleEndian(wavBuffer.AsSpan(40, 4), 320);
+
+            var speakResult = await service.SubmitSpeakingAnswerAsync(user.Id, session.Id, new SubmitSpeakingAnswerRequestDto
+            {
+                SubmissionId = Guid.NewGuid(),
+                VocabularyId = w1.Id,
+                ResponseTimeSeconds = 2.1,
+                AudioBytes = wavBuffer,
+                AudioContentType = "audio/wav"
+            });
+            speakResult.IsCorrect.Should().BeTrue();
+            speakResult.IsVocabularyCompleted.Should().BeTrue();
+            speakResult.PronunciationScore.Should().BeGreaterThanOrEqualTo(70);
+
+            // Toggle speaking mute on w2 -> converts Stage 5 Speaking -> TypeInsteadOfSpeaking
+            var muteResp = await service.SetSpeakingModeAsync(user.Id, session.Id, isMuted: true);
+            muteResp.IsSpeakingMuted.Should().BeTrue();
+            muteResp.SpeakingMutedUntilUtc.Should().Be(_timeProvider.UtcNow.AddMinutes(30));
+            muteResp.Questions.Should().ContainSingle(q =>
+                q.VocabularyId == w2.Id &&
+                q.QuestionType == QuestionType.FillInBlank &&
+                q.Variant == QuestionVariant.TypeInsteadOfSpeaking);
+
+            var fallbackAnswer = await service.SubmitAnswerAsync(user.Id, session.Id, new SubmitAnswerRequestDto
+            {
+                SubmissionId = Guid.NewGuid(),
+                VocabularyId = w2.Id,
+                QuestionType = QuestionType.FillInBlank,
+                Variant = QuestionVariant.TypeInsteadOfSpeaking,
+                Answer = "lucid",
+                ResponseTimeSeconds = 3.0,
+                HintCount = 0
+            });
+            fallbackAnswer.IsCorrect.Should().BeTrue();
+            fallbackAnswer.IsVocabularyCompleted.Should().BeTrue();
+            fallbackAnswer.CatchRate.Should().Be(0.75);
         }
     }
 }

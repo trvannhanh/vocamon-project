@@ -1,4 +1,4 @@
-﻿using WordSoul.Domain.Entities;
+using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
 
 namespace WordSoul.Application.Interfaces.Repositories
@@ -64,6 +64,15 @@ namespace WordSoul.Application.Interfaces.Repositories
         /// Truyền null để bật lại nghe ngay lập tức.
         /// </summary>
         Task UpdateListeningMutedUntilAsync(
+            int userId,
+            DateTime? mutedUntilUtc,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Cập nhật mốc thời gian tạm tắt câu hỏi Speaking của người dùng (UTC).
+        /// Truyền null để bật lại phát âm ngay lập tức.
+        /// </summary>
+        Task UpdateSpeakingMutedUntilAsync(
             int userId,
             DateTime? mutedUntilUtc,
             CancellationToken cancellationToken = default);

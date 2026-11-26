@@ -8,17 +8,20 @@ public sealed class QuestionFlowResolver : IQuestionFlowResolver
     private readonly LearningQuestionFlowPolicy _learningPolicy;
     private readonly ReviewQuestionFlowPolicy _reviewPolicy;
     private readonly AdaptiveLearningFlowPolicy _adaptiveLearningPolicy;
+    private readonly AdaptiveSpeakingLearningFlowPolicy _adaptiveSpeakingPolicy;
 
     public QuestionFlowResolver(
         LegacyQuestionFlowPolicy legacyPolicy,
         LearningQuestionFlowPolicy learningPolicy,
         ReviewQuestionFlowPolicy reviewPolicy,
-        AdaptiveLearningFlowPolicy adaptiveLearningPolicy)
+        AdaptiveLearningFlowPolicy adaptiveLearningPolicy,
+        AdaptiveSpeakingLearningFlowPolicy? adaptiveSpeakingPolicy = null)
     {
         _legacyPolicy = legacyPolicy;
         _learningPolicy = learningPolicy;
         _reviewPolicy = reviewPolicy;
         _adaptiveLearningPolicy = adaptiveLearningPolicy;
+        _adaptiveSpeakingPolicy = adaptiveSpeakingPolicy ?? new AdaptiveSpeakingLearningFlowPolicy();
     }
 
     public IQuestionFlowPolicy Resolve(
@@ -46,6 +49,17 @@ public sealed class QuestionFlowResolver : IQuestionFlowResolver
             return sessionType switch
             {
                 SessionType.Learning => _adaptiveLearningPolicy,
+                SessionType.Review => _reviewPolicy,
+                _ => throw new InvalidOperationException(
+                    $"Session type {sessionType} does not have a question flow.")
+            };
+        }
+
+        if (flowVersion == QuestionFlowVersions.AdaptiveWithSpeaking)
+        {
+            return sessionType switch
+            {
+                SessionType.Learning => _adaptiveSpeakingPolicy,
                 SessionType.Review => _reviewPolicy,
                 _ => throw new InvalidOperationException(
                     $"Session type {sessionType} does not have a question flow.")
