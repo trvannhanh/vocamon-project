@@ -62,15 +62,15 @@ Các giá trị số được lưu bền vững trong DB (`AnswerRecord`, `Learn
 
 | Giá trị | Tên Enum | Ngữ cảnh sử dụng |
 |---|---|---|
-| `0` | `WordFromMeaning` | Xem nghĩa tiếng Việt ➔ chọn/nhập từ tiếng Anh (mặc định v1, v2, Stage 0 PreTest v3/v4) |
-| `1` | `MeaningFromWord` | MCQ đảo chiều: xem từ tiếng Anh ➔ chọn nghĩa tiếng Việt (Stage 3 v3/v4) |
-| `10` | `FillInContext` | Điền từ vào câu ví dụ khuyết (`Description` thay từ bằng `___`) (Stage 2 v3/v4) |
+| `0` | `WordFromMeaning` | Xem nghĩa tiếng Việt ➔ chọn/nhập từ tiếng Anh (mặc định v1, v2; Stage 0 PreTest v3/v4/v5; `BonusChallenge` tương phản v5) |
+| `1` | `MeaningFromWord` | MCQ đảo chiều: xem từ tiếng Anh ➔ chọn nghĩa tiếng Việt (Stage 3 v3/v4; **Stage 2 v5**; ẩn `Meaning = null` trong DTO khi chưa reveal) |
+| `10` | `FillInContext` | Điền từ vào câu ví dụ khuyết (`Description` thay từ bằng `___`) (Stage 2 v3/v4; **Stage 3 v5**) |
 | `11` | `FillWithFirstLetter` | Hỗ trợ render gợi ý chữ cái đầu (`BuildFirstLetterHint`) |
-| `20` | `ListenAndType` | Nghe audio mẫu và gõ từ (Stage 4 v3/v4) |
+| `20` | `ListenAndType` | Nghe audio mẫu và gõ từ (Stage 4 v3/v4/v5) |
 | `21` | `RecallFromMeaning` | Fallback của `Listening` (`FillInBlank`) khi người dùng bật "Không thể nghe lúc này" |
 | `22` | `TypeInsteadOfSpeaking` | Fallback của `Speaking` (`FillInBlank`) khi bật "Không thể phát âm lúc này" hoặc server tắt pronunciation |
-| `30` | `StandardFlashcard` | Flashcard tiêu chuẩn trong v3/v4 |
-| `40` | `SpeakWord` | Đọc to từ tiếng Anh theo mẫu (Stage 5 v4) |
+| `30` | `StandardFlashcard` | Flashcard tiêu chuẩn trong v3/v4/v5 |
+| `40` | `SpeakWord` | Đọc to từ tiếng Anh theo mẫu (Stage 5 v4/v5) |
 
 ### 2.3. `QuestionPhase` ([QuestionPhase.cs](../WordSoul.Domain/Enums/QuestionPhase.cs)) & `AnswerOutcome` ([AnswerOutcome.cs](../WordSoul.Domain/Enums/AnswerOutcome.cs))
 
@@ -126,7 +126,7 @@ Version 2 tách rạch ròi giữa **Học mới (`Learning`)** và **Ôn tập 
 
 #### Nhánh B: Phiên Ôn tập (`SessionType.Review`, `FlowVersion = 2` — Mặc định Review hiện tại)
 
-- **Policy**: [`ReviewQuestionFlowPolicy`](../WordSoul.Application/Learning/QuestionFlow/ReviewQuestionFlowPolicy.cs) (`TotalStages = 3`, được tái sử dụng cho `SessionType.Review` cả ở `FlowVersion = 2, 3, 4`).
+- **Policy**: [`ReviewQuestionFlowPolicy`](../WordSoul.Application/Learning/QuestionFlow/ReviewQuestionFlowPolicy.cs) (`TotalStages = 3`, được tái sử dụng cho `SessionType.Review` cả ở `FlowVersion = 2, 3, 4, 5`).
 
 | Stage (`CurrentStageIndex`) | `QuestionType` | `QuestionPhase` | `Variant` | `RevealsAnswer` | `CountsAsRecall` | `IsRemediation` | Khi Đúng | Khi Sai |
 |---|---|---|---|---|---|---|---|---|
@@ -189,7 +189,7 @@ flowchart TD
 
 ---
 
-### 3.4. Version 4 — `AdaptiveWithSpeaking` (`FlowVersion = 4`, Mặc định Learning hiện tại)
+### 3.4. Version 4 — `AdaptiveWithSpeaking` (`FlowVersion = 4`)
 
 - **Policy (`Learning`)**: [`AdaptiveSpeakingLearningFlowPolicy`](../WordSoul.Application/Learning/QuestionFlow/AdaptiveSpeakingLearningFlowPolicy.cs) (`TotalStages = 6`)
 - **Policy (`Review`)**: `ReviewQuestionFlowPolicy` (`TotalStages = 3`).
@@ -220,6 +220,40 @@ flowchart TD
     V4_5 -->|"Pass (Correct)"| V4_Done
     V4_5 -.->|"NeedsPractice lan 1 (NearMiss)"| V4_5
     V4_5 -->|"Khong dat (Forgotten)"| V4_4
+```
+
+---
+
+### 3.5. Version 5 — `AdaptiveV5` (`FlowVersion = 5`, Mặc định Learning hiện tại)
+
+- **Policy (`Learning`)**: [`AdaptiveLearningV5FlowPolicy`](../WordSoul.Application/Learning/QuestionFlow/AdaptiveLearningV5FlowPolicy.cs) (`TotalStages = 6`)
+- **Policy (`Review`)**: `ReviewQuestionFlowPolicy` (`TotalStages = 3`).
+- **Mục tiêu nâng cấp so với v4**: Khắc phục rủi ro đoán mò ở `PreTest`, sắp xếp lại *Scaffolding* (nhận diện `MeaningFromWord` trước tự luận `FillInContext`), khóa rò rỉ `Meaning` trong DTO khi chưa reveal, và kích hoạt `Dynamic Expanding Retry` + `BonusChallenge` tương phản cho `WrongWord`.
+
+| Stage | `QuestionType` | `QuestionPhase` | `Variant` | `RevealsAnswer` | `CountsAsRecall` | Điều kiện & Chuyển tiếp |
+|---|---|---|---|---|---|---|
+| `0` | `MultipleChoice` (`2`) | `PreTest` (`7`) | `WordFromMeaning` (`0`) | `false` | `true` | `t <= 5.0s && hint == 0` ➔ **Stage `4`** (`Listening`); chậm / có hint ➔ **Stage `3`** (`FillInContext`); Sai ➔ **Stage `1`** (`Flashcard`) |
+| `1` | `Flashcard` (`0`) | `Study` (`0`) | `StandardFlashcard` (`30`) | `true` | `false` | Luôn sang **Stage `2`** (`Recognition`) |
+| `2` | `MultipleChoice` (`2`) | `Recognition` (`2`) | `MeaningFromWord` (`1`) | `false` | `true` | Đúng ➔ **Stage `3`** (`FillInContext`); Sai ➔ Lùi **Stage `1`** (`Flashcard`) |
+| `3` | `FillInBlank` (`1`) | `GuidedRecall` (`1`) | `FillInContext` (`10`) | `false` | `true` | Đúng ➔ **Stage `4`** (`Listening`); Sai ➔ Lùi **Stage `2`** (`Recognition`) |
+| `4` | `Listening` (`3`) | `ProductiveRecall` (`3`) | `ListenAndType` (`20`) | `false` | `true` | Đúng ➔ **Stage `5`** (`Speaking`); Sai ➔ Lùi **Stage `3`** (`FillInContext`) |
+| `5` | `Speaking` (`4`) | `ProductiveRecall` (`3`) | `SpeakWord` (`40`) | `false` | `true` | Đúng ➔ **Hoàn thành** (`Stage 6`); `NearMiss` (1 lần) ➔ giữ Stage `5`; `Forgotten` ➔ **Stage `4`** |
+
+```mermaid
+flowchart TD
+    V5_0["Stage 0: PreTest (MCQ WordFromMeaning)"] -->|"Dung nhanh <= 5s, 0 hint"| V5_4["Stage 4: Listening (ListenAndType)"]
+    V5_0 -->|"Dung cham hoac dung hint"| V5_3["Stage 3: FillInBlank (FillInContext)"]
+    V5_0 -->|"Sai"| V5_1["Stage 1: Flashcard (Study)"]
+    V5_1 -->|"Tiep tuc"| V5_2["Stage 2: MCQ Dao chieu (MeaningFromWord)"]
+    V5_2 -->|"Dung"| V5_3
+    V5_2 -->|"Sai"| V5_1
+    V5_3 -->|"Dung"| V5_4
+    V5_3 -->|"Sai"| V5_2
+    V5_4 -->|"Dung"| V5_5["Stage 5: Speaking (SpeakWord)"]
+    V5_4 -->|"Sai"| V5_3
+    V5_5 -->|"Pass (Correct)"| V5_Done(["Hoan thanh tu (Stage 6)"])
+    V5_5 -.->|"NeedsPractice lan 1 (NearMiss)"| V5_5
+    V5_5 -->|"Khong dat (Forgotten)"| V5_4
 ```
 
 ---
@@ -260,9 +294,14 @@ Endpoint: `POST /api/learning-sessions/{sessionId}/speaking-answers` (multipart 
 
 Khi gọi `GET /api/learning-sessions/{sessionId}/questions` ([`QuestionInterleaver.cs`](../WordSoul.Application/Learning/QuestionFlow/QuestionInterleaver.cs)):
 1. Chỉ lấy các từ `!sv.IsCompleted`, sắp xếp ban đầu theo `SessionVocabulary.Order`.
-2. Tìm `recentlyFailedVocabIds`: những từ mà `AnswerRecord` mới nhất (theo `CreatedAt`) có `!IsCorrect || Outcome == Forgotten || Outcome == WrongWord`.
+2. Tách riêng lịch sử học thuật (`ar.QuestionPhase != QuestionPhase.BonusChallenge`), sắp xếp theo `(CreatedAt, Id)`.
 3. **Stage Interleaving** (`ApplyStageInterleaving`): với nhóm câu `normal`, gom theo cặp `(QuestionType, Variant)` rồi rút lần lượt round-robin để người học không gặp quá nhiều câu cùng kiểu liên tiếp.
-4. **Expanding Retry Spacing** (`DefaultRetrySpacing = 2`): chèn `1` câu trong nhóm `delayed` (vừa sai) vào sau mỗi `2` câu của nhóm `normal`.
+4. **Expanding Retry Spacing** theo `FlowVersion`:
+   - **`v1–v4` (`Interleave`)**: Giữ hành vi cố định — các từ có bản ghi non-bonus gần nhất bị lỗi (`!IsCorrect || Outcome is Forgotten or WrongWord`) được chèn lại sau mỗi **`2` câu** `normal` (`DefaultRetrySpacing = 2`).
+   - **`v5+` (`ComputeDynamicRetrySpacings` + `InterleaveWithDynamicSpacing`)**: Điều chỉnh khoảng cách động dựa trên chuỗi `AnswerRecord` của từng từ trong phiên:
+     - Sai liên tiếp `>= 2` lần ở cuối chuỗi ➔ spacing **`1`** (`StrugglingRetrySpacing`, kéo lại gần để củng cố gấp).
+     - Sai `1` lần ở cuối chuỗi ➔ spacing **`2`** (`DefaultRetrySpacing`).
+     - Từng sai trước đó trong phiên nhưng vừa trả lời đúng ở bước gần nhất ➔ spacing **`4`** (`ExpandingRetrySpacing`, giãn rộng khoảng cách ôn lại trong phiên).
 
 ### 4.4. Tạm tắt Nghe / Nói theo Cooldown (`Listening` & `Speaking` Fallback)
 
@@ -283,7 +322,11 @@ Khi gọi `GET /api/learning-sessions/{sessionId}/questions` ([`QuestionInterlea
   - Giữ nguyên `CurrentStageIndex` và `IsCompleted = false`, bỏ qua `CountsAsRecall` / metrics tiến độ từ vựng.
   - Trả lời đúng ➔ cộng thêm `CatchRate = Math.Min(1.0, CatchRate + 0.05)` (`BonusCatchRateAwarded = 0.05`).
   - Trả lời sai ➔ không trừ `CatchRate`.
-- *Hiện trạng*: Lớp đánh giá/chấm điểm & UI hiển thị (`SubmitAnswerAsync`, `QuizQuestionDto`, `GameScreen`, `useQuizSession`) đã hỗ trợ đầy đủ cờ `IsBonusChallenge`, trong khi `GetSessionQuestionsCoreAsync` hiện chưa tự động sinh thêm câu hỏi `BonusChallenge`.
+- **Hành vi theo version**:
+  - **`v1–v4`**: Server hỗ trợ chấm nếu client gửi request `IsBonusChallenge = true` khớp `QuestionType` hiện tại, không tự sinh câu hỏi ở `GET questions`.
+  - **`v5+` (`AdaptiveV5`)**:
+    - `GetSessionQuestionsCoreAsync` (`InjectContrastiveWrongWordBonusQuestions`) kiểm tra các từ chưa hoàn thành có bản ghi non-bonus gần nhất là `AnswerOutcome.WrongWord` (có `ConfusedWithWord`) và chưa có `BonusChallenge` nào sau lỗi đó ➔ tự động sinh 1 câu MCQ đối chiếu (`WordFromMeaning`, ưu tiên đưa `ConfusedWithWord` vào `Options`) chèn ngay trước lượt học kế của từ đó.
+    - `SubmitAnswerAsync` (`ResolveBonusChallengeStep`) chấp nhận `MultipleChoice` ở mọi stage hiện tại của từ, chặn `QuestionType.Flashcard` và từ chối nếu không còn `WrongWord` đang chờ (chống farm `CatchRate`).
 
 ### 4.6. Tính Tiến độ Phiên (`ComputeSessionProgress`) & Bảo toàn Dữ liệu
 
@@ -307,48 +350,16 @@ Khi gọi `GET /api/learning-sessions/{sessionId}/questions` ([`QuestionInterlea
 
 ---
 
-## 6. Phân tích Điểm mù Học thuật (v1–v4) & Thiết kế Chuẩn `FlowVersion = 5`
+## 6. Điểm mù Học thuật (v1–v4) đã Khắc phục ở `FlowVersion = 5`
 
-Phần này tổng hợp các điểm mù tâm lý học nhận thức và ràng buộc thực tế trong mã nguồn để dẫn dắt quá trình nâng cấp lên `FlowVersion = 5` (`AdaptiveV5`).
+Bảng tổng hợp các vấn đề tâm lý học nhận thức ở `v1–v4` và cách **`FlowVersion = 5`** (mục **3.5**) đã xử lý hoàn chỉnh:
 
-### 6.1. Bốn Điểm mù cần Khắc phục & Đối chiếu Mã nguồn
-
-| Điểm mù | Vấn đề hiện tại ở `v3`/`v4` | Ràng buộc / Chi tiết thực tế trong Code | Giải pháp chuẩn hóa ở `v5` |
-|---|---|---|---|
-| **1. Rủi ro đoán mò ở Stage 0 `PreTest`** | Chọn đúng MCQ 4 đáp án `<= 5.0s` (0 hint) cho **Hoàn thành ngay** (`IsCompleted = true`), bỏ qua hoàn toàn viết từ (`Listening`) & phát âm (`Speaking`). | Xác suất đoán đúng 1/4 (`25%`), dễ gây *Ảo giác Năng lực* (*Illusion of Competence*) làm giảm tỷ lệ nhớ ở lần ôn đầu tiên. | **Siết PreTest**: Đúng nhanh (`<= 5.0s`, `0` hint) nhảy thẳng **Stage 4 (`Listening`)** ➔ **Stage 5 (`Speaking`)**; đúng chậm / có hint nhảy **Stage 3 (`FillInContext`)**; sai về **Stage 1 (`Flashcard`)**. Không hoàn thành từ ngay từ MCQ. |
-| **2. Đảo ngược độ khó Stage 2 & Stage 3** | Sau `Flashcard (1)` lại gặp `FillInContext (2)` (tự luận khó) rồi nếu chậm (`> 8s`) mới gặp `MeaningFromWord (3)` (MCQ dễ hơn). | Ngoài lệch *Scaffolding*, `CreateQuizQuestionDto` hiện vẫn gửi `Meaning = vocab.Meaning` trong payload JSON ở câu hỏi `MeaningFromWord` (dù `GameScreen` không hiển thị). | **Đổi thứ tự Scaffolding**: `Flashcard (1)` ➔ `Recognition MeaningFromWord (2)` ➔ `FillInContext (3)` ➔ `Listening (4)` ➔ `Speaking (5)`; đồng thời **ẩn `Meaning` (`null`)** khỏi `QuizQuestionDto` khi `Variant == MeaningFromWord && !RevealsAnswer`. |
-| **3. Khoảng cách ôn lại lỗi (`DefaultRetrySpacing = 2`) còn tĩnh** | `QuestionInterleaver` chỉ tách nhị phân `normal` / `delayed` theo `AnswerRecord` mới nhất và chèn cố định sau mỗi `2` câu. | Chưa áp dụng *Expanding Retrieval Practice* (Landauer & Bjork, 1978); tuy nhiên toàn bộ lịch sử `AnswerRecord` trong phiên đã sẵn có, không cần sửa DB. | **Dynamic Expanding Retry**: Sai liên tiếp (`>= 2` lần) ➔ spacing **`1`**; sai lần đầu ➔ spacing **`2`**; đã từng sai nhưng vừa trả lời đúng lại ở bước kế ➔ spacing **`4`** (tách biệt hẳn bản ghi `BonusChallenge`). |
-| **4. `BonusChallenge` chưa tự kích hoạt cho lỗi nhầm từ (`WrongWord`)** | Hạ tầng `IsBonusChallenge = true` (+5% `CatchRate`, không đụng *Academic Truth*) đã có sẵn ở BE/FE nhưng chưa tự động sinh câu hỏi. | `SubmitAnswerAsync` cũ check khớp cứng `request.QuestionType == baseStep.QuestionType`, sẽ báo lỗi nếu chèn `MultipleChoice` tương phản khi `sv` đang ở Stage `Flashcard` hoặc `FillInBlank`. | **Contrastive `BonusChallenge`**: Khi từ có `WrongWord` chưa được thử thách lại, tự sinh 1 câu `MultipleChoice` đối chiếu gồm đáp án đúng + `ConfusedWithWord`; cập nhật `SubmitAnswerAsync` hỗ trợ `IsBonusChallenge` ở dạng câu hỏi hợp lệ. |
-
-### 6.2. Thiết kế Stage & Chuyển tiếp `FlowVersion = 5` (`AdaptiveLearningV5FlowPolicy`)
-
-- **Hằng số**: `QuestionFlowVersions.AdaptiveV5 = 5` (`TotalStages = 6`, áp dụng cho `SessionType.Learning`; `SessionType.Review` tiếp tục dùng `ReviewQuestionFlowPolicy` cho tới khi nâng cấp Dynamic Review).
-
-| Stage | `QuestionType` | `QuestionPhase` | `Variant` | Khi Đúng | Khi Sai |
-|---|---|---|---|---|---|
-| `0` | `MultipleChoice` (`2`) | `PreTest` (`7`) | `WordFromMeaning` (`0`) | `t <= 5.0s && hint == 0` ➔ **Stage `4`** (`Listening`); chậm / có hint ➔ **Stage `3`** (`FillInContext`) | ➔ **Stage `1`** (`Flashcard`) |
-| `1` | `Flashcard` (`0`) | `Study` (`0`) | `StandardFlashcard` (`30`) | ➔ **Stage `2`** | ➔ **Stage `2`** |
-| `2` | `MultipleChoice` (`2`) | `Recognition` (`2`) | `MeaningFromWord` (`1`) | ➔ **Stage `3`** (`FillInContext`) | ➔ **Stage `1`** (`Flashcard`) |
-| `3` | `FillInBlank` (`1`) | `GuidedRecall` (`1`) | `FillInContext` (`10`) | ➔ **Stage `4`** (`Listening`) | ➔ **Stage `2`** (`Recognition`) |
-| `4` | `Listening` (`3`) | `ProductiveRecall` (`3`) | `ListenAndType` (`20`) | ➔ **Stage `5`** (`Speaking`) | ➔ **Stage `3`** (`FillInContext`) |
-| `5` | `Speaking` (`4`) | `ProductiveRecall` (`3`) | `SpeakWord` (`40`) | **Hoàn thành** (`IsCompleted = true`, Stage `6`) | `NearMiss` (1 lần) ➔ giữ Stage `5`; `Forgotten` ➔ **Stage `4`** |
-
-```mermaid
-flowchart TD
-    V5_0["Stage 0: PreTest (MCQ WordFromMeaning)"] -->|"Dung nhanh <= 5s, 0 hint"| V5_4["Stage 4: Listening (ListenAndType)"]
-    V5_0 -->|"Dung cham hoac dung hint"| V5_3["Stage 3: FillInBlank (FillInContext)"]
-    V5_0 -->|"Sai"| V5_1["Stage 1: Flashcard (Study)"]
-    V5_1 -->|"Tiep tuc"| V5_2["Stage 2: MCQ Dao chieu (MeaningFromWord)"]
-    V5_2 -->|"Dung"| V5_3
-    V5_2 -->|"Sai"| V5_1
-    V5_3 -->|"Dung"| V5_4
-    V5_3 -->|"Sai"| V5_2
-    V5_4 -->|"Dung"| V5_5["Stage 5: Speaking (SpeakWord)"]
-    V5_4 -->|"Sai"| V5_3
-    V5_5 -->|"Pass (Correct)"| V5_Done(["Hoan thanh tu (Stage 6)"])
-    V5_5 -.->|"NeedsPractice lan 1 (NearMiss)"| V5_5
-    V5_5 -->|"Khong dat (Forgotten)"| V5_4
-```
+| Điểm mù ở `v1–v4` | Vấn đề trước đây | Cách giải quyết đã triển khai ở `v5` |
+|---|---|---|
+| **1. Rủi ro đoán mò ở Stage 0 `PreTest`** | Chọn đúng MCQ 4 đáp án `<= 5.0s` (0 hint) cho **Hoàn thành ngay**, bỏ qua hoàn toàn viết từ (`Listening`) & phát âm (`Speaking`). | Siết `PreTest`: đúng nhanh (`<= 5.0s`, `0` hint) nhảy thẳng **Stage 4 (`Listening`)** ➔ **Stage 5 (`Speaking`)**; đúng chậm / có hint nhảy **Stage 3 (`FillInContext`)**; không hoàn thành ngay từ MCQ. |
+| **2. Đảo ngược độ khó Stage 2 & Stage 3 & rò rỉ DTO** | Sau `Flashcard (1)` gặp ngay `FillInContext (2)` rồi mới tới `MeaningFromWord (3)`; đồng thời `QuizQuestionDto` gửi kèm `Meaning` ở `MeaningFromWord`. | Đổi thứ tự *Scaffolding*: `MeaningFromWord (2)` trước `FillInContext (3)`; Backend gán `Meaning = null` khi `Variant == MeaningFromWord && !RevealsAnswer`; FE (`applyRevealedAnswerToQuestion`) cập nhật `meaning` sau khi submit. |
+| **3. Khoảng cách ôn lại lỗi còn tĩnh (`DefaultRetrySpacing = 2`)** | `QuestionInterleaver` chỉ tách nhị phân theo bản ghi cuối cùng và chèn cố định sau mỗi `2` câu. | Triển khai `ComputeDynamicRetrySpacings` + `InterleaveWithDynamicSpacing` theo streak `AnswerRecord` non-bonus (`1 / 2 / 4`). |
+| **4. `BonusChallenge` chưa tự kích hoạt cho lỗi `WrongWord`** | Hạ tầng `IsBonusChallenge` chỉ hoạt động thụ động và `SubmitAnswerAsync` kiểm tra khớp cứng `baseStep.QuestionType`. | Tự động sinh MCQ tương phản chứa cả từ đúng và `ConfusedWithWord` ngay trước câu lặp lại của từ bị `WrongWord`; hỗ trợ chấm `MultipleChoice` qua `ResolveBonusChallengeStep` kèm chống farm. |
 
 ---
 
