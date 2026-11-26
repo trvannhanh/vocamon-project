@@ -14,6 +14,7 @@ import { extractApiError } from "../../../shared/errors";
 import { getCurrentUser } from "../../../services/user";
 import { fetchPetById } from "../../../services/pet";
 import { toast } from "../../../shared/toast";
+import { applyRevealedAnswerToQuestion } from "../components/answerFeedbackState";
 import {
   QuestionPhaseEnum,
   type AnswerResponseDto,
@@ -323,9 +324,13 @@ export const useQuizSession = (
 
     // The answer is intentionally absent from recall-question payloads.
     // Reveal it only after the server has graded the submission.
-    question.word = response.correctAnswer;
+    applyRevealedAnswerToQuestion(question, response.correctAnswer);
 
-    if (response.isCorrect) {
+    if (response.isBonusChallenge && response.feedbackHint) {
+      setLevelFeedback({
+        message: response.feedbackHint,
+      });
+    } else if (response.isCorrect) {
       setComboCount(c => c + 1);
       if (response.isVocabularyCompleted) {
         setLevelFeedback({

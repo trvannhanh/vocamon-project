@@ -271,7 +271,8 @@ namespace WordSoul.Tests.Services
                 new LearningQuestionFlowPolicy(),
                 new ReviewQuestionFlowPolicy(),
                 new AdaptiveLearningFlowPolicy(),
-                new AdaptiveSpeakingLearningFlowPolicy());
+                new AdaptiveSpeakingLearningFlowPolicy(),
+                new AdaptiveLearningV5FlowPolicy());
 
         private static IInitialRecallRecorder CreateInitialRecallRecorder() =>
             new InitialRecallRecorder(new InitialRecallGradingPolicy());
@@ -536,7 +537,7 @@ namespace WordSoul.Tests.Services
 
             result.Id.Should().Be(42);
             createdSession.Should().NotBeNull();
-            createdSession!.FlowVersion.Should().Be(QuestionFlowVersions.AdaptiveWithSpeaking);
+            createdSession!.FlowVersion.Should().Be(QuestionFlowVersions.AdaptiveV5);
             createdSession.SessionVocabularies.Should().ContainSingle();
             createdSession.SessionVocabularies.Single().ContentSnapshotJson.Should().Contain("Ephemeral");
             createdSession.SessionVocabularies.Single().ContentRevisionDigest.Should().HaveLength(64);
@@ -2856,6 +2857,192 @@ namespace WordSoul.Tests.Services
             });
             await act.Should().ThrowAsync<PronunciationUnavailableException>();
             sv.CurrentStageIndex.Should().Be(5);
+        }
+
+        [Fact]
+        [Trait("Suite", "MandatoryQuestionFlow")]
+        public async Task AdaptiveV5_PreTestAndMeaningFromWord_HideMeaningInDtoAndPreventEarlyCompletion()
+        {
+            var (service, deps) = CreateService();
+            var target = new Vocabulary { Id = 10, Word = "apple", Meaning = "Quả táo", Description = "An apple a day." };
+            var distractor1 = new Vocabulary { Id = 11, Word = "banana", Meaning = "Quả chuối" };
+            var distractor2 = new Vocabulary { Id = 12, Word = "cherry", Meaning = "Quả anh đào" };
+            var session = new LearningSession
+            {
+                Id = 1,
+                UserId = 1,
+                Type = SessionType.Learning,
+                FlowVersion = QuestionFlowVersions.AdaptiveV5,
+                CatchRate = 0.70,
+                IsCompleted = false
+            };
+            var svTarget = new SessionVocabulary { LearningSessionId = 1, VocabularyId = target.Id, Order = 1, CurrentStageIndex = 0, Vocabulary = target };
+            var svOther1 = new SessionVocabulary { LearningSessionId = 1, VocabularyId = distractor1.Id, Order = 2, CurrentStageIndex = 0, Vocabulary = distractor1 };
+            var svOther2 = new SessionVocabulary { LearningSessionId = 1, VocabularyId = distractor2.Id, Order = 3, CurrentStageIndex = 0, Vocabulary = distractor2 };
+
+            deps.SessionRepo.Setup(r => r.GetExistingLearningSessionForUserAsync(1, 1, default)).ReturnsAsync(session);
+            deps.SessionRepo.Setup(r => r.GetLearningSessionByIdAsync(1, default)).ReturnsAsync(session);
+            deps.SessionVocabRepo.Setup(r => r.GetSessionVocabularyAsync(1, target.Id, default)).ReturnsAsync(svTarget);
+            deps.SessionVocabRepo.Setup(r => r.GetSessionVocabulariesBySessionIdAsync(1, default))
+                .ReturnsAsync([svTarget, svOther1, svOther2]);
+            deps.ProgressRepo.Setup(r => r.GetUserVocabularyProgressAsync(1, target.Id, default))
+                .ReturnsAsync(new UserVocabularyProgress { UserId = 1, VocabularyId = target.Id });
+
+            // Fast PreTest (2.0s, 0 hints) jumps to Stage 4 Listening instead of completing early
+            var fastPreTestResp = await service.SubmitAnswerAsync(1, 1, new SubmitAnswerRequestDto
+            {
+                SubmissionId = Guid.NewGuid(),
+                VocabularyId = target.Id,
+                QuestionType = QuestionType.MultipleChoice,
+                Variant = QuestionVariant.WordFromMeaning,
+                Answer = "apple",
+                ResponseTimeSeconds = 2.0,
+                HintCount = 0
+            });
+
+            fastPreTestResp.IsCorrect.Should().BeTrue();
+            fastPreTestResp.IsVocabularyCompleted.Should().BeFalse();
+            fastPreTestResp.NewStageIndex.Should().Be(4);
+
+            // Stage 2 Recognition (MeaningFromWord) hides Meaning in DTO payload and grades Vietnamese meaning
+            svTarget.CurrentStageIndex = 2;
+            var questions = await service.GetSessionQuestionsAsync(1, 1);
+            var recognitionQ = questions.Single(q => q.VocabularyId == target.Id);
+            recognitionQ.QuestionType.Should().Be(QuestionType.MultipleChoice);
+            recognitionQ.Variant.Should().Be(QuestionVariant.MeaningFromWord);
+            recognitionQ.QuestionPrompt.Should().Be("apple");
+            recognitionQ.Word.Should().BeNull();
+            recognitionQ.Meaning.Should().BeNull();
+            recognitionQ.Options.Should().Contain("Quả táo");
+
+            var recognitionResp = await service.SubmitAnswerAsync(1, 1, new SubmitAnswerRequestDto
+            {
+                SubmissionId = Guid.NewGuid(),
+                VocabularyId = target.Id,
+                QuestionType = QuestionType.MultipleChoice,
+                Variant = QuestionVariant.MeaningFromWord,
+                Answer = "Quả táo",
+                ResponseTimeSeconds = 3.0,
+                HintCount = 0
+            });
+
+            recognitionResp.IsCorrect.Should().BeTrue();
+            recognitionResp.CorrectAnswer.Should().Be("Quả táo");
+            recognitionResp.NewStageIndex.Should().Be(3); // FillInContext next
+        }
+
+        [Fact]
+        [Trait("Suite", "MandatoryQuestionFlow")]
+        public async Task AdaptiveV5_WrongWord_GeneratesContrastiveBonusOnceAndBlocksFarming()
+        {
+            var (service, deps) = CreateService();
+            var target = new Vocabulary { Id = 10, Word = "apple", Meaning = "Quả táo" };
+            var confused = new Vocabulary { Id = 11, Word = "banana", Meaning = "Quả chuối" };
+            var extra1 = new Vocabulary { Id = 12, Word = "cherry", Meaning = "Quả anh đào" };
+            var extra2 = new Vocabulary { Id = 13, Word = "mango", Meaning = "Quả xoài" };
+            var session = new LearningSession
+            {
+                Id = 1,
+                UserId = 1,
+                Type = SessionType.Learning,
+                FlowVersion = QuestionFlowVersions.AdaptiveV5,
+                CatchRate = 0.50,
+                IsCompleted = false
+            };
+            var svTarget = new SessionVocabulary { LearningSessionId = 1, VocabularyId = target.Id, Order = 1, CurrentStageIndex = 0, Vocabulary = target };
+            var svConfused = new SessionVocabulary { LearningSessionId = 1, VocabularyId = confused.Id, Order = 2, CurrentStageIndex = 0, Vocabulary = confused };
+            var svExtra1 = new SessionVocabulary { LearningSessionId = 1, VocabularyId = extra1.Id, Order = 3, CurrentStageIndex = 0, Vocabulary = extra1 };
+            var svExtra2 = new SessionVocabulary { LearningSessionId = 1, VocabularyId = extra2.Id, Order = 4, CurrentStageIndex = 0, Vocabulary = extra2 };
+
+            var records = new List<AnswerRecord>();
+            deps.SessionRepo.Setup(r => r.GetExistingLearningSessionForUserAsync(1, 1, default)).ReturnsAsync(session);
+            deps.SessionRepo.Setup(r => r.GetLearningSessionByIdAsync(1, default)).ReturnsAsync(session);
+            deps.SessionVocabRepo.Setup(r => r.GetSessionVocabularyAsync(1, target.Id, default)).ReturnsAsync(svTarget);
+            deps.SessionVocabRepo.Setup(r => r.GetSessionVocabulariesBySessionIdAsync(1, default))
+                .ReturnsAsync([svTarget, svConfused, svExtra1, svExtra2]);
+            deps.ProgressRepo.Setup(r => r.GetUserVocabularyProgressAsync(1, target.Id, default))
+                .ReturnsAsync(new UserVocabularyProgress { UserId = 1, VocabularyId = target.Id });
+            deps.AnswerRecordRepo.Setup(r => r.GetAnswerRecordsForSessionAsync(1, default))
+                .ReturnsAsync(() => records.ToList());
+            deps.AnswerRecordRepo.Setup(r => r.CreateAnswerRecordAsync(It.IsAny<AnswerRecord>(), default))
+                .ReturnsAsync((AnswerRecord r, CancellationToken _) =>
+                {
+                    r.Id = records.Count + 1;
+                    records.Add(r);
+                    return r;
+                });
+
+            // 1. WrongWord at PreTest (answers "banana" for "apple") -> WrongWord + stage becomes 1 (Flashcard)
+            var wrongResp = await service.SubmitAnswerAsync(1, 1, new SubmitAnswerRequestDto
+            {
+                SubmissionId = Guid.NewGuid(),
+                VocabularyId = target.Id,
+                QuestionType = QuestionType.MultipleChoice,
+                Variant = QuestionVariant.WordFromMeaning,
+                Answer = "banana",
+                ResponseTimeSeconds = 3.0,
+                HintCount = 0
+            });
+
+            wrongResp.AnswerOutcome.Should().Be(AnswerOutcome.WrongWord);
+            wrongResp.NewStageIndex.Should().Be(1);
+            session.CatchRate.Should().BeApproximately(0.45, 0.0001);
+
+            // 2. GetSessionQuestions emits contrastive BonusChallenge right before target's Flashcard retry
+            var batch = (await service.GetSessionQuestionsAsync(1, 1)).ToList();
+            var targetIndices = batch
+                .Select((q, idx) => (q, idx))
+                .Where(x => x.q.VocabularyId == target.Id)
+                .ToList();
+
+            targetIndices.Should().HaveCount(2);
+            var bonusQ = targetIndices[0].q;
+            var regularQ = targetIndices[1].q;
+            targetIndices[1].idx.Should().Be(targetIndices[0].idx + 1);
+            bonusQ.IsBonusChallenge.Should().BeTrue();
+            bonusQ.Phase.Should().Be(QuestionPhase.BonusChallenge);
+            bonusQ.QuestionType.Should().Be(QuestionType.MultipleChoice);
+            bonusQ.Word.Should().BeNull();
+            bonusQ.Options.Should().Contain(["apple", "banana"]);
+            regularQ.IsBonusChallenge.Should().BeFalse();
+            regularQ.QuestionType.Should().Be(QuestionType.Flashcard);
+
+            // 3. Answering contrastive BonusChallenge boosts CatchRate by +0.05 without moving Stage 1
+            var bonusResp = await service.SubmitAnswerAsync(1, 1, new SubmitAnswerRequestDto
+            {
+                SubmissionId = Guid.NewGuid(),
+                VocabularyId = target.Id,
+                QuestionType = QuestionType.MultipleChoice,
+                Variant = QuestionVariant.WordFromMeaning,
+                IsBonusChallenge = true,
+                Answer = "apple",
+                ResponseTimeSeconds = 2.0,
+                HintCount = 0
+            });
+
+            bonusResp.IsCorrect.Should().BeTrue();
+            bonusResp.IsBonusChallenge.Should().BeTrue();
+            bonusResp.BonusCatchRateAwarded.Should().Be(0.05);
+            bonusResp.NewStageIndex.Should().Be(1);
+            session.CatchRate.Should().BeApproximately(0.50, 0.0001);
+
+            // 4. Consumed BonusChallenge disappears from subsequent batches and cannot be re-farmed
+            var refreshedBatch = (await service.GetSessionQuestionsAsync(1, 1)).ToList();
+            refreshedBatch.Should().NotContain(q => q.IsBonusChallenge);
+
+            Func<Task> farmAct = () => service.SubmitAnswerAsync(1, 1, new SubmitAnswerRequestDto
+            {
+                SubmissionId = Guid.NewGuid(),
+                VocabularyId = target.Id,
+                QuestionType = QuestionType.MultipleChoice,
+                Variant = QuestionVariant.WordFromMeaning,
+                IsBonusChallenge = true,
+                Answer = "apple",
+                ResponseTimeSeconds = 1.0,
+                HintCount = 0
+            });
+            await farmAct.Should().ThrowAsync<InvalidOperationException>()
+                .WithMessage("*No pending bonus challenge*");
         }
 
         private static byte[] CreateValidTestWavBytes()

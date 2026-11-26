@@ -526,7 +526,7 @@ namespace WordSoul.Application.Services
                 VocabularySetId = setId,
                 Type = type,
                 FlowVersion = type == SessionType.Learning
-                    ? QuestionFlowVersions.AdaptiveWithSpeaking
+                    ? QuestionFlowVersions.AdaptiveV5
                     : QuestionFlowVersions.Current,
                 StartTime = contextCreatedAtUtc,
                 EndTime = contextExpiresAtUtc,
@@ -783,29 +783,58 @@ namespace WordSoul.Application.Services
                     flowStep.IsRemediation));
             }
 
-                        // Lấy lịch sử AnswerRecord trong session để nhận diện các từ vừa bị trả lời sai
-            var sessionAnswerRecords = await _uow.AnswerRecord
-                .GetAnswerRecordsForSessionAsync(session.Id, ct);
-
-            var recentlyFailedVocabIds = sessionAnswerRecords
-                .GroupBy(ar => ar.VocabularyId)
-                .Where(g =>
-                {
-                    var latest = g.OrderByDescending(ar => ar.CreatedAt).First();
-                    return !latest.IsCorrect
-                        || latest.Outcome == AnswerOutcome.Forgotten
-                        || latest.Outcome == AnswerOutcome.WrongWord;
-                })
-                .Select(g => g.Key)
-                .ToHashSet();
-
-            // Sắp xếp câu hỏi ban đầu theo Order của SessionVocabulary
-            var orderedByOrder = questions
-                .OrderBy(q => sessionVocabs.First(sv => sv.VocabularyId == q.VocabularyId).Order)
+            // Lấy lịch sử AnswerRecord trong session để điều phối interleaving và contrast bonus
+            var sessionAnswerRecords = (await _uow.AnswerRecord
+                .GetAnswerRecordsForSessionAsync(session.Id, ct)) ?? [];
+            var orderedRecords = sessionAnswerRecords
+                .OrderBy(ar => ar.CreatedAt)
+                .ThenBy(ar => ar.Id)
+                .ToList();
+            var nonBonusRecords = orderedRecords
+                .Where(ar => ar.QuestionPhase != QuestionPhase.BonusChallenge)
                 .ToList();
 
-            // Áp dụng Spacing Effect (Expanding Retry) & Interleaving Effect
-            return QuestionInterleaver.Interleave(orderedByOrder, recentlyFailedVocabIds);
+            // Sắp xếp câu hỏi ban đầu theo Order của SessionVocabulary
+            var orderLookup = sessionVocabs.ToDictionary(sv => sv.VocabularyId, sv => sv.Order);
+            var orderedByOrder = questions
+                .OrderBy(q => orderLookup[q.VocabularyId])
+                .ToList();
+
+            // Áp dụng Spacing Effect (Dynamic ở v5+, cố định ở v1-v4) & Interleaving Effect
+            List<QuizQuestionDto> sequencedQuestions;
+            if (session.FlowVersion >= QuestionFlowVersions.AdaptiveV5)
+            {
+                var dynamicSpacings = QuestionInterleaver.ComputeDynamicRetrySpacings(nonBonusRecords);
+                sequencedQuestions = QuestionInterleaver
+                    .InterleaveWithDynamicSpacing(orderedByOrder, dynamicSpacings)
+                    .ToList();
+
+                sequencedQuestions = InjectContrastiveWrongWordBonusQuestions(
+                    sequencedQuestions,
+                    incompleteVocabs,
+                    orderedRecords,
+                    allWords);
+            }
+            else
+            {
+                var recentlyFailedVocabIds = nonBonusRecords
+                    .GroupBy(ar => ar.VocabularyId)
+                    .Where(g =>
+                    {
+                        var latest = g.Last();
+                        return !latest.IsCorrect
+                            || latest.Outcome == AnswerOutcome.Forgotten
+                            || latest.Outcome == AnswerOutcome.WrongWord;
+                    })
+                    .Select(g => g.Key)
+                    .ToHashSet();
+
+                sequencedQuestions = QuestionInterleaver
+                    .Interleave(orderedByOrder, recentlyFailedVocabIds)
+                    .ToList();
+            }
+
+            return sequencedQuestions;
         }
 
         private static Vocabulary? GetPinnedVocabulary(SessionVocabulary sessionVocabulary)
@@ -853,44 +882,17 @@ namespace WordSoul.Application.Services
             {
                 if (variant == QuestionVariant.MeaningFromWord)
                 {
-                    // ── Inverted MCQ: xem Word tiếng Anh → chọn Meaning tiếng Việt ──
                     questionPrompt = word;
-                    var correctMeaning = vocab.Meaning ?? string.Empty;
-                    var distractors = allMeanings
-                        .Where(m => !string.Equals(m, correctMeaning, StringComparison.OrdinalIgnoreCase))
-                        .Distinct(StringComparer.OrdinalIgnoreCase)
-                        .OrderBy(_ => Guid.NewGuid())
-                        .Take(3)
-                        .ToList();
-
-                    while (distractors.Count < 3)
-                        distractors.Add("—");
-
-                    options = distractors.Append(correctMeaning).OrderBy(_ => Guid.NewGuid()).ToList();
-                    hintOptionsToEliminate = distractors
-                        .Where(option => allMeanings.Contains(option, StringComparer.OrdinalIgnoreCase))
-                        .Take(2)
-                        .ToList();
+                    (options, hintOptionsToEliminate) = BuildMultipleChoiceOptions(
+                        vocab.Meaning ?? string.Empty,
+                        allMeanings);
                 }
                 else
                 {
-                    // ── Standard MCQ: xem Meaning tiếng Việt → chọn Word tiếng Anh ──
                     questionPrompt = vocab.Meaning;
-                    var distractors = allWords
-                        .Where(w => !string.Equals(w, word, StringComparison.OrdinalIgnoreCase))
-                        .Distinct(StringComparer.OrdinalIgnoreCase)
-                        .OrderBy(_ => Guid.NewGuid())
-                        .Take(3)
-                        .ToList();
-
-                    while (distractors.Count < 3)
-                        distractors.Add("—");
-
-                    options = distractors.Append(word).OrderBy(_ => Guid.NewGuid()).ToList();
-                    hintOptionsToEliminate = distractors
-                        .Where(option => allWords.Contains(option, StringComparer.OrdinalIgnoreCase))
-                        .Take(2)
-                        .ToList();
+                    (options, hintOptionsToEliminate) = BuildMultipleChoiceOptions(
+                        word,
+                        allWords);
                 }
             }
             else if (type == QuestionType.FillInBlank)
@@ -904,6 +906,7 @@ namespace WordSoul.Application.Services
 
             var revealsAnswer = flowStep.RevealsAnswer;
             var showsPromptWord = revealsAnswer || type == QuestionType.Speaking;
+            var hidesMeaning = !revealsAnswer && variant == QuestionVariant.MeaningFromWord;
             string? hintText = variant switch
             {
                 QuestionVariant.FillWithFirstLetter => BuildFirstLetterHint(word),
@@ -918,7 +921,7 @@ namespace WordSoul.Application.Services
                 RevealsAnswer = revealsAnswer,
                 CountsAsRecall = flowStep.CountsAsRecall,
                 Word = showsPromptWord ? word : null,
-                Meaning = vocab.Meaning,
+                Meaning = hidesMeaning ? null : vocab.Meaning,
                 Pronunciation = showsPromptWord ? vocab.Pronunciation : null,
                 PronunciationUrl =
                     type is QuestionType.Listening or QuestionType.Speaking || revealsAnswer
@@ -937,6 +940,163 @@ namespace WordSoul.Application.Services
                 HintText = hintText,
                 IsRetry = isRetry,
                 QuestionPrompt = questionPrompt,
+            };
+        }
+
+        private static (List<string> Options, List<string> HintOptionsToEliminate) BuildMultipleChoiceOptions(
+            string correctText,
+            IReadOnlyList<string> candidatePool,
+            string? prioritizedDistractor = null)
+        {
+            var distractors = new List<string>();
+            if (!string.IsNullOrWhiteSpace(prioritizedDistractor) &&
+                !string.Equals(prioritizedDistractor.Trim(), correctText.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                distractors.Add(prioritizedDistractor);
+            }
+
+            var additionalDistractors = candidatePool
+                .Where(c =>
+                    !string.Equals(c, correctText, StringComparison.OrdinalIgnoreCase) &&
+                    !distractors.Contains(c, StringComparer.OrdinalIgnoreCase))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(_ => Guid.NewGuid())
+                .Take(3 - distractors.Count);
+
+            distractors.AddRange(additionalDistractors);
+
+            var realDistractors = distractors.ToList();
+            while (distractors.Count < 3)
+                distractors.Add("—");
+
+            var options = distractors.Append(correctText).OrderBy(_ => Guid.NewGuid()).ToList();
+            var hintOptionsToEliminate = realDistractors
+                .Where(d => string.IsNullOrWhiteSpace(prioritizedDistractor) ||
+                            !string.Equals(d, prioritizedDistractor, StringComparison.OrdinalIgnoreCase))
+                .Concat(realDistractors.Where(d =>
+                    !string.IsNullOrWhiteSpace(prioritizedDistractor) &&
+                    string.Equals(d, prioritizedDistractor, StringComparison.OrdinalIgnoreCase)))
+                .Take(2)
+                .ToList();
+
+            return (options, hintOptionsToEliminate);
+        }
+
+        private List<QuizQuestionDto> InjectContrastiveWrongWordBonusQuestions(
+            List<QuizQuestionDto> sequencedQuestions,
+            IReadOnlyList<SessionVocabulary> incompleteVocabs,
+            IReadOnlyList<AnswerRecord> orderedRecords,
+            IReadOnlyList<string> allWords)
+        {
+            if (orderedRecords.Count == 0)
+                return sequencedQuestions;
+
+            var pendingBonusByVocabId = new Dictionary<int, QuizQuestionDto>();
+            foreach (var sv in incompleteVocabs)
+            {
+                var confusedWithWord = GetPendingConfusedWrongWord(orderedRecords, sv.VocabularyId);
+                if (string.IsNullOrWhiteSpace(confusedWithWord))
+                    continue;
+
+                var vocab = GetPinnedVocabulary(sv);
+                if (vocab?.Word is null)
+                    continue;
+
+                pendingBonusByVocabId[sv.VocabularyId] = CreateContrastiveBonusChallengeDto(
+                    vocab,
+                    confusedWithWord,
+                    allWords);
+            }
+
+            if (pendingBonusByVocabId.Count == 0)
+                return sequencedQuestions;
+
+            var withBonuses = new List<QuizQuestionDto>(sequencedQuestions.Count + pendingBonusByVocabId.Count);
+            foreach (var question in sequencedQuestions)
+            {
+                if (pendingBonusByVocabId.Remove(question.VocabularyId, out var bonusQuestion))
+                {
+                    withBonuses.Add(bonusQuestion);
+                }
+
+                withBonuses.Add(question);
+            }
+
+            return withBonuses;
+        }
+
+        private static string? GetPendingConfusedWrongWord(
+            IReadOnlyList<AnswerRecord> orderedRecords,
+            int vocabularyId)
+        {
+            var latestNonBonusIndex = -1;
+            AnswerRecord? latestNonBonus = null;
+            for (var i = orderedRecords.Count - 1; i >= 0; i--)
+            {
+                var record = orderedRecords[i];
+                if (record.VocabularyId == vocabularyId && record.QuestionPhase != QuestionPhase.BonusChallenge)
+                {
+                    latestNonBonusIndex = i;
+                    latestNonBonus = record;
+                    break;
+                }
+            }
+
+            if (latestNonBonus is not { Outcome: AnswerOutcome.WrongWord } ||
+                string.IsNullOrWhiteSpace(latestNonBonus.ConfusedWithWord))
+            {
+                return null;
+            }
+
+            for (var i = latestNonBonusIndex + 1; i < orderedRecords.Count; i++)
+            {
+                var record = orderedRecords[i];
+                if (record.VocabularyId == vocabularyId && record.QuestionPhase == QuestionPhase.BonusChallenge)
+                {
+                    return null;
+                }
+            }
+
+            return latestNonBonus.ConfusedWithWord;
+        }
+
+        private static QuizQuestionDto CreateContrastiveBonusChallengeDto(
+            Vocabulary vocab,
+            string confusedWithWord,
+            IReadOnlyList<string> allWords)
+        {
+            var word = vocab.Word
+                ?? throw new InvalidOperationException($"Vocabulary {vocab.Id} does not have a word.");
+
+            var (options, hintOptionsToEliminate) = BuildMultipleChoiceOptions(
+                word,
+                allWords,
+                confusedWithWord);
+
+            return new QuizQuestionDto
+            {
+                VocabularyId = vocab.Id,
+                QuestionType = QuestionType.MultipleChoice,
+                Phase = QuestionPhase.BonusChallenge,
+                Variant = QuestionVariant.WordFromMeaning,
+                IsBonusChallenge = true,
+                RevealsAnswer = false,
+                CountsAsRecall = false,
+                Word = null,
+                Meaning = vocab.Meaning,
+                Pronunciation = null,
+                PronunciationUrl = null,
+                ImageUrl = vocab.ImageUrl,
+                Description = null,
+                ExampleSentence = null,
+                ExampleSentenceAudioUrl = null,
+                PartOfSpeech = vocab.PartOfSpeech?.ToString(),
+                CEFRLevel = vocab.CEFRLevel?.ToString(),
+                Options = options,
+                HintOptionsToEliminate = hintOptionsToEliminate,
+                HintText = BuildAnswerShapeHint(word),
+                IsRetry = false,
+                QuestionPrompt = vocab.Meaning
             };
         }
 
@@ -1121,6 +1281,37 @@ namespace WordSoul.Application.Services
                 && (IsSpeakingCooldownOrGraceActive(user, utcNow) || IsSpeakingDisabledByServer());
 
             return ResolveEffectiveFlowStep(baseStep, canUseAudioFallback, canUseSpeakingFallback);
+        }
+
+        private static FlowStep ResolveBonusChallengeStep(
+            FlowStep baseStep,
+            SubmitAnswerRequestDto request)
+        {
+            if (request.QuestionType == QuestionType.Flashcard)
+            {
+                throw new InvalidOperationException(
+                    $"Invalid question type {request.QuestionType} for bonus challenge.");
+            }
+
+            var isCompatibleType = request.QuestionType == QuestionType.MultipleChoice
+                || request.QuestionType == baseStep.QuestionType;
+            if (!isCompatibleType)
+            {
+                throw new InvalidOperationException(
+                    $"Question type mismatch. Expected {baseStep.QuestionType}, received {request.QuestionType}.");
+            }
+
+            var variant = request.QuestionType == QuestionType.MultipleChoice
+                ? request.Variant ?? QuestionVariant.WordFromMeaning
+                : request.Variant ?? baseStep.Variant;
+
+            return new FlowStep(
+                QuestionType: request.QuestionType,
+                Phase: QuestionPhase.BonusChallenge,
+                RevealsAnswer: false,
+                CountsAsRecall: false,
+                IsRemediation: false,
+                Variant: variant);
         }
 
         //------------------------------------UPDATE-----------------------------------------
@@ -1480,16 +1671,33 @@ namespace WordSoul.Application.Services
                 var user = _uow.User is null
                     ? null
                     : await _uow.User.GetUserByIdAsync(userId, ct);
-                var flowStep = ResolveEffectiveSubmitStep(
-                    baseStep,
-                    request,
-                    user,
-                    _timeProvider.UtcNow);
+                var flowStep = request.IsBonusChallenge
+                    ? ResolveBonusChallengeStep(baseStep, request)
+                    : ResolveEffectiveSubmitStep(
+                        baseStep,
+                        request,
+                        user,
+                        _timeProvider.UtcNow);
                 var previousStageIndex = sessionVocab.CurrentStageIndex;
                 var expectedQuestionType = flowStep.QuestionType;
                 if (request.QuestionType != expectedQuestionType)
                     throw new InvalidOperationException(
                         $"Question type mismatch. Expected {expectedQuestionType}, received {request.QuestionType}.");
+
+                if (request.IsBonusChallenge && session.FlowVersion >= QuestionFlowVersions.AdaptiveV5)
+                {
+                    var sessionRecords = (await _uow.AnswerRecord
+                        .GetAnswerRecordsForSessionAsync(sessionId, ct)) ?? [];
+                    var orderedRecords = sessionRecords
+                        .OrderBy(ar => ar.CreatedAt)
+                        .ThenBy(ar => ar.Id)
+                        .ToList();
+                    if (GetPendingConfusedWrongWord(orderedRecords, vocab.Id) is null)
+                    {
+                        throw new InvalidOperationException(
+                            "No pending bonus challenge for this vocabulary.");
+                    }
+                }
 
                 var allSessionVocabs = await _uow.SessionVocabulary
                     .GetSessionVocabulariesBySessionIdAsync(sessionId, ct);

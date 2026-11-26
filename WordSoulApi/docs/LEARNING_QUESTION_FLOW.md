@@ -1,8 +1,8 @@
-# Luồng Câu hỏi Phiên học & Ôn tập (FlowVersion v1 – v4)
+# Luồng Câu hỏi Phiên học & Ôn tập (FlowVersion v1 – v5)
 
 Tài liệu kỹ thuật tổng hợp kiến trúc và hành vi runtime của **Question Flow Engine** trong phân hệ học từ vựng (`M03`), đối chiếu trực tiếp mã nguồn `WordSoul.Domain`, `WordSoul.Application`, `WordSoul.Api` và `wordsoul-app`.
 
-> **Lưu ý về phân biệt tài liệu**: Thư mục [specs/03-phien-hoc-va-kiem-tra/](./specs/03-phien-hoc-va-kiem-tra/README.md) lưu các bản đặc tả phân tích ban đầu (ví dụ mã khái niệm `FLOW_NEW_v1.0` trong `THIET-KE-PHIEN-BAN-HOA-LUONG-CAU-HOI.md`). Tài liệu này mô tả **hành vi thực thi thực tế** của `LearningSession.FlowVersion` từ `1` đến `4`.
+> **Lưu ý về phân biệt tài liệu**: Thư mục [specs/03-phien-hoc-va-kiem-tra/](./specs/03-phien-hoc-va-kiem-tra/README.md) lưu các bản đặc tả phân tích ban đầu (ví dụ mã khái niệm `FLOW_NEW_v1.0` trong `THIET-KE-PHIEN-BAN-HOA-LUONG-CAU-HOI.md`). Tài liệu này mô tả **hành vi thực thi thực tế** của `LearningSession.FlowVersion` từ `1` đến `5`.
 
 ---
 
@@ -14,29 +14,31 @@ Mỗi `LearningSession` lưu một số nguyên `FlowVersion` tại thời đi�
 
 | Loại phiên (`SessionType`) | `FlowVersion` được gán khi tạo mới | Hằng số `QuestionFlowVersions` | Policy thực thi qua `QuestionFlowResolver` |
 |---|---|---|---|
-| **Learning** (Học mới) | **`4`** | `AdaptiveWithSpeaking` | `AdaptiveSpeakingLearningFlowPolicy` (6 stages) |
+| **Learning** (Học mới) | **`5`** | `AdaptiveV5` | `AdaptiveLearningV5FlowPolicy` (6 stages) |
 | **Review** (Ôn tập) | **`2`** | `Current` | `ReviewQuestionFlowPolicy` (3 stages) |
 | Legacy fallback trên Entity | **`1`** | `Legacy` | `LegacyQuestionFlowPolicy` (4 stages) |
 
 ### Bảng so sánh nhanh qua các Version
 
-| Tiêu chí | v1 (`Legacy`) | v2 (`Current`) | v3 (`Adaptive`) | v4 (`AdaptiveWithSpeaking`) |
-|---|---|---|---|---|
-| **Hằng số** | `QuestionFlowVersions.Legacy` (`1`) | `QuestionFlowVersions.Current` (`2`) | `QuestionFlowVersions.Adaptive` (`3`) | `QuestionFlowVersions.AdaptiveWithSpeaking` (`4`) |
-| **IsVersioned()** | `false` | `true` | `true` | `true` |
-| **Tách Learning / Review** | Không (dùng chung 1 policy) | Có (`Learning`: 4, `Review`: 3) | `Learning`: 5, `Review`: fallback v2 (3) | `Learning`: 6, `Review`: fallback v2 (3) |
-| **Pre-Test đầu vào** | Không | Không | Có (Stage 0: `MultipleChoice` / `PreTest`) | Có (Stage 0: `MultipleChoice` / `PreTest`) |
-| **Nhảy cóc (Fast-Track)** | Không (luôn đi tuần tự `+1`) | Không (luôn đi tuần tự `+1`) | Có (`PreTest <= 5s`, `GuidedRecall <= 8s`) | Có (như v3) |
-| **Biến thể (`QuestionVariant`)** | Mặc định (`WordFromMeaning`) | Mặc định (`WordFromMeaning`) | Phân hóa rõ từng stage + MCQ đảo chiều | Kế thừa v3 + thêm `SpeakWord` (`40`) |
-| **Phát âm (`Speaking`)** | Không | Không | Không | Có (Stage 5 `Speaking`, chấm điểm AI & retry 1 lần) |
-| **Fallback tắt nghe / nói** | Listening ➔ `RecallFromMeaning` | Listening ➔ `RecallFromMeaning` | Listening ➔ `RecallFromMeaning` | Listening ➔ `RecallFromMeaning`; Speaking ➔ `TypeInsteadOfSpeaking` |
-| **Sửa sai tại chỗ (`NearMiss`)** | Trong `Learning` hoặc `IsRemediation` | Trong `Learning` hoặc `IsRemediation` (Stage 2 Review) | Có (Text typing) | Có (cả Text typing & 1 lần thử nói lại khi `NeedsPractice`) |
-| **Ghi nhận SRS (cho Review)** | SM-2 toàn phiên khi từ hoàn thành (`CalculateSm2Grade`) | `InitialRecallRecorder` tại Stage 0 (`InitialRecallGradingPolicy` v2) | Dùng chung Review v2 (`ReviewQuestionFlowPolicy`), nhưng `InitialRecallRecorder` chỉ capture khi `FlowVersion == 2` | Dùng chung Review v2 (`ReviewQuestionFlowPolicy`), `InitialRecallRecorder` chỉ capture khi `FlowVersion == 2` |
-| **Metrics tiến độ từ vựng** | Legacy: `TotalAttempt`, `CorrectAttempt`, `CorrectCount`, `WrongCount` | Versioned: `LearningPractice*` (Learning) / `Remediation*` (Review Stage 2) | Versioned: `LearningPractice*` | Versioned: `LearningPractice*` |
+| Tiêu chí | v1 (`Legacy`) | v2 (`Current`) | v3 (`Adaptive`) | v4 (`AdaptiveWithSpeaking`) | v5 (`AdaptiveV5`) |
+|---|---|---|---|---|---|
+| **Hằng số** | `Legacy` (`1`) | `Current` (`2`) | `Adaptive` (`3`) | `AdaptiveWithSpeaking` (`4`) | `AdaptiveV5` (`5`) |
+| **IsVersioned()** | `false` | `true` | `true` | `true` | `true` |
+| **Tách Learning / Review** | Không (dùng chung 1 policy) | Có (`Learning`: 4, `Review`: 3) | `Learning`: 5, `Review`: fallback v2 (3) | `Learning`: 6, `Review`: fallback v2 (3) | `Learning`: 6, `Review`: fallback v2 (3) |
+| **Pre-Test đầu vào** | Không | Không | Đúng `<= 5s` hoàn thành ngay | Đúng `<= 5s` hoàn thành ngay | **Siết chặt**: `<= 5s` ➔ Stage 4 `Listening`; chậm/hint ➔ Stage 3 `FillInContext` |
+| **Thứ tự Scaffolding** | Tuyến tính (`+1 / -1`) | Tuyến tính (`+1 / -1`) | `FillInContext (2)` trước `MeaningFromWord (3)` | Như v3 + `Speaking (5)` | **`MeaningFromWord (2)` trước `FillInContext (3)`** |
+| **Che `Meaning` DTO** | Có gửi `Meaning` | Có gửi `Meaning` | Có gửi `Meaning` | Có gửi `Meaning` | **Ẩn `Meaning = null`** khi `MeaningFromWord` chưa reveal |
+| **Phát âm (`Speaking`)** | Không | Không | Không | Có (Stage 5, AI & retry 1 lần) | Có (Stage 5, AI & retry 1 lần) |
+| **Interleaving Retry** | Tĩnh (`DefaultRetrySpacing = 2`) | Tĩnh (`2`) | Tĩnh (`2`) | Tĩnh (`2`) | **Dynamic Expanding** (`1 / 2 / 4` theo streak `AnswerRecord`) |
+| **`BonusChallenge` `WrongWord`** | Chấm thủ công | Chấm thủ công | Chấm thủ công | Chấm thủ công | **Tự động sinh** MCQ tương phản + chống farm |
+| **Fallback tắt nghe / nói** | Listening ➔ `RecallFromMeaning` | Listening ➔ `RecallFromMeaning` | Listening ➔ `RecallFromMeaning` | Listening ➔ `RecallFromMeaning`; Speaking ➔ `TypeInsteadOfSpeaking` | Như v4 |
+| **Sửa sai tại chỗ (`NearMiss`)** | Trong `Learning` hoặc `IsRemediation` | Trong `Learning` hoặc `IsRemediation` | Có (Text typing) | Có (Text typing & 1 lần `NeedsPractice`) | Như v4 |
+| **Ghi nhận SRS (`Review`)** | SM-2 cuối từ (`CalculateSm2Grade`) | `InitialRecallRecorder` tại Stage 0 | Dùng Review v2 (`InitialRecallRecorder` chỉ capture khi `FlowVersion == 2`) | Dùng Review v2 | Dùng Review v2 |
 
 Các tệp nguồn chính:
 - [QuestionFlowVersions.cs](../WordSoul.Application/Learning/QuestionFlow/QuestionFlowVersions.cs)
 - [QuestionFlowResolver.cs](../WordSoul.Application/Learning/QuestionFlow/QuestionFlowResolver.cs)
+- [AdaptiveLearningV5FlowPolicy.cs](../WordSoul.Application/Learning/QuestionFlow/AdaptiveLearningV5FlowPolicy.cs)
 - [FlowStep.cs](../WordSoul.Application/Learning/QuestionFlow/FlowStep.cs)
 - [LearningSessionService.cs](../WordSoul.Application/Services/LearningSessionService.cs)
 
@@ -296,12 +298,12 @@ Khi gọi `GET /api/learning-sessions/{sessionId}/questions` ([`QuestionInterlea
 
 ## 5. Tương thích Ngược & Lưu ý Mở rộng Version
 
-1. **Không sửa policy đã phát hành**: các phiên v1, v2, v3, v4 đang còn trong DB phải giữ nguyên cấu trúc stage (`TotalStages` và ý nghĩa `CurrentStageIndex`) vì `SessionVocabulary.CurrentStageIndex` được lưu dạng số nguyên.
-2. **Checklist khi thêm `FlowVersion` mới (`>= 5`)**:
+1. **Không sửa policy đã phát hành**: các phiên v1, v2, v3, v4, v5 đang còn trong DB phải giữ nguyên cấu trúc stage (`TotalStages` và ý nghĩa `CurrentStageIndex`) vì `SessionVocabulary.CurrentStageIndex` được lưu dạng số nguyên.
+2. **Checklist khi thêm `FlowVersion` mới (`>= 6`)**:
    - Khai báo hằng số mới trong `QuestionFlowVersions` và cập nhật `QuestionFlowVersions.IsVersioned(...)`.
-   - Tạo policy mới triển khai `IQuestionFlowPolicy` (hoặc `IAdaptiveFlowPolicy`) và đăng ký trong `QuestionFlowResolver`.
+   - Tạo policy mới triển khai `IQuestionFlowPolicy` (hoặc `IAdaptiveFlowPolicy`) và đăng ký trong `QuestionFlowResolver` / `Program.cs`.
    - Kiểm tra điều kiện tại `InitialRecallRecorder.Capture(...)` nếu thay đổi `FlowVersion` áp dụng cho `SessionType.Review` (hiện đang kiểm tra `session.FlowVersion == QuestionFlowVersions.Current`).
-   - Cập nhật giá trị gán mặc định tại `CreateSessionAsync` (hiện `Learning -> 5` khi chuyển sang v5, `Review -> 2`).
+   - Cập nhật giá trị gán mặc định tại `CreateSessionAsync` (hiện `Learning -> 5`, `Review -> 2`).
 
 ---
 

@@ -149,4 +149,59 @@ public class QuestionInterleaverTests
 
         interleaved.Select(q => q.VocabularyId).Should().ContainInOrder(1, 2, 3);
     }
+
+    [Fact]
+    public void ComputeDynamicRetrySpacings_AdjustsByStreakAndIgnoresBonusChallenges()
+    {
+        var baseTime = new DateTime(2026, 11, 26, 10, 0, 0, DateTimeKind.Utc);
+        var records = new List<WordSoul.Domain.Entities.AnswerRecord>
+        {
+            // Vocab 1: 2 consecutive failures -> struggling spacing 1
+            new() { VocabularyId = 1, Answer = "x", IsCorrect = false, Outcome = AnswerOutcome.Forgotten, QuestionPhase = QuestionPhase.PreTest, CreatedAt = baseTime },
+            new() { VocabularyId = 1, Answer = "y", IsCorrect = false, Outcome = AnswerOutcome.WrongWord, QuestionPhase = QuestionPhase.GuidedRecall, CreatedAt = baseTime.AddSeconds(10) },
+            // BonusChallenge correct on Vocab 1 should NOT reset streak
+            new() { VocabularyId = 1, Answer = "word_1", IsCorrect = true, Outcome = AnswerOutcome.Correct, QuestionPhase = QuestionPhase.BonusChallenge, CreatedAt = baseTime.AddSeconds(15) },
+
+            // Vocab 2: 1 trailing failure after earlier success -> default spacing 2
+            new() { VocabularyId = 2, Answer = "word_2", IsCorrect = true, Outcome = AnswerOutcome.Correct, QuestionPhase = QuestionPhase.PreTest, CreatedAt = baseTime },
+            new() { VocabularyId = 2, Answer = "bad", IsCorrect = false, Outcome = AnswerOutcome.Forgotten, QuestionPhase = QuestionPhase.GuidedRecall, CreatedAt = baseTime.AddSeconds(20) },
+
+            // Vocab 3: failed once, then succeeded -> expanded spacing 4
+            new() { VocabularyId = 3, Answer = "bad", IsCorrect = false, Outcome = AnswerOutcome.WrongWord, QuestionPhase = QuestionPhase.PreTest, CreatedAt = baseTime },
+            new() { VocabularyId = 3, Answer = "word_3", IsCorrect = true, Outcome = AnswerOutcome.Correct, QuestionPhase = QuestionPhase.Recognition, CreatedAt = baseTime.AddSeconds(30) },
+
+            // Vocab 4: clean success only -> omitted (normal queue)
+            new() { VocabularyId = 4, Answer = "word_4", IsCorrect = true, Outcome = AnswerOutcome.Correct, QuestionPhase = QuestionPhase.Study, CreatedAt = baseTime }
+        };
+
+        var spacings = QuestionInterleaver.ComputeDynamicRetrySpacings(records);
+
+        spacings[1].Should().Be(QuestionInterleaver.StrugglingRetrySpacing);
+        spacings[2].Should().Be(QuestionInterleaver.DefaultRetrySpacing);
+        spacings[3].Should().Be(QuestionInterleaver.ExpandingRetrySpacing);
+        spacings.Should().NotContainKey(4);
+    }
+
+    [Fact]
+    public void InterleaveWithDynamicSpacing_SchedulesExpandingIntervalsCleanly()
+    {
+        var questions = Enumerable.Range(1, 10)
+            .Select(id => CreateQuestion(id, QuestionType.FillInBlank, QuestionPhase.GuidedRecall))
+            .ToList();
+
+        // Vocab 8 struggling (spacing 1), Vocab 9 failed once (spacing 2), Vocab 10 recovered (spacing 4)
+        var spacings = new Dictionary<int, int>
+        {
+            [8] = 1,
+            [9] = 2,
+            [10] = 4
+        };
+
+        var result = QuestionInterleaver.InterleaveWithDynamicSpacing(questions, spacings);
+
+        result.Select(q => q.VocabularyId).Should().ContainInOrder(
+            1, 8,
+            2, 3, 9,
+            4, 5, 6, 7, 10);
+    }
 }

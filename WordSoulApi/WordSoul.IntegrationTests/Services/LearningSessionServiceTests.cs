@@ -113,8 +113,25 @@ namespace WordSoul.IntegrationTests.Services
 
             var questions = (await service.GetSessionQuestionsAsync(user.Id, created.Id)).ToList();
             questions.Select(q => q.VocabularyId).Should().Equal(pear.Id, apple.Id);
-            questions[0].Word.Should().Be("pear");
+            questions[0].QuestionType.Should().Be(QuestionType.MultipleChoice);
+            questions[0].Word.Should().BeNull();
             questions[0].Meaning.Should().Be("set pear");
+            questions[0].Options.Should().Contain("pear");
+            questions[0].Options.Should().NotContain("edited");
+
+            var answer = await service.SubmitAnswerAsync(user.Id, created.Id, new SubmitAnswerRequestDto
+            {
+                SubmissionId = Guid.NewGuid(),
+                VocabularyId = pear.Id,
+                QuestionType = QuestionType.MultipleChoice,
+                Variant = QuestionVariant.WordFromMeaning,
+                Answer = "pear",
+                ResponseTimeSeconds = 2.0,
+                HintCount = 0
+            });
+            answer.IsCorrect.Should().BeTrue();
+            answer.CorrectAnswer.Should().Be("pear");
+            answer.NewStageIndex.Should().Be(4);
             var item = await _context.SessionVocabularies.SingleAsync(
                 v => v.LearningSessionId == created.Id && v.VocabularyId == pear.Id);
             var snapshot = VocabularyContentSnapshot.Deserialize(item.ContentSnapshotJson)!;
@@ -916,7 +933,8 @@ namespace WordSoul.IntegrationTests.Services
                 new LearningQuestionFlowPolicy(),
                 new ReviewQuestionFlowPolicy(),
                 new AdaptiveLearningFlowPolicy(),
-                new AdaptiveSpeakingLearningFlowPolicy());
+                new AdaptiveSpeakingLearningFlowPolicy(),
+                new AdaptiveLearningV5FlowPolicy());
 
         private static IInitialRecallRecorder CreateInitialRecallRecorder() =>
             new InitialRecallRecorder(new InitialRecallGradingPolicy());
@@ -1224,7 +1242,7 @@ namespace WordSoul.IntegrationTests.Services
             created.TotalStageSteps.Should().Be(18);
             created.ProgressPercent.Should().Be(0.0);
 
-            // Fast PreTest on w1 completes w1 immediately (6/18 steps = 33.3%)
+            // Fast PreTest on w1 in AdaptiveV5 advances w1 to Stage 4 Listening (4/18 steps = 22.2%, 0/3 words)
             var step1 = await service.SubmitAnswerAsync(user.Id, created.Id, new SubmitAnswerRequestDto
             {
                 SubmissionId = Guid.NewGuid(),
@@ -1235,13 +1253,29 @@ namespace WordSoul.IntegrationTests.Services
                 ResponseTimeSeconds = 2.0,
                 HintCount = 0
             });
-            step1.CompletedVocabularies.Should().Be(1);
+            step1.CompletedVocabularies.Should().Be(0);
             step1.TotalVocabularies.Should().Be(3);
-            step1.CompletedStageSteps.Should().Be(6);
+            step1.CompletedStageSteps.Should().Be(4);
             step1.TotalStageSteps.Should().Be(18);
-            step1.ProgressPercent.Should().Be(33.3);
+            step1.ProgressPercent.Should().Be(22.2);
 
-            // Wrong PreTest on w2 moves w2 from Stage 0 -> Stage 1 (Study): steps = 7/18 = 38.9%
+            // Listening pass on w1 advances w1 to Stage 5 Speaking (5/18 steps = 27.8%)
+            var step1Listen = await service.SubmitAnswerAsync(user.Id, created.Id, new SubmitAnswerRequestDto
+            {
+                SubmissionId = Guid.NewGuid(),
+                VocabularyId = w1.Id,
+                QuestionType = QuestionType.Listening,
+                Variant = QuestionVariant.ListenAndType,
+                Answer = "ephemeral",
+                ResponseTimeSeconds = 2.5,
+                HintCount = 0
+            });
+            step1Listen.NewStageIndex.Should().Be(5);
+            step1Listen.CompletedVocabularies.Should().Be(0);
+            step1Listen.CompletedStageSteps.Should().Be(5);
+            step1Listen.ProgressPercent.Should().Be(27.8);
+
+            // Wrong PreTest on w2 moves w2 from Stage 0 -> Stage 1 (Study): steps = 6/18 = 33.3%
             var step2 = await service.SubmitAnswerAsync(user.Id, created.Id, new SubmitAnswerRequestDto
             {
                 SubmissionId = Guid.NewGuid(),
@@ -1252,20 +1286,20 @@ namespace WordSoul.IntegrationTests.Services
                 ResponseTimeSeconds = 4.0,
                 HintCount = 0
             });
-            step2.CompletedVocabularies.Should().Be(1);
-            step2.CompletedStageSteps.Should().Be(7);
-            step2.ProgressPercent.Should().Be(38.9);
+            step2.CompletedVocabularies.Should().Be(0);
+            step2.CompletedStageSteps.Should().Be(6);
+            step2.ProgressPercent.Should().Be(33.3);
 
             // Simulating browser refresh (GET /api/learning-sessions/{id}) returns identical authoritative state
             _context.ChangeTracker.Clear();
             var hydrated = await service.GetLearningSessionByIdAsync(user.Id, created.Id);
             hydrated.PetId.Should().Be(pet.Id);
             hydrated.CatchRate.Should().Be(step2.CatchRate);
-            hydrated.CompletedVocabularies.Should().Be(1);
+            hydrated.CompletedVocabularies.Should().Be(0);
             hydrated.TotalVocabularies.Should().Be(3);
-            hydrated.CompletedStageSteps.Should().Be(7);
+            hydrated.CompletedStageSteps.Should().Be(6);
             hydrated.TotalStageSteps.Should().Be(18);
-            hydrated.ProgressPercent.Should().Be(38.9);
+            hydrated.ProgressPercent.Should().Be(33.3);
         }
 
         [Fact]

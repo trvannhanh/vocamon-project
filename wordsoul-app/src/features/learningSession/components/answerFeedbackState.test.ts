@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isAnswerSubmissionLocked } from "./answerFeedbackState";
+import { QuestionPhaseEnum, QuestionTypeEnum, QuestionVariantEnum, type QuizQuestionDto } from "../../../types/LearningSessionDto";
+import { applyRevealedAnswerToQuestion, isAnswerSubmissionLocked } from "./answerFeedbackState";
 
 describe("isAnswerSubmissionLocked", () => {
   it("keeps input unlocked during near-miss immediate retry", () => {
@@ -15,5 +16,41 @@ describe("isAnswerSubmissionLocked", () => {
 
   it("keeps input unlocked in idle state", () => {
     expect(isAnswerSubmissionLocked(false, false, null)).toBe(false);
+  });
+});
+
+describe("applyRevealedAnswerToQuestion", () => {
+  it("reveals Vietnamese meaning without overwriting the English word on MeaningFromWord", () => {
+    const question: QuizQuestionDto = {
+      vocabularyId: 10,
+      questionType: QuestionTypeEnum.MultipleChoice,
+      phase: QuestionPhaseEnum.Recognition,
+      variant: QuestionVariantEnum.MeaningFromWord,
+      revealsAnswer: false,
+      countsAsRecall: true,
+      questionPrompt: "apple",
+    };
+
+    applyRevealedAnswerToQuestion(question, "Quả táo");
+
+    expect(question.word).toBe("apple");
+    expect(question.meaning).toBe("Quả táo");
+  });
+
+  it("reveals target English word for standard recall variants", () => {
+    const question: QuizQuestionDto = {
+      vocabularyId: 11,
+      questionType: QuestionTypeEnum.FillInBlank,
+      phase: QuestionPhaseEnum.GuidedRecall,
+      variant: QuestionVariantEnum.FillInContext,
+      revealsAnswer: false,
+      countsAsRecall: true,
+      meaning: "Quả chuối",
+    };
+
+    applyRevealedAnswerToQuestion(question, "banana");
+
+    expect(question.word).toBe("banana");
+    expect(question.meaning).toBe("Quả chuối");
   });
 });

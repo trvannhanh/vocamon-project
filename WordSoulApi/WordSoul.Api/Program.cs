@@ -353,6 +353,7 @@ builder.Services.AddSingleton<LearningQuestionFlowPolicy>();
 builder.Services.AddSingleton<ReviewQuestionFlowPolicy>();
 builder.Services.AddSingleton<AdaptiveLearningFlowPolicy>();
 builder.Services.AddSingleton<AdaptiveSpeakingLearningFlowPolicy>();
+builder.Services.AddSingleton<AdaptiveLearningV5FlowPolicy>();
 builder.Services.AddSingleton<IQuestionFlowResolver, QuestionFlowResolver>();
 builder.Services.AddSingleton<IInitialRecallGradingPolicy, InitialRecallGradingPolicy>();
 builder.Services.AddScoped<IInitialRecallRecorder, InitialRecallRecorder>();
