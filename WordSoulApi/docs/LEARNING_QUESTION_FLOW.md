@@ -1,0 +1,304 @@
+# Luồng Câu hỏi Phiên học & Ôn tập (FlowVersion v1 – v4)
+
+Tài liệu kỹ thuật tổng hợp kiến trúc và hành vi runtime của **Question Flow Engine** trong phân hệ học từ vựng (`M03`), đối chiếu trực tiếp mã nguồn `WordSoul.Domain`, `WordSoul.Application`, `WordSoul.Api` và `wordsoul-app`.
+
+> **Lưu ý về phân biệt tài liệu**: Thư mục [specs/03-phien-hoc-va-kiem-tra/](./specs/03-phien-hoc-va-kiem-tra/README.md) lưu các bản đặc tả phân tích ban đầu (ví dụ mã khái niệm `FLOW_NEW_v1.0` trong `THIET-KE-PHIEN-BAN-HOA-LUONG-CAU-HOI.md`). Tài liệu này mô tả **hành vi thực thi thực tế** của `LearningSession.FlowVersion` từ `1` đến `4`.
+
+---
+
+## 1. Kiến trúc Điều phối & Nguyên tắc Pinning
+
+Mỗi `LearningSession` lưu một số nguyên `FlowVersion` tại thời điểm khởi tạo và **giữ cố định suốt vòng đời phiên** (*Flow Version Pinning*). Nhờ đó, khi hệ thống nâng cấp mặc định lên phiên bản mới, các phiên đang học dở (`IsCompleted = false`) vẫn tiếp tục chạy theo đúng policy cũ cho tới khi kết thúc.
+
+### Khởi tạo mặc định hiện tại (`LearningSessionService.CreateSessionAsync`)
+
+| Loại phiên (`SessionType`) | `FlowVersion` được gán khi tạo mới | Hằng số `QuestionFlowVersions` | Policy thực thi qua `QuestionFlowResolver` |
+|---|---|---|---|
+| **Learning** (Học mới) | **`4`** | `AdaptiveWithSpeaking` | `AdaptiveSpeakingLearningFlowPolicy` (6 stages) |
+| **Review** (Ôn tập) | **`2`** | `Current` | `ReviewQuestionFlowPolicy` (3 stages) |
+| Legacy fallback trên Entity | **`1`** | `Legacy` | `LegacyQuestionFlowPolicy` (4 stages) |
+
+### Bảng so sánh nhanh qua các Version
+
+| Tiêu chí | v1 (`Legacy`) | v2 (`Current`) | v3 (`Adaptive`) | v4 (`AdaptiveWithSpeaking`) |
+|---|---|---|---|---|
+| **Hằng số** | `QuestionFlowVersions.Legacy` (`1`) | `QuestionFlowVersions.Current` (`2`) | `QuestionFlowVersions.Adaptive` (`3`) | `QuestionFlowVersions.AdaptiveWithSpeaking` (`4`) |
+| **IsVersioned()** | `false` | `true` | `true` | `true` |
+| **Tách Learning / Review** | Không (dùng chung 1 policy) | Có (`Learning`: 4, `Review`: 3) | `Learning`: 5, `Review`: fallback v2 (3) | `Learning`: 6, `Review`: fallback v2 (3) |
+| **Pre-Test đầu vào** | Không | Không | Có (Stage 0: `MultipleChoice` / `PreTest`) | Có (Stage 0: `MultipleChoice` / `PreTest`) |
+| **Nhảy cóc (Fast-Track)** | Không (luôn đi tuần tự `+1`) | Không (luôn đi tuần tự `+1`) | Có (`PreTest <= 5s`, `GuidedRecall <= 8s`) | Có (như v3) |
+| **Biến thể (`QuestionVariant`)** | Mặc định (`WordFromMeaning`) | Mặc định (`WordFromMeaning`) | Phân hóa rõ từng stage + MCQ đảo chiều | Kế thừa v3 + thêm `SpeakWord` (`40`) |
+| **Phát âm (`Speaking`)** | Không | Không | Không | Có (Stage 5 `Speaking`, chấm điểm AI & retry 1 lần) |
+| **Fallback tắt nghe / nói** | Listening ➔ `RecallFromMeaning` | Listening ➔ `RecallFromMeaning` | Listening ➔ `RecallFromMeaning` | Listening ➔ `RecallFromMeaning`; Speaking ➔ `TypeInsteadOfSpeaking` |
+| **Sửa sai tại chỗ (`NearMiss`)** | Trong `Learning` hoặc `IsRemediation` | Trong `Learning` hoặc `IsRemediation` (Stage 2 Review) | Có (Text typing) | Có (cả Text typing & 1 lần thử nói lại khi `NeedsPractice`) |
+| **Ghi nhận SRS (cho Review)** | SM-2 toàn phiên khi từ hoàn thành (`CalculateSm2Grade`) | `InitialRecallRecorder` tại Stage 0 (`InitialRecallGradingPolicy` v2) | Dùng chung Review v2 (`ReviewQuestionFlowPolicy`), nhưng `InitialRecallRecorder` chỉ capture khi `FlowVersion == 2` | Dùng chung Review v2 (`ReviewQuestionFlowPolicy`), `InitialRecallRecorder` chỉ capture khi `FlowVersion == 2` |
+| **Metrics tiến độ từ vựng** | Legacy: `TotalAttempt`, `CorrectAttempt`, `CorrectCount`, `WrongCount` | Versioned: `LearningPractice*` (Learning) / `Remediation*` (Review Stage 2) | Versioned: `LearningPractice*` | Versioned: `LearningPractice*` |
+
+Các tệp nguồn chính:
+- [QuestionFlowVersions.cs](../WordSoul.Application/Learning/QuestionFlow/QuestionFlowVersions.cs)
+- [QuestionFlowResolver.cs](../WordSoul.Application/Learning/QuestionFlow/QuestionFlowResolver.cs)
+- [FlowStep.cs](../WordSoul.Application/Learning/QuestionFlow/FlowStep.cs)
+- [LearningSessionService.cs](../WordSoul.Application/Services/LearningSessionService.cs)
+
+---
+
+## 2. Tham chiếu Domain Enums
+
+Các giá trị số được lưu bền vững trong DB (`AnswerRecord`, `LearningSession`) và trao đổi qua DTO.
+
+### 2.1. `QuestionType` ([QuestionType.cs](../WordSoul.Domain/Enums/QuestionType.cs))
+
+| Giá trị | Tên Enum | Mục đích |
+|---|---|---|
+| `0` | `Flashcard` | Thẻ học ghi nhớ / xem lại đáp án |
+| `1` | `FillInBlank` | Tự luận điền từ vào ngữ cảnh hoặc từ gợi ý nghĩa |
+| `2` | `MultipleChoice` | Trắc nghiệm 4 lựa chọn |
+| `3` | `Listening` | Nghe phát âm và gõ lại từ |
+| `4` | `Speaking` | Ghi âm đọc từ và chấm điểm phát âm |
+
+### 2.2. `QuestionVariant` ([QuestionVariant.cs](../WordSoul.Domain/Enums/QuestionVariant.cs))
+
+| Giá trị | Tên Enum | Ngữ cảnh sử dụng |
+|---|---|---|
+| `0` | `WordFromMeaning` | Xem nghĩa tiếng Việt ➔ chọn/nhập từ tiếng Anh (mặc định v1, v2, Stage 0 PreTest v3/v4) |
+| `1` | `MeaningFromWord` | MCQ đảo chiều: xem từ tiếng Anh ➔ chọn nghĩa tiếng Việt (Stage 3 v3/v4) |
+| `10` | `FillInContext` | Điền từ vào câu ví dụ khuyết (`Description` thay từ bằng `___`) (Stage 2 v3/v4) |
+| `11` | `FillWithFirstLetter` | Hỗ trợ render gợi ý chữ cái đầu (`BuildFirstLetterHint`) |
+| `20` | `ListenAndType` | Nghe audio mẫu và gõ từ (Stage 4 v3/v4) |
+| `21` | `RecallFromMeaning` | Fallback của `Listening` (`FillInBlank`) khi người dùng bật "Không thể nghe lúc này" |
+| `22` | `TypeInsteadOfSpeaking` | Fallback của `Speaking` (`FillInBlank`) khi bật "Không thể phát âm lúc này" hoặc server tắt pronunciation |
+| `30` | `StandardFlashcard` | Flashcard tiêu chuẩn trong v3/v4 |
+| `40` | `SpeakWord` | Đọc to từ tiếng Anh theo mẫu (Stage 5 v4) |
+
+### 2.3. `QuestionPhase` ([QuestionPhase.cs](../WordSoul.Domain/Enums/QuestionPhase.cs)) & `AnswerOutcome` ([AnswerOutcome.cs](../WordSoul.Domain/Enums/AnswerOutcome.cs))
+
+- **`QuestionPhase`**: `Study = 0`, `GuidedRecall = 1`, `Recognition = 2`, `ProductiveRecall = 3`, `InitialRecall = 4`, `Feedback = 5`, `CorrectiveRecall = 6`, `PreTest = 7`, `BonusChallenge = 8`.
+- **`AnswerOutcome`**: `Correct = 0`, `NearMiss = 1` (gõ gần đúng theo Levenshtein hoặc phát âm `NEEDS_PRACTICE`), `WrongWord = 2` (gõ nhầm từ khác trong cùng phiên), `Forgotten = 3` (sai hoàn toàn / chưa đạt).
+
+---
+
+## 3. Chi tiết Luồng Câu hỏi theo Version
+
+### 3.1. Version 1 — `Legacy` (`FlowVersion = 1`)
+
+- **Policy**: [`LegacyQuestionFlowPolicy`](../WordSoul.Application/Learning/QuestionFlow/LegacyQuestionFlowPolicy.cs) (`TotalStages = 4`)
+- **Áp dụng**: cả `SessionType.Learning` và `SessionType.Review` có `FlowVersion = 1`.
+
+| Stage (`CurrentStageIndex`) | `QuestionType` | `QuestionPhase` | `Variant` | `RevealsAnswer` | `CountsAsRecall` | `IsRemediation` | Khi Đúng | Khi Sai |
+|---|---|---|---|---|---|---|---|---|
+| `0` | `Flashcard` (`0`) | `Study` (`0`) | `WordFromMeaning` (`0`) | `true` | `false` | `false` | ➔ Stage `1` | ➔ Stage `0` |
+| `1` | `FillInBlank` (`1`) | `GuidedRecall` (`1`) | `WordFromMeaning` (`0`) | `false` | `true` | `true` | ➔ Stage `2` | ➔ Stage `0` |
+| `2` | `MultipleChoice` (`2`) | `Recognition` (`2`) | `WordFromMeaning` (`0`) | `false` | `true` | `true` | ➔ Stage `3` | ➔ Stage `1` |
+| `3` | `Listening` (`3`) | `ProductiveRecall` (`3`) | `WordFromMeaning` (`0`) | `false` | `true` | `true` | **Hoàn thành** (`IsCompleted = true`, Stage `4`) | ➔ Stage `2` |
+
+```mermaid
+flowchart LR
+    S0["Stage 0: Flashcard (Study)"] -->|Tiep tuc| S1["Stage 1: FillInBlank (GuidedRecall)"]
+    S1 -->|Dung| S2["Stage 2: MultipleChoice (Recognition)"]
+    S1 -->|Sai| S0
+    S2 -->|Dung| S3["Stage 3: Listening (ProductiveRecall)"]
+    S2 -->|Sai| S1
+    S3 -->|Dung| Done(["Hoan thanh tu (Stage 4)"])
+    S3 -->|Sai| S2
+```
+
+**Đặc điểm v1**:
+- Quy tắc chuyển stage đơn giản: đúng `stage + 1` (hoàn thành khi `>= 4`), sai `Math.Max(0, stage - 1)`.
+- Với phiên `Review` v1: chỉ cập nhật SRS khi từ vừa chạm `IsCompleted = true`. Hệ thống tổng hợp tất cả `AnswerRecord` của từ trong phiên qua `CalculateSm2Grade`:
+  - `wrongAttempts = Math.Max(0, attemptCount - TotalStages)`.
+  - Đúng: `wrongAttempts == 0 && avgResponseTime <= 5 && totalHints == 0` ➔ `5`; `wrongAttempts == 0 && avgResponseTime <= 10` ➔ `4`; `wrongAttempts <= 1` ➔ `3`; `wrongAttempts == 2` ➔ `2`; `>= 3` ➔ `1`.
+  - Chưa hoàn thành (`!isCorrect`): `totalHints > 0 ? 1 : 0`.
+
+---
+
+### 3.2. Version 2 — `Current` (`FlowVersion = 2`)
+
+Version 2 tách rạch ròi giữa **Học mới (`Learning`)** và **Ôn tập (`Review`)**, đồng thời cô lập bằng chứng gợi nhớ đầu tiên (`InitialRecall`) khỏi các vòng luyện sửa sai.
+
+#### Nhánh A: Phiên Học mới (`SessionType.Learning`, `FlowVersion = 2`)
+
+- **Policy**: [`LearningQuestionFlowPolicy`](../WordSoul.Application/Learning/QuestionFlow/LearningQuestionFlowPolicy.cs) (`TotalStages = 4`)
+- Trình tự 4 stage giống v1 (`Flashcard` ➔ `FillInBlank` ➔ `MultipleChoice` ➔ `Listening`) và quy tắc `+1 / -1` tương tự, **khác ở 2 điểm**:
+  1. Tất cả các bước đều đặt `IsRemediation = false`.
+  2. Vì `QuestionFlowVersions.IsVersioned(2) == true`, các bước `CountsAsRecall = true` ghi vào `LearningPracticeAttemptCount` / `LearningPracticeSuccessCount` thay vì bộ đếm legacy.
+
+#### Nhánh B: Phiên Ôn tập (`SessionType.Review`, `FlowVersion = 2` — Mặc định Review hiện tại)
+
+- **Policy**: [`ReviewQuestionFlowPolicy`](../WordSoul.Application/Learning/QuestionFlow/ReviewQuestionFlowPolicy.cs) (`TotalStages = 3`, được tái sử dụng cho `SessionType.Review` cả ở `FlowVersion = 2, 3, 4`).
+
+| Stage (`CurrentStageIndex`) | `QuestionType` | `QuestionPhase` | `Variant` | `RevealsAnswer` | `CountsAsRecall` | `IsRemediation` | Khi Đúng | Khi Sai |
+|---|---|---|---|---|---|---|---|---|
+| `0` | `FillInBlank` (`1`) | `InitialRecall` (`4`) | `WordFromMeaning` (`0`) | `false` | `true` | `false` | **Hoàn thành** (`IsCompleted = true`, Stage `3`) | ➔ Stage `1` |
+| `1` | `Flashcard` (`0`) | `Feedback` (`5`) | `WordFromMeaning` (`0`) | `true` | `false` | `true` | ➔ Stage `2` | ➔ Stage `2` |
+| `2` | `Listening` (`3`) | `CorrectiveRecall` (`6`) | `WordFromMeaning` (`0`) | `false` | `true` | `true` | **Hoàn thành** (`IsCompleted = true`, Stage `3`) | ➔ Stage `1` |
+
+```mermaid
+flowchart TD
+    R0["Stage 0: FillInBlank (InitialRecall)"] -->|Dung| RDone(["Hoan thanh tu (Stage 3)"])
+    R0 -->|Sai| R1["Stage 1: Flashcard (Feedback)"]
+    R0 -.->|"Capture 1 lan duy nhat"| SRS[("InitialRecallRecorder -> SRS SM-2")]
+    R1 -->|Da xem lai| R2["Stage 2: Listening (CorrectiveRecall)"]
+    R2 -->|Dung| RDone
+    R2 -->|Sai| R1
+```
+
+**Chính sách SRS của Review v2** ([`InitialRecallRecorder.cs`](../WordSoul.Application/Learning/InitialRecall/InitialRecallRecorder.cs) & [`InitialRecallGradingPolicy.cs`](../WordSoul.Application/Learning/InitialRecall/InitialRecallGradingPolicy.cs)):
+- Chỉ capture **duy nhất 1 lần** ngay khi trả lời Stage 0 (`session.Type == Review && session.FlowVersion == 2 && flowStep.Phase == InitialRecall && StageIndexBefore == 0`).
+- Bảng quy đổi điểm SM-2 (`InitialRecallGradingPolicy`, `Version = 2`):
+  - Sai (`!isCorrect`) ➔ `0` (`FailedInitialRecall`)
+  - Đúng, `hintCount == 0 && responseTimeSeconds <= 5` ➔ `5` (`FastUnaidedRecall`)
+  - Đúng, `hintCount == 0 && responseTimeSeconds <= 10` ➔ `4` (`HesitantUnaidedRecall`)
+  - Đúng các trường hợp còn lại (dùng gợi ý hoặc `> 10s`) ➔ `3` (`DifficultOrAssistedRecall`)
+- Nếu sai ở Stage 0, từ đi sang Stage 1 (`Feedback`) rồi Stage 2 (`CorrectiveRecall`) để củng cố. Các bước sửa sai này ghi vào `RemediationAttemptCount` / `RemediationSuccessCount` và **không bao giờ ghi đè** điểm SRS đã chốt tại Stage 0.
+- Lưu ý: ở Stage 0 (`IsRemediation == false`, `SessionType.Review`), `isNearMissRetry` là `false` nên gõ nhầm nhẹ ngay lần đầu trong phiên ôn vẫn tính là chưa nhớ và đưa sang Stage 1 xem lại; còn khi vào Stage 2 (`IsRemediation == true`), người dùng được phép thử lại tại chỗ nếu `NearMiss`.
+
+---
+
+### 3.3. Version 3 — `Adaptive` (`FlowVersion = 3`)
+
+- **Policy (`Learning`)**: [`AdaptiveLearningFlowPolicy`](../WordSoul.Application/Learning/QuestionFlow/AdaptiveLearningFlowPolicy.cs) (`TotalStages = 5`)
+- **Policy (`Review`)**: Fallback về `ReviewQuestionFlowPolicy` (`TotalStages = 3`).
+- **Mục tiêu**: Kiểm tra kiến thức sẵn có bằng Pre-Test ở Stage 0, rút ngắn lộ trình khi người học phản xạ nhanh không cần gợi ý, và đảo chiều câu hỏi trắc nghiệm ở Stage 3 (`MeaningFromWord`).
+
+| Stage | `QuestionType` | `QuestionPhase` | `Variant` | `RevealsAnswer` | `CountsAsRecall` | Điều kiện & Chuyển tiếp |
+|---|---|---|---|---|---|---|
+| `0` | `MultipleChoice` (`2`) | `PreTest` (`7`) | `WordFromMeaning` (`0`) | `false` | `true` | Đúng & `t <= 5.0s` & `hint == 0` ➔ **Hoàn thành** (`Stage 5`); Đúng nhưng `> 5.0s` hoặc `hint > 0` ➔ **Stage `4`**; Sai ➔ **Stage `1`** |
+| `1` | `Flashcard` (`0`) | `Study` (`0`) | `StandardFlashcard` (`30`) | `true` | `false` | Luôn sang **Stage `2`** |
+| `2` | `FillInBlank` (`1`) | `GuidedRecall` (`1`) | `FillInContext` (`10`) | `false` | `true` | Đúng & `t <= 8.0s` & `hint == 0` ➔ Nhảy thẳng **Stage `4`**; Đúng còn lại ➔ **Stage `3`**; Sai ➔ Lùi **Stage `1`** |
+| `3` | `MultipleChoice` (`2`) | `Recognition` (`2`) | `MeaningFromWord` (`1`) | `false` | `true` | Đúng ➔ **Stage `4`**; Sai ➔ Lùi **Stage `2`** |
+| `4` | `Listening` (`3`) | `ProductiveRecall` (`3`) | `ListenAndType` (`20`) | `false` | `true` | Đúng ➔ **Hoàn thành** (`Stage 5`); Sai ➔ Lùi **Stage `3`** |
+
+*Hằng số ngưỡng*: `PreTestFastResponseThresholdSeconds = 5.0`, `GuidedRecallFastResponseThresholdSeconds = 8.0`. Tất cả các stage v3 đều có `IsRemediation = false`.
+
+```mermaid
+flowchart TD
+    V3_0["Stage 0: PreTest (MCQ WordFromMeaning)"] -->|"Dung nhanh <= 5s, 0 hint"| V3_Done(["Hoan thanh tu (Stage 5)"])
+    V3_0 -->|"Dung cham > 5s hoac dung hint"| V3_4["Stage 4: Listening (ListenAndType)"]
+    V3_0 -->|"Sai"| V3_1["Stage 1: Flashcard (Study)"]
+    V3_1 -->|"Tiep tuc"| V3_2["Stage 2: FillInBlank (FillInContext)"]
+    V3_2 -->|"Dung nhanh <= 8s, 0 hint"| V3_4
+    V3_2 -->|"Dung cham hoac dung hint"| V3_3["Stage 3: MCQ Dao chieu (MeaningFromWord)"]
+    V3_2 -->|"Sai"| V3_1
+    V3_3 -->|"Dung"| V3_4
+    V3_3 -->|"Sai"| V3_2
+    V3_4 -->|"Dung"| V3_Done
+    V3_4 -->|"Sai"| V3_3
+```
+
+---
+
+### 3.4. Version 4 — `AdaptiveWithSpeaking` (`FlowVersion = 4`, Mặc định Learning hiện tại)
+
+- **Policy (`Learning`)**: [`AdaptiveSpeakingLearningFlowPolicy`](../WordSoul.Application/Learning/QuestionFlow/AdaptiveSpeakingLearningFlowPolicy.cs) (`TotalStages = 6`)
+- **Policy (`Review`)**: `ReviewQuestionFlowPolicy` (`TotalStages = 3`).
+- **Thay đổi so với v3**: Kế thừa toàn bộ `BaseSteps` (Stage `0..4`) của v3 và mở rộng **Stage 5 (`Speaking` / `SpeakWord`)** ở cuối luồng thông qua hàm lõi dùng chung `AdaptiveLearningFlowPolicy.EvaluateCore(..., hasSpeakingStage: true)`.
+
+| Stage | Điểm khác biệt so với v3 |
+|---|---|
+| `0` (`PreTest`) | Đúng nhanh (`<= 5.0s`, `hint == 0`) vẫn **Hoàn thành ngay** (`Stage 6`); đúng chậm/có hint vẫn nhảy tới Stage `4` (`Listening`), sau đó đi qua Stage `5` (`Speaking`). |
+| `1` – `3` | Giữ nguyên hoàn toàn so với v3. |
+| `4` (`Listening`) | Đúng ➔ Sang **Stage `5` (`Speaking`)** thay vì hoàn thành ngay; Sai ➔ Lùi Stage `3`. |
+| `5` (`Speaking`) | **Mới**: `QuestionType = Speaking (4)`, `Phase = ProductiveRecall (3)`, `Variant = SpeakWord (40)`, `RevealsAnswer = false`, `CountsAsRecall = true`, `IsRemediation = false`. Đúng ➔ **Hoàn thành** (`Stage 6`); Sai ➔ Lùi **Stage `4` (`Listening`)** để nghe lại phát âm mẫu trước khi nói tiếp. |
+
+*Hiển thị prompt cho Stage 5*: Dù `RevealsAnswer = false`, `CreateQuizQuestionDto` đặt `showsPromptWord = revealsAnswer || type == QuestionType.Speaking` để luôn gửi `Word`, `Pronunciation` và `PronunciationUrl` giúp người học nhìn từ, nghe lại mẫu nếu cần và đọc to vào micro.
+
+```mermaid
+flowchart TD
+    V4_0["Stage 0: PreTest (MCQ)"] -->|"Dung nhanh <= 5s, 0 hint"| V4_Done(["Hoan thanh tu (Stage 6)"])
+    V4_0 -->|"Dung cham hoac dung hint"| V4_4["Stage 4: Listening (ListenAndType)"]
+    V4_0 -->|"Sai"| V4_1["Stage 1: Flashcard (Study)"]
+    V4_1 -->|"Tiep tuc"| V4_2["Stage 2: FillInBlank (FillInContext)"]
+    V4_2 -->|"Dung nhanh <= 8s, 0 hint"| V4_4
+    V4_2 -->|"Dung cham hoac dung hint"| V4_3["Stage 3: MCQ Dao chieu (MeaningFromWord)"]
+    V4_2 -->|"Sai"| V4_1
+    V4_3 -->|"Dung"| V4_4
+    V4_3 -->|"Sai"| V4_2
+    V4_4 -->|"Dung"| V4_5["Stage 5: Speaking (SpeakWord)"]
+    V4_4 -->|"Sai"| V4_3
+    V4_5 -->|"Pass (Correct)"| V4_Done
+    V4_5 -.->|"NeedsPractice lan 1 (NearMiss)"| V4_5
+    V4_5 -->|"Khong dat (Forgotten)"| V4_4
+```
+
+---
+
+## 4. Cơ chế Bổ trợ Xuyên suốt Phiên học
+
+### 4.1. Đánh giá Đáp án Text & Sửa sai tại chỗ (`AnswerEvaluator` & `LevenshteinDistance`)
+
+- Chuẩn hóa đầu vào (`AnswerEvaluator.NormalizeAnswer`): chuẩn hóa Unicode `FormKC`, gộp khoảng trắng thừa, so sánh `OrdinalIgnoreCase`.
+- `MultipleChoice` với `Variant = MeaningFromWord` đối chiếu với `vocab.Meaning` (và danh sách `allMeanings` trong phiên); các dạng còn lại đối chiếu với `vocab.Word` (và `allWords`).
+- `Flashcard`: luôn trả về `AnswerOutcome.Correct` (`AcademicCorrect = true`).
+- Với `FillInBlank` và `Listening`, nếu không khớp tuyệt đối:
+  - Kiểm tra `LevenshteinDistance.IsNearMiss` theo độ dài đáp án gốc (`NearMissThreshold`):
+    - Độ dài `<= 3`: ngưỡng `0` (tắt near-miss để tránh nhầm các từ ngắn như `cat` ↔ `car`).
+    - Độ dài `4–5`: cho phép sai tối đa `1` ký tự.
+    - Độ dài `>= 6`: cho phép sai tối đa `2` ký tự.
+  - Nếu không phải `NearMiss`: kiểm tra có khớp với một từ khác trong phiên không ➔ `WrongWord` (kèm `ConfusedWithWord`), ngược lại ➔ `Forgotten`.
+- **Hành vi `isNearMissRetry`**: khi `Outcome == NearMiss` và (`session.Type == Learning` hoặc `flowStep.IsRemediation == true`):
+  - Giữ nguyên `CurrentStageIndex`, `IsCompleted = false`, không phạt `CatchRate`, trả về `AllowImmediateRetry = true` để người học sửa ngay trên ô nhập mà không bị gián đoạn luồng.
+  - Vẫn giữ `AcademicCorrect = false` theo nguyên tắc *Academic Truth*.
+
+### 4.2. Chấm điểm Phát âm & Retry 1 lần (`Speaking`)
+
+Endpoint: `POST /api/learning-sessions/{sessionId}/speaking-answers` (multipart `FormData`, file audio `1 byte .. 3 MB`, chuẩn hóa MIME mặc định `audio/wav`, `TargetAccent` hỗ trợ `en-US` hoặc `en-GB`).
+
+1. Gọi `IPronunciationAssessmentProvider` để lấy `PronunciationScore`, `AccuracyScore`, `FluencyScore`, `CompletenessScore`, `QualityFlags`.
+2. Kiểm tra guard ([`PronunciationFeedbackPolicy.Evaluate`](../WordSoul.Application/Services/PronunciationFeedbackPolicy.cs)):
+   - Nếu `QualityFlags` chứa `RECOGNIZED_TEXT_MISMATCH`: ép `overall = Math.Min(score, 35.0)` và phân loại `SUBSTANDARD`.
+   - Ngược lại áp dụng guard: `accuracy < 50 && fluency >= 85` (cap `55`), `completeness < 60` (cap `60`), `accuracy >= 85 && fluency < 45` (cap `72`, gán `GOOD`).
+   - Ngưỡng phân loại `Classify`: `MASTERED` (`>= 85/80/80/85`), `GOOD` (`>= 70/65/60/75`), `NEEDS_PRACTICE` (`>= 50/45/40/60`), `SUBSTANDARD` (dưới ngưỡng).
+3. Quyết định `AnswerVerdict` cho Stage 5:
+   - Đọc `SpeakingPassScoreThreshold` từ `SystemConfiguration` (mặc định `70.0`, clamp `1..100`).
+   - Đạt (`Correct`): `OverallScore >= SpeakingPassScoreThreshold` **và** `Classification != SUBSTANDARD` ➔ hoàn thành từ.
+   - Gần đạt (`NearMiss` — cho thử nói lại ngay 1 lần): `Classification == NEEDS_PRACTICE` **và** `CountTrailingNearMissAtStage(attempts, stageIndex) == 0` ➔ `AllowImmediateRetry = true`, giữ nguyên Stage 5, không trừ `CatchRate`.
+   - Chưa đạt (`Forgotten`): `SUBSTANDARD` hoặc đã dùng hết 1 lần retry `NearMiss` ➔ trừ `CatchRate` (nếu không có `WrongAnswerPenaltyShield`) và lùi về Stage 4 (`Listening`).
+
+### 4.3. Điều phối Hàng đợi Câu hỏi (`QuestionInterleaver`)
+
+Khi gọi `GET /api/learning-sessions/{sessionId}/questions` ([`QuestionInterleaver.cs`](../WordSoul.Application/Learning/QuestionFlow/QuestionInterleaver.cs)):
+1. Chỉ lấy các từ `!sv.IsCompleted`, sắp xếp ban đầu theo `SessionVocabulary.Order`.
+2. Tìm `recentlyFailedVocabIds`: những từ mà `AnswerRecord` mới nhất (theo `CreatedAt`) có `!IsCorrect || Outcome == Forgotten || Outcome == WrongWord`.
+3. **Stage Interleaving** (`ApplyStageInterleaving`): với nhóm câu `normal`, gom theo cặp `(QuestionType, Variant)` rồi rút lần lượt round-robin để người học không gặp quá nhiều câu cùng kiểu liên tiếp.
+4. **Expanding Retry Spacing** (`DefaultRetrySpacing = 2`): chèn `1` câu trong nhóm `delayed` (vừa sai) vào sau mỗi `2` câu của nhóm `normal`.
+
+### 4.4. Tạm tắt Nghe / Nói theo Cooldown (`Listening` & `Speaking` Fallback)
+
+- Lưu 2 mốc độc lập trên `User`: `ListeningMutedUntilUtc` và `SpeakingMutedUntilUtc`.
+- Thời lượng cooldown đọc từ `SystemConfiguration`: `ListeningMuteCooldownMinutes` (mặc định `30`, clamp `1..1440`) và `SpeakingMuteCooldownMinutes` (mặc định `30`, clamp `1..1440`).
+- Endpoints cập nhật trạng thái trong phiên:
+  - `PATCH /api/learning-sessions/{sessionId}/listening-mode` (`{ "isMuted": true | false }`)
+  - `PATCH /api/learning-sessions/{sessionId}/speaking-mode` (`{ "isMuted": true | false }`)
+  - Cả hai trả về ngay danh sách `Questions` đã được resolve lại để client (`wordsoul-app`) merge *in-place* cho các câu chưa trả lời.
+- **Ánh xạ động (`ResolveEffectiveFlowStep`)** — giữ nguyên `CurrentStageIndex`, `Phase`, `CountsAsRecall`, `IsRemediation`, `CatchRate`:
+  - `Listening` (khi listening cooldown đang bật) ➔ `FillInBlank` với `Variant = RecallFromMeaning (21)`.
+  - `Speaking` (khi speaking cooldown đang bật **hoặc** server cấu hình `PronunciationOptions.Enabled == false`) ➔ `FillInBlank` với `Variant = TypeInsteadOfSpeaking (22)`.
+- **Grace Window +5 phút (`ResolveEffectiveSubmitStep`)**: khi nhận bài nộp bằng variant fallback (`FillInBlank` + `RecallFromMeaning` hoặc `TypeInsteadOfSpeaking`), server vẫn chấp nhận thêm `5 phút` sau `*MutedUntilUtc` (hoặc vô thời hạn nếu pronunciation bị tắt trên server) nhằm tránh lỗi `409 Conflict` lúc cooldown vừa hết hạn giữa chừng câu hỏi.
+
+### 4.5. Bonus Challenge (`QuestionPhase.BonusChallenge = 8`)
+
+- Nếu `SubmitAnswerRequestDto.IsBonusChallenge == true`, `PersistAnswerOutcomeAsync` xử lý theo quy tắc bảo toàn *Academic Truth*:
+  - Giữ nguyên `CurrentStageIndex` và `IsCompleted = false`, bỏ qua `CountsAsRecall` / metrics tiến độ từ vựng.
+  - Trả lời đúng ➔ cộng thêm `CatchRate = Math.Min(1.0, CatchRate + 0.05)` (`BonusCatchRateAwarded = 0.05`).
+  - Trả lời sai ➔ không trừ `CatchRate`.
+- *Hiện trạng*: Lớp đánh giá/chấm điểm & UI hiển thị (`SubmitAnswerAsync`, `QuizQuestionDto`, `GameScreen`, `useQuizSession`) đã hỗ trợ đầy đủ cờ `IsBonusChallenge`, trong khi `GetSessionQuestionsCoreAsync` hiện chưa tự động sinh thêm câu hỏi `BonusChallenge`.
+
+### 4.6. Tính Tiến độ Phiên (`ComputeSessionProgress`) & Bảo toàn Dữ liệu
+
+- Công thức server-authoritative trả về đồng nhất ở cả `GET /api/learning-sessions/{sessionId}`, `POST answers` và `POST speaking-answers`:
+  - `TotalStageSteps = TotalVocabularies * flowPolicy.TotalStages`
+  - `CompletedStageSteps = Sum(sv.IsCompleted ? TotalStages : Clamp(sv.CurrentStageIndex, 0, TotalStages))`
+  - `ProgressPercent = session.IsCompleted ? 100.0 : Round(CompletedStageSteps * 100.0 / TotalStageSteps, 1)`
+- Công thức này giúp thanh tiến độ đồng bộ tức thì kể cả khi người học nhảy cóc qua `PreTest`/`GuidedRecall`, làm bài `Review`, hoặc nhấn F5 tải lại phiên đang dở.
+- **Idempotency & Content Pinning**: mỗi lượt nộp gắn `SubmissionId` (`Guid`) để replay nguyên vẹn kết quả nếu gửi trùng; nội dung từ vựng trong phiên được đóng băng qua `ContentSnapshotJson` + SHA-256 `ContentRevisionDigest`.
+
+---
+
+## 5. Tương thích Ngược & Lưu ý Mở rộng Version
+
+1. **Không sửa policy đã phát hành**: các phiên v1, v2, v3 đang còn trong DB phải giữ nguyên cấu trúc stage (`TotalStages` và ý nghĩa `CurrentStageIndex`) vì `SessionVocabulary.CurrentStageIndex` được lưu dạng số nguyên.
+2. **Checklist khi thêm `FlowVersion` mới (`>= 5`)**:
+   - Khai báo hằng số mới trong `QuestionFlowVersions` và cập nhật `QuestionFlowVersions.IsVersioned(...)`.
+   - Tạo policy mới triển khai `IQuestionFlowPolicy` (hoặc `IAdaptiveFlowPolicy`) và đăng ký trong `QuestionFlowResolver`.
+   - Kiểm tra điều kiện tại `InitialRecallRecorder.Capture(...)` nếu thay đổi `FlowVersion` áp dụng cho `SessionType.Review` (hiện đang kiểm tra `session.FlowVersion == QuestionFlowVersions.Current`).
+   - Cập nhật giá trị gán mặc định tại `CreateSessionAsync` (hiện `Learning -> 4`, `Review -> 2`).

@@ -27,8 +27,9 @@ Toàn bộ tài liệu vận hành và phát triển của dự án được t�
 4. 📋 **[TASKS.md](./TASKS.md)**: Bảng theo dõi công việc và Backlog tính năng đang thực hiện.
 5. ⚖️ **[DECISIONS.md](./DECISIONS.md)**: Sổ ghi nhận các quyết định kiến trúc cốt lõi (Architecture Decision Records - ADR) có hiệu lực lâu dài.
 6. 🎨 **[UI_GRIMOIRE_SYSTEM.md](./UI_GRIMOIRE_SYSTEM.md)**: Đặc tả kiến trúc giao diện **Grimoire Book OS**, mạch cốt truyện 6 bước (Bắt đầu từ thực địa ➔ Nhận sổ ➔ Mở bìa), cấu trúc 3 tầng không gian, quy chuẩn mở rộng tính năng và ngôn ngữ văn bản.
-7. 📖 **[specs/](./specs/README.md)**: Đặc tả chi tiết các module nghiệp vụ (Học từ vựng, SRS SM-2, Pet & Tiến hóa, Đấu trường, Daily Quest, Thành tựu).
-8. 📦 **[archive/](./archive/)**: Kho lưu trữ các tài liệu, biên bản và báo cáo của các giai đoạn trước đây.
+7. 🧭 **[LEARNING_QUESTION_FLOW.md](./LEARNING_QUESTION_FLOW.md)**: Tài liệu tổng hợp luồng câu hỏi phiên học và ôn tập qua các phiên bản `FlowVersion` 1 ➔ 4 (stage, biến thể, adaptive fast-track, sửa sai tại chỗ, speaking, interleaving, cooldown fallback và SRS).
+8. 📖 **[specs/](./specs/README.md)**: Đặc tả chi tiết các module nghiệp vụ (Học từ vựng, SRS SM-2, Pet & Tiến hóa, Đấu trường, Daily Quest, Thành tựu).
+9. 📦 **[archive/](./archive/)**: Kho lưu trữ các tài liệu, biên bản và báo cáo của các giai đoạn trước đây.
 
 ---
 

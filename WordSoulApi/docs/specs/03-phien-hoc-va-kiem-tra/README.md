@@ -2,6 +2,7 @@
 
 ## Tài liệu phân tích và lập kế hoạch
 
+- [Tổng hợp luồng câu hỏi Phiên học & Ôn tập (v1–v4)](../../LEARNING_QUESTION_FLOW.md)
 - [Prompt phân tích chuyên sâu](../../90-luu-tru/PROMPT-PHAN-TICH-MODULE-MAU.md)
 - [Kết quả phân tích chuyên sâu](PHAN-TICH-CHUYEN-SAU.md)
 - [Backlog task](TASK-BACKLOG.md)
