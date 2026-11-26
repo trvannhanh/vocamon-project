@@ -29,7 +29,7 @@ Toàn bộ tài liệu vận hành và phát triển của dự án được t�
 6. 🎨 **[UI_GRIMOIRE_SYSTEM.md](./UI_GRIMOIRE_SYSTEM.md)**: Đặc tả kiến trúc giao diện **Grimoire Book OS**, mạch cốt truyện 6 bước (Bắt đầu từ thực địa ➔ Nhận sổ ➔ Mở bìa), cấu trúc 3 tầng không gian, quy chuẩn mở rộng tính năng và ngôn ngữ văn bản.
 7. 🧭 **[LEARNING_QUESTION_FLOW.md](./LEARNING_QUESTION_FLOW.md)**: Tài liệu tổng hợp luồng câu hỏi phiên học và ôn tập qua các phiên bản `FlowVersion` 1 ➔ 5 (stage, biến thể, adaptive fast-track, sửa sai tại chỗ, speaking, dynamic interleaving, contrastive bonus challenge, cooldown fallback và SRS).
 8. 🧠 **[SRS_MEMORY_LIFECYCLE.md](./SRS_MEMORY_LIFECYCLE.md)**: Đặc tả kỹ thuật thuật toán ghi nhớ SRS SM-2, vòng đời `MemoryState`, cô lập `InitialRecall`, ưu tiên hàng đợi ôn tập, các điểm mù hiện tại, đối chiếu benchmark và lộ trình nâng cấp 3 giai đoạn (SM-2 ➔ FSRS ➔ Đa phương thức) chuẩn Pre-launch / Post-launch.
-9. 🎮 **[LEARNING_GAMIFICATION.md](./LEARNING_GAMIFICATION.md)**: Đặc tả hệ thống gamification trong phiên học và ôn tập (chọn & bắt Pet, `CatchRate`, Pet Buff & Boundary Policy, XP/Level/Tiến hóa, Outbox Daily Quest/Gym, Streak & Hint, và các điểm mù hiện tại).
+9. 🎮 **[LEARNING_GAMIFICATION.md](./LEARNING_GAMIFICATION.md)**: Đặc tả hệ thống gamification trong phiên học và ôn tập (chọn & bắt Pet, `CatchRate`, Pet Buff & Boundary Policy, XP/Level/Tiến hóa, Outbox Daily Quest/Gym, Streak & Hint, phân tích tâm lý học động lực và lộ trình nâng cấp 2 giai đoạn).
 10. 📖 **[specs/](./specs/README.md)**: Đặc tả chi tiết các module nghiệp vụ (Học từ vựng, SRS SM-2, Pet & Tiến hóa, Đấu trường, Daily Quest, Thành tựu).
 11. 📦 **[archive/](./archive/)**: Kho lưu trữ các tài liệu, biên bản và báo cáo của các giai đoạn trước đây.
 

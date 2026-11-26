@@ -158,7 +158,67 @@ Tại `CompleteSessionCoreAsync`:
 3. **Mất cân bằng phần thưởng XP giữa `Learning` và `Review`**:
    - Phiên `Learning` (v4/v5 yêu cầu tới 6 stages/từ + phát âm + thử thách) chỉ thưởng **`20` User XP**, trong khi phiên `Review` thưởng **`100` User XP** (gấp 5 lần) và cả hai đều cộng cố định **`100` Pet XP** không phụ thuộc số từ hoàn thành hay độ chính xác (`Accuracy`).
 4. **Hạn hiệu lực Buff Snapshot (`PetEffectValidUntilUtc`) chưa được thực thi**:
-   - `CreateSessionAsync` đặt `PetEffectValidUntilUtc = contextCreatedAtUtc.AddHours(1)`, nhưng `ResolvePinnedLearningEffectsAsync` không đối chiếu `UtcNow <= session.PetEffectValidUntilUtc` khi chấm sai hay chốt phiên.
+   - `CreateSessionAsync` đặt `PetEffectValidUntilUtc = contextCreatedAtUtc.AddHours(1)`, nhưng [`ResolvePinnedLearningEffectsAsync`](../WordSoul.Application/Services/LearningSessionService.cs#L1181-L1203) không đối chiếu `UtcNow <= session.PetEffectValidUntilUtc` khi chấm sai hay chốt phiên. Đồng thời nếu khóa cứng `1 giờ`, người học quay lại hoàn thành phiên dở vào cuối ngày có nguy cơ mất trắng buff (cần nới TTL hợp lý trước khi bật kiểm tra).
 5. **Chưa nối UI giải quyết Pet Trùng (`PetDuplicateClaim`) & Achievement tự động**:
-   - Backend trả đầy đủ `PetDuplicateClaimId`, `PetDuplicatePolicyVersion`, `PetDuplicateActions` khi gặp Pet đã sở hữu, nhưng `PetScreen.tsx` trên `wordsoul-app` hiện mới chỉ hiển thị thông báo `"Bạn đã sở hữu sinh vật này."` mà chưa cho người dùng chọn ngay `STAR_PROGRESS / KEEP_VARIANT / GROWTH_MATERIAL` (phải xử lý ngoài phiên nếu có UI riêng).
-   - `LearningSessionCompletionDeliveryService` hiện mới cập nhật `DailyQuest` (`Learn`/`Review`) và `CheckAndUnlockGymsAsync`; `IUserAchievementService.UpdateAchievementProgressAsync` / `CheckAndUnlockAchievementsAsync` chưa được gọi tự động từ luồng hoàn thành phiên học hay SRS.
+   - Backend đã có endpoint `POST /api/pets/duplicate-claims/{claimId}/resolve` ([PetController.cs](../WordSoul.Api/Controllers/PetController.cs#L78)) và trả đầy đủ `PetDuplicateClaimId`, `PetDuplicatePolicyVersion`, `PetDuplicateActions` khi gặp Pet đã sở hữu, nhưng [`PetScreen.tsx`](../../wordsoul-app/src/features/learningSession/components/PetScreen.tsx) hiện mới chỉ hiển thị thông báo `"Bạn đã sở hữu sinh vật này."` mà chưa cho người dùng chọn ngay `STAR_PROGRESS / KEEP_VARIANT / GROWTH_MATERIAL`.
+   - [`LearningSessionCompletionDeliveryService`](../WordSoul.Infrastructure/Services/LearningSessionCompletionDeliveryService.cs) hiện mới cập nhật `DailyQuest` (`Learn`/`Review`) và `CheckAndUnlockGymsAsync`; [`UserAchievementService.UpdateAchievementProgressAsync`](../WordSoul.Application/Services/UserAchievementService.cs#L75-L89) tự mở `BeginTransactionAsync` bên trong nên cần được nối ở một pha độc lập ngoài transaction của Quest (cả từ Outbox lẫn khi từ đạt `Mastered` ở SRS).
+
+---
+
+## 7. Phân tích Chiều sâu Tâm lý học Động lực & Đánh giá Hiện trạng
+
+### 7.1. Khung Lý thuyết Nền tảng
+
+Để gamification nuôi dưỡng thói quen học tập thay vì làm sai lệch mục tiêu nhận thức, thiết kế được soi chiếu qua 4 lý thuyết cốt lõi:
+
+1. **Thuyết Tự quyết (*Self-Determination Theory — SDT*, Deci & Ryan, 2000)**: Động lực nội sinh bền vững hình thành khi đáp ứng 3 nhu cầu tâm lý — **Tự chủ (*Autonomy*)** (quyền tự lựa chọn hướng đi/phần thưởng), **Năng lực (*Competence*)** (thấy rõ tiến bộ nhờ nỗ lực thật), và **Gắn kết (*Relatedness*)**.
+2. **Hiệu ứng Quá biện minh (*Overjustification Effect*, Lepper et al., 1973)**: Nếu phần thưởng ngoại sinh (XP, Pet) lệch pha với nỗ lực nhận thức (ví dụ việc dễ nhận thưởng gấp nhiều lần việc khó), người học dễ chuyển từ "học để nhớ" sang "cày để tối ưu điểm".
+3. **Ác cảm Mất mát (*Loss Aversion*, Kahneman & Tversky, 1979)**: Tổn thất tâm lý khi mất thành quả sẵn có (đứt Streak, Pet bỏ chạy, mất buff đã hứa) mạnh gấp ~2 lần niềm vui khi nhận thưởng tương đương. Dùng chuẩn sẽ giữ chân người học; dính lỗi logic sẽ gây ức chế và rời bỏ app nhanh.
+4. **Tỷ lệ Củng cố Biến thiên (*Variable Ratio Reinforcement*, Skinner) & *Peak-End Rule***: Thưởng ngẫu nhiên có kiểm soát (tỷ lệ gặp/bắt Pet hiếm) tạo hứng thú cao nhưng phải có cơ chế đệm (*Pity* / bù đắp công sức) để tránh **Bất lực Học được (*Learned Helplessness*)**; đồng thời khoảnh khắc chốt phiên là đỉnh cảm xúc (*Peak-End*) quyết định ấn tượng đọng lại của cả buổi học.
+
+### 7.2. Các Điểm mạnh Đã Đạt chuẩn Khoa học
+
+- **Rào chắn Học thuật & Governance**: Tách bạch tuyệt đối gamification khỏi `AcademicCorrect`/SM-2, áp trần cứng cho buff qua `LearningPetEffectBoundaryPolicy` (`LEARNING_XP_MULTIPLIER <= 1.4`, `CATCH_RATE_BONUS <= +0.2`) và hỗ trợ `IsEmergencyDisabled` — chống tình trạng buff quá đà làm loãng mục tiêu học tập.
+- **Pity theo Tiến trình (`RarityMultiplier`: `1x` ➔ `50x`)**: Thưởng xác suất gặp Pet hiếm tăng dần theo `TotalCompletedSession` giúp người học thấy công bằng giữa tích lũy dài hạn và vận may.
+- **Quyền Tự chủ khi Nhận Pet Trùng (`Autonomy`)**: Thiết kế 3 hướng xử lý `STAR_PROGRESS / KEEP_VARIANT / GROWTH_MATERIAL` tôn trọng chiến lược chơi của từng người dùng thay vì ép một phần thưởng cứng.
+- **Phản hồi Vi mô (*Micro-feedback*)**: Mốc `25% / 50% / 75%`, `comboCount >= 2` và tương tác Pet tung Berry theo chuỗi trong phiên `Review` duy trì trạng thái dòng chảy (*Flow State*).
+
+### 7.3. Tổng hợp 5 Rủi ro Tâm lý học Cần Khắc phục
+
+| Điểm mù hiện tại | Hệ quả tâm lý học | Ưu tiên |
+|---|---|---|
+| **1. Lỗi logic `CalculateStreak` & `GetLearningSessionDatesAsync`** | **Phá vỡ niềm tin & *Loss Aversion* tiêu cực:** Học chăm đến hôm qua nhưng sáng nay mở app thấy `StreakDays = 0` (do bắt đầu đếm từ `today` UTC thay vì `yesterday` / `UTC+7`), trong khi mở phiên bỏ dở vẫn được tính ngày (`!IsCompleted`). | **Rất cao (Bắt buộc)** |
+| **2. `SessionHintShield` (`Psychic`) chỉ dừng ở hiển thị UI** | **Lời hứa bị phá vỡ (*Broken Contract*):** `BuffBadge` cam kết `"1 gợi ý miễn phí mỗi phiên học"` nhưng bấm Hint vẫn trừ `HintBalance` (và còn bị khóa nút nếu `hintBalance == 0`). | **Rất cao (Bắt buộc)** |
+| **3. Mất cân bằng XP giữa `Learning` (`20`) và `Review` (`100`)** | **Lệch pha Nỗ lực – Phần thưởng (*Overjustification*):** Phiên `Learning` (v5 có 6 stages, gồm Listening & Speaking) tốn sức hơn hẳn `Review` (3 stages) nhưng nhận base XP bằng `1/5`; Active Pet XP cũng cộng phẳng `100` không phụ thuộc độ chính xác hay số từ. | **Cao** |
+| **4. Vòng lặp thưởng cuối phiên bị đứt (`PetDuplicateClaim` & Achievement)** | **Sụt đỉnh cảm xúc (*Peak-End Rule*):** Khoảnh khắc kết phiên có `PetDuplicateClaim` nhưng `PetScreen.tsx` chưa cho phân giải tại chỗ, còn Achievement chưa tự mở khóa sau phiên/Mastered. | **Trung bình – Cao** |
+| **5. Rủi ro bất lực khi trượt roll Pet hiếm (`Legendary = 20%`, `Epic = 40%`)** | ***Learned Helplessness*:** Hoàn thành phiên học dài 100% vẫn trượt roll `80%` khiến Pet `Legendary` bỏ chạy mà không có bất kỳ tài nguyên bù đắp nào. | **Trung bình** |
+
+---
+
+## 8. Lộ trình Nâng cấp Gamification 2 Giai đoạn (Đã Hiệu chỉnh Kiến trúc)
+
+### Giai đoạn 1: Vá lỗi Niềm tin & Cân bằng Kinh tế (Pre-launch Bắt buộc)
+
+1. **Sửa triệt để `StreakDays` & Đồng bộ Múi giờ `UTC+7`**:
+   - Trong [`UserRepository.GetLearningSessionDatesAsync`](../WordSoul.Infrastructure/Persistence/Repositories/UserRepository.cs#L96-L104), lọc bắt buộc `s.IsCompleted` và lấy timestamp `s.EndTime` (vốn đã được gán `_timeProvider.UtcNow` khi chốt phiên tại [`CompleteSessionCoreAsync`](../WordSoul.Application/Services/LearningSessionService.cs#L1419-L1421)) thay vì cắt `.Date` trên SQL UTC; sau đó quy đổi sang `UTC+7` ở tầng C#.
+   - Sửa `CalculateStreak`: nếu hôm nay chưa hoàn thành phiên nào nhưng hôm qua có học, bắt đầu đếm lùi từ `yesterday` để giữ chuỗi đang có và trả thêm cờ `IsStreakAtRiskToday` trên `UserDetailDto` để UI nhắc nhẹ duy trì chuỗi.
+   - **Ràng buộc đồng bộ**: Áp dụng thống nhất quy chuẩn ngày `UTC+7` cho cả [`DailyQuestService`](../WordSoul.Application/Services/DailyQuestService.cs#L30) (`GenerateDailyQuestsForUserAsync` & `UpdateQuestProgressForDateAsync`) nhằm tránh lệch ngày giữa Streak và Daily Quest vào khung `00:00–07:00` giờ Việt Nam.
+2. **Thực thi thật `SessionHintShield` & Điều chỉnh hạn `PetEffectValidUntilUtc`**:
+   - *Ràng buộc Anti-cheat (`ADR-005`)*: Hiện `POST /api/users/me/hints/consume` ([`UserController.cs`](../WordSoul.Api/Controllers/UserController.cs#L57-L62)) chưa nhận `sessionId`. Cần nhận thêm `sessionId` (hoặc bổ sung endpoint theo session `POST /api/learning-sessions/{sessionId}/hints/consume`) và lưu cờ `PetHintShieldConsumed` trên `LearningSession` để xác thực tối đa `1` lần dùng miễn phí cho mỗi phiên (chống F5 bấm lại nhiều lần).
+   - *Frontend ([`AnswerScreen.tsx`](../../wordsoul-app/src/features/learningSession/components/AnswerScreen.tsx#L142-L146))*: Mở khóa nút Hint khi `petHintShield && !petHintShieldUsed` ngay cả khi `hintBalance == 0`.
+   - *Hạn snapshot buff*: Nới `PetEffectValidUntilUtc` từ `+1 giờ` lên mức hợp lý (ví dụ `24 giờ` hoặc hết ngày phiên còn hiệu lực) trước khi bật kiểm tra `UtcNow <= session.PetEffectValidUntilUtc` trong `ResolvePinnedLearningEffectsAsync`, tránh khiến người học quay lại hoàn thành nốt phiên dở vào cuối ngày bị mất trắng buff.
+3. **Tái cân bằng Công thức User XP & Pet EXP**:
+   - Điều chỉnh cấu hình live trong `SystemConfiguration` (`WordSoulDbContext`): nâng `XpRewardNewSession` từ `20` lên **`60–80 XP`** và giữ `XpRewardReviewSession` ở **`80–100 XP`** (tương xứng tải nhận thức giữa 6 stages `Learning` và 3 stages `Review`).
+   - Nâng cấp `AwardPetExperienceAsync` từ hằng số phẳng `100` sang công thức gắn với **Accuracy thực tế** (chỉ tính các câu `CountsAsRecall` non-bonus) và **quy mô số từ của phiên** (`sessionVocabs.Count / WordsPerSession`), ví dụ `Round((BasePetXp + AccuracyBonus) * VolumeFactor)` để vừa thưởng nỗ lực làm bài chuẩn, vừa chống farm EXP ở phiên chỉ còn 1 từ.
+4. **Khép kín Vòng lặp Thưởng Cuối phiên (`PetDuplicateClaim` & Achievements)**:
+   - Nối API client `POST /api/pets/duplicate-claims/{claimId}/resolve` và hiển thị 3 nút lựa chọn `STAR_PROGRESS / KEEP_VARIANT / GROWTH_MATERIAL` trực tiếp trên [`PetScreen.tsx`](../../wordsoul-app/src/features/learningSession/components/PetScreen.tsx) ngay sau tổng kết phiên.
+   - Kích hoạt `IUserAchievementService.UpdateAchievementProgressAsync` từ [`LearningSessionCompletionDeliveryService`](../WordSoul.Infrastructure/Services/LearningSessionCompletionDeliveryService.cs) (cho `CompletedSet`, `CatchedPets`...) và khi đạt `Mastered` lần đầu (`MasterWords`). **Lưu ý kỹ thuật**: vì `UpdateAchievementProgressAsync` tự mở `BeginTransactionAsync`, bước gọi phải nằm **ngoài transaction của Quest** (giống bước Gym, kèm cột/idempotency token trên Outbox để chống cộng trùng khi retry).
+
+### Giai đoạn 2: Chiều sâu Tâm lý học Dài hạn (Post-launch)
+
+1. **Giảm xóc khi Pet Hiếm Bỏ chạy (*Effort Compensation* / Pity Catch)**:
+   - Khi người học hoàn thành phiên `Learning` nhưng roll bắt Pet thất bại, tái sử dụng hạ tầng `PetGrowthMaterialBalance` sẵn có để cấp một lượng nhỏ `GrowthMaterial` (hoặc tích lũy điểm *Pity Catch* `+10%` cho lần gặp kế tiếp của Pet đó), loại bỏ cảm giác tay trắng sau nỗ lực.
+2. **Cơ chế *Streak Freeze* (Đóng băng Chuỗi)**:
+   - Cho phép dùng tài nguyên trong game hoặc phần thưởng Daily Quest mua tối đa `1–2` lá chắn tự động bảo vệ chuỗi khi lỡ 1 ngày bận. Các product case study về Duolingo ghi nhận *Streak Freeze* giúp giảm tỷ lệ rời bỏ (*churn*) khoảng **21%** ở nhóm người học có nguy cơ đứt chuỗi.
+3. **Dịch chuyển sang Động lực Nội sinh (*Mastery Feedback*)**:
+   - Đưa các chỉ số làm chủ thực chất — như `AverageEstimatedRetrievability` ([SRS_MEMORY_LIFECYCLE.md](./SRS_MEMORY_LIFECYCLE.md)), huy hiệu làm chủ bộ từ vựng và danh hiệu phát âm chuẩn — lên vị trí trung tâm Dashboard để duy trì động lực học dài hạn ngay cả sau khi người dùng đã sưu tầm phần lớn Pet.
