@@ -179,5 +179,80 @@ Dưới đây là những chi tiết thực tế phát hiện từ mã nguồn h
 4. **`CalculateRetentionScore` không suy giảm theo thời gian (*Time Decay*)**:
    - `RetentionScore` là tỷ lệ cộng dồn tuyến tính `InitialRecallCorrectCount / InitialRecallCount` + bonus `Repetition` tối đa `+20`, chỉ được tính lại **khi có lượt ôn mới**. Từ đã `Mastered` bị bỏ quên 6 tháng vẫn giữ nguyên `RetentionScore` cao cho tới khi bị ôn lại và rớt.
 5. **Ba Policy đã đăng ký DI nhưng chưa nối vào luồng runtime chính**:
-   - [`ReviewQueueHandoffPolicy`](../WordSoul.Application/Services/SRS/ReviewQueueHandoffPolicy.cs), [`ReviewScheduleSignalPolicy`](../WordSoul.Application/Services/SRS/ReviewScheduleSignalPolicy.cs) và [`SrsPolicyRecoveryPolicy`](../WordSoul.Application/Services/SRS/SrsPolicyRecoveryPolicy.cs) đã được đăng ký Singleton trong `Program.cs` (`M04`/`M10`), nhưng `SRSService` và `LearningSessionService` hiện chưa gọi tới (ví dụ auto-rollback khi tỷ lệ relapse > `35%`).
-   - Dữ liệu `SRS` nghĩa (`M04`) và phát âm (`M05`, `PronunciationAttempt.StreakDisposition`) hiện hoàn toàn độc lập; đồng thời `SRSService` còn ghi chú `TODO` cho tự động mở Achievement khi đạt `Mastered`.
+   - [`ReviewQueueHandoffPolicy`](../WordSoul.Application/Services/SRS/ReviewQueueHandoffPolicy.cs), [`ReviewScheduleSignalPolicy`](../WordSoul.Application/Services/SRS/ReviewScheduleSignalPolicy.cs) và [`SrsPolicyRecoveryPolicy`](../WordSoul.Application/Services/SRS/SrsPolicyRecoveryPolicy.cs) đã được đăng ký Singleton trong [`Program.cs`](../WordSoul.Api/Program.cs#L328-L330) (`M04`/`M10`), nhưng mới dừng ở các pure evaluator (chưa có bảng/store lưu snapshot hoặc chỉ số trượt) và chưa được `SRSService` / `LearningSessionService` gọi tới.
+   - Ranh giới giữa `SRS` nghĩa (`M04`) và phát âm (`M05`) hiện chủ động cô lập qua [`PronunciationMemoryImpactPolicy`](../WordSoul.Application/Services/PronunciationMemoryImpactPolicy.cs) (`m04-pronunciation-memory-impact-v1`: `ImpactDisposition = "PROFILE_ONLY"`, `MemoryMutationAllowed = false`) cùng [`PronunciationSkillMessageConsumer`](../WordSoul.Application/Services/PronunciationSkillMessageConsumer.cs); đồng thời `SRSService` còn ghi chú `TODO` cho tự động mở Achievement khi đạt `Mastered`.
+
+---
+
+## 7. Cơ sở Khoa học & Benchmark Công khai (Bối cảnh Pre-launch)
+
+Vì WordSoul chưa phát hành cho người dùng thật, các quyết định nâng cấp trước khi ra mắt (**Pre-launch**) không thể dựa vào thử nghiệm A/B hay đo Log-Loss/RMSE trên `VocabularyReviewHistory` nội bộ. Thay vào đó, lộ trình dựa trên 3 nguồn bằng chứng học thuật và benchmark cộng đồng quy mô lớn sau:
+
+1. **Lý thuyết Giảm sử dụng Mới (*New Theory of Disuse*, Bjork & Bjork)**:
+   - Trí nhớ gồm *Storage Strength* (độ bền lưu trữ — không bị xóa sạch về `0` sau một lần quên) và *Retrieval Strength* (khả năng truy xuất tức thời — suy giảm nhanh khi quên nhưng khôi phục nhanh hơn từ chưa học).
+   - Cơ sở trực tiếp cho *Soft Lapse* ở SM-2 nâng cao và công thức *Post-Lapse Stability* trong FSRS-4.5 / FSRS-5:
+
+$$S_f' = \min\Bigl(S,\; w_{11} \cdot D^{-w_{12}} \cdot \bigl((S + 1)^{w_{13}} - 1\bigr) \cdot e^{w_{14} \cdot (1 - R)}\Bigr)$$
+
+2. **Benchmark quy mô lớn `open-spaced-repetition/srs-benchmark` (727 triệu – 1,7 tỷ lượt ôn tập Anki thực tế)**:
+   - Bảng đối chiếu sai số dự đoán xác suất nhớ $R$ (Log Loss / RMSE càng thấp càng tốt; AUC càng cao càng tốt):
+
+| Thuật toán | Số tham số | Log Loss ↓ | RMSE (bins) ↓ | AUC ↑ | Ý nghĩa cho WordSoul |
+|---|---|---|---|---|---|
+| **Original SM-2 (1987)** | `0` | `~0.7220` | `~0.2030` | `~0.6030` | Mô hình quy tắc tĩnh tương đương cốt lõi `SRSAlgorithm` hiện tại. |
+| **Anki SM-2 Variant** | Heuristic | `~0.6160` | `~0.1720` | `~0.6130` | Biến thể SM-2 có bonus ôn trễ, độ lệch xác suất vẫn cao. |
+| **Trainable SM-2** | Tùy biến | `~0.5805` | — | — | Ngay cả khi tối ưu tham số, kiến trúc SM-2 vẫn bị giới hạn trần độ chính xác. |
+| **FSRS-5** | `19` (`w0..w18`) | `~0.3560` | `~0.0741` | `~0.7011` | **Pre-trained default weights** đã vượt SM-2 từ ngày đầu; tách xử lý ôn trong ngày. |
+| **FSRS-6** | `21` | `~0.3460` | `~0.0653` | `~0.7034` | Phiên bản mới hơn cho phép tùy biến độ dốc đường cong quên theo user. |
+
+   - Trên từng tập dữ liệu người dùng, FSRS vượt trội SM-2 tối ưu ở khoảng **97.4%** bộ sưu tập. Quan trọng nhất ở giai đoạn Pre-launch: bộ tham số mặc định (*pre-trained default parameters*) của FSRS-5 vận hành hiệu quả ngay mà chưa cần dữ liệu lịch sử riêng của người dùng để huấn luyện lại.
+   - Ngoài ra, FSRS hoạt động ổn định với cả **chấm điểm nhị phân (`Again`/`Good`)** lẫn **4 mức chuẩn hóa (`Again`/`Hard`/`Good`/`Easy`)**, phù hợp với cơ chế chấm tự động dựa trên đúng/sai + tốc độ + gợi ý của WordSoul (tránh sai lệch cảm tính khi người dùng tự bấm nút `Hard`).
+3. **Half-Life Regression (*HLR*, Settles & Meeder — ACL 2016)**:
+   - Nghiên cứu trên **12,9 triệu** lượt học ngôn ngữ của Duolingo cho thấy mô hình ước lượng *half-life* từ đặc trưng từ vựng/kỹ năng (*lexeme features*) cải thiện rõ độ chính xác so với Leitner/Pimsleur và tăng khoảng **12%** mức độ gắn kết hàng ngày (*daily engagement*). Tuy nhiên, HLR đòi hỏi dữ liệu thực tế lớn để hồi quy trọng số nên giai đoạn Pre-launch chỉ nên kế thừa tư duy phân tách kênh, chưa tự đặt trọng số hồi quy phức tạp.
+
+---
+
+## 8. Lộ trình Nâng cấp Thuật toán Ghi nhớ 3 Giai đoạn (Đã Hiệu chỉnh Pre-launch / Post-launch)
+
+### Giai đoạn 1: Vá lỗ hổng & Tối ưu SM-2 (Ngắn hạn — Không đổi Schema lớn)
+
+1. **Chặn rò rỉ từ `"New"` vào hàng đợi `Review`**:
+   - Sửa đồng bộ tại cả **3 điểm**: `GetDueVocabulariesAsync` và `GetDueProgressesAsync` trong [`UserVocabularyProgressRepository.cs`](../WordSoul.Infrastructure/Persistence/Repositories/UserVocabularyProgressRepository.cs#L35-L59), cùng phần tính `ReviewWordCount` và `NextReviewTime` trong [`UserVocabularyProgressService.cs`](../WordSoul.Application/Services/UserVocabularyProgressService.cs#L61-L70) (lọc `p.MemoryState != "New" && p.FirstLearnedAt != null`).
+2. **Giảm xóc khi quên (*Soft Lapse*) trong [`SRSAlgorithm.cs`](../WordSoul.Application/Services/SRS/SRSAlgorithm.cs#L47-L120)**:
+   - Thay vì luôn ép `Interval = 0` khi `Grade < 3`, áp dụng *Post-Lapse Interval* bảo toàn một phần nền tảng cho từ có `currentInterval >= SecondIntervalDays` (hoặc từng đạt `Review`/`Mastered`), nhưng kẹp trần hợp lý (ví dụ `Math.Clamp((int)Math.Round(currentInterval * 0.2), 1, 7)`) để không giãn quá xa sau khi vừa quên.
+   - Xử lý nhất quán mốc `MasteredAt` (giữ là mốc đạt `Mastered` đầu tiên hoặc tách trường trạng thái/mốc relapse thay vì gây hiểu nhầm với `MemoryState = "Relearning"`).
+3. **Phân hóa `NearMiss` ở Stage 0 `Review`**:
+   - Hiện tại [`LearningSessionService.cs`](../WordSoul.Application/Services/LearningSessionService.cs#L1727-L1729) tắt retry tại chỗ cho Stage 0 `Review` (`isNearMissRetry = false`), còn [`AnswerEvaluator.cs`](../WordSoul.Application/Learning/QuestionFlow/AnswerEvaluator.cs#L48-L57) phân loại lỗi chính tả nhẹ thành `AnswerOutcome.NearMiss` (`AcademicCorrect = false`), dẫn tới [`InitialRecallRecorder.cs`](../WordSoul.Application/Learning/InitialRecall/InitialRecallRecorder.cs#L26-L29) chỉ truyền `IsCorrect = false` và phạt `Grade = 0`.
+   - **Điều chỉnh**: Mở rộng [`IInitialRecallGradingPolicy.cs`](../WordSoul.Application/Learning/InitialRecall/IInitialRecallGradingPolicy.cs) nhận thêm `AnswerOutcome` (vẫn giữ `isNearMissRetry = false` để bảo toàn *Academic Truth* ở Stage 0). Khi `Outcome == NearMiss`, có thể gán `Grade = 2` (giảm nhẹ `EF` `-0.32` thay vì `-0.80` và đi qua nhánh *Soft Lapse*, vì `SRSAlgorithm` hiện reset `Repetition = 0` với mọi `Grade < 3`) hoặc cân nhắc `Grade = 3` nếu chính sách cho phép giữ `Repetition`.
+4. **Kết nối 3 Policy đang bỏ trống đúng tầng kiến trúc (không gộp hết vào `SRSService`)**:
+   - `ReviewQueueHandoffPolicy` ➔ gắn vào [`CreateReviewingSessionAsync`](../WordSoul.Application/Services/LearningSessionService.cs#L265) (lưu snapshot/reservation 15 phút, loại trừ từ vừa recall để tránh lặp phiên).
+   - `ReviewScheduleSignalPolicy` ➔ gắn vào luồng thông báo/worker (`NotificationBackgroundService`) sau khi lịch ôn đổi.
+   - `SrsPolicyRecoveryPolicy` ➔ bổ sung lớp tổng hợp chỉ số cửa sổ trượt (`relapseRatePercent > 35%`, `errorRatePercent > 5%`) từ `VocabularyReviewHistory` / telemetry trước khi kích hoạt rollback về `SrsAlgorithmSettings.Default`.
+5. **Tính `EstimatedRetrievability` động & Sắp xếp hàng đợi theo đường cong quên**:
+   - *Lưu ý schema*: `UserVocabularyProgress` hiện chỉ có `LastUpdated` (chưa tách `LastReviewedAt`), cần chuẩn hóa mốc review gần nhất (hoặc đọc `ReviewTime` gần nhất từ `VocabularyReviewHistory`) trước khi tính thời gian trôi qua $\Delta t$.
+   - *Công thức liên thông FSRS*: Giữ nguyên `RetentionScore` cho tương thích ngược và bổ sung hàm động dùng công thức lũy thừa của FSRS:
+
+$$R(\Delta t) = \left(1 + \frac{19}{81} \cdot \frac{\Delta t}{S}\right)^{-0.5}, \qquad S \approx \max(1, \text{Interval})$$
+
+   - Tại $\Delta t = \text{Interval}$, mô hình cho $R = 0.90$ (khớp trực tiếp giả định 90% của SM-2). Dùng giá trị `EstimatedRetrievability` tăng dần làm tiêu chí ưu tiên hàng đợi ôn tập (thay vì `NextReviewTime` thô) và hiển thị độ "phai màu" trên UI.
+
+### Giai đoạn 2: Chuyển đổi sang FSRS (Trung hạn — Tách pha Pre-launch & Post-launch)
+
+- **Ánh xạ đầu vào `InitialRecall` ➔ 4 hạng FSRS**: Thay vì thêm nút bấm chủ quan trên UI, ánh xạ trực tiếp từ kết quả Stage 0:
+  - Sai (`!isCorrect`, và tùy chọn `NearMiss`) ➔ `Again (1)` *(hoặc `NearMiss -> Hard (2)` nếu cho qua typo nhẹ)*.
+  - Đúng dùng gợi ý hoặc chậm `> 10s` ➔ `Hard (2)`.
+  - Đúng không gợi ý `5–10s` ➔ `Good (3)`.
+  - Đúng không gợi ý `<= 5s` ➔ `Easy (4)`.
+- **Pha 2A — Triển khai trước khi có dữ liệu người dùng thật (Pre-launch)**:
+  1. Bỏ bước đánh giá Log-Loss/RMSE nội bộ trước khi launch; sử dụng trực tiếp **bộ trọng số mặc định pre-trained của FSRS-5** (`w0..w18`) bên cạnh SM-2 (theo chế độ *Shadow Mode*, bổ sung 3 cột `Difficulty`, `Stability`, `Retrievability` trên `UserVocabularyProgress`).
+  2. Thay thế thử nghiệm user thật bằng **Unit Tests & Property-based Simulation**: kiểm chứng tính đơn điệu của `Stability`, hành vi hồi phục sau lapse (`Post-Lapse Stability`), và bảo đảm công thức nghịch đảo tìm `Interval` khớp mục tiêu `DesiredRetention = 0.90` cấu hình qua `SrsAlgorithmSettings`.
+- **Pha 2B — Hậu kiểm & Cá nhân hóa sau khi có người dùng thật (Post-launch Gate)**:
+  1. Khi `VocabularyReviewHistory` đã tích lũy đủ lịch sử thực tế, chạy đánh giá ngoại tuyến **Log-Loss** & **RMSE (bins)** so sánh xác suất dự đoán `Retrievability` (FSRS) với `EstimatedRetrievability` / `RetentionScore` (SM-2) trên dữ liệu WordSoul.
+  2. Chuyển quyền điều phối lịch chính sang FSRS điều khiển bằng `DesiredRetention`, và kích hoạt optimizer cá nhân hóa tham số khi từng người dùng đạt đủ ngưỡng lịch sử ôn tập (vài trăm đến hàng nghìn lượt).
+
+### Giai đoạn 3: Hợp nhất SRS Đa phương thức (Dài hạn — Gắn với `FlowVersion >= 6`)
+
+- **Nâng cấp hợp đồng `M04` ↔ `M05`**: Đã có nền tảng sạch tại [`PronunciationMemoryImpactPolicy.cs`](../WordSoul.Application/Services/PronunciationMemoryImpactPolicy.cs) (`m04-pronunciation-memory-impact-v1`) và [`PronunciationSkillMessageConsumer.cs`](../WordSoul.Application/Services/PronunciationSkillMessageConsumer.cs). Khi triển khai *Dynamic Review Modality (`v6`)*, nâng cấp policy lên version mới cho phép ghi nhận đóng góp theo từng kênh (`Meaning`, `Listening`, `Speaking`).
+- **Chiến lược khởi tạo (Pre-launch ➔ Post-launch)**:
+  - *Trước khi có đủ dữ liệu theo kênh*: Không tự đặt hệ số hồi quy HLR tùy ý; giữ 1 trục `Stability` chung (FSRS) cho từ vựng kèm **quy tắc khởi tạo bảo thủ theo kênh (*rule-based priors*)** (ví dụ thất bại ở `Speaking` chỉ rút ngắn lịch luyện nói hoặc điều chỉnh nhẹ bước nhảy, không kéo tụt toàn bộ lịch `Mastered` nghĩa).
+  - *Sau khi thu thập đủ log `VocabularyReviewHistory` gắn kèm `QuestionVariant`*: Dùng dữ liệu thực tế để hiệu chỉnh *Modality Weight* riêng cho `Meaning`, `Listening`, `Speaking` theo hướng HLR.
