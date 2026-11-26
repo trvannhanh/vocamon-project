@@ -296,9 +296,74 @@ Khi gọi `GET /api/learning-sessions/{sessionId}/questions` ([`QuestionInterlea
 
 ## 5. Tương thích Ngược & Lưu ý Mở rộng Version
 
-1. **Không sửa policy đã phát hành**: các phiên v1, v2, v3 đang còn trong DB phải giữ nguyên cấu trúc stage (`TotalStages` và ý nghĩa `CurrentStageIndex`) vì `SessionVocabulary.CurrentStageIndex` được lưu dạng số nguyên.
+1. **Không sửa policy đã phát hành**: các phiên v1, v2, v3, v4 đang còn trong DB phải giữ nguyên cấu trúc stage (`TotalStages` và ý nghĩa `CurrentStageIndex`) vì `SessionVocabulary.CurrentStageIndex` được lưu dạng số nguyên.
 2. **Checklist khi thêm `FlowVersion` mới (`>= 5`)**:
    - Khai báo hằng số mới trong `QuestionFlowVersions` và cập nhật `QuestionFlowVersions.IsVersioned(...)`.
    - Tạo policy mới triển khai `IQuestionFlowPolicy` (hoặc `IAdaptiveFlowPolicy`) và đăng ký trong `QuestionFlowResolver`.
    - Kiểm tra điều kiện tại `InitialRecallRecorder.Capture(...)` nếu thay đổi `FlowVersion` áp dụng cho `SessionType.Review` (hiện đang kiểm tra `session.FlowVersion == QuestionFlowVersions.Current`).
-   - Cập nhật giá trị gán mặc định tại `CreateSessionAsync` (hiện `Learning -> 4`, `Review -> 2`).
+   - Cập nhật giá trị gán mặc định tại `CreateSessionAsync` (hiện `Learning -> 5` khi chuyển sang v5, `Review -> 2`).
+
+---
+
+## 6. Phân tích Điểm mù Học thuật (v1–v4) & Thiết kế Chuẩn `FlowVersion = 5`
+
+Phần này tổng hợp các điểm mù tâm lý học nhận thức và ràng buộc thực tế trong mã nguồn để dẫn dắt quá trình nâng cấp lên `FlowVersion = 5` (`AdaptiveV5`).
+
+### 6.1. Bốn Điểm mù cần Khắc phục & Đối chiếu Mã nguồn
+
+| Điểm mù | Vấn đề hiện tại ở `v3`/`v4` | Ràng buộc / Chi tiết thực tế trong Code | Giải pháp chuẩn hóa ở `v5` |
+|---|---|---|---|
+| **1. Rủi ro đoán mò ở Stage 0 `PreTest`** | Chọn đúng MCQ 4 đáp án `<= 5.0s` (0 hint) cho **Hoàn thành ngay** (`IsCompleted = true`), bỏ qua hoàn toàn viết từ (`Listening`) & phát âm (`Speaking`). | Xác suất đoán đúng 1/4 (`25%`), dễ gây *Ảo giác Năng lực* (*Illusion of Competence*) làm giảm tỷ lệ nhớ ở lần ôn đầu tiên. | **Siết PreTest**: Đúng nhanh (`<= 5.0s`, `0` hint) nhảy thẳng **Stage 4 (`Listening`)** ➔ **Stage 5 (`Speaking`)**; đúng chậm / có hint nhảy **Stage 3 (`FillInContext`)**; sai về **Stage 1 (`Flashcard`)**. Không hoàn thành từ ngay từ MCQ. |
+| **2. Đảo ngược độ khó Stage 2 & Stage 3** | Sau `Flashcard (1)` lại gặp `FillInContext (2)` (tự luận khó) rồi nếu chậm (`> 8s`) mới gặp `MeaningFromWord (3)` (MCQ dễ hơn). | Ngoài lệch *Scaffolding*, `CreateQuizQuestionDto` hiện vẫn gửi `Meaning = vocab.Meaning` trong payload JSON ở câu hỏi `MeaningFromWord` (dù `GameScreen` không hiển thị). | **Đổi thứ tự Scaffolding**: `Flashcard (1)` ➔ `Recognition MeaningFromWord (2)` ➔ `FillInContext (3)` ➔ `Listening (4)` ➔ `Speaking (5)`; đồng thời **ẩn `Meaning` (`null`)** khỏi `QuizQuestionDto` khi `Variant == MeaningFromWord && !RevealsAnswer`. |
+| **3. Khoảng cách ôn lại lỗi (`DefaultRetrySpacing = 2`) còn tĩnh** | `QuestionInterleaver` chỉ tách nhị phân `normal` / `delayed` theo `AnswerRecord` mới nhất và chèn cố định sau mỗi `2` câu. | Chưa áp dụng *Expanding Retrieval Practice* (Landauer & Bjork, 1978); tuy nhiên toàn bộ lịch sử `AnswerRecord` trong phiên đã sẵn có, không cần sửa DB. | **Dynamic Expanding Retry**: Sai liên tiếp (`>= 2` lần) ➔ spacing **`1`**; sai lần đầu ➔ spacing **`2`**; đã từng sai nhưng vừa trả lời đúng lại ở bước kế ➔ spacing **`4`** (tách biệt hẳn bản ghi `BonusChallenge`). |
+| **4. `BonusChallenge` chưa tự kích hoạt cho lỗi nhầm từ (`WrongWord`)** | Hạ tầng `IsBonusChallenge = true` (+5% `CatchRate`, không đụng *Academic Truth*) đã có sẵn ở BE/FE nhưng chưa tự động sinh câu hỏi. | `SubmitAnswerAsync` cũ check khớp cứng `request.QuestionType == baseStep.QuestionType`, sẽ báo lỗi nếu chèn `MultipleChoice` tương phản khi `sv` đang ở Stage `Flashcard` hoặc `FillInBlank`. | **Contrastive `BonusChallenge`**: Khi từ có `WrongWord` chưa được thử thách lại, tự sinh 1 câu `MultipleChoice` đối chiếu gồm đáp án đúng + `ConfusedWithWord`; cập nhật `SubmitAnswerAsync` hỗ trợ `IsBonusChallenge` ở dạng câu hỏi hợp lệ. |
+
+### 6.2. Thiết kế Stage & Chuyển tiếp `FlowVersion = 5` (`AdaptiveLearningV5FlowPolicy`)
+
+- **Hằng số**: `QuestionFlowVersions.AdaptiveV5 = 5` (`TotalStages = 6`, áp dụng cho `SessionType.Learning`; `SessionType.Review` tiếp tục dùng `ReviewQuestionFlowPolicy` cho tới khi nâng cấp Dynamic Review).
+
+| Stage | `QuestionType` | `QuestionPhase` | `Variant` | Khi Đúng | Khi Sai |
+|---|---|---|---|---|---|
+| `0` | `MultipleChoice` (`2`) | `PreTest` (`7`) | `WordFromMeaning` (`0`) | `t <= 5.0s && hint == 0` ➔ **Stage `4`** (`Listening`); chậm / có hint ➔ **Stage `3`** (`FillInContext`) | ➔ **Stage `1`** (`Flashcard`) |
+| `1` | `Flashcard` (`0`) | `Study` (`0`) | `StandardFlashcard` (`30`) | ➔ **Stage `2`** | ➔ **Stage `2`** |
+| `2` | `MultipleChoice` (`2`) | `Recognition` (`2`) | `MeaningFromWord` (`1`) | ➔ **Stage `3`** (`FillInContext`) | ➔ **Stage `1`** (`Flashcard`) |
+| `3` | `FillInBlank` (`1`) | `GuidedRecall` (`1`) | `FillInContext` (`10`) | ➔ **Stage `4`** (`Listening`) | ➔ **Stage `2`** (`Recognition`) |
+| `4` | `Listening` (`3`) | `ProductiveRecall` (`3`) | `ListenAndType` (`20`) | ➔ **Stage `5`** (`Speaking`) | ➔ **Stage `3`** (`FillInContext`) |
+| `5` | `Speaking` (`4`) | `ProductiveRecall` (`3`) | `SpeakWord` (`40`) | **Hoàn thành** (`IsCompleted = true`, Stage `6`) | `NearMiss` (1 lần) ➔ giữ Stage `5`; `Forgotten` ➔ **Stage `4`** |
+
+```mermaid
+flowchart TD
+    V5_0["Stage 0: PreTest (MCQ WordFromMeaning)"] -->|"Dung nhanh <= 5s, 0 hint"| V5_4["Stage 4: Listening (ListenAndType)"]
+    V5_0 -->|"Dung cham hoac dung hint"| V5_3["Stage 3: FillInBlank (FillInContext)"]
+    V5_0 -->|"Sai"| V5_1["Stage 1: Flashcard (Study)"]
+    V5_1 -->|"Tiep tuc"| V5_2["Stage 2: MCQ Dao chieu (MeaningFromWord)"]
+    V5_2 -->|"Dung"| V5_3
+    V5_2 -->|"Sai"| V5_1
+    V5_3 -->|"Dung"| V5_4
+    V5_3 -->|"Sai"| V5_2
+    V5_4 -->|"Dung"| V5_5["Stage 5: Speaking (SpeakWord)"]
+    V5_4 -->|"Sai"| V5_3
+    V5_5 -->|"Pass (Correct)"| V5_Done(["Hoan thanh tu (Stage 6)"])
+    V5_5 -.->|"NeedsPractice lan 1 (NearMiss)"| V5_5
+    V5_5 -->|"Khong dat (Forgotten)"| V5_4
+```
+
+---
+
+## 7. Định hướng Kiến trúc Trung & Dài hạn (`v5+`)
+
+Các hạng mục cần thiết kế mở rộng schema / hợp đồng M04 trước khi triển khai:
+
+1. **Dynamic Review Modality (Nâng cấp luồng `Review`)**:
+   - Chọn động Stage 0 (`InitialRecall`) theo `Interval` / `Repetition`: `Interval` thấp (`FillInContext` / `WordFromMeaning`) ➔ trung bình (`ListenAndType`) ➔ cao (`SpeakWord`).
+   - *Ràng buộc kỹ thuật bắt buộc*:
+     - Pin `InitialQuestionType` / `InitialVariant` trên `SessionVocabulary` lúc tạo phiên Review (tránh đổi đề khi F5).
+     - Điều chỉnh Stage 2 (`CorrectiveRecall`) tránh trùng `Listening` nếu Stage 0 đã là `ListenAndType`.
+     - Hiệu chỉnh `InitialRecallGradingPolicy` (ngưỡng `5s`/`10s` không phù hợp với thao tác ghi âm `Speaking`) và tắt retry `NearMiss` tại Stage 0 `Review` để bảo toàn bằng chứng gợi nhớ đầu.
+     - Mở rộng điều kiện `session.FlowVersion == QuestionFlowVersions.Current` trong `InitialRecallRecorder`.
+2. **Variable Context (Đa câu ví dụ luân phiên)**:
+   - `Vocabulary` hiện mới lưu 1 `Description` và 1 `ExampleSentence` (`VocabularyVariant` dùng cho biến thể đáp án từ). Cần bổ sung bảng câu ví dụ nhiều ngữ cảnh (2–3 câu/từ) kèm audio TTS cache để chống ghi nhớ vẹt theo ngữ cảnh (*Context-Dependent Memory*).
+3. **Chuyển SM-2 sang FSRS (Free Spaced Repetition Scheduler)**:
+   - Nhờ `VocabularyReviewHistory` và `UserVocabularyProgress` của v2 đã tách sạch bằng chứng `InitialRecall`, hệ thống đã sẵn dữ liệu chuẩn để huấn luyện/đối chứng A-B **FSRS** (*Difficulty, Stability, Retrievability*) song song với `SRSAlgorithm` & `SrsPolicyRecoveryPolicy`.
+4. **Generative Learning (Đặt câu ngắn AI chấm)**:
+   - Tách thành chế độ luyện nâng cao cho từ đã `MemoryState = "Mastered"` thay vì đưa vào vòng phiên học nhanh để tránh chi phí AI và độ trễ.

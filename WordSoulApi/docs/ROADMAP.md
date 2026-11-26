@@ -20,10 +20,11 @@ Trọng tâm: Đảm bảo trải nghiệm học từ mới và ôn tập từ v
 
 - [x] **Nâng cấp nền tảng**: Nâng cấp toàn bộ Backend lên .NET 10 LTS, kiểm thử 1,119 tests tự động vượt qua.
 - [ ] **Luồng Học từ vựng (Learning Session Flow)**:
-  - Giai đoạn 1: Flashcard trực quan (mặt chữ, phát âm IPA, nghĩa tiếng Việt, câu ví dụ, hình ảnh minh họa).
-  - Giai đoạn 2: Trắc nghiệm nhận diện 4 đáp án (Multiple Choice).
-  - Giai đoạn 3: Nghe và chọn từ đúng (Listening Quiz).
-  - Giai đoạn 4: Điền từ vào chỗ trống (Fill in the blank) & phát âm thử.
+  - Đã triển khai tiến hóa qua v1 (`Legacy`) ➔ v2 (`Current`) ➔ v3 (`Adaptive`) ➔ v4 (`AdaptiveWithSpeaking` kèm `Speaking` & media mute cooldown). Chi tiết tại [LEARNING_QUESTION_FLOW.md](./LEARNING_QUESTION_FLOW.md).
+  - **Định hướng `FlowVersion = 5` & `v5+`**:
+    - Ngắn hạn (`v5`): Siết điều kiện fast-track Stage 0 (`PreTest` nhảy Stage 4 `Listening` hoặc Stage 3 `FillInContext` thay vì hoàn thành ngay), sắp xếp lại `Scaffolding` (`Recognition` ➔ `FillInContext` ➔ `Listening` ➔ `Speaking`), ẩn đáp án `Meaning` trong DTO khi `MeaningFromWord`, `Dynamic Expanding Retry` trong `QuestionInterleaver` và tự động sinh `BonusChallenge` tương phản khi gặp `WrongWord`.
+    - Trung hạn (`v5+`): Đa dạng hóa Stage 0 luồng `Review` theo độ thành thạo SRS (pin `InitialVariant` trên `SessionVocabulary`, hiệu chỉnh `InitialRecallGradingPolicy` cho `Speaking`/`Listening`) và bổ sung đa câu ví dụ luân phiên (*Variable Context*).
+    - Dài hạn: Đánh giá chuyển SM-2 sang **FSRS** dựa trên tập `VocabularyReviewHistory` sạch của v2 và chế độ luyện đặt câu AI cho từ `Mastered` (*Generative Learning*).
 - [ ] **Hệ thống Lặp lại Ngắt quãng (SuperMemo-2 SRS)**:
   - Tự động lên lịch ôn tập dựa trên điểm tự đánh giá chất lượng phản xạ ($q \in [0, 5]$).
   - Thuật toán cập nhật Ease Factor ($EF$), Khoảng cách ôn tập ($I$), và Số lần lặp lại ($n$).
