@@ -16,6 +16,7 @@
     "default_name": "Phụ trợ",
     "default_pet_name": "Phụ trợ đồng hành",
     "free_hint": "1 Gợi ý miễn phí",
+    "free_hint_used": "1 Gợi ý miễn phí (Đã dùng)",
     "reduce_penalty": "Giảm phạt khi sai",
     "catch_bonus": "+{{percent}}% Bắt"
   },
@@ -95,6 +96,7 @@
     "speaking_unavailable": "Chấm phát âm tạm thời chưa khả dụng. Hãy thử lại hoặc chọn \"Không thể phát âm lúc này\".",
     "invalid_question_type": "Lỗi loại câu hỏi",
     "hint_btn": "Gợi ý",
+    "shield_free_badge": "✦ Miễn phí",
     "select_option_prompt": "Chọn một đáp án",
     "press_enter_prompt": "Nhấn Enter để xác nhận"
   },
@@ -144,7 +146,17 @@
     "rarity_label": "Độ hiếm:",
     "xp_earned": "Kinh nghiệm: +{{xp}}",
     "ap_earned": "Điểm nâng cấp: +{{ap}}",
-    "finish_btn": "Kết thúc"
+    "finish_btn": "Kết thúc",
+    "duplicate_prompt": "Bạn đã sở hữu sinh vật này. Hãy chọn cách sử dụng lượt thu phục trùng:",
+    "duplicate_resolving": "Đang xử lý phần thưởng...",
+    "duplicate_resolve_error": "Không thể xử lý phần thưởng lúc này. Vui lòng thử lại.",
+    "duplicate_resolved": "Đã nhận {{label}} (+{{amount}})",
+    "duplicate_star_up": "Tăng sao đồng hành: ★{{before}} → ★{{after}}",
+    "duplicate_actions": {
+      "STAR_PROGRESS": "Cộng điểm nâng sao",
+      "KEEP_VARIANT": "Giữ biến thể đồng hành",
+      "GROWTH_MATERIAL": "Đổi nguyên liệu tăng trưởng"
+    }
   },
   "session": {
     "exit": "← Thoát phiên",

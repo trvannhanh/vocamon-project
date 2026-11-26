@@ -1406,5 +1406,152 @@ namespace WordSoul.IntegrationTests.Services
             fallbackAnswer.IsVocabularyCompleted.Should().BeTrue();
             fallbackAnswer.CatchRate.Should().Be(0.75);
         }
+
+        [Fact]
+        [Trait("Suite", "M03CrossFunctional")]
+        public async Task GetLearningSessionDatesAsync_FiltersIncompleteSessionsAndReturnsCompletionTimes()
+        {
+            var user = await _dataBuilder.CreateUserAsync("streak_repo_user");
+            var completedTime = new DateTime(2026, 11, 25, 17, 30, 0, DateTimeKind.Utc);
+
+            _context.LearningSessions.AddRange(
+                new LearningSession
+                {
+                    UserId = user.Id,
+                    Type = SessionType.Learning,
+                    IsCompleted = true,
+                    StartTime = completedTime.AddMinutes(-10),
+                    EndTime = completedTime
+                },
+                new LearningSession
+                {
+                    UserId = user.Id,
+                    Type = SessionType.Learning,
+                    IsCompleted = false,
+                    StartTime = completedTime.AddDays(1),
+                    EndTime = completedTime.AddDays(1).AddHours(1)
+                });
+            await _context.SaveChangesAsync();
+
+            var dates = await _unitOfWork.User.GetLearningSessionDatesAsync(user.Id);
+
+            dates.Should().ContainSingle().Which.Should().Be(completedTime);
+        }
+
+        [Fact]
+        [Trait("Suite", "M03CrossFunctional")]
+        public async Task CompletionDelivery_DispatchesAchievementsIdempotentlyOutsideQuestTransaction()
+        {
+            var user = await _dataBuilder.CreateUserAsync("ach_outbox_user");
+            var questTemplate = new DailyQuest { Title = "learn", QuestType = QuestType.Learn, TargetValue = 5 };
+            var achCatch = new Achievement { Name = "Catch 1", ConditionType = ConditionType.CatchedPets, ConditionValue = 1 };
+            var achSet = new Achievement { Name = "Finish Set 1", ConditionType = ConditionType.CompletedSet, ConditionValue = 1 };
+            _context.AddRange(questTemplate, achCatch, achSet);
+            await _context.SaveChangesAsync();
+
+            var userQuest = new UserDailyQuest
+            {
+                UserId = user.Id,
+                DailyQuestId = questTemplate.Id,
+                QuestDate = DateTime.UtcNow.Date
+            };
+            var userAchCatch = new UserAchievement { UserId = user.Id, AchievementId = achCatch.Id, ProgressValue = 0 };
+            var userAchSet = new UserAchievement { UserId = user.Id, AchievementId = achSet.Id, ProgressValue = 0 };
+            var message = new LearningSessionCompletedOutboxMessage
+            {
+                SessionId = 404,
+                UserId = user.Id,
+                SessionType = SessionType.Learning,
+                OccurredAtUtc = DateTime.UtcNow,
+                IsNewPetCaught = true,
+                IsVocabularySetNewlyCompleted = true
+            };
+            _context.AddRange(userQuest, userAchCatch, userAchSet, message);
+            await _context.SaveChangesAsync();
+
+            var achievementsService = new UserAchievementService(
+                _unitOfWork,
+                new NoInventory(),
+                _timeProvider);
+            var delivery = new LearningSessionCompletionDeliveryService(
+                _context,
+                new DailyQuestService(_unitOfWork, new NoInventory(), NullLogger<DailyQuestService>.Instance),
+                new FakeGymLeaderService(),
+                achievementsService);
+
+            await delivery.DeliverAsync(message.EventId);
+            await delivery.DeliverAsync(message.EventId);
+
+            var refreshedCatch = await _context.UserAchievements.AsNoTracking().SingleAsync(x => x.Id == userAchCatch.Id);
+            var refreshedSet = await _context.UserAchievements.AsNoTracking().SingleAsync(x => x.Id == userAchSet.Id);
+            var delivered = await _context.LearningSessionCompletedOutboxMessages.AsNoTracking().SingleAsync(x => x.EventId == message.EventId);
+
+            refreshedCatch.ProgressValue.Should().Be(1);
+            refreshedCatch.IsCompleted.Should().BeTrue();
+            refreshedSet.ProgressValue.Should().Be(1);
+            refreshedSet.IsCompleted.Should().BeTrue();
+            delivered.QuestDispatchedAtUtc.Should().NotBeNull();
+            delivered.GymDispatchedAtUtc.Should().NotBeNull();
+            delivered.AchievementDispatchedAtUtc.Should().NotBeNull();
+            delivered.RetryAtUtc.Should().BeNull();
+        }
+
+        [Fact]
+        [Trait("Suite", "M03CrossFunctional")]
+        public async Task ExpiredPetSnapshot_RevertsWrongAnswerPenaltyShieldToApplyPenalty()
+        {
+            var user = await _dataBuilder.CreateUserAsync("expired_shield_user");
+            var vocab = await _dataBuilder.CreateVocabularyAsync("ephemeral", "ngắn ngủi");
+            var rewardPet = new Pet { Name = "Ember", Type = PetType.Fire, Rarity = PetRarity.Common };
+            var buffPet = new Pet { Name = "Guardian", Type = PetType.Grass, Rarity = PetRarity.Rare };
+            _context.Pets.AddRange(rewardPet, buffPet);
+            await _context.SaveChangesAsync();
+
+            var session = new LearningSession
+            {
+                UserId = user.Id,
+                Type = SessionType.Learning,
+                FlowVersion = QuestionFlowVersions.AdaptiveV5,
+                StartTime = _timeProvider.UtcNow.AddHours(-25),
+                EndTime = _timeProvider.UtcNow.AddHours(-24),
+                PetId = rewardPet.Id,
+                BuffPetId = buffPet.Id,
+                CatchRate = 0.50,
+                PetXpMultiplier = 1.4,
+                PetCatchBonus = 0.15,
+                PetHintShield = true,
+                PetReducePenalty = true,
+                PetEffectPolicyVersion = "PET-EFFECTS-1.0.0",
+                PetEffectSnapshottedAtUtc = _timeProvider.UtcNow.AddHours(-25),
+                PetEffectValidUntilUtc = _timeProvider.UtcNow.AddHours(-1),
+                SessionVocabularies =
+                [
+                    new SessionVocabulary
+                    {
+                        VocabularyId = vocab.Id,
+                        Order = 1,
+                        CurrentStageIndex = 3, // GuidedRecall: FillInContext
+                        IsCompleted = false
+                    }
+                ]
+            };
+            _context.LearningSessions.Add(session);
+            await _context.SaveChangesAsync();
+
+            var response = await _service.SubmitAnswerAsync(user.Id, session.Id, new SubmitAnswerRequestDto
+            {
+                SubmissionId = Guid.NewGuid(),
+                VocabularyId = vocab.Id,
+                QuestionType = QuestionType.FillInBlank,
+                Variant = QuestionVariant.FillInContext,
+                Answer = "completelywrongword",
+                ResponseTimeSeconds = 4.0,
+                HintCount = 0
+            });
+
+            response.IsCorrect.Should().BeFalse();
+            response.CatchRate.Should().BeLessThan(0.50);
+            response.AppliedPetEffects.Should().BeEmpty();
+        }
     }
 }

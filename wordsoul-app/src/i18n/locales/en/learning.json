@@ -16,6 +16,7 @@
     "default_name": "Buff",
     "default_pet_name": "Companion Buff",
     "free_hint": "1 Free Hint",
+    "free_hint_used": "1 Free Hint (Used)",
     "reduce_penalty": "Reduced Wrong Penalty",
     "catch_bonus": "+{{percent}}% Catch"
   },
@@ -95,6 +96,7 @@
     "speaking_unavailable": "Speaking check is temporarily unavailable. Retry or click \"Can't speak right now\".",
     "invalid_question_type": "Unsupported question type",
     "hint_btn": "Hint",
+    "shield_free_badge": "✦ Free",
     "select_option_prompt": "Choose an answer",
     "press_enter_prompt": "Press Enter to submit"
   },
@@ -144,7 +146,17 @@
     "rarity_label": "Rarity:",
     "xp_earned": "Experience: +{{xp}}",
     "ap_earned": "Arena Points: +{{ap}}",
-    "finish_btn": "Finish"
+    "finish_btn": "Finish",
+    "duplicate_prompt": "You already own this companion. Choose how to use this encounter:",
+    "duplicate_resolving": "Applying reward...",
+    "duplicate_resolve_error": "Could not claim this duplicate reward right now. Please try again.",
+    "duplicate_resolved": "Claimed {{label}} (+{{amount}})",
+    "duplicate_star_up": "Star rank increased: ★{{before}} → ★{{after}}",
+    "duplicate_actions": {
+      "STAR_PROGRESS": "Boost Star Progress",
+      "KEEP_VARIANT": "Keep Companion Variant",
+      "GROWTH_MATERIAL": "Convert to Growth Material"
+    }
   },
   "session": {
     "exit": "← Exit Session",

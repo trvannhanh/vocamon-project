@@ -1,5 +1,12 @@
 
-import type { PetActiveSelectionResultDto, PetCollectionDto, PetDetailDto, PetDto, UpgradePetResponseDto } from "../types/PetDto";
+import type {
+  PetActiveSelectionResultDto,
+  PetCollectionDto,
+  PetDetailDto,
+  PetDto,
+  PetDuplicateResolutionResultDto,
+  UpgradePetResponseDto,
+} from "../types/PetDto";
 import { authApi, endpoints } from "./api";
 
 export const fetchPets = async (filters: { name?: string; rarity?: string; type?: string; isOwned?: boolean; vocabularySetId?: number }): Promise<PetDto[]> => {
@@ -96,6 +103,18 @@ export const reorderPetCollection = async (
   const response = await authApi.put<PetCollectionDto>(
     endpoints.petCollectionOrder,
     { orderedUserOwnedPetIds, expectedRevision },
+  );
+  return response.data;
+};
+
+export const resolvePetDuplicateClaim = async (
+  claimId: string,
+  action: string,
+  resolutionOperationId: string,
+): Promise<PetDuplicateResolutionResultDto> => {
+  const response = await authApi.post<PetDuplicateResolutionResultDto>(
+    endpoints.petDuplicateClaimResolve(claimId),
+    { resolutionOperationId, action },
   );
   return response.data;
 };

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using WordSoul.Application.Common;
 using WordSoul.Application.DTOs.Admin;
 using WordSoul.Application.DTOs.User;
 using WordSoul.Application.Interfaces;
@@ -13,15 +14,18 @@ namespace WordSoul.Application.Services
         private readonly IUnitOfWork _uow;
         private readonly IActivityLogService _activityLogService;
         private readonly ILogger<UserService> _logger;
+        private readonly ITimeProvider? _timeProvider;
 
         public UserService(
             IUnitOfWork uow,
             IActivityLogService activityLogService,
-            ILogger<UserService> logger)
+            ILogger<UserService> logger,
+            ITimeProvider? timeProvider = null)
         {
             _uow = uow;
             _activityLogService = activityLogService;
             _logger = logger;
+            _timeProvider = timeProvider;
         }
 
         // ============================================================================
@@ -69,7 +73,9 @@ namespace WordSoul.Application.Services
                 ?? throw new KeyNotFoundException($"User with ID {userId} not found.");
 
             var sessionDates = await _uow.User.GetLearningSessionDatesAsync(userId, cancellationToken);
-            int streakDays = CalculateStreak(sessionDates);
+            var (streakDays, isStreakAtRiskToday) = ComputeStreakStatus(
+                sessionDates,
+                _timeProvider?.UtcNow ?? DateTime.UtcNow);
 
             var activePet = user.UserOwnedPets?.FirstOrDefault(p => p.IsActive);
             var activePetImageUrl = activePet?.Pet is { } activePetEntity
@@ -91,6 +97,7 @@ namespace WordSoul.Application.Services
                 HintBalance = user.HintBalance,
                 Level = RoomUnlockPolicy.CalculatePlayerLevel(user.XP),
                 StreakDays = streakDays,
+                IsStreakAtRiskToday = isStreakAtRiskToday,
                 PetCount = user.UserOwnedPets?.Count ?? 0,
                 AvatarUrl = user.AvatarUrl ?? activePetImageUrl,
                 PetActiveId = activePet?.PetId,
@@ -348,42 +355,37 @@ namespace WordSoul.Application.Services
         // ============================================================================
 
         /// <summary>
-        /// Tính chuỗi ngày học liên tiếp (streak) chính xác theo ngày UTC.
+        /// Tính chuỗi ngày học liên tiếp (streak) theo ngày Việt Nam (UTC+7),
+        /// chỉ dựa trên các phiên học đã hoàn thành (EndTime UTC).
         /// </summary>
-        private static int CalculateStreak(IReadOnlyList<DateTime> dates)
+        internal static (int StreakDays, bool IsStreakAtRiskToday) ComputeStreakStatus(
+            IReadOnlyList<DateTime> completionTimestampsUtc,
+            DateTime utcNow)
         {
-            if (dates == null || dates.Count == 0) return 0;
+            if (completionTimestampsUtc == null || completionTimestampsUtc.Count == 0)
+                return (0, false);
 
-            // Sắp xếp giảm dần và lấy ngày duy nhất
-            var uniqueDates = dates
-                .Select(d => d.Date)
-                .Distinct()
-                .OrderByDescending(d => d)
-                .ToList();
+            var uniqueDates = completionTimestampsUtc
+                .Select(VietnamTimeHelper.ToVietnamDate)
+                .ToHashSet();
 
-            var today  = DateTime.UtcNow.Date;
+            var today = VietnamTimeHelper.GetVietnamToday(utcNow);
+            var yesterday = today.AddDays(-1);
+            var hasToday = uniqueDates.Contains(today);
 
-            // Nếu hôm nay hoặc hôm qua không có → streak = 0
-            if (!uniqueDates.Contains(today) && !uniqueDates.Contains(today.AddDays(-1)))
-                return 0;
+            if (!hasToday && !uniqueDates.Contains(yesterday))
+                return (0, false);
 
             int streak = 0;
-            var current = today;
+            var current = hasToday ? today : yesterday;
 
-            while (true)
+            while (uniqueDates.Contains(current))
             {
-                if (uniqueDates.Contains(current))
-                {
-                    streak++;
-                    current = current.AddDays(-1);
-                }
-                else
-                {
-                    break;
-                }
+                streak++;
+                current = current.AddDays(-1);
             }
 
-            return streak;
+            return (streak, !hasToday);
         }
     }
 }

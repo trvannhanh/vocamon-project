@@ -114,5 +114,13 @@ namespace WordSoul.Application.Interfaces.Services
             int sessionId,
             bool isMuted,
             CancellationToken ct = default);
+
+        /// <summary>
+        /// Tiêu thụ 1 lượt gợi ý trong ngữ cảnh phiên học (ưu tiên dùng khiên PetHintShield trước khi trừ HintBalance).
+        /// </summary>
+        Task<ConsumeSessionHintResponseDto> ConsumeSessionHintAsync(
+            int userId,
+            int sessionId,
+            CancellationToken ct = default);
     }
 }

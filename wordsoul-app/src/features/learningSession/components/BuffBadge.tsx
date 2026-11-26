@@ -12,6 +12,7 @@ interface BuffBadgeProps {
   petXpMultiplier?: number;
   petCatchBonus?: number;
   petHintShield?: boolean;
+  petHintShieldConsumed?: boolean;
   petReducePenalty?: boolean;
 }
 
@@ -43,6 +44,7 @@ const BuffBadge: React.FC<BuffBadgeProps> = ({
   petXpMultiplier,
   petCatchBonus,
   petHintShield,
+  petHintShieldConsumed = false,
   petReducePenalty,
 }) => {
   const { t } = useTranslation("learning");
@@ -196,12 +198,13 @@ const BuffBadge: React.FC<BuffBadgeProps> = ({
                   <span
                     className="text-xs border px-2 py-0.5 rounded"
                     style={{
-                      borderColor: "var(--ws-legendary)",
-                      color: "var(--ws-legendary)",
+                      borderColor: petHintShieldConsumed ? "var(--ws-border-soft)" : "var(--ws-legendary)",
+                      color: petHintShieldConsumed ? "var(--ws-ink-muted)" : "var(--ws-legendary)",
                       backgroundColor: "var(--ws-paper-alt)",
+                      opacity: petHintShieldConsumed ? 0.7 : 1,
                     }}
                   >
-                    {t("buff.free_hint")}
+                    {petHintShieldConsumed ? t("buff.free_hint_used") : t("buff.free_hint")}
                   </span>
                 )}
                 {petReducePenalty && (

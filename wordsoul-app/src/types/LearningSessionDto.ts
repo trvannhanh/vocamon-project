@@ -60,7 +60,16 @@ export interface LearningSessionDto {
   petXpMultiplier?: number;
   petCatchBonus?: number;
   petHintShield?: boolean;
+  petHintShieldConsumed?: boolean;
   petReducePenalty?: boolean;
+  petEffectValidUntilUtc?: string | null;
+}
+
+export interface ConsumeSessionHintResponseDto {
+  usedPetShield: boolean;
+  petHintShieldConsumed: boolean;
+  remainingHintBalance: number;
+  message: string;
 }
 
 export interface QuizQuestionDto {
@@ -179,6 +188,10 @@ export interface CompleteLearningSessionResponseDto {
   imageUrl?: string;
   petRarity?: string;
   petType?: string;
+  petRewardOutcome?: string | null;
+  petDuplicateClaimId?: string | null;
+  petDuplicatePolicyVersion?: string | null;
+  petDuplicateActions?: string[];
   message: string;
 }
 

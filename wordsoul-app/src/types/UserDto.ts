@@ -32,6 +32,7 @@ export interface UserDto {
   totalAP: number;
   hintBalance?: number;
   streakDays: number;
+  isStreakAtRiskToday?: boolean;
   avatarUrl?: string;
   petCount?: number;
   petActiveId?: number;

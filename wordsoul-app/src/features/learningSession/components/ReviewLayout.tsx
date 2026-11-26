@@ -97,6 +97,11 @@ interface ReviewLayoutProps {
     showPopup: (question: QuizQuestionDto) => void;
     hintBalance?: number;
     setHintBalance?: (value: number) => void;
+    sessionId?: number;
+    petHintShield?: boolean;
+    petHintShieldConsumed?: boolean;
+    petEffectValidUntilUtc?: string | null;
+    onHintShieldConsumed?: () => void;
     userPet: { id: number; name: string; imageUrl: string } | null;
     comboCount?: number;
     isListeningMuted?: boolean;
@@ -303,6 +308,11 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
     showPopup,
     hintBalance,
     setHintBalance,
+    sessionId,
+    petHintShield = false,
+    petHintShieldConsumed = false,
+    petEffectValidUntilUtc,
+    onHintShieldConsumed,
     userPet,
     comboCount = 0,
     isListeningMuted = false,
@@ -680,6 +690,11 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
                             showPopup={showPopup}
                             hintBalance={hintBalance}
                             setHintBalance={setHintBalance}
+                            sessionId={sessionId}
+                            petHintShield={petHintShield}
+                            petHintShieldConsumed={petHintShieldConsumed}
+                            petEffectValidUntilUtc={petEffectValidUntilUtc}
+                            onHintShieldConsumed={onHintShieldConsumed}
                             onAnswerResult={handleAnswerResult}
                             comboCount={comboCount}
                             isListeningMuted={isListeningMuted}

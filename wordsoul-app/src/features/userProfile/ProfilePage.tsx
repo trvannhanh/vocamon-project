@@ -285,6 +285,18 @@ const ProfilePage: React.FC = () => {
                     <StatCard iconKey="pets" label={t('profile_page.stat_pets')} value={user.petCount ?? 0} />
                     <StatCard iconKey="streak" label={t('profile_page.stat_streak')} value={user.streakDays} />
                   </div>
+                  {user.isStreakAtRiskToday && user.streakDays > 0 && (
+                    <p
+                      className="mt-2.5 text-xs font-noto px-2.5 py-1.5 rounded border"
+                      style={{
+                        borderColor: 'var(--ws-brass)',
+                        backgroundColor: 'var(--ws-paper)',
+                        color: 'var(--ws-brass)',
+                      }}
+                    >
+                      {t('profile_page.streak_at_risk_notice', { count: user.streakDays })}
+                    </p>
+                  )}
                 </div>
               </div>
 

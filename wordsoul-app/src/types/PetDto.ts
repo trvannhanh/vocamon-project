@@ -92,3 +92,18 @@ export const rarityBorders: Record<string, string> = {
   Epic: "border-purple-500",
   Legendary: "border-yellow-500",
 };
+
+
+export interface PetDuplicateResolutionResultDto {
+  claimId: string;
+  resolutionOperationId: string;
+  action: string;
+  unitCode: string;
+  amount: number;
+  beforeValue: number;
+  afterValue: number;
+  starLevelBefore?: number | null;
+  starLevelAfter?: number | null;
+  policyVersion: string;
+  resolvedAtUtc: string;
+}

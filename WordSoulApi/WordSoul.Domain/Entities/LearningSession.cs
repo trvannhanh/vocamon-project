@@ -1,4 +1,4 @@
-﻿using WordSoul.Domain.Enums;
+using WordSoul.Domain.Enums;
 
 namespace WordSoul.Domain.Entities
 {
@@ -36,6 +36,7 @@ namespace WordSoul.Domain.Entities
         public double PetXpMultiplier { get; set; } = 1.0;
         public double PetCatchBonus { get; set; } = 0;
         public bool PetHintShield { get; set; } = false;
+        public bool PetHintShieldConsumed { get; set; } = false;
         public bool PetReducePenalty { get; set; } = false;
         [System.ComponentModel.DataAnnotations.MaxLength(50)]
         public string? PetSnapshotContractVersion { get; set; }

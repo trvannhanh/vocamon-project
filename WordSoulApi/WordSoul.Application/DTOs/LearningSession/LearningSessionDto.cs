@@ -22,6 +22,7 @@ namespace WordSoul.Application.DTOs.LearningSession
         public double PetXpMultiplier { get; set; }
         public double PetCatchBonus { get; set; }
         public bool PetHintShield { get; set; }
+        public bool PetHintShieldConsumed { get; set; }
         public bool PetReducePenalty { get; set; }
         public string? PetSnapshotContractVersion { get; set; }
         public string? PetEffectPolicyVersion { get; set; }

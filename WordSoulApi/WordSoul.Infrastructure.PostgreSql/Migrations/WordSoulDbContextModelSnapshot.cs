@@ -1653,6 +1653,9 @@ namespace WordSoul.Infrastructure.PostgreSql.Migrations
                     b.Property<bool>("PetHintShield")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("PetHintShieldConsumed")
+                        .HasColumnType("boolean");
+
                     b.Property<int?>("PetId")
                         .HasColumnType("integer");
 
@@ -1718,6 +1721,9 @@ namespace WordSoul.Infrastructure.PostgreSql.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("AchievementDispatchedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("ContractVersion")
                         .IsRequired()
                         .HasMaxLength(60)
@@ -1732,6 +1738,12 @@ namespace WordSoul.Infrastructure.PostgreSql.Migrations
 
                     b.Property<DateTime?>("GymDispatchedAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsNewPetCaught")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsVocabularySetNewlyCompleted")
+                        .HasColumnType("boolean");
 
                     b.Property<DateTime>("OccurredAtUtc")
                         .HasColumnType("timestamp with time zone");
@@ -3839,7 +3851,7 @@ namespace WordSoul.Infrastructure.PostgreSql.Migrations
                             LastUpdatedBy = "System",
                             MaxValue = 10000.0,
                             MinValue = 0.0,
-                            Value = "20"
+                            Value = "70"
                         },
                         new
                         {

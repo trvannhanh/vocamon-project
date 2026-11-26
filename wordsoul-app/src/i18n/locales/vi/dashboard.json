@@ -185,6 +185,7 @@
     "stat_ap": "Tổng điểm",
     "stat_pets": "Sinh vật",
     "stat_streak": "Chuỗi ngày học",
+    "streak_at_risk_notice": "Hoàn thành 1 phiên học hoặc ôn tập hôm nay (UTC+7) để giữ vững chuỗi {{count}} ngày.",
     "leaderboard_link": "Bảng xếp hạng",
     "vocadex_link": "Sổ tay sinh vật",
     "loading_progress": "Đang tải dữ liệu tiến trình...",

@@ -1646,6 +1646,9 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<bool>("PetHintShield")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("PetHintShieldConsumed")
+                        .HasColumnType("bit");
+
                     b.Property<int?>("PetId")
                         .HasColumnType("int");
 
@@ -1711,6 +1714,9 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("AchievementDispatchedAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("ContractVersion")
                         .IsRequired()
                         .HasMaxLength(60)
@@ -1725,6 +1731,12 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("GymDispatchedAtUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsNewPetCaught")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsVocabularySetNewlyCompleted")
+                        .HasColumnType("bit");
 
                     b.Property<DateTime>("OccurredAtUtc")
                         .HasColumnType("datetime2");
@@ -3819,7 +3831,7 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                             LastUpdatedBy = "System",
                             MaxValue = 10000.0,
                             MinValue = 0.0,
-                            Value = "20"
+                            Value = "70"
                         },
                         new
                         {

@@ -4,6 +4,7 @@ using WordSoul.Application.DTOs.SRS;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Services;
 using WordSoul.Domain.Entities;
+using WordSoul.Domain.Enums;
 
 namespace WordSoul.Application.Services.SRS
 {
@@ -18,6 +19,7 @@ namespace WordSoul.Application.Services.SRS
         private readonly ITimeProvider _timeProvider;
         private readonly ISrsAlgorithmSettingsProvider _settingsProvider;
         private readonly SrsPolicyRecoveryPolicy _recoveryPolicy;
+        private readonly IUserAchievementService? _achievementService;
 
         public SRSService(
             IUnitOfWork uow,
@@ -25,7 +27,8 @@ namespace WordSoul.Application.Services.SRS
             ILogger<SRSService> logger,
             ITimeProvider timeProvider,
             ISrsAlgorithmSettingsProvider settingsProvider,
-            SrsPolicyRecoveryPolicy? recoveryPolicy = null)
+            SrsPolicyRecoveryPolicy? recoveryPolicy = null,
+            IUserAchievementService? achievementService = null)
         {
             _uow = uow;
             _algorithm = algorithm;
@@ -33,6 +36,7 @@ namespace WordSoul.Application.Services.SRS
             _timeProvider = timeProvider;
             _settingsProvider = settingsProvider;
             _recoveryPolicy = recoveryPolicy ?? new SrsPolicyRecoveryPolicy();
+            _achievementService = achievementService;
         }
 
         public async Task<SRSUpdateResult> UpdateAfterReviewAsync(
@@ -74,14 +78,14 @@ namespace WordSoul.Application.Services.SRS
             var retentionScore = CalculateRetentionScore(progress, settings);
             progress.RetentionScore = retentionScore;
 
+            var isNewlyMastered = false;
             if (srsResult.MemoryState == "Mastered" && progress.MasteredAt == null)
             {
                 progress.MasteredAt = _timeProvider.UtcNow;
+                isNewlyMastered = true;
                 _logger.LogInformation(
                     "User {UserId} mastered vocabulary {VocabId}",
                     userId, vocabularyId);
-
-                // TODO: Trigger achievement "Master 10 words"
             }
 
             progress.MemoryState = srsResult.MemoryState;
@@ -92,6 +96,15 @@ namespace WordSoul.Application.Services.SRS
             }
 
             await _uow.UserVocabularyProgress.UpdateSrsParametersAsync(progress, ct);
+
+            if (isNewlyMastered && _achievementService is not null)
+            {
+                await _achievementService.UpdateAchievementProgressAsync(
+                    userId,
+                    ConditionType.MasterWords,
+                    1,
+                    ct);
+            }
 
             return new SRSUpdateResult
             {

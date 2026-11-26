@@ -1,9 +1,12 @@
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, easeInOut } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import type {
   CompleteLearningSessionResponseDto,
   CompleteReviewSessionResponseDto,
 } from "../../../types/LearningSessionDto";
+import type { PetDuplicateResolutionResultDto } from "../../../types/PetDto";
+import { resolvePetDuplicateClaim } from "../../../services/pet";
 import { translatePetRarity, translatePetType } from "../../../shared/utils/i18nBridge";
 import { resolvePetScreenOutcome } from "./petScreenSummary";
 
@@ -33,6 +36,49 @@ const PetScreen: React.FC<PetScreenProps> = ({
   handleCloseReward,
 }) => {
   const { t } = useTranslation("learning");
+
+  const duplicateClaimId =
+    mode === "learning" && sessionData && "petDuplicateClaimId" in sessionData
+      ? sessionData.petDuplicateClaimId ?? null
+      : null;
+  const duplicateActions =
+    mode === "learning" &&
+    sessionData &&
+    "petDuplicateActions" in sessionData &&
+    Array.isArray(sessionData.petDuplicateActions) &&
+    sessionData.petDuplicateActions.length > 0
+      ? sessionData.petDuplicateActions
+      : ["STAR_PROGRESS", "KEEP_VARIANT", "GROWTH_MATERIAL"];
+
+  const [resolvingAction, setResolvingAction] = useState<string | null>(null);
+  const [duplicateResult, setDuplicateResult] =
+    useState<PetDuplicateResolutionResultDto | null>(null);
+  const [duplicateError, setDuplicateError] = useState<string | null>(null);
+  const operationIdsRef = useRef<Record<string, string>>({});
+
+  useEffect(() => {
+    setResolvingAction(null);
+    setDuplicateResult(null);
+    setDuplicateError(null);
+    operationIdsRef.current = {};
+  }, [duplicateClaimId]);
+
+  const handleResolveDuplicate = async (action: string) => {
+    if (!duplicateClaimId || resolvingAction || duplicateResult) return;
+    setResolvingAction(action);
+    setDuplicateError(null);
+    try {
+      const existingOpId = operationIdsRef.current[action];
+      const operationId = existingOpId ?? crypto.randomUUID();
+      operationIdsRef.current[action] = operationId;
+      const res = await resolvePetDuplicateClaim(duplicateClaimId, action, operationId);
+      setDuplicateResult(res);
+    } catch {
+      setDuplicateError(t("pet_screen.duplicate_resolve_error"));
+    } finally {
+      setResolvingAction(null);
+    }
+  };
 
   // Resolve which pet to show during end animation
   const getEndPet = () => {
@@ -209,11 +255,11 @@ const PetScreen: React.FC<PetScreenProps> = ({
                 {outcomeText}
               </motion.h2>
 
-              {/* Pet reward display */}
+              {/* Pet reward / duplicate display */}
               {mode === "learning" &&
                 "isPetRewardGranted" in sessionData &&
                 sessionData.petId &&
-                sessionData.isPetRewardGranted && (
+                (sessionData.isPetRewardGranted || sessionData.isPetAlreadyOwned) && (
                   <motion.div
                     className="ledger-box flex flex-col items-center space-y-2 mb-5 p-4 rounded border w-full"
                     style={{ borderColor: "var(--ws-brass)" }}
@@ -238,6 +284,74 @@ const PetScreen: React.FC<PetScreenProps> = ({
                       <p>{t("pet_screen.rarity_label")} {translatePetRarity(sessionData.petRarity)}</p>
                     </div>
                   </motion.div>
+                )}
+
+              {/* Duplicate Pet Resolution Choices */}
+              {mode === "learning" &&
+                "isPetAlreadyOwned" in sessionData &&
+                sessionData.isPetAlreadyOwned &&
+                duplicateClaimId && (
+                  <div
+                    className="ledger-box w-full p-3.5 rounded border mb-5 text-left space-y-2.5"
+                    style={{
+                      borderColor: "var(--ws-brass)",
+                      backgroundColor: "var(--ws-paper-alt)",
+                    }}
+                  >
+                    {!duplicateResult ? (
+                      <>
+                        <p className="text-xs font-noto font-medium" style={{ color: "var(--ws-ink)" }}>
+                          {t("pet_screen.duplicate_prompt")}
+                        </p>
+                        <div className="grid grid-cols-1 gap-2">
+                          {duplicateActions.map((action) => (
+                            <button
+                              key={action}
+                              type="button"
+                              onClick={() => handleResolveDuplicate(action)}
+                              disabled={resolvingAction !== null}
+                              className="w-full px-3 py-2 rounded border text-left font-pixel text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                              style={{
+                                borderColor: "var(--ws-border)",
+                                backgroundColor: "var(--ws-paper)",
+                                color: "var(--ws-ink)",
+                              }}
+                            >
+                              {resolvingAction === action
+                                ? t("pet_screen.duplicate_resolving")
+                                : t(`pet_screen.duplicate_actions.${action}`, { defaultValue: action })}
+                            </button>
+                          ))}
+                        </div>
+                        {duplicateError && (
+                          <p className="text-xs font-noto" style={{ color: "var(--ws-crimson)" }}>
+                            {duplicateError}
+                          </p>
+                        )}
+                      </>
+                    ) : (
+                      <div className="text-center space-y-1">
+                        <p className="font-pixel text-xs font-bold" style={{ color: "var(--ws-emerald)" }}>
+                          {t("pet_screen.duplicate_resolved", {
+                            label: t(`pet_screen.duplicate_actions.${duplicateResult.action}`, {
+                              defaultValue: duplicateResult.action,
+                            }),
+                            amount: duplicateResult.amount,
+                          })}
+                        </p>
+                        {duplicateResult.starLevelBefore != null &&
+                          duplicateResult.starLevelAfter != null &&
+                          duplicateResult.starLevelAfter > duplicateResult.starLevelBefore && (
+                            <p className="text-xs font-noto font-semibold" style={{ color: "var(--ws-brass)" }}>
+                              {t("pet_screen.duplicate_star_up", {
+                                before: duplicateResult.starLevelBefore,
+                                after: duplicateResult.starLevelAfter,
+                              })}
+                            </p>
+                          )}
+                      </div>
+                    )}
+                  </div>
                 )}
 
               {/* Rewards */}

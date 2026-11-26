@@ -92,13 +92,12 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
                 .FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
         }
 
-        // Lấy danh sách ngày có phiên học của người dùng
+        // Lấy danh sách timestamp hoàn thành phiên học của người dùng (chỉ tính phiên IsCompleted)
         public async Task<List<DateTime>> GetLearningSessionDatesAsync(int userId, CancellationToken cancellationToken = default)
         {
             return await _context.LearningSessions
-                .Where(s => s.UserId == userId)
-                .Select(s => s.EndTime.Date)
-                .Distinct()
+                .Where(s => s.UserId == userId && s.IsCompleted)
+                .Select(s => s.EndTime)
                 .OrderByDescending(d => d)
                 .ToListAsync(cancellationToken);
         }

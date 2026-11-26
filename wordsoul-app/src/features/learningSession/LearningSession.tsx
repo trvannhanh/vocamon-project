@@ -65,7 +65,10 @@ const LearningSession: React.FC = () => {
     petXpMultiplier,
     petCatchBonus,
     petHintShield,
+    petHintShieldConsumed,
     petReducePenalty,
+    petEffectValidUntilUtc,
+    markHintShieldConsumed,
   } = useQuizSession(sessionId, mode, initialSessionState);
 
   const { user } = useAuth();
@@ -323,6 +326,7 @@ const LearningSession: React.FC = () => {
           petXpMultiplier={petXpMultiplier}
           petCatchBonus={petCatchBonus}
           petHintShield={petHintShield}
+          petHintShieldConsumed={petHintShieldConsumed}
           petReducePenalty={petReducePenalty}
         />
       )}
@@ -397,6 +401,11 @@ const LearningSession: React.FC = () => {
                   showPopup={handleShowPopup}
                   hintBalance={hintBalance}
                   setHintBalance={setHintBalance}
+                  sessionId={sessionId}
+                  petHintShield={petHintShield}
+                  petHintShieldConsumed={petHintShieldConsumed}
+                  petEffectValidUntilUtc={petEffectValidUntilUtc}
+                  onHintShieldConsumed={markHintShieldConsumed}
                   comboCount={comboCount}
                   isListeningMuted={isListeningMuted}
                   remainingListeningMuteMinutes={remainingListeningMuteMinutes}
@@ -426,6 +435,11 @@ const LearningSession: React.FC = () => {
               showPopup={handleShowPopup}
               hintBalance={hintBalance}
               setHintBalance={setHintBalance}
+              sessionId={sessionId}
+              petHintShield={petHintShield}
+              petHintShieldConsumed={petHintShieldConsumed}
+              petEffectValidUntilUtc={petEffectValidUntilUtc}
+              onHintShieldConsumed={markHintShieldConsumed}
               userPet={userPet}
               comboCount={comboCount}
               isListeningMuted={isListeningMuted}

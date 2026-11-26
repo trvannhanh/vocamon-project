@@ -362,6 +362,17 @@ namespace WordSoulApi.Controllers
             }
         }
 
+        // POST: api/learning-sessions/{sessionId}/hints/consume : Tiêu thụ gợi ý trong phiên (ưu tiên PetHintShield trước HintBalance)
+        [Authorize(Roles = "User")]
+        [HttpPost("{sessionId:int}/hints/consume")]
+        public Task<ActionResult<ConsumeSessionHintResponseDto>> ConsumeSessionHint(
+            int sessionId,
+            CancellationToken ct = default) =>
+            ExecuteSessionActionAsync(
+                sessionId,
+                userId => _learningSessionService.ConsumeSessionHintAsync(userId, sessionId, ct),
+                "session hint");
+
         // PATCH: api/learning-sessions/{sessionId}/listening-mode : Tạm tắt hoặc bật lại câu hỏi Listening theo cooldown
         [Authorize(Roles = "User")]
         [HttpPatch("{sessionId:int}/listening-mode")]
@@ -369,7 +380,7 @@ namespace WordSoulApi.Controllers
             int sessionId,
             [FromBody] UpdateListeningModeRequestDto request,
             CancellationToken ct = default) =>
-            ExecuteMediaModeUpdateAsync(
+            ExecuteSessionActionAsync(
                 sessionId,
                 userId => _learningSessionService.SetListeningModeAsync(userId, sessionId, request.IsMuted, ct),
                 "listening mode");
@@ -381,12 +392,12 @@ namespace WordSoulApi.Controllers
             int sessionId,
             [FromBody] UpdateSpeakingModeRequestDto request,
             CancellationToken ct = default) =>
-            ExecuteMediaModeUpdateAsync(
+            ExecuteSessionActionAsync(
                 sessionId,
                 userId => _learningSessionService.SetSpeakingModeAsync(userId, sessionId, request.IsMuted, ct),
                 "speaking mode");
 
-        private async Task<ActionResult<T>> ExecuteMediaModeUpdateAsync<T>(
+        private async Task<ActionResult<T>> ExecuteSessionActionAsync<T>(
             int sessionId,
             Func<int, Task<T>> action,
             string modeLabel)

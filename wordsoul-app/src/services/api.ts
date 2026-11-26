@@ -62,6 +62,7 @@ export const endpoints = {
   quizQuestions: (sessionId: number) => `/learning-sessions/${sessionId}/questions`, // Câu hỏi quiz trong phiên
   listeningMode: (sessionId: number) => `/learning-sessions/${sessionId}/listening-mode`, // Bật/tắt tạm câu hỏi nghe
   speakingMode: (sessionId: number) => `/learning-sessions/${sessionId}/speaking-mode`, // Bật/tắt tạm câu hỏi nói
+  sessionConsumeHint: (sessionId: number) => `/learning-sessions/${sessionId}/hints/consume`, // Tiêu thụ Hint theo phiên (ưu tiên PetHintShield)
   answerRecord: (sessionId: number) => `/learning-sessions/${sessionId}/answers`, // Ghi lại câu trả lời trong phiên
   speakingAnswer: (sessionId: number) => `/learning-sessions/${sessionId}/speaking-answers`, // Chấm điểm phát âm trong phiên
   learningProgress: (sessionId: number, vocabId: number) => `/learning-sessions/${sessionId}/progress/${vocabId}`, // Tiến độ học trong phiên
@@ -76,6 +77,7 @@ export const endpoints = {
   petCollection: '/pets/collection',
   petFavorite: (userOwnedPetId: number) => `/pets/owned/${userOwnedPetId}/favorite`,
   petCollectionOrder: '/pets/collection/order',
+  petDuplicateClaimResolve: (claimId: string) => `/pets/duplicate-claims/${claimId}/resolve`,
   petBulk: '/pets/bulk', // Xử lý hàng loạt pet
   upgradePet: (petId: number) => `/pets/${petId}/upgrade`, // Nâng cấp pet
 

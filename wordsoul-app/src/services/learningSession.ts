@@ -3,6 +3,7 @@ import type {
   AnswerResponseDto,
   CompleteLearningSessionResponseDto,
   CompleteReviewSessionResponseDto,
+  ConsumeSessionHintResponseDto,
   LearningSessionDto,
   LearningSessionPreviewDto,
   ListeningModeResponseDto,
@@ -88,6 +89,15 @@ export const setLearningSessionSpeakingMode = async (
   const response = await authApi.patch<SpeakingModeResponseDto>(
     endpoints.speakingMode(sessionId),
     { isMuted }
+  );
+  return response.data;
+};
+
+export const consumeSessionHint = async (
+  sessionId: number
+): Promise<ConsumeSessionHintResponseDto> => {
+  const response = await authApi.post<ConsumeSessionHintResponseDto>(
+    endpoints.sessionConsumeHint(sessionId)
   );
   return response.data;
 };

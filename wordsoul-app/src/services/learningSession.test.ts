@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { authApi, endpoints } from './api';
 import {
+  consumeSessionHint,
   createLearningSession,
   fetchLearningSessionById,
   fetchLearningSessionPreview,
@@ -170,6 +171,23 @@ describe('learningSession preview & creation service', () => {
     expect(postedForm.get('vocabularyId')).toBe('10');
     expect(postedForm.get('submissionId')).toBe('11111111-1111-1111-1111-111111111111');
     expect(postedForm.get('targetAccent')).toBe('en-US');
+    expect(result).toEqual(responseDto);
+  });
+
+  it('consumeSessionHint posts to /learning-sessions/:sessionId/hints/consume', async () => {
+    const responseDto = {
+      usedPetShield: true,
+      petHintShieldConsumed: true,
+      remainingHintBalance: 0,
+      message: 'Used free companion hint shield.',
+    };
+    const postSpy = vi
+      .spyOn(authApi, 'post')
+      .mockResolvedValue({ data: responseDto } as never);
+
+    const result = await consumeSessionHint(88);
+
+    expect(postSpy).toHaveBeenCalledWith(endpoints.sessionConsumeHint(88));
     expect(result).toEqual(responseDto);
   });
 });

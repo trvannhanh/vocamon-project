@@ -554,7 +554,7 @@ namespace WordSoul.Tests.Services
             createdSession.PetEffectPolicyVersion.Should().Be("PET-EFFECTS-1.0.0");
             createdSession.PetEffectCompositionVersion.Should().Be(PetEffectCombinationPolicy.ContractVersion);
             createdSession.PetEffectSnapshottedAtUtc.Should().Be(FakeNow);
-            createdSession.PetEffectValidUntilUtc.Should().Be(FakeNow.AddHours(1));
+            createdSession.PetEffectValidUntilUtc.Should().Be(FakeNow.AddHours(24));
             result.PetEffectPolicyVersion.Should().Be("PET-EFFECTS-1.0.0");
             result.PetXpMultiplier.Should().BeApproximately(1.1, 0.0001);
             deps.PetEffectCatalogService.Verify(service => service.ComposeAsync(

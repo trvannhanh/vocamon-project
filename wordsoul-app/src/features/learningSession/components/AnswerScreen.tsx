@@ -3,6 +3,7 @@ import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { QuestionTypeEnum, QuestionVariantEnum, type AnswerSubmissionResult, type QuizQuestionDto } from "../../../types/LearningSessionDto";
 import { consumeHint } from "../../../services/user";
+import { consumeSessionHint } from "../../../services/learningSession";
 import { useAudioRecorder } from "../../../hooks/useAudioRecorder";
 import { validateAudioQuality } from "../../../services/pronunciation";
 import { isAnswerSubmissionLocked, type AnswerFeedbackState } from "./answerFeedbackState";
@@ -46,6 +47,11 @@ interface AnswerScreenProps {
   showPopup: (question: QuizQuestionDto) => void;
   hintBalance?: number;
   setHintBalance?: (value: number) => void;
+  sessionId?: number;
+  petHintShield?: boolean;
+  petHintShieldConsumed?: boolean;
+  petEffectValidUntilUtc?: string | null;
+  onHintShieldConsumed?: () => void;
   /** Called with result so parent (ReviewLayout) can react */
   onAnswerResult?: (isCorrect: boolean) => void;
   comboCount?: number;
@@ -68,6 +74,11 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
   showPopup,
   hintBalance,
   setHintBalance,
+  sessionId,
+  petHintShield = false,
+  petHintShieldConsumed = false,
+  petEffectValidUntilUtc,
+  onHintShieldConsumed,
   onAnswerResult,
   comboCount = 0,
   isListeningMuted = false,
@@ -138,12 +149,27 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
     }
   }, [question, resetRecorder]);
 
+  const hasActiveHintShield = Boolean(
+    petHintShield &&
+      !petHintShieldConsumed &&
+      (!petEffectValidUntilUtc || new Date(petEffectValidUntilUtc).getTime() > Date.now())
+  );
+  const effectiveHintAvailable = hasActiveHintShield || (hintBalance ?? 0) > 0;
+
   const handleUseHint = async () => {
-    if (usedHint || !hintBalance || hintBalance <= 0 || !question || isConsumingHint) return;
+    if (usedHint || !effectiveHintAvailable || !question || isConsumingHint) return;
     setIsConsumingHint(true);
     try {
-      await consumeHint();
-      setHintBalance?.(hintBalance - 1);
+      if (sessionId && sessionId > 0) {
+        const res = await consumeSessionHint(sessionId);
+        setHintBalance?.(res.remainingHintBalance);
+        if (res.petHintShieldConsumed) {
+          onHintShieldConsumed?.();
+        }
+      } else {
+        await consumeHint();
+        setHintBalance?.(Math.max(0, (hintBalance ?? 0) - 1));
+      }
       setUsedHint(true);
       if (question.questionType === QuestionTypeEnum.MultipleChoice) {
         setEliminatedOptions(question.hintOptionsToEliminate ?? []);
@@ -832,12 +858,20 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
         >
           <button
             onClick={handleUseHint}
-            disabled={usedHint || isConsumingHint || !hintBalance || hintBalance <= 0 || isAnswerLocked}
+            disabled={usedHint || isConsumingHint || !effectiveHintAvailable || isAnswerLocked}
             className="flex items-center gap-2 px-3 py-1 rounded-full font-pixel text-xs font-bold transition-opacity border custom-cursor disabled:opacity-45 disabled:cursor-not-allowed"
             style={{
               backgroundColor: "var(--ws-paper)",
-              borderColor: !hintBalance || hintBalance <= 0 ? "var(--ws-crimson)" : "var(--ws-brass)",
-              color: !hintBalance || hintBalance <= 0 ? "var(--ws-crimson)" : "var(--ws-brass)",
+              borderColor: !effectiveHintAvailable
+                ? "var(--ws-crimson)"
+                : hasActiveHintShield
+                  ? "var(--ws-legendary)"
+                  : "var(--ws-brass)",
+              color: !effectiveHintAvailable
+                ? "var(--ws-crimson)"
+                : hasActiveHintShield
+                  ? "var(--ws-legendary)"
+                  : "var(--ws-brass)",
             }}
           >
             <span>{t("answer.hint_btn")}</span>
@@ -848,7 +882,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                 color: "var(--ws-ink)",
               }}
             >
-              {hintBalance ?? 0}
+              {hasActiveHintShield ? t("answer.shield_free_badge") : (hintBalance ?? 0)}
             </span>
           </button>
           <span className="text-xs font-noto" style={{ color: "var(--ws-ink-muted)" }}>

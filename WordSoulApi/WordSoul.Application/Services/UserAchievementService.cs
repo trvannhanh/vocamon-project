@@ -78,53 +78,16 @@ namespace WordSoul.Application.Services
             if (increment <= 0)
                 throw new ArgumentOutOfRangeException(nameof(increment), "Progress increment must be positive.");
 
+            if (_uow.HasActiveTransaction)
+            {
+                await UpdateAchievementProgressCoreAsync(userId, conditionType, increment, ct);
+                return;
+            }
+
             await using var transaction = await _uow.BeginTransactionAsync(ct);
             try
             {
-                var achievements = await _uow.Achievement
-                    .GetAchievementsAsync(conditionType, 1, int.MaxValue, ct);
-                achievements = achievements
-                    .Where(achievement => IsEffectiveAt(achievement, _timeProvider.UtcNow))
-                    .ToList();
-                ValidateTierConfiguration(achievements);
-
-                var states = new Dictionary<int, UserAchievement>();
-                foreach (var achievement in achievements)
-                {
-                    var state = await _uow.UserAchievement.GetUserAchievementAsync(userId, achievement.Id, ct);
-                    if (state is not null)
-                        states[achievement.Id] = state;
-                }
-
-                var now = _timeProvider.UtcNow;
-                foreach (var series in achievements.GroupBy(GetSeriesKey))
-                {
-                    var seriesStates = series
-                        .Where(a => states.ContainsKey(a.Id))
-                        .Select(a => states[a.Id])
-                        .ToList();
-                    if (seriesStates.Count == 0)
-                        continue;
-                    if (seriesStates.Count != series.Count())
-                        throw new InvalidOperationException(
-                            $"Achievement series '{series.Key}' is missing one or more user tier states.");
-
-                    var currentProgress = seriesStates.Max(x => x.ProgressValue);
-                    var newProgress = (int)Math.Min(int.MaxValue, (long)currentProgress + increment);
-
-                    foreach (var achievement in series.OrderBy(a => a.TierOrder).ThenBy(a => a.ConditionValue))
-                    {
-                        if (!states.TryGetValue(achievement.Id, out var state))
-                            continue;
-                        if (!state.IsCompleted)
-                            state.ProgressValue = Math.Min(newProgress, achievement.ConditionValue);
-
-                        UnlockOnceWhenEligible(state, achievement, now);
-                        await _uow.UserAchievement.UpdateUserAchievementAsync(state, ct);
-                    }
-                }
-
-                await _uow.SaveChangesAsync(ct);
+                await UpdateAchievementProgressCoreAsync(userId, conditionType, increment, ct);
                 await transaction.CommitAsync(ct);
             }
             catch
@@ -132,6 +95,55 @@ namespace WordSoul.Application.Services
                 await transaction.RollbackAsync(ct);
                 throw;
             }
+        }
+
+        private async Task UpdateAchievementProgressCoreAsync(
+            int userId, ConditionType conditionType, int increment, CancellationToken ct)
+        {
+            var achievements = await _uow.Achievement
+                .GetAchievementsAsync(conditionType, 1, int.MaxValue, ct);
+            achievements = achievements
+                .Where(achievement => IsEffectiveAt(achievement, _timeProvider.UtcNow))
+                .ToList();
+            ValidateTierConfiguration(achievements);
+
+            var states = new Dictionary<int, UserAchievement>();
+            foreach (var achievement in achievements)
+            {
+                var state = await _uow.UserAchievement.GetUserAchievementAsync(userId, achievement.Id, ct);
+                if (state is not null)
+                    states[achievement.Id] = state;
+            }
+
+            var now = _timeProvider.UtcNow;
+            foreach (var series in achievements.GroupBy(GetSeriesKey))
+            {
+                var seriesStates = series
+                    .Where(a => states.ContainsKey(a.Id))
+                    .Select(a => states[a.Id])
+                    .ToList();
+                if (seriesStates.Count == 0)
+                    continue;
+                if (seriesStates.Count != series.Count())
+                    throw new InvalidOperationException(
+                        $"Achievement series '{series.Key}' is missing one or more user tier states.");
+
+                var currentProgress = seriesStates.Max(x => x.ProgressValue);
+                var newProgress = (int)Math.Min(int.MaxValue, (long)currentProgress + increment);
+
+                foreach (var achievement in series.OrderBy(a => a.TierOrder).ThenBy(a => a.ConditionValue))
+                {
+                    if (!states.TryGetValue(achievement.Id, out var state))
+                        continue;
+                    if (!state.IsCompleted)
+                        state.ProgressValue = Math.Min(newProgress, achievement.ConditionValue);
+
+                    UnlockOnceWhenEligible(state, achievement, now);
+                    await _uow.UserAchievement.UpdateUserAchievementAsync(state, ct);
+                }
+            }
+
+            await _uow.SaveChangesAsync(ct);
         }
 
         public async Task CheckAndUnlockAchievementsAsync(int userId, CancellationToken ct = default)

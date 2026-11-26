@@ -46,7 +46,9 @@ interface SessionRuntimeMeta {
   petXpMultiplier?: number;
   petCatchBonus?: number;
   petHintShield?: boolean;
+  petHintShieldConsumed?: boolean;
   petReducePenalty?: boolean;
+  petEffectValidUntilUtc?: string | null;
 }
 
 export const useQuizSession = (
@@ -72,7 +74,9 @@ export const useQuizSession = (
     petXpMultiplier: initialSessionState?.petXpMultiplier,
     petCatchBonus: initialSessionState?.petCatchBonus,
     petHintShield: initialSessionState?.petHintShield,
+    petHintShieldConsumed: initialSessionState?.petHintShieldConsumed,
     petReducePenalty: initialSessionState?.petReducePenalty,
+    petEffectValidUntilUtc: initialSessionState?.petEffectValidUntilUtc,
   }));
   const [sessionHydrated, setSessionHydrated] = useState(
     () =>
@@ -131,7 +135,11 @@ export const useQuizSession = (
           petXpMultiplier: detail.petXpMultiplier ?? prev.petXpMultiplier,
           petCatchBonus: detail.petCatchBonus ?? prev.petCatchBonus,
           petHintShield: detail.petHintShield ?? prev.petHintShield,
+          petHintShieldConsumed:
+            detail.petHintShieldConsumed ?? prev.petHintShieldConsumed,
           petReducePenalty: detail.petReducePenalty ?? prev.petReducePenalty,
+          petEffectValidUntilUtc:
+            detail.petEffectValidUntilUtc ?? prev.petEffectValidUntilUtc,
         }));
       } catch (e) {
         console.warn("Could not hydrate learning session metadata", e);
@@ -524,6 +532,13 @@ export const useQuizSession = (
   }, [questionsBatch.length, currentQuestion, loading, sessionData, handleCompleteSession]);
 
 
+  const markHintShieldConsumed = useCallback(() => {
+    setSessionMeta((prev) => ({
+      ...prev,
+      petHintShieldConsumed: true,
+    }));
+  }, []);
+
   return {
     currentQuestion,
     loading,
@@ -569,6 +584,9 @@ export const useQuizSession = (
     petXpMultiplier: sessionMeta.petXpMultiplier,
     petCatchBonus: sessionMeta.petCatchBonus,
     petHintShield: sessionMeta.petHintShield,
+    petHintShieldConsumed: sessionMeta.petHintShieldConsumed,
     petReducePenalty: sessionMeta.petReducePenalty,
+    petEffectValidUntilUtc: sessionMeta.petEffectValidUntilUtc,
+    markHintShieldConsumed,
   };
 };

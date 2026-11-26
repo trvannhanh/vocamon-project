@@ -185,6 +185,7 @@
     "stat_ap": "Total AP",
     "stat_pets": "Companions",
     "stat_streak": "Study Streak",
+    "streak_at_risk_notice": "Complete 1 study or review session today (UTC+7) to keep your {{count}}-day streak.",
     "leaderboard_link": "Leaderboard",
     "vocadex_link": "Vocadex Registry",
     "loading_progress": "Loading progress data...",

@@ -487,6 +487,7 @@ namespace WordSoul.Application.Services
                 PetXpMultiplier = session.PetXpMultiplier,
                 PetCatchBonus = session.PetCatchBonus,
                 PetHintShield = session.PetHintShield,
+                PetHintShieldConsumed = session.PetHintShieldConsumed,
                 PetReducePenalty = session.PetReducePenalty,
                 PetSnapshotContractVersion = session.PetSnapshotContractVersion,
                 PetEffectPolicyVersion = session.PetEffectPolicyVersion,
@@ -537,7 +538,8 @@ namespace WordSoul.Application.Services
         {
             var petBuff = await _petBuffService.GetActivePetBuffAsync(userId, ct);
             var contextCreatedAtUtc = _timeProvider.UtcNow;
-            var contextExpiresAtUtc = contextCreatedAtUtc.AddHours(1);
+            var sessionWindowExpiresAtUtc = contextCreatedAtUtc.AddHours(1);
+            var petEffectValidUntilUtc = contextCreatedAtUtc.AddHours(24);
             var petEffects = petBuff is null
                 ? null
                 : await _petEffectCatalogService.ComposeAsync(BuildLearningEffectRequest(petBuff), ct);
@@ -563,7 +565,7 @@ namespace WordSoul.Application.Services
                     ? QuestionFlowVersions.AdaptiveV5
                     : QuestionFlowVersions.Current,
                 StartTime = contextCreatedAtUtc,
-                EndTime = contextExpiresAtUtc,
+                EndTime = sessionWindowExpiresAtUtc,
                 IsCompleted = false,
                 SessionVocabularies = vocabularies.Select((v, index) => new SessionVocabulary
                 {
@@ -599,7 +601,7 @@ namespace WordSoul.Application.Services
                 PetEffectCompositionVersion = petEffects?.ContractVersion,
                 PetEffectsEmergencyDisabled = petEffects?.IsEmergencyDisabled ?? false,
                 PetEffectSnapshottedAtUtc = petBuff is null ? null : contextCreatedAtUtc,
-                PetEffectValidUntilUtc = petBuff is null ? null : contextExpiresAtUtc,
+                PetEffectValidUntilUtc = petBuff is null ? null : petEffectValidUntilUtc,
 
             };
 
@@ -714,6 +716,78 @@ namespace WordSoul.Application.Services
                 IsSpeakingMuted = isMuted,
                 SpeakingMutedUntilUtc = mutedUntilUtc,
                 Questions = questions
+            };
+        }
+
+        public async Task<ConsumeSessionHintResponseDto> ConsumeSessionHintAsync(
+            int userId,
+            int sessionId,
+            CancellationToken ct = default)
+        {
+            if (userId <= 0)
+                throw new ArgumentException("UserId must be greater than zero.", nameof(userId));
+            if (sessionId <= 0)
+                throw new ArgumentException("SessionId must be greater than zero.", nameof(sessionId));
+
+            var session = await _uow.LearningSession.GetLearningSessionByIdAsync(sessionId, ct)
+                ?? throw new KeyNotFoundException("Learning session not found.");
+            if (session.UserId != userId)
+                throw new UnauthorizedAccessException("User does not have access to this session.");
+            if (session.IsCompleted)
+                throw new InvalidOperationException("Cannot consume hint for a completed session.");
+
+            var user = await _uow.User.GetUserByIdAsync(userId, ct)
+                ?? throw new KeyNotFoundException("User not found.");
+
+            var petEffectsExpired = IsPinnedPetEffectsExpired(session);
+            var runtimePetEffects = await ResolvePinnedLearningEffectsAsync(session, ct);
+            var hasHintShield = !petEffectsExpired &&
+                !session.PetEffectsEmergencyDisabled &&
+                (runtimePetEffects is null
+                    ? session.PetHintShield
+                    : GetEffectValue(
+                        runtimePetEffects,
+                        PetContextSnapshotPolicy.SessionHintShield,
+                        0m) >= 1m);
+
+            if (hasHintShield && !session.PetHintShieldConsumed)
+            {
+                session.PetHintShieldConsumed = true;
+                await _uow.LearningSession.UpdateLearningSessionAsync(session, ct);
+                await _uow.SaveChangesAsync(ct);
+
+                _logger.LogInformation(
+                    "User {UserId} consumed companion hint shield in session {SessionId}. HintBalance preserved at {HintBalance}",
+                    userId, sessionId, user.HintBalance);
+
+                return new ConsumeSessionHintResponseDto
+                {
+                    UsedPetShield = true,
+                    PetHintShieldConsumed = true,
+                    RemainingHintBalance = user.HintBalance,
+                    Message = "Used free companion hint shield."
+                };
+            }
+
+            if (user.HintBalance <= 0)
+            {
+                throw new InvalidOperationException("Insufficient hint balance.");
+            }
+
+            user.HintBalance -= 1;
+            await _uow.User.UpdateUserAsync(user, ct);
+            await _uow.SaveChangesAsync(ct);
+
+            _logger.LogInformation(
+                "User {UserId} consumed hint balance in session {SessionId}. Remaining: {HintBalance}",
+                userId, sessionId, user.HintBalance);
+
+            return new ConsumeSessionHintResponseDto
+            {
+                UsedPetShield = false,
+                PetHintShieldConsumed = session.PetHintShieldConsumed,
+                RemainingHintBalance = user.HintBalance,
+                Message = "Consumed 1 hint from balance."
             };
         }
 
@@ -1178,13 +1252,35 @@ namespace WordSoul.Application.Services
             };
         }
 
+        private bool IsPinnedPetEffectsExpired(LearningSession session) =>
+            session.PetEffectValidUntilUtc.HasValue &&
+            _timeProvider.UtcNow > session.PetEffectValidUntilUtc.Value;
+
+        internal static int CalculateSessionPetExperience(
+            IReadOnlyCollection<AnswerRecord> answerRecords,
+            int wordCount)
+        {
+            var effectiveWordCount = Math.Max(1, wordCount);
+            var nonBonusAnswers = answerRecords
+                .Where(a => a.QuestionPhase != QuestionPhase.BonusChallenge)
+                .ToList();
+
+            var accuracy = nonBonusAnswers.Count == 0
+                ? 1.0
+                : (double)nonBonusAnswers.Count(a => a.IsCorrect) / nonBonusAnswers.Count;
+            var volumeScale = Math.Clamp(effectiveWordCount / 5.0, 0.5, 1.5);
+            var rawExp = (50.0 + 50.0 * accuracy) * volumeScale;
+            return Math.Clamp((int)Math.Round(rawExp, MidpointRounding.AwayFromZero), 25, 150);
+        }
+
         private async Task<PetEffectCompositionDto?> ResolvePinnedLearningEffectsAsync(
             LearningSession session,
             CancellationToken ct)
         {
             if (session.BuffPetId is not { } petId ||
                 session.PetEffectPolicyVersion is not { } policyVersion ||
-                !policyVersion.StartsWith("PET-EFFECTS-", StringComparison.Ordinal))
+                !policyVersion.StartsWith("PET-EFFECTS-", StringComparison.Ordinal) ||
+                IsPinnedPetEffectsExpired(session))
             {
                 return null;
             }
@@ -1434,21 +1530,26 @@ namespace WordSoul.Application.Services
             }
 
             int baseXp = sessionType == SessionType.Learning
-                ? await _sysConfig.GetValueAsync("XpRewardNewSession", 20, ct)
+                ? await _sysConfig.GetValueAsync("XpRewardNewSession", 70, ct)
                 : await _sysConfig.GetValueAsync("XpRewardReviewSession", 100, ct);
+            var petEffectsExpired = IsPinnedPetEffectsExpired(session);
             var runtimePetEffects = await ResolvePinnedLearningEffectsAsync(session, ct);
-            var runtimeXpMultiplier = runtimePetEffects is null
-                ? (decimal)session.PetXpMultiplier
-                : GetEffectValue(
-                    runtimePetEffects,
-                    PetContextSnapshotPolicy.LearningXpMultiplier,
-                    1m);
-            var runtimeCatchBonus = runtimePetEffects is null
-                ? (decimal)session.PetCatchBonus
-                : GetEffectValue(
-                    runtimePetEffects,
-                    PetContextSnapshotPolicy.CatchRateBonus,
-                    0m);
+            var runtimeXpMultiplier = petEffectsExpired
+                ? 1m
+                : runtimePetEffects is null
+                    ? (decimal)session.PetXpMultiplier
+                    : GetEffectValue(
+                        runtimePetEffects,
+                        PetContextSnapshotPolicy.LearningXpMultiplier,
+                        1m);
+            var runtimeCatchBonus = petEffectsExpired
+                ? 0m
+                : runtimePetEffects is null
+                    ? (decimal)session.PetCatchBonus
+                    : GetEffectValue(
+                        runtimePetEffects,
+                        PetContextSnapshotPolicy.CatchRateBonus,
+                        0m);
             var appliedSessionEffects = new List<AppliedLearningPetEffectDto>();
             var xpEffect = runtimePetEffects?.Effects.SingleOrDefault(
                 effect => effect.EffectCode == PetContextSnapshotPolicy.LearningXpMultiplier &&
@@ -1480,6 +1581,8 @@ namespace WordSoul.Application.Services
             // Learning-specific updates
             bool isPetRewardGranted = false;
             bool isPetAlreadyOwned = false;
+            bool isNewPetCaught = false;
+            bool isVocabularySetNewlyCompleted = false;
             int petId = 0;
             string? petName = null;
             string? petDescription = null;
@@ -1495,8 +1598,14 @@ namespace WordSoul.Application.Services
                 {
                     userVocabularySet.TotalCompletedSession += 1;
 
+                    var wasSetCompleted = userVocabularySet.IsCompleted;
                     var vocabularies = await _uow.SetVocabulary.GetUnlearnedVocabulariesFromSetAsync(userId, session.VocabularySetId.Value, 1, ct);
-                    if (!vocabularies.Any()) userVocabularySet.IsCompleted = true;
+                    if (!vocabularies.Any())
+                    {
+                        userVocabularySet.IsCompleted = true;
+                        if (!wasSetCompleted && rewardsAllowed)
+                            isVocabularySetNewlyCompleted = true;
+                    }
 
                     await _uow.UserVocabularySet.UpdateUserVocabularySetAsync(userVocabularySet, ct);
                 }
@@ -1518,6 +1627,7 @@ namespace WordSoul.Application.Services
                     ct);
                 isPetRewardGranted = petGrantResult.IsSuccess;
                 isPetAlreadyOwned = petGrantResult.AlreadyOwned;
+                isNewPetCaught = petGrantResult.IsSuccess && !petGrantResult.AlreadyOwned;
 
                 var pet = await _uow.Pet.GetPetByIdAsync(session.PetId.Value, ct);
                 if (pet != null)
@@ -1540,15 +1650,19 @@ namespace WordSoul.Application.Services
             if (rewardsAllowed)
                 await _uow.User.UpdateUserXPAndAPAsync(userId, xpEarned, apEarned, ct);
 
-            // Upgrade active pet (if any)
+            // Upgrade active pet (if any) using accuracy and session volume
             var activePet = await _uow.UserOwnedPet.GetActiveOwnedPetByUserIdAsync(userId, ct);
             var petUpgraded = new UpgradePetDto();
             if (rewardsAllowed && activePet != null)
             {
+                var answerRecords = _uow.AnswerRecord is not null
+                    ? await _uow.AnswerRecord.GetAnswerRecordsForSessionAsync(session.Id, ct)
+                    : [];
+                var petExp = CalculateSessionPetExperience(answerRecords ?? [], sessionVocabs.Count());
                 petUpgraded = await _userOwnedPetService.AwardPetExperienceAsync(
                     userId,
                     activePet.Id,
-                    100,
+                    petExp,
                     "M03",
                     $"learning-session:{session.Id}:active-pet-xp",
                     ct);
@@ -1616,8 +1730,12 @@ namespace WordSoul.Application.Services
             await _uow.LearningSession.UpdateLearningSessionAsync(session, ct);
             await _uow.LearningSession.AddCompletionOutboxAsync(new LearningSessionCompletedOutboxMessage
             {
-                SessionId = session.Id, UserId = userId, SessionType = sessionType,
-                OccurredAtUtc = session.EndTime
+                SessionId = session.Id,
+                UserId = userId,
+                SessionType = sessionType,
+                OccurredAtUtc = session.EndTime,
+                IsNewPetCaught = isNewPetCaught,
+                IsVocabularySetNewlyCompleted = isVocabularySetNewlyCompleted
             }, ct);
             await _uow.SaveChangesAsync(ct);
             return result;
@@ -2284,13 +2402,14 @@ namespace WordSoul.Application.Services
             }
             else if (!isCorrect && !isNearMissRetry)
             {
+                var petEffectsExpired = IsPinnedPetEffectsExpired(session);
                 runtimePetEffects = await ResolvePinnedLearningEffectsAsync(session, ct);
-                var reducePenalty = runtimePetEffects is null
+                var reducePenalty = !petEffectsExpired && (runtimePetEffects is null
                     ? session.PetReducePenalty
                     : GetEffectValue(
                         runtimePetEffects,
                         PetContextSnapshotPolicy.WrongAnswerPenaltyShield,
-                        0m) >= 1m;
+                        0m) >= 1m);
                 var penaltyShield = runtimePetEffects?.Effects.SingleOrDefault(
                     effect => effect.EffectCode == PetContextSnapshotPolicy.WrongAnswerPenaltyShield &&
                               effect.Value >= 1m);

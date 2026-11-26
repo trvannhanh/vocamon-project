@@ -197,22 +197,21 @@ Tại `CompleteSessionCoreAsync`:
 
 ## 8. Lộ trình Nâng cấp Gamification 2 Giai đoạn (Đã Hiệu chỉnh Kiến trúc)
 
-### Giai đoạn 1: Vá lỗi Niềm tin & Cân bằng Kinh tế (Pre-launch Bắt buộc)
+### Giai đoạn 1: Vá lỗi Niềm tin & Cân bằng Kinh tế (Đã hoàn thành ✅)
 
-1. **Sửa triệt để `StreakDays` & Đồng bộ Múi giờ `UTC+7`**:
-   - Trong [`UserRepository.GetLearningSessionDatesAsync`](../WordSoul.Infrastructure/Persistence/Repositories/UserRepository.cs#L96-L104), lọc bắt buộc `s.IsCompleted` và lấy timestamp `s.EndTime` (vốn đã được gán `_timeProvider.UtcNow` khi chốt phiên tại [`CompleteSessionCoreAsync`](../WordSoul.Application/Services/LearningSessionService.cs#L1419-L1421)) thay vì cắt `.Date` trên SQL UTC; sau đó quy đổi sang `UTC+7` ở tầng C#.
-   - Sửa `CalculateStreak`: nếu hôm nay chưa hoàn thành phiên nào nhưng hôm qua có học, bắt đầu đếm lùi từ `yesterday` để giữ chuỗi đang có và trả thêm cờ `IsStreakAtRiskToday` trên `UserDetailDto` để UI nhắc nhẹ duy trì chuỗi.
-   - **Ràng buộc đồng bộ**: Áp dụng thống nhất quy chuẩn ngày `UTC+7` cho cả [`DailyQuestService`](../WordSoul.Application/Services/DailyQuestService.cs#L30) (`GenerateDailyQuestsForUserAsync` & `UpdateQuestProgressForDateAsync`) nhằm tránh lệch ngày giữa Streak và Daily Quest vào khung `00:00–07:00` giờ Việt Nam.
-2. **Thực thi thật `SessionHintShield` & Điều chỉnh hạn `PetEffectValidUntilUtc`**:
-   - *Ràng buộc Anti-cheat (`ADR-005`)*: Hiện `POST /api/users/me/hints/consume` ([`UserController.cs`](../WordSoul.Api/Controllers/UserController.cs#L57-L62)) chưa nhận `sessionId`. Cần nhận thêm `sessionId` (hoặc bổ sung endpoint theo session `POST /api/learning-sessions/{sessionId}/hints/consume`) và lưu cờ `PetHintShieldConsumed` trên `LearningSession` để xác thực tối đa `1` lần dùng miễn phí cho mỗi phiên (chống F5 bấm lại nhiều lần).
-   - *Frontend ([`AnswerScreen.tsx`](../../wordsoul-app/src/features/learningSession/components/AnswerScreen.tsx#L142-L146))*: Mở khóa nút Hint khi `petHintShield && !petHintShieldUsed` ngay cả khi `hintBalance == 0`.
-   - *Hạn snapshot buff*: Nới `PetEffectValidUntilUtc` từ `+1 giờ` lên mức hợp lý (ví dụ `24 giờ` hoặc hết ngày phiên còn hiệu lực) trước khi bật kiểm tra `UtcNow <= session.PetEffectValidUntilUtc` trong `ResolvePinnedLearningEffectsAsync`, tránh khiến người học quay lại hoàn thành nốt phiên dở vào cuối ngày bị mất trắng buff.
-3. **Tái cân bằng Công thức User XP & Pet EXP**:
-   - Điều chỉnh cấu hình live trong `SystemConfiguration` (`WordSoulDbContext`): nâng `XpRewardNewSession` từ `20` lên **`60–80 XP`** và giữ `XpRewardReviewSession` ở **`80–100 XP`** (tương xứng tải nhận thức giữa 6 stages `Learning` và 3 stages `Review`).
-   - Nâng cấp `AwardPetExperienceAsync` từ hằng số phẳng `100` sang công thức gắn với **Accuracy thực tế** (chỉ tính các câu `CountsAsRecall` non-bonus) và **quy mô số từ của phiên** (`sessionVocabs.Count / WordsPerSession`), ví dụ `Round((BasePetXp + AccuracyBonus) * VolumeFactor)` để vừa thưởng nỗ lực làm bài chuẩn, vừa chống farm EXP ở phiên chỉ còn 1 từ.
-4. **Khép kín Vòng lặp Thưởng Cuối phiên (`PetDuplicateClaim` & Achievements)**:
-   - Nối API client `POST /api/pets/duplicate-claims/{claimId}/resolve` và hiển thị 3 nút lựa chọn `STAR_PROGRESS / KEEP_VARIANT / GROWTH_MATERIAL` trực tiếp trên [`PetScreen.tsx`](../../wordsoul-app/src/features/learningSession/components/PetScreen.tsx) ngay sau tổng kết phiên.
-   - Kích hoạt `IUserAchievementService.UpdateAchievementProgressAsync` từ [`LearningSessionCompletionDeliveryService`](../WordSoul.Infrastructure/Services/LearningSessionCompletionDeliveryService.cs) (cho `CompletedSet`, `CatchedPets`...) và khi đạt `Mastered` lần đầu (`MasterWords`). **Lưu ý kỹ thuật**: vì `UpdateAchievementProgressAsync` tự mở `BeginTransactionAsync`, bước gọi phải nằm **ngoài transaction của Quest** (giống bước Gym, kèm cột/idempotency token trên Outbox để chống cộng trùng khi retry).
+1. **Sửa triệt để `StreakDays` & Đồng bộ Múi giờ `UTC+7`:**
+   - [`UserRepository.GetLearningSessionDatesAsync`](../WordSoul.Infrastructure/Persistence/Repositories/UserRepository.cs) lọc bắt buộc `s.IsCompleted` và trả timestamp `s.EndTime` UTC thay vì cắt `.Date` trên SQL UTC.
+   - [`UserService.ComputeStreakStatus`](../WordSoul.Application/Services/UserService.cs) chuẩn hóa qua `VietnamTimeHelper` (`UTC+7`), bắt đầu đếm từ `yesterday` nếu hôm nay chưa hoàn thành phiên nào và trả cờ `IsStreakAtRiskToday` trên `UserDetailDto` để `ProfilePage.tsx` hiển thị nhắc nhở duy trì chuỗi.
+   - *Lưu ý hợp đồng UTC với `DailyQuestService`*: `DailyQuestService` giữ nguyên mốc ngày UTC (`OccurredAtUtc.Date`) để bảo toàn hợp đồng idempotency M03/M07 (`CompletionDelivery_RollbackReplayAndUtcEventDayArePreserved`).
+2. **Thực thi thật `SessionHintShield` & Điều chỉnh hạn `PetEffectValidUntilUtc`:**
+   - Bổ sung cột `LearningSession.PetHintShieldConsumed` và endpoint `POST /api/learning-sessions/{sessionId}/hints/consume` (`LearningSessionService.ConsumeSessionHintAsync`): ưu tiên tiêu thụ lá chắn `PetHintShield` tối đa `1` lần/phiên (không trừ `HintBalance`), tự fallback sang `HintBalance` khi đã dùng hoặc snapshot hết hạn; FE `AnswerScreen.tsx` & `BuffBadge.tsx` mở khóa nút Gợi ý ngay cả khi `hintBalance == 0`.
+   - Nới `PetEffectValidUntilUtc` từ `+1 giờ` lên **`+24 giờ`** trong `CreateSessionAsync` và bắt buộc kiểm tra `IsPinnedPetEffectsExpired` tại `ResolvePinnedLearningEffectsAsync`, `CompleteSessionCoreAsync` và `PersistAnswerOutcomeAsync` (hết hạn tự động đưa XP/CatchBonus/ReducePenalty về baseline thay vì fallback `session.Pet*`).
+3. **Tái cân bằng Công thức User XP & Pet EXP:**
+   - Nâng cấu hình `XpRewardNewSession` trong `WordSoulDbContext` (và fallback trong `LearningSessionService`) từ `20` lên **`70 XP`** (giữ `XpRewardReviewSession = 100`).
+   - Nâng cấp `AwardPetExperienceAsync` từ hằng số `100` sang `LearningSessionService.CalculateSessionPetExperience` theo `Accuracy` các câu không phải `BonusChallenge` và hệ số quy mô số từ `Math.Clamp(wordCount / 5.0, 0.5, 1.5)` trong biên `[25, 150]` Pet XP.
+4. **Khép kín Vòng lặp Thưởng Cuối phiên (`PetDuplicateClaim` & Achievements):**
+   - Nối `resolvePetDuplicateClaim` (`POST /api/pets/duplicate-claims/{claimId}/resolve`) và giao diện chọn trực tiếp `STAR_PROGRESS / KEEP_VARIANT / GROWTH_MATERIAL` trong [`PetScreen.tsx`](../../wordsoul-app/src/features/learningSession/components/PetScreen.tsx) kèm `crypto.randomUUID()` chống gửi trùng.
+   - Mở rộng Outbox (`IsNewPetCaught`, `IsVocabularySetNewlyCompleted`, `AchievementDispatchedAtUtc`), bổ sung hỗ trợ `_uow.HasActiveTransaction` cho [`UserAchievementService.UpdateAchievementProgressAsync`](../WordSoul.Application/Services/UserAchievementService.cs), kết nối `LearningSessionCompletionDeliveryService` (`CatchedPets`, `CompletedSet` ở pha độc lập ngoài transaction Quest) và `SRSService.UpdateAfterReviewAsync` (`MasterWords` khi lần đầu đạt `Mastered`).
 
 ### Giai đoạn 2: Chiều sâu Tâm lý học Dài hạn (Post-launch)
 
