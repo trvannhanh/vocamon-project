@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -88,7 +88,7 @@ namespace WordSoul.IntegrationTests.Fixtures
                 CorrectCount = 0,
                 WrongCount = 0,
                 RetentionScore = 0,
-                MemoryState = "New",
+                MemoryState = repetition > 0 ? "Review" : "Learning",
                 FirstLearnedAt = DateTime.UtcNow
             };
 

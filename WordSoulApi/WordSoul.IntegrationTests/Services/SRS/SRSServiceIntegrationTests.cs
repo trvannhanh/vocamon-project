@@ -1,4 +1,4 @@
-﻿
+
 
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -106,7 +106,7 @@ namespace WordSoul.IntegrationTests.Services.SRS
 
             // ASSERT
             result.NewEaseFactor.Should().BeLessThan(2.5);
-            result.NewInterval.Should().Be(0);  // Review now!
+            result.NewInterval.Should().Be(3);  // Soft Lapse: Round(15 * 0.2) = 3 days
             result.MemoryState.Should().Be("Relearning");
 
             // Verify database
@@ -311,6 +311,34 @@ namespace WordSoul.IntegrationTests.Services.SRS
             // ASSERT
             // (100 + 50) / 2 = 75
             overallScore.Should().Be(75);
+        }
+
+        [Fact]
+        public async Task GetDueVocabulariesAsync_ExcludesUnfinishedNewWords()
+        {
+            var user = await _dataBuilder.CreateUserAsync("testuser_new_filter");
+            var abandonedVocab = await _dataBuilder.CreateVocabularyAsync("abandoned", "bỏ dở");
+            var learnedVocab = await _dataBuilder.CreateVocabularyAsync("learned", "đã học");
+
+            _context.UserVocabularyProgresses.Add(new WordSoul.Domain.Entities.UserVocabularyProgress
+            {
+                UserId = user.Id,
+                VocabularyId = abandonedVocab.Id,
+                MemoryState = "New",
+                FirstLearnedAt = null,
+                Interval = 1,
+                NextReviewTime = _timeProvider.UtcNow.AddDays(-2)
+            });
+            await _context.SaveChangesAsync();
+
+            var learnedProgress = await _dataBuilder.CreateProgressAsync(user.Id, learnedVocab.Id);
+            learnedProgress.NextReviewTime = _timeProvider.UtcNow.AddDays(-1);
+            await _context.SaveChangesAsync();
+
+            var dueWords = await _srsService.GetDueVocabulariesAsync(user.Id, limit: 10);
+
+            dueWords.Should().ContainSingle(w => w.Word == "learned");
+            dueWords.Should().NotContain(w => w.Word == "abandoned");
         }
 
         #endregion

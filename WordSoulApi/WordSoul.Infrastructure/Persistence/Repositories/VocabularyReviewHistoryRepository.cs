@@ -54,5 +54,41 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
                 .OrderBy(vrh => vrh.ReviewTime)
                 .ToListAsync(cancellationToken);
         }
+
+        public async Task<Dictionary<int, DateTime>> GetLatestReviewTimesByUserAsync(
+            int userId,
+            IEnumerable<int> vocabularyIds,
+            CancellationToken cancellationToken = default)
+        {
+            var vocabIdList = vocabularyIds.Distinct().ToList();
+            if (vocabIdList.Count == 0)
+                return [];
+
+            return await _context.VocabularyReviewHistories
+                .AsNoTracking()
+                .Where(vrh => vrh.UserId == userId && vocabIdList.Contains(vrh.VocabularyId))
+                .GroupBy(vrh => vrh.VocabularyId)
+                .Select(group => new { VocabularyId = group.Key, LastReviewTime = group.Max(x => x.ReviewTime) })
+                .ToDictionaryAsync(x => x.VocabularyId, x => x.LastReviewTime, cancellationToken);
+        }
+
+        public async Task<(int TotalCount, int RelapseCount)> GetRecentPolicyHealthMetricsAsync(
+            int policyVersion,
+            DateTime sinceUtc,
+            CancellationToken cancellationToken = default)
+        {
+            var stats = await _context.VocabularyReviewHistories
+                .AsNoTracking()
+                .Where(vrh => vrh.SrsPolicyVersion == policyVersion && vrh.ReviewTime >= sinceUtc)
+                .GroupBy(_ => 1)
+                .Select(group => new
+                {
+                    TotalCount = group.Count(),
+                    RelapseCount = group.Count(x => x.Grade < 3)
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            return stats is null ? (0, 0) : (stats.TotalCount, stats.RelapseCount);
+        }
     }
 }

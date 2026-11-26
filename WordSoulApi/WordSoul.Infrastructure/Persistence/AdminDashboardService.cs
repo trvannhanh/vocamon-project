@@ -318,9 +318,9 @@ namespace WordSoul.Infrastructure.Persistence
             var reviewCount   = progress.Count(p => p.MemoryState == "Review");
             var masteredCount = progress.Count(p => p.MemoryState == "Mastered");
 
-            var dueCount      = progress.Count(p => p.NextReviewTime <= now);
+            var dueCount      = progress.Count(p => p.MemoryState != "New" && p.FirstLearnedAt != null && p.NextReviewTime <= now);
             var nextReview    = progress
-                .Where(p => p.NextReviewTime > now)
+                .Where(p => p.MemoryState != "New" && p.FirstLearnedAt != null && p.NextReviewTime > now)
                 .Select(p => (DateTime?)p.NextReviewTime)
                 .OrderBy(d => d)
                 .FirstOrDefault();

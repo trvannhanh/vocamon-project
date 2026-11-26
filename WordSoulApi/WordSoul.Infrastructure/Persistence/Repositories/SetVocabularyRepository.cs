@@ -169,7 +169,10 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
         {
             return await _context.UserVocabularyProgresses
                 .AsNoTracking()
-                .Where(uvp => uvp.UserId == userId && uvp.NextReviewTime <= DateTime.UtcNow)
+                .Where(uvp => uvp.UserId == userId
+                           && uvp.MemoryState != "New"
+                           && uvp.FirstLearnedAt != null
+                           && uvp.NextReviewTime <= DateTime.UtcNow)
                 .Select(uvp => uvp.Vocabulary)
                 .OrderBy(v => v.Id)
                 .Take(take)

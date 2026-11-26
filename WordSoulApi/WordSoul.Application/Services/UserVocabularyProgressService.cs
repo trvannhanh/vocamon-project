@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using WordSoul.Application.DTOs.User;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Services;
+using WordSoul.Application.Services.SRS;
 
 namespace WordSoul.Application.Services
 {
@@ -9,6 +10,7 @@ namespace WordSoul.Application.Services
     {
         private readonly IUnitOfWork _uow;
         private readonly ILogger<UserVocabularyProgressService> _logger;
+        private readonly SRSAlgorithm _srsAlgorithm = new();
 
         public UserVocabularyProgressService(
             IUnitOfWork uow,
@@ -51,21 +53,25 @@ namespace WordSoul.Application.Services
                     VocabularyStats = new List<LevelStatDto>(),
                     MemoryStateStats = new List<SrsMemoryStateStatDto>(),
                     RetentionRate = 0.0,
+                    AverageEstimatedRetrievability = 0.0,
                     AverageRecallSpeed = 0.0,
                     WeeklyActivities = new List<DailyActivityDto>()
                 };
             }
 
             var now = DateTime.UtcNow;
+            var reviewEligibleProgresses = progresses
+                .Where(p => p.IsEligibleForReview)
+                .ToList();
 
-            // Từ cần ôn tập ngay (NextReviewTime <= hiện tại)
-            int reviewWordCount = progresses.Count(p => p.NextReviewTime <= now);
+            // Từ cần ôn tập ngay (chỉ tính từ đã hoàn thành học lần đầu, chặn rò rỉ từ "New")
+            int reviewWordCount = reviewEligibleProgresses.Count(p => p.NextReviewTime <= now);
 
             // Thời gian ôn tập tiếp theo gần nhất
-            DateTime? nextReviewTime = progresses
+            DateTime? nextReviewTime = reviewEligibleProgresses
                 .Where(p => p.NextReviewTime > now)
                 .OrderBy(p => p.NextReviewTime)
-                .Select(p => p.NextReviewTime)
+                .Select(p => (DateTime?)p.NextReviewTime)
                 .FirstOrDefault();
 
             // Thống kê số từ theo từng mức độ thành thạo
@@ -114,9 +120,33 @@ namespace WordSoul.Application.Services
                 ? Math.Round((double)totalCorrect / totalAttempt * 100, 1)
                 : 0.0;
 
-            // 3. Tính tốc độ phản xạ trung bình & lịch sử học tập 7 ngày
+            // 3. Tính tốc độ phản xạ trung bình, độ phai trí nhớ (EstimatedRetrievability) & lịch sử 7 ngày
             var history = await _uow.VocabularyReviewHistory.GetReviewHistoryByUserAsync(userId, cancellationToken);
             var historyList = history.ToList();
+
+            var latestReviewByVocab = historyList
+                .GroupBy(h => h.VocabularyId)
+                .ToDictionary(g => g.Key, g => g.Max(x => x.ReviewTime));
+
+            double avgEstimatedRetrievability = reviewEligibleProgresses.Count > 0
+                ? Math.Round(reviewEligibleProgresses.Average(p =>
+                {
+                    DateTime? latestReview = latestReviewByVocab.TryGetValue(p.VocabularyId, out var reviewTime)
+                        ? reviewTime
+                        : null;
+                    var lastReviewedUtc = SRSAlgorithm.ResolveEffectiveLastReviewUtc(
+                        p.NextReviewTime,
+                        p.Interval,
+                        p.FirstLearnedAt,
+                        p.LastUpdated,
+                        latestReview,
+                        now);
+                    return _srsAlgorithm.CalculateEstimatedRetrievability(
+                        p.Interval,
+                        lastReviewedUtc,
+                        now) * 100.0;
+                }), 1)
+                : 0.0;
 
             double avgRecallSpeed = historyList.Any()
                 ? Math.Round(historyList.Average(h => h.ResponseTimeSeconds), 2)
@@ -185,6 +215,7 @@ namespace WordSoul.Application.Services
                 RecommendedSets = recommendedSets,
                 MemoryStateStats = memoryStateStats,
                 RetentionRate = retentionRate,
+                AverageEstimatedRetrievability = avgEstimatedRetrievability,
                 AverageRecallSpeed = avgRecallSpeed,
                 WeeklyActivities = weeklyActivities
             };
@@ -199,6 +230,5 @@ namespace WordSoul.Application.Services
 
             return result;
         }
-       
     }
 }

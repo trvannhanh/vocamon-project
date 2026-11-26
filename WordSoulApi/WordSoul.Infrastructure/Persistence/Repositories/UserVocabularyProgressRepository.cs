@@ -37,6 +37,8 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
             return await _context.UserVocabularyProgresses
                         .Include(p => p.Vocabulary)
                         .Where(p => p.UserId == userId
+                                 && p.MemoryState != "New"
+                                 && p.FirstLearnedAt != null
                                  && p.NextReviewTime <= asOf)
                         .ToListAsync(cancellationToken: cancellationToken);
         }
@@ -54,6 +56,8 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
             return await _context.UserVocabularyProgresses
                 .Include(x => x.Vocabulary)
                 .Where(x => x.UserId == userId
+                         && x.MemoryState != "New"
+                         && x.FirstLearnedAt != null
                          && x.NextReviewTime <= now)
                 .ToListAsync(ct);
         }

@@ -14,22 +14,24 @@ public class InitialRecallRecorderTests
         new(new InitialRecallGradingPolicy());
 
     [Theory]
-    [InlineData(true, 2, 0, 5, ReviewGradeReason.FastUnaidedRecall)]
-    [InlineData(true, 8, 0, 4, ReviewGradeReason.HesitantUnaidedRecall)]
-    [InlineData(true, 12, 0, 3, ReviewGradeReason.DifficultOrAssistedRecall)]
-    [InlineData(true, 2, 1, 3, ReviewGradeReason.DifficultOrAssistedRecall)]
-    [InlineData(false, 2, 0, 0, ReviewGradeReason.FailedInitialRecall)]
-    [InlineData(false, 2, 1, 0, ReviewGradeReason.FailedInitialRecall)]
+    [InlineData(true, 2, 0, AnswerOutcome.Correct, 5, ReviewGradeReason.FastUnaidedRecall)]
+    [InlineData(true, 8, 0, AnswerOutcome.Correct, 4, ReviewGradeReason.HesitantUnaidedRecall)]
+    [InlineData(true, 12, 0, AnswerOutcome.Correct, 3, ReviewGradeReason.DifficultOrAssistedRecall)]
+    [InlineData(true, 2, 1, AnswerOutcome.Correct, 3, ReviewGradeReason.DifficultOrAssistedRecall)]
+    [InlineData(false, 2, 0, AnswerOutcome.Forgotten, 0, ReviewGradeReason.FailedInitialRecall)]
+    [InlineData(false, 2, 1, AnswerOutcome.Forgotten, 0, ReviewGradeReason.FailedInitialRecall)]
+    [InlineData(false, 2, 0, AnswerOutcome.NearMiss, 2, ReviewGradeReason.NearMissInitialRecall)]
     public void Capture_ReviewV2InitialRecall_PersistsRawSignalAndGrade(
         bool isCorrect,
         double responseTimeSeconds,
         int hintCount,
+        AnswerOutcome outcome,
         int expectedGrade,
         ReviewGradeReason expectedReason)
     {
         var session = CreateSession(SessionType.Review, QuestionFlowVersions.Current);
         var sessionVocabulary = new SessionVocabulary();
-        var answer = CreateAnswer(isCorrect, responseTimeSeconds, hintCount);
+        var answer = CreateAnswer(isCorrect, responseTimeSeconds, hintCount, outcome);
 
         var snapshot = _recorder.Capture(
             session,
@@ -100,7 +102,8 @@ public class InitialRecallRecorderTests
     private static AnswerRecord CreateAnswer(
         bool isCorrect,
         double responseTimeSeconds,
-        int hintCount) => new()
+        int hintCount,
+        AnswerOutcome outcome = AnswerOutcome.Correct) => new()
     {
         SubmissionId = Guid.NewGuid(),
         Answer = "answer",
@@ -109,6 +112,7 @@ public class InitialRecallRecorderTests
         FlowVersion = QuestionFlowVersions.Current,
         StageIndexBefore = 0,
         IsCorrect = isCorrect,
+        Outcome = outcome,
         ResponseTimeSeconds = responseTimeSeconds,
         HintCount = hintCount,
         CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)

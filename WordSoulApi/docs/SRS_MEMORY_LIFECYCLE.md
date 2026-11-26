@@ -2,7 +2,7 @@
 
 Tài liệu kỹ thuật đặc tả cơ chế ghi nhớ dài hạn (**Pillar 2** — `M04` kết hợp `M03` & `M08`) dựa trực tiếp trên mã nguồn hiện tại của `WordSoul.Domain`, `WordSoul.Application` và `WordSoul.Infrastructure`.
 
-> Tài liệu này đi cùng [LEARNING_QUESTION_FLOW.md](./LEARNING_QUESTION_FLOW.md) (luồng câu hỏi v1–v5) và [LEARNING_GAMIFICATION.md](./LEARNING_GAMIFICATION.md) (gamification phiên học) để làm cơ sở phân tích, đánh giá và nâng cấp thuật toán (như SM-2 ➔ FSRS).
+> Tài liệu này đi cùng [LEARNING_QUESTION_FLOW.md](./LEARNING_QUESTION_FLOW.md) (luồng câu hỏi v1–v5) và [LEARNING_GAMIFICATION.md](./LEARNING_GAMIFICATION.md) (gamification phiên học) để làm cơ sở phân tích, đánh giá và nâng cấp thuật toán (SM-2 ➔ FSRS ➔ Đa phương thức).
 
 ---
 
@@ -18,7 +18,7 @@ Hệ thống quản lý trạng thái ghi nhớ cho từng cặp `(UserId, Vocab
 | | `Interval` | `1` | Số ngày giãn cách tới lần ôn kế tiếp |
 | | `Repetition` | `0` | Số lần nhớ đúng liên tiếp (`Grade >= 3`); sai (`Grade < 3`) reset về `0` |
 | | `LastGrade` | `0` | Điểm phản xạ lần ôn gần nhất (`0..5`) |
-| | `NextReviewTime` | `UtcNow + 1 day` | Mốc UTC mà kể từ đó từ vựng được xem là đến hạn (`IsDue => NextReviewTime <= UtcNow`) |
+| | `NextReviewTime` | `UtcNow + 1 day` | Mốc UTC mà kể từ đó từ vựng được xem là đến hạn (khi đủ điều kiện ôn) |
 | **Vòng đời & Retention** | `MemoryState` | `"New"` | Trạng thái vòng đời: `New`, `Learning`, `Review`, `Mastered`, `Relearning` |
 | | `RetentionScore` | `0` | Điểm duy trì `0..100` (tính từ tỷ lệ `InitialRecall` + thưởng `Repetition`) |
 | | `FirstLearnedAt`, `MasteredAt` | `null` | Mốc hoàn thành học lần đầu & mốc chạm `Mastered` đầu tiên |
@@ -27,7 +27,10 @@ Hệ thống quản lý trạng thái ghi nhớ cho từng cặp `(UserId, Vocab
 | | `RemediationAttemptCount`, `RemediationSuccessCount` | `0` | Số lượt luyện sửa sai (Stage 2 `CorrectiveRecall` của `Review`) |
 | **Telemetry Legacy (v1)** | `TotalAttempt`, `CorrectAttempt`, `CorrectCount`, `WrongCount` | `0` | Bộ đếm cũ chỉ cập nhật khi `FlowVersion == 1` |
 
-*Thuộc tính suy diễn không lưu DB*: `ProficiencyLevel` dựa hoàn toàn vào `Repetition`: `<= 1 -> 0 (Beginner)`, `2..3 -> 1 (Learning)`, `4..5 -> 2 (Intermediate)`, `6..7 -> 3 (Advanced)`, `>= 8 -> 4 (Mastered)`.
+*Thuộc tính suy diễn không lưu DB*:
+- `ProficiencyLevel` dựa vào `Repetition`: `<= 1 -> 0 (Beginner)`, `2..3 -> 1 (Learning)`, `4..5 -> 2 (Intermediate)`, `6..7 -> 3 (Advanced)`, `>= 8 -> 4 (Mastered)`.
+- `IsEligibleForReview => MemoryState != "New" && FirstLearnedAt != null`.
+- `IsDue => IsEligibleForReview && NextReviewTime <= DateTime.UtcNow`.
 
 ---
 
@@ -35,14 +38,14 @@ Hệ thống quản lý trạng thái ghi nhớ cho từng cặp `(UserId, Vocab
 
 ```mermaid
 flowchart TD
-    Start(["Chua co ban ghi UserVocabularyProgress"]) -->|"Answer dau tien trong Learning (EnsureUserVocabularyProgressAsync)"| New["New (EF=2.5, Interval=1, Rep=0, NextReview=UtcNow+1d)"]
+    Start(["Chua co ban ghi UserVocabularyProgress"]) -->|"Answer dau tien trong Learning (EnsureUserVocabularyProgressAsync)"| New["New (EF=2.5, Interval=1, Rep=0, FirstLearnedAt=null)"]
     New -->|"Hoan thanh tu trong Learning"| LearnInit["Learning (FirstLearnedAt=UtcNow, giu NextReview=UtcNow+1d)"]
     LearnInit -->|"Den han Review & InitialRecall Grade >= 3 (Rep=1,2)"| Learning["Learning (Rep=1 -> 1d; Rep=2 -> 6d)"]
     Learning -->|"Review Grade >= 3 (Rep >= 3 & Interval < 21d)"| Review["Review (Interval = ceil(Interval * EF))"]
     Review -->|"Review Grade >= 3 & Interval >= 21d"| Mastered["Mastered (MasteredAt duoc ghi 1 lan)"]
-    Learning -->|"Review Grade < 3"| Relearn["Relearning (Rep=0, Interval=0)"]
-    Review -->|"Review Grade < 3"| Relearn
-    Mastered -->|"Review Grade < 3"| Relearn
+    Learning -->|"Review Grade < 3"| Relearn["Relearning (Rep=0; Soft Lapse 1..7d hoac 0d)"]
+    Review -->|"Review Grade < 3 (Soft Lapse)"| Relearn
+    Mastered -->|"Review Grade < 3 (Soft Lapse)"| Relearn
     Relearn -->|"Review Grade >= 3"| Learning
 ```
 
@@ -70,11 +73,13 @@ Thông qua [`InitialRecallRecorder.cs`](../WordSoul.Application/Learning/Initial
    - `session.FlowVersion == QuestionFlowVersions.Current` (`2`)
    - `flowStep.Phase == QuestionPhase.InitialRecall` và `answerRecord.StageIndexBefore == 0`
    - `!sessionVocab.IsInitialRecallCaptured`
+   *(Tại Stage 0 `Review`, `isNearMissRetry` luôn là `false` để bảo toàn Academic Truth.)*
 2. Chấm điểm `Grade` theo [`InitialRecallGradingPolicy.cs`](../WordSoul.Application/Learning/InitialRecall/InitialRecallGradingPolicy.cs) (`Version = 2`):
 
-| Kết quả | Điều kiện tốc độ & gợi ý | `Grade` (`0..5`) | `ReviewGradeReason` |
+| Kết quả | Điều kiện tốc độ, gợi ý & `AnswerOutcome` | `Grade` (`0..5`) | `ReviewGradeReason` |
 |---|---|---|---|
-| Sai (`!isCorrect`) | Mọi trường hợp | **`0`** | `FailedInitialRecall` |
+| Sai hoàn toàn (`!isCorrect`) | `Outcome != NearMiss` | **`0`** | `FailedInitialRecall` |
+| Sai chính tả nhẹ (`!isCorrect`) | `Outcome == AnswerOutcome.NearMiss` | **`2`** | `NearMissInitialRecall` |
 | Đúng | `hintCount == 0 && responseTimeSeconds <= 5` | **`5`** | `FastUnaidedRecall` |
 | Đúng | `hintCount == 0 && responseTimeSeconds <= 10` | **`4`** | `HesitantUnaidedRecall` |
 | Đúng | Dùng gợi ý (`hintCount > 0`) hoặc `> 10s` | **`3`** | `DifficultOrAssistedRecall` |
@@ -99,7 +104,7 @@ Thông qua [`InitialRecallRecorder.cs`](../WordSoul.Application/Learning/Initial
 
 ---
 
-## 4. Thuật toán SM-2 & Cấu hình Động ([`SRSAlgorithm.cs`](../WordSoul.Application/Services/SRS/SRSAlgorithm.cs))
+## 4. Thuật toán SM-2, Soft Lapse & Cấu hình Động ([`SRSAlgorithm.cs`](../WordSoul.Application/Services/SRS/SRSAlgorithm.cs))
 
 ### 4.1. Công thức Toán học Thực tế
 
@@ -112,17 +117,23 @@ Với input `(grade, currentEF, currentInterval, currentRepetition)` và bộ th
    - Nếu `grade >= 3`: `newRepetition = currentRepetition + 1`
    - Nếu `grade < 3`: `newRepetition = 0`
 3. **Cập nhật Interval (`CalculateNewInterval`, đơn vị: ngày)**:
-   - `newRepetition == 0`: `0` (ôn lại ngay trong ngày / phiên kế)
+   - `newRepetition == 0`:
+     - Nếu `currentRepetition >= 2 || currentInterval >= settings.SecondIntervalDays` (*Soft Lapse*): giữ lại một phần khoảng cách, `ratio = (grade == 2 ? 0.3 : 0.2)`, giá trị `Math.Clamp((int)Math.Round(currentInterval * ratio, AwayFromZero), 1, 7)` (từ `1` đến tối đa `7` ngày).
+     - Ngược lại (từ còn ở giai đoạn đầu): `0` (ôn lại ngay trong ngày / phiên kế).
    - `newRepetition == 1`: `settings.FirstIntervalDays` (mặc định `1`)
    - `newRepetition == 2`: `settings.SecondIntervalDays` (mặc định `6`)
    - `newRepetition >= 3`: `(int)Math.Ceiling(currentInterval * newEF)`
 4. **Ngày ôn kế tiếp**: `UtcNow.AddDays(newInterval)`.
-5. **Điểm duy trì (`CalculateRetentionScore`)**:
+5. **Điểm duy trì tĩnh (`CalculateRetentionScore`)**:
    - Nếu `correctCount + wrongCount == 0` ➔ `0`.
    - Ngược lại: `accuracy = (decimal)correctCount / (correctCount + wrongCount) * 100`
    - `repetitionBonus = Min(repetition * RetentionBonusPerRepetition, RetentionBonusMaximum)`
    - `RetentionScore = Min(accuracy + repetitionBonus, 100)`
    - *Lưu ý*: `SRSService` truyền vào `correctCount = progress.InitialRecallCorrectCount` và `wrongCount = progress.InitialRecallCount - progress.InitialRecallCorrectCount`.
+6. **Xác suất nhớ động (`CalculateEstimatedRetrievability` & `ResolveEffectiveLastReviewUtc`)**:
+   - Sử dụng đường cong quên lũy thừa chuẩn FSRS-4.5/5 với $S \approx \max(1, \text{Interval})$ và $\Delta t$ tính từ mốc review gần nhất trong `VocabularyReviewHistory` (fallback suy từ `NextReviewTime - Interval` hoặc `FirstLearnedAt` / `LastUpdated`):
+
+$$R(\Delta t) = \left(1 + \frac{19}{81} \cdot \frac{\Delta t}{S}\right)^{-0.5} \in [0, 1]$$
 
 ### 4.2. Tham số `SrsAlgorithmSettings` trong `SystemConfiguration`
 
@@ -142,45 +153,45 @@ Với input `(grade, currentEF, currentInterval, currentRepetition)` và bộ th
 
 ## 5. Hàng đợi Ôn tập, Thống kê & Tương tác Liên Module
 
-### 5.1. Chọn Từ Đến Hạn (`SRSService.GetDueVocabulariesAsync`)
+### 5.1. Chọn Từ Đến Hạn (`SRSService.GetDueVocabulariesAsync` & Handoff)
 
-1. [`UserVocabularyProgressRepository.GetDueVocabulariesAsync`](../WordSoul.Infrastructure/Persistence/Repositories/UserVocabularyProgressRepository.cs#L35-L42) lọc `p.UserId == userId && p.NextReviewTime <= asOf`.
-2. Sắp xếp ưu tiên:
-   - Thứ tự 1: `NextReviewTime` tăng dần (từ quá hạn lâu nhất lên trước).
-   - Thứ tự 2: `RetentionScore` tăng dần (từ hay quên lên trước).
-3. `LearningSessionService.CreateReviewingSessionAsync` lấy tối đa `WordsPerSession` từ vựng (mặc định **`5`** trong `SystemConfiguration`) để tạo phiên `Review`.
+1. [`UserVocabularyProgressRepository.GetDueVocabulariesAsync`](../WordSoul.Infrastructure/Persistence/Repositories/UserVocabularyProgressRepository.cs#L35-L45) lọc `p.UserId == userId && p.MemoryState != "New" && p.FirstLearnedAt != null && p.NextReviewTime <= asOf` (đồng bộ cùng `GetDueProgressesAsync`, `SetVocabularyRepository.GetUnreviewdVocabulariesFromSetAsync`, `AdminDashboardService`, và `NotificationBackgroundService`).
+2. `SRSService.GetDueVocabulariesAsync` lấy mốc review gần nhất qua `IVocabularyReviewHistoryRepository.GetLatestReviewTimesByUserAsync`, tính `EstimatedRetrievability` và sắp xếp ưu tiên:
+   - Thứ tự 1: `EstimatedRetrievability` tăng dần (từ sắp quên nhất theo đường cong quên lên trước).
+   - Thứ tự 2: `NextReviewTime` tăng dần.
+   - Thứ tự 3: `RetentionScore` tăng dần.
+3. [`LearningSessionService.CreateReviewingSessionAsync`](../WordSoul.Application/Services/LearningSessionService.cs#L265) đi qua [`ReviewQueueHandoffPolicy`](../WordSoul.Application/Services/SRS/ReviewQueueHandoffPolicy.cs) (`Create` & `Replay`, loại trùng, bảo toàn thứ tự `EstimatedRetrievability`) và lấy tối đa `WordsPerSession` từ vựng (mặc định **`5`** trong `SystemConfiguration`) để tạo phiên `Review`.
 
-### 5.2. Báo cáo Tiến độ (`GET /api/users/progress`)
+### 5.2. Tự Giám sát Policy & Tín hiệu Nhắc ôn
 
-[`UserVocabularyProgressService.GetUserProgressAsync`](../WordSoul.Application/Services/UserVocabularyProgressService.cs#L33-L201) tổng hợp:
-- `ReviewWordCount` (`NextReviewTime <= now`) và `NextReviewTime` gần nhất sắp tới.
+- **`SrsPolicyRecoveryPolicy` trong [`SRSService.cs`](../WordSoul.Application/Services/SRS/SRSService.cs)**: Khi `PolicyVersion != Default.PolicyVersion` và cửa sổ 7 ngày gần nhất có đủ tối thiểu `20` bản ghi trong `VocabularyReviewHistory`, hệ thống kiểm tra tỷ lệ relapse (`Grade < 3`). Nếu vượt `35%`, `SRSService` log cảnh báo `CRITICAL_SRS_POLICY_ROLLBACK` và tự fallback sang `SrsAlgorithmSettings.Default`.
+- **`ReviewScheduleSignalPolicy` trong [`NotificationBackgroundService.cs`](../WordSoul.Infrastructure/BackgroundServices/NotificationBackgroundService.cs)**: Lọc `MemoryState != "New" && FirstLearnedAt != null`, phát tín hiệu lịch ôn cho user active; nếu không còn từ đến hạn (`CurrentDueCount == 0`) sẽ tự đánh dấu đã đọc các nhắc ôn cũ chưa đọc để chống thông báo ma.
+
+### 5.3. Báo cáo Tiến độ (`GET /api/users/progress`)
+
+[`UserVocabularyProgressService.GetUserProgressAsync`](../WordSoul.Application/Services/UserVocabularyProgressService.cs#L33-L220) tổng hợp:
+- `ReviewWordCount` và `NextReviewTime` chỉ tính trên tập đã hoàn thành học lần đầu (`IsEligibleForReview`).
+- `AverageEstimatedRetrievability` (`0..100`, làm tròn 1 chữ số thập phân) dùng dữ liệu `VocabularyReviewHistory` của người học.
 - `VocabularyStats` (nhóm theo `ProficiencyLevel` 0..4) và `MemoryStateStats` (nhóm theo `MemoryState`).
 - `StruggleWords`: Top 10 từ có `InitialRecallCount - InitialRecallCorrectCount > 0` nhiều nhất.
 - `RetentionRate` (`sum(InitialRecallCorrectCount) / sum(InitialRecallCount) * 100`), `AverageRecallSpeed` (trung bình `ResponseTimeSeconds` từ `VocabularyReviewHistory`) và `WeeklyActivities` (7 ngày gần nhất theo UTC).
 
-### 5.3. Liên kết Mở khóa Đấu trường PvE (`RoomUnlockPolicy`)
+### 5.4. Liên kết Mở khóa Đấu trường PvE (`RoomUnlockPolicy`)
 
 Trong [`RoomUnlockPolicy.cs`](../WordSoul.Domain/Policies/RoomUnlockPolicy.cs#L49-L52), số lượng từ đạt `UserVocabularyProgress.MemoryState == "Mastered"` (`RequiredSrsMasteredWords`) là một trong 3 điều kiện bắt buộc để mở khóa phòng Gym PvE (cùng `PlayerLevel` và phòng tiên quyết).
 
 ---
 
-## 6. Chính sách Bổ trợ & Các Điểm mù Hiện tại (Cơ sở Phân tích Sâu)
+## 6. Trạng thái Các Điểm mù Sau Giai đoạn 1 (Cơ sở cho Giai đoạn 2–3)
 
-Dưới đây là những chi tiết thực tế phát hiện từ mã nguồn hiện tại đáng chú ý khi đánh giá hoặc nâng cấp thuật toán ghi nhớ:
-
-1. **Từ bỏ dở phiên `Learning` vẫn lọt vào hàng đợi `Review` (`MemoryState = "New"`)**:
-   - `EnsureUserVocabularyProgressAsync` tạo bản ghi `UserVocabularyProgress` ngay khi người học trả lời câu đầu tiên (như `PreTest`) với `MemoryState = "New"` và `NextReviewTime = UtcNow + 1 ngày`.
-   - Cả `UserVocabularyProgressRepository.GetDueVocabulariesAsync` và `UserVocabularyProgressService.GetUserProgressAsync` đều **chỉ kiểm tra `NextReviewTime <= now` mà không lọc `MemoryState != "New"` hay `FirstLearnedAt != null`**. Nếu người học bỏ dở một phiên `Learning` quá 24 giờ, các từ chưa hoàn thành việc học lần đầu vẫn bị kéo vào phiên `Review`.
-2. **Dữ liệu `MasteredAt` không reset khi Relapse & Nhãn `"Learning"` kép**:
-   - Khi từ từ `"Mastered"` trả lời sai ở `Review`, `MemoryState` chuyển về `"Relearning"` (`Repetition = 0`), nhưng `MasteredAt` vẫn giữ nguyên mốc cũ (lần đầu đạt Mastered).
-   - Ngoài ra, `"Learning"` được dùng cả cho trạng thái sau khi xong phiên học mới (`FirstLearnedAt != null, Repetition = 0`) lẫn sau 1–2 lần ôn đúng (`Repetition = 1..2`), trong khi `ProficiencyLevel` gán `Repetition <= 1` là `0 (Beginner)`.
-3. **`Grade` SM-2 thiếu phân biệt cấp `1` và `2` ở Review v2+**:
-   - `InitialRecallGradingPolicy` (v2) hiện chỉ trả về 4 mức `{0, 3, 4, 5}` (`Review` Stage 0 không hỗ trợ retry `NearMiss`), bỏ trống hoàn toàn mức `1` và `2` của SM-2 chuẩn (trái với Legacy `CalculateSm2Grade` có đủ `0..5`). Nếu Stage 0 gặp lỗi typo nhẹ `NearMiss`, SM-2 vẫn bị phạt gắt về `Grade = 0` và reset `Repetition = 0`.
-4. **`CalculateRetentionScore` không suy giảm theo thời gian (*Time Decay*)**:
-   - `RetentionScore` là tỷ lệ cộng dồn tuyến tính `InitialRecallCorrectCount / InitialRecallCount` + bonus `Repetition` tối đa `+20`, chỉ được tính lại **khi có lượt ôn mới**. Từ đã `Mastered` bị bỏ quên 6 tháng vẫn giữ nguyên `RetentionScore` cao cho tới khi bị ôn lại và rớt.
-5. **Ba Policy đã đăng ký DI nhưng chưa nối vào luồng runtime chính**:
-   - [`ReviewQueueHandoffPolicy`](../WordSoul.Application/Services/SRS/ReviewQueueHandoffPolicy.cs), [`ReviewScheduleSignalPolicy`](../WordSoul.Application/Services/SRS/ReviewScheduleSignalPolicy.cs) và [`SrsPolicyRecoveryPolicy`](../WordSoul.Application/Services/SRS/SrsPolicyRecoveryPolicy.cs) đã được đăng ký Singleton trong [`Program.cs`](../WordSoul.Api/Program.cs#L328-L330) (`M04`/`M10`), nhưng mới dừng ở các pure evaluator (chưa có bảng/store lưu snapshot hoặc chỉ số trượt) và chưa được `SRSService` / `LearningSessionService` gọi tới.
-   - Ranh giới giữa `SRS` nghĩa (`M04`) và phát âm (`M05`) hiện chủ động cô lập qua [`PronunciationMemoryImpactPolicy`](../WordSoul.Application/Services/PronunciationMemoryImpactPolicy.cs) (`m04-pronunciation-memory-impact-v1`: `ImpactDisposition = "PROFILE_ONLY"`, `MemoryMutationAllowed = false`) cùng [`PronunciationSkillMessageConsumer`](../WordSoul.Application/Services/PronunciationSkillMessageConsumer.cs); đồng thời `SRSService` còn ghi chú `TODO` cho tự động mở Achievement khi đạt `Mastered`.
+1. **Đã khắc phục ở Giai đoạn 1**:
+   - Chặn triệt để từ bỏ dở `MemoryState = "New"` rò rỉ vào `GetDueVocabulariesAsync`, `GetDueProgressesAsync`, `GetUserProgressAsync`, `AdminDashboardService`, `SetVocabularyRepository` và `NotificationBackgroundService`.
+   - Hỗ trợ *Soft Lapse* (`1..7` ngày) trong `SRSAlgorithm` và nhận diện `NearMiss` ở Stage 0 `Review` (`Grade = 2`, `ReviewGradeReason.NearMissInitialRecall`) trong `InitialRecallGradingPolicy` + `InitialRecallRecorder`.
+   - Tích hợp `EstimatedRetrievability` động (đường cong lũy thừa FSRS) để sắp xếp hàng đợi và hiển thị `AverageEstimatedRetrievability`; nối `ReviewQueueHandoffPolicy`, `SrsPolicyRecoveryPolicy` và `ReviewScheduleSignalPolicy` đúng tầng.
+2. **Các điểm còn mở cho Giai đoạn 2–3**:
+   - *Dữ liệu `MasteredAt` khi Relapse & Nhãn `"Learning"` kép*: Khi từ `"Mastered"` rớt về `"Relearning"`, `MasteredAt` vẫn giữ mốc đạt `Mastered` đầu tiên; nhãn `"Learning"` vẫn dùng cho cả vừa xong phiên học mới (`Repetition = 0`) lẫn `Repetition = 1..2`.
+   - *Mốc `LastReviewedAt` chuyên biệt*: Hiện dùng `VocabularyReviewHistory` gần nhất hoặc suy từ `NextReviewTime - Interval` / `LastUpdated`; khi lên FSRS (Giai đoạn 2) nên bổ sung cột `LastReviewedAt` cùng `Difficulty`, `Stability`, `Retrievability`.
+   - *Tách biệt `M04` ↔ `M05` & Achievement TODO*: [`PronunciationMemoryImpactPolicy`](../WordSoul.Application/Services/PronunciationMemoryImpactPolicy.cs) (`m04-pronunciation-memory-impact-v1`) chủ đích giữ `PROFILE_ONLY` (`MemoryMutationAllowed = false`) cùng [`PronunciationSkillMessageConsumer`](../WordSoul.Application/Services/PronunciationSkillMessageConsumer.cs) để chuẩn bị cho Giai đoạn 3; `SRSService` vẫn còn `TODO` tự động mở Achievement khi đạt `Mastered`.
 
 ---
 
@@ -199,7 +210,7 @@ $$S_f' = \min\Bigl(S,\; w_{11} \cdot D^{-w_{12}} \cdot \bigl((S + 1)^{w_{13}} - 
 
 | Thuật toán | Số tham số | Log Loss ↓ | RMSE (bins) ↓ | AUC ↑ | Ý nghĩa cho WordSoul |
 |---|---|---|---|---|---|
-| **Original SM-2 (1987)** | `0` | `~0.7220` | `~0.2030` | `~0.6030` | Mô hình quy tắc tĩnh tương đương cốt lõi `SRSAlgorithm` hiện tại. |
+| **Original SM-2 (1987)** | `0` | `~0.7220` | `~0.2030` | `~0.6030` | Mô hình quy tắc tĩnh tương đương cốt lõi `SRSAlgorithm` ban đầu. |
 | **Anki SM-2 Variant** | Heuristic | `~0.6160` | `~0.1720` | `~0.6130` | Biến thể SM-2 có bonus ôn trễ, độ lệch xác suất vẫn cao. |
 | **Trainable SM-2** | Tùy biến | `~0.5805` | — | — | Ngay cả khi tối ưu tham số, kiến trúc SM-2 vẫn bị giới hạn trần độ chính xác. |
 | **FSRS-5** | `19` (`w0..w18`) | `~0.3560` | `~0.0741` | `~0.7011` | **Pre-trained default weights** đã vượt SM-2 từ ngày đầu; tách xử lý ôn trong ngày. |
@@ -212,29 +223,13 @@ $$S_f' = \min\Bigl(S,\; w_{11} \cdot D^{-w_{12}} \cdot \bigl((S + 1)^{w_{13}} - 
 
 ---
 
-## 8. Lộ trình Nâng cấp Thuật toán Ghi nhớ 3 Giai đoạn (Đã Hiệu chỉnh Pre-launch / Post-launch)
+## 8. Lộ trình Nâng cấp Thuật toán Ghi nhớ 3 Giai đoạn (Chuẩn Pre-launch / Post-launch)
 
-### Giai đoạn 1: Vá lỗ hổng & Tối ưu SM-2 (Ngắn hạn — Không đổi Schema lớn)
+### Giai đoạn 1: Vá lỗ hổng & Tối ưu SM-2 (Ngắn hạn — Không đổi Schema lớn) — **[Đã hoàn thành]**
 
-1. **Chặn rò rỉ từ `"New"` vào hàng đợi `Review`**:
-   - Sửa đồng bộ tại cả **3 điểm**: `GetDueVocabulariesAsync` và `GetDueProgressesAsync` trong [`UserVocabularyProgressRepository.cs`](../WordSoul.Infrastructure/Persistence/Repositories/UserVocabularyProgressRepository.cs#L35-L59), cùng phần tính `ReviewWordCount` và `NextReviewTime` trong [`UserVocabularyProgressService.cs`](../WordSoul.Application/Services/UserVocabularyProgressService.cs#L61-L70) (lọc `p.MemoryState != "New" && p.FirstLearnedAt != null`).
-2. **Giảm xóc khi quên (*Soft Lapse*) trong [`SRSAlgorithm.cs`](../WordSoul.Application/Services/SRS/SRSAlgorithm.cs#L47-L120)**:
-   - Thay vì luôn ép `Interval = 0` khi `Grade < 3`, áp dụng *Post-Lapse Interval* bảo toàn một phần nền tảng cho từ có `currentInterval >= SecondIntervalDays` (hoặc từng đạt `Review`/`Mastered`), nhưng kẹp trần hợp lý (ví dụ `Math.Clamp((int)Math.Round(currentInterval * 0.2), 1, 7)`) để không giãn quá xa sau khi vừa quên.
-   - Xử lý nhất quán mốc `MasteredAt` (giữ là mốc đạt `Mastered` đầu tiên hoặc tách trường trạng thái/mốc relapse thay vì gây hiểu nhầm với `MemoryState = "Relearning"`).
-3. **Phân hóa `NearMiss` ở Stage 0 `Review`**:
-   - Hiện tại [`LearningSessionService.cs`](../WordSoul.Application/Services/LearningSessionService.cs#L1727-L1729) tắt retry tại chỗ cho Stage 0 `Review` (`isNearMissRetry = false`), còn [`AnswerEvaluator.cs`](../WordSoul.Application/Learning/QuestionFlow/AnswerEvaluator.cs#L48-L57) phân loại lỗi chính tả nhẹ thành `AnswerOutcome.NearMiss` (`AcademicCorrect = false`), dẫn tới [`InitialRecallRecorder.cs`](../WordSoul.Application/Learning/InitialRecall/InitialRecallRecorder.cs#L26-L29) chỉ truyền `IsCorrect = false` và phạt `Grade = 0`.
-   - **Điều chỉnh**: Mở rộng [`IInitialRecallGradingPolicy.cs`](../WordSoul.Application/Learning/InitialRecall/IInitialRecallGradingPolicy.cs) nhận thêm `AnswerOutcome` (vẫn giữ `isNearMissRetry = false` để bảo toàn *Academic Truth* ở Stage 0). Khi `Outcome == NearMiss`, có thể gán `Grade = 2` (giảm nhẹ `EF` `-0.32` thay vì `-0.80` và đi qua nhánh *Soft Lapse*, vì `SRSAlgorithm` hiện reset `Repetition = 0` với mọi `Grade < 3`) hoặc cân nhắc `Grade = 3` nếu chính sách cho phép giữ `Repetition`.
-4. **Kết nối 3 Policy đang bỏ trống đúng tầng kiến trúc (không gộp hết vào `SRSService`)**:
-   - `ReviewQueueHandoffPolicy` ➔ gắn vào [`CreateReviewingSessionAsync`](../WordSoul.Application/Services/LearningSessionService.cs#L265) (lưu snapshot/reservation 15 phút, loại trừ từ vừa recall để tránh lặp phiên).
-   - `ReviewScheduleSignalPolicy` ➔ gắn vào luồng thông báo/worker (`NotificationBackgroundService`) sau khi lịch ôn đổi.
-   - `SrsPolicyRecoveryPolicy` ➔ bổ sung lớp tổng hợp chỉ số cửa sổ trượt (`relapseRatePercent > 35%`, `errorRatePercent > 5%`) từ `VocabularyReviewHistory` / telemetry trước khi kích hoạt rollback về `SrsAlgorithmSettings.Default`.
-5. **Tính `EstimatedRetrievability` động & Sắp xếp hàng đợi theo đường cong quên**:
-   - *Lưu ý schema*: `UserVocabularyProgress` hiện chỉ có `LastUpdated` (chưa tách `LastReviewedAt`), cần chuẩn hóa mốc review gần nhất (hoặc đọc `ReviewTime` gần nhất từ `VocabularyReviewHistory`) trước khi tính thời gian trôi qua $\Delta t$.
-   - *Công thức liên thông FSRS*: Giữ nguyên `RetentionScore` cho tương thích ngược và bổ sung hàm động dùng công thức lũy thừa của FSRS:
-
-$$R(\Delta t) = \left(1 + \frac{19}{81} \cdot \frac{\Delta t}{S}\right)^{-0.5}, \qquad S \approx \max(1, \text{Interval})$$
-
-   - Tại $\Delta t = \text{Interval}$, mô hình cho $R = 0.90$ (khớp trực tiếp giả định 90% của SM-2). Dùng giá trị `EstimatedRetrievability` tăng dần làm tiêu chí ưu tiên hàng đợi ôn tập (thay vì `NextReviewTime` thô) và hiển thị độ "phai màu" trên UI.
+- Chặn rò rỉ từ `"New"` ở repository, progress service, admin dashboard và background notification worker.
+- Áp dụng *Soft Lapse* (`1..7` ngày) trong `SRSAlgorithm` và tách `NearMiss` ở Stage 0 `Review` (`Grade = 2`).
+- Kích hoạt `ReviewQueueHandoffPolicy`, `SrsPolicyRecoveryPolicy`, `ReviewScheduleSignalPolicy` đúng tầng kiến trúc và tính `EstimatedRetrievability` động để ưu tiên hàng đợi ôn tập.
 
 ### Giai đoạn 2: Chuyển đổi sang FSRS (Trung hạn — Tách pha Pre-launch & Post-launch)
 
@@ -244,7 +239,7 @@ $$R(\Delta t) = \left(1 + \frac{19}{81} \cdot \frac{\Delta t}{S}\right)^{-0.5}, 
   - Đúng không gợi ý `5–10s` ➔ `Good (3)`.
   - Đúng không gợi ý `<= 5s` ➔ `Easy (4)`.
 - **Pha 2A — Triển khai trước khi có dữ liệu người dùng thật (Pre-launch)**:
-  1. Bỏ bước đánh giá Log-Loss/RMSE nội bộ trước khi launch; sử dụng trực tiếp **bộ trọng số mặc định pre-trained của FSRS-5** (`w0..w18`) bên cạnh SM-2 (theo chế độ *Shadow Mode*, bổ sung 3 cột `Difficulty`, `Stability`, `Retrievability` trên `UserVocabularyProgress`).
+  1. Bỏ bước đánh giá Log-Loss/RMSE nội bộ trước khi launch; sử dụng trực tiếp **bộ trọng số mặc định pre-trained của FSRS-5** (`w0..w18`) bên cạnh SM-2 (theo chế độ *Shadow Mode*, bổ sung cột `LastReviewedAt`, `Difficulty`, `Stability`, `Retrievability` trên `UserVocabularyProgress`).
   2. Thay thế thử nghiệm user thật bằng **Unit Tests & Property-based Simulation**: kiểm chứng tính đơn điệu của `Stability`, hành vi hồi phục sau lapse (`Post-Lapse Stability`), và bảo đảm công thức nghịch đảo tìm `Interval` khớp mục tiêu `DesiredRetention = 0.90` cấu hình qua `SrsAlgorithmSettings`.
 - **Pha 2B — Hậu kiểm & Cá nhân hóa sau khi có người dùng thật (Post-launch Gate)**:
   1. Khi `VocabularyReviewHistory` đã tích lũy đủ lịch sử thực tế, chạy đánh giá ngoại tuyến **Log-Loss** & **RMSE (bins)** so sánh xác suất dự đoán `Retrievability` (FSRS) với `EstimatedRetrievability` / `RetentionScore` (SM-2) trên dữ liệu WordSoul.

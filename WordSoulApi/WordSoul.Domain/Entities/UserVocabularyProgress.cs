@@ -47,7 +47,9 @@ namespace WordSoul.Domain.Entities
 
 
         // Computed property (not mapped to DB)
-        public bool IsDue => NextReviewTime <= DateTime.UtcNow;
+        public bool IsEligibleForReview => MemoryState != "New" && FirstLearnedAt != null;
+
+        public bool IsDue => IsEligibleForReview && NextReviewTime <= DateTime.UtcNow;
     }
 
 }

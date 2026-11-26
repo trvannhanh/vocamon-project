@@ -159,7 +159,7 @@ namespace WordSoul.Tests.Services.SRS
 
             // ASSERT
             result.NewEaseFactor.Should().BeLessThan(2.5);
-            result.NewInterval.Should().Be(0);
+            result.NewInterval.Should().Be(1);
             result.Message.Should().Contain("worry");
         }
 

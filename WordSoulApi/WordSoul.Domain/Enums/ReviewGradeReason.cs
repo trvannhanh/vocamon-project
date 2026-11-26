@@ -7,5 +7,6 @@ public enum ReviewGradeReason
     FastUnaidedRecall = 1,
     HesitantUnaidedRecall = 2,
     DifficultOrAssistedRecall = 3,
-    FailedInitialRecall = 4
+    FailedInitialRecall = 4,
+    NearMissInitialRecall = 5
 }

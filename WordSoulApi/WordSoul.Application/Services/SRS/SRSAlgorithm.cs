@@ -1,20 +1,19 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using WordSoul.Application.DTOs.SRS;
 
 namespace WordSoul.Application.Services.SRS
 {
     /// <summary>
-    /// SM-2 (SuperMemo 2) Algorithm Implementation
+    /// SM-2 (SuperMemo 2) Algorithm Implementation with Stage 1 Soft Lapse and FSRS-compatible Retrievability estimation.
     /// Reference: https://www.supermemo.com/en/archives1990-2015/english/ol/sm2
     /// </summary>
     public class SRSAlgorithm
     {
+        private const double ForgettingDecayFactor = 19.0 / 81.0;
+        private const double ForgettingDecayExponent = -0.5;
+        private const int SoftLapseMaxIntervalDays = 7;
+
         /// <summary>
-        /// Calculate next review parameters based on SM-2
+        /// Calculate next review parameters based on SM-2.
         /// </summary>
         /// <param name="grade">Quality of recall (0-5)</param>
         /// <param name="currentEF">Current Easiness Factor</param>
@@ -29,7 +28,6 @@ namespace WordSoul.Application.Services.SRS
             DateTime? referenceTime = null,
             SrsAlgorithmSettings? settings = null)
         {
-            // Validate input
             if (grade < 0 || grade > 5)
                 throw new ArgumentException("Grade must be 0-5", nameof(grade));
 
@@ -44,22 +42,18 @@ namespace WordSoul.Application.Services.SRS
                 policy);
 
             // Step 2: Update Repetition count
-            if (grade >= 3)  // Passed (Good or better)
-            {
-                result.NewRepetition = currentRepetition + 1;
-            }
-            else  // Failed or struggled
-            {
-                result.NewRepetition = 0;  // Reset to start
-            }
+            result.NewRepetition = grade >= 3
+                ? currentRepetition + 1
+                : 0;
 
-            // Step 3: Calculate new Interval
+            // Step 3: Calculate new Interval (with Soft Lapse for established words)
             result.NewInterval = CalculateNewInterval(
                 result.NewRepetition,
                 currentInterval,
                 result.NewEaseFactor,
-                policy
-            );
+                policy,
+                grade,
+                currentRepetition);
 
             // Step 4: Calculate next review date
             result.NextReviewDate =
@@ -69,14 +63,13 @@ namespace WordSoul.Application.Services.SRS
             result.MemoryState = DetermineMemoryState(
                 result.NewRepetition,
                 result.NewInterval,
-                policy
-            );
+                policy);
 
             return result;
         }
 
         /// <summary>
-        /// SM-2 Easiness Factor calculation
+        /// SM-2 Easiness Factor calculation:
         /// EF' = EF + (0.1 - (5-q) * (0.08 + (5-q) * 0.02))
         /// </summary>
         private static double CalculateNewEaseFactor(
@@ -84,29 +77,40 @@ namespace WordSoul.Application.Services.SRS
             double currentEF,
             SrsAlgorithmSettings settings)
         {
-            // SM-2 formula
             double change = 0.1 - (5 - grade) * (0.08 + (5 - grade) * 0.02);
             double newEF = currentEF + change;
 
-            // Clamp between min and max
             return Math.Max(
                 settings.MinEaseFactor,
                 Math.Min(settings.MaxEaseFactor, newEF));
         }
 
         /// <summary>
-        /// SM-2 Interval calculation
+        /// SM-2 Interval calculation with Soft Lapse retention for mature/established words.
         /// </summary>
         private static int CalculateNewInterval(
             int repetition,
             int currentInterval,
             double easeFactor,
-            SrsAlgorithmSettings settings)
+            SrsAlgorithmSettings settings,
+            int grade,
+            int currentRepetition)
         {
             switch (repetition)
             {
                 case 0:
-                    return 0;  // Review immediately (same day or next session)
+                    // Soft Lapse (New Theory of Disuse): words that have already passed initial acquisition
+                    // retain partial scheduling stability (capped at 7 days) instead of resetting to 0.
+                    if (currentRepetition >= 2 || currentInterval >= settings.SecondIntervalDays)
+                    {
+                        var retentionRatio = grade == 2 ? 0.3 : 0.2;
+                        var retainedDays = (int)Math.Round(
+                            currentInterval * retentionRatio,
+                            MidpointRounding.AwayFromZero);
+                        return Math.Clamp(retainedDays, 1, SoftLapseMaxIntervalDays);
+                    }
+
+                    return 0;
 
                 case 1:
                     return settings.FirstIntervalDays;
@@ -115,13 +119,12 @@ namespace WordSoul.Application.Services.SRS
                     return settings.SecondIntervalDays;
 
                 default:
-                    // I(n) = I(n-1) * EF
                     return (int)Math.Ceiling(currentInterval * easeFactor);
             }
         }
 
         /// <summary>
-        /// Determine memory state based on repetitions and interval
+        /// Determine memory state based on repetitions and interval.
         /// </summary>
         private static string DetermineMemoryState(
             int repetition,
@@ -129,20 +132,19 @@ namespace WordSoul.Application.Services.SRS
             SrsAlgorithmSettings settings)
         {
             if (repetition == 0)
-                return "Relearning";  // Failed → need to relearn
+                return "Relearning";
 
             if (repetition <= 2)
-                return "Learning";  // Just started
+                return "Learning";
 
             if (interval >= settings.MasteredIntervalDays)
-                return "Mastered";  // 3+ weeks → long-term memory
+                return "Mastered";
 
-            return "Review";  // In progress
+            return "Review";
         }
 
         /// <summary>
-        /// Calculate retention score (0-100%)
-        /// Combines accuracy with repetition strength
+        /// Calculate static retention score (0-100%) from initial-recall accuracy and repetition strength.
         /// </summary>
         public decimal CalculateRetentionScore(
             int correctCount,
@@ -156,16 +158,64 @@ namespace WordSoul.Application.Services.SRS
             var policy = settings ?? SrsAlgorithmSettings.Default;
             policy.Validate();
 
-            // Base accuracy (0-100)
             decimal accuracy = (decimal)correctCount / (correctCount + wrongCount) * 100;
-
-            // Bonus for consecutive correct recalls (max +20)
             decimal repetitionBonus = Math.Min(
                 repetition * policy.RetentionBonusPerRepetition,
                 policy.RetentionBonusMaximum);
 
-            // Combined score (capped at 100)
             return Math.Min(accuracy + repetitionBonus, 100);
+        }
+
+        /// <summary>
+        /// Estimates current recall probability in [0, 1] using FSRS-4.5/5 power-law forgetting curve:
+        /// R(t) = (1 + (19/81) * t / S)^(-0.5), where stability S is approximated from current interval.
+        /// At t == Interval, R equals 0.90.
+        /// </summary>
+        public double CalculateEstimatedRetrievability(
+            int currentIntervalDays,
+            DateTime lastReviewedAtUtc,
+            DateTime asOfUtc)
+        {
+            var stabilityDays = Math.Max(1.0, currentIntervalDays);
+            var elapsedDays = Math.Max(0.0, (asOfUtc - lastReviewedAtUtc).TotalDays);
+            if (elapsedDays <= 0.0)
+                return 1.0;
+
+            var retrievability = Math.Pow(
+                1.0 + (ForgettingDecayFactor * elapsedDays / stabilityDays),
+                ForgettingDecayExponent);
+
+            return Math.Round(Math.Clamp(retrievability, 0.0, 1.0), 4);
+        }
+
+        /// <summary>
+        /// Resolves the most accurate anchor timestamp for elapsed-time forgetting calculations without schema changes.
+        /// </summary>
+        public static DateTime ResolveEffectiveLastReviewUtc(
+            DateTime nextReviewTimeUtc,
+            int intervalDays,
+            DateTime? firstLearnedAtUtc,
+            DateTime lastUpdatedUtc,
+            DateTime? latestHistoryReviewTimeUtc,
+            DateTime asOfUtc)
+        {
+            if (latestHistoryReviewTimeUtc.HasValue && latestHistoryReviewTimeUtc.Value <= asOfUtc)
+                return latestHistoryReviewTimeUtc.Value;
+
+            if (nextReviewTimeUtc != default)
+            {
+                var derivedFromSchedule = nextReviewTimeUtc.AddDays(-Math.Max(1, intervalDays));
+                if (derivedFromSchedule <= asOfUtc)
+                    return derivedFromSchedule;
+            }
+
+            if (firstLearnedAtUtc.HasValue && firstLearnedAtUtc.Value <= asOfUtc)
+                return firstLearnedAtUtc.Value;
+
+            if (lastUpdatedUtc != default && lastUpdatedUtc <= asOfUtc)
+                return lastUpdatedUtc;
+
+            return asOfUtc;
         }
 
         public string GetMemoryState(
@@ -178,6 +228,4 @@ namespace WordSoul.Application.Services.SRS
             return DetermineMemoryState(repetition, interval, policy);
         }
     }
-
-    
 }

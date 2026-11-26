@@ -9,24 +9,30 @@ namespace WordSoul.Application.Services.SRS
 {
     public class SRSService : ISRSService
     {
+        private const int MinimumPolicyHealthSamples = 20;
+        private static readonly TimeSpan PolicyHealthLookbackWindow = TimeSpan.FromDays(7);
+
         private readonly IUnitOfWork _uow;
         private readonly SRSAlgorithm _algorithm;
         private readonly ILogger<SRSService> _logger;
         private readonly ITimeProvider _timeProvider;
         private readonly ISrsAlgorithmSettingsProvider _settingsProvider;
+        private readonly SrsPolicyRecoveryPolicy _recoveryPolicy;
 
         public SRSService(
             IUnitOfWork uow,
             SRSAlgorithm algorithm,
             ILogger<SRSService> logger,
             ITimeProvider timeProvider,
-            ISrsAlgorithmSettingsProvider settingsProvider)
+            ISrsAlgorithmSettingsProvider settingsProvider,
+            SrsPolicyRecoveryPolicy? recoveryPolicy = null)
         {
             _uow = uow;
             _algorithm = algorithm;
             _logger = logger;
             _timeProvider = timeProvider;
             _settingsProvider = settingsProvider;
+            _recoveryPolicy = recoveryPolicy ?? new SrsPolicyRecoveryPolicy();
         }
 
         public async Task<SRSUpdateResult> UpdateAfterReviewAsync(
@@ -35,10 +41,8 @@ namespace WordSoul.Application.Services.SRS
             int grade,
             CancellationToken ct = default)
         {
-            // 1. Get current progress
             var progress = await _uow.UserVocabularyProgress
                 .GetUserVocabularyProgressAsync(userId, vocabularyId, ct);
-
 
             if (progress == null)
             {
@@ -46,32 +50,20 @@ namespace WordSoul.Application.Services.SRS
                     $"Progress not found for User {userId}, Vocab {vocabularyId}");
             }
 
-            var settings = await _settingsProvider.GetSettingsAsync(ct);
+            var settings = await ResolveEffectiveSettingsAsync(ct);
             var oldEF = progress.EasinessFactor;
             var oldInterval = progress.Interval;
             var oldRep = progress.Repetition;
             var oldNextReview = progress.NextReviewTime;
 
-            // 2. Save state before update (for history)
-            var stateBefore = new
-            {
-                EF = progress.EasinessFactor,
-                Interval = progress.Interval,
-                Repetition = progress.Repetition,
-                NextReview = progress.NextReviewTime
-            };
-
-            // 3. Run SM-2 algorithm
             var srsResult = _algorithm.CalculateNext(
                 grade,
                 progress.EasinessFactor,
                 progress.Interval,
                 progress.Repetition,
                 _timeProvider.UtcNow,
-                settings
-            );
+                settings);
 
-            // 4. Update progress entity
             progress.EasinessFactor = srsResult.NewEaseFactor;
             progress.Interval = srsResult.NewInterval;
             progress.Repetition = srsResult.NewRepetition;
@@ -79,18 +71,9 @@ namespace WordSoul.Application.Services.SRS
             progress.LastGrade = grade;
             progress.LastUpdated = _timeProvider.UtcNow;
 
-            // Calculate retention score
-            var retentionScore = _algorithm.CalculateRetentionScore(
-                progress.InitialRecallCorrectCount,
-                progress.InitialRecallCount - progress.InitialRecallCorrectCount,
-                progress.Repetition,
-                settings
-            );
-
+            var retentionScore = CalculateRetentionScore(progress, settings);
             progress.RetentionScore = retentionScore;
 
-
-            // Check if just mastered
             if (srsResult.MemoryState == "Mastered" && progress.MasteredAt == null)
             {
                 progress.MasteredAt = _timeProvider.UtcNow;
@@ -103,16 +86,13 @@ namespace WordSoul.Application.Services.SRS
 
             progress.MemoryState = srsResult.MemoryState;
 
-            // Set first learned date if not set
             if (progress.FirstLearnedAt == null)
             {
                 progress.FirstLearnedAt = _timeProvider.UtcNow;
             }
 
-            // 5. Save to database
             await _uow.UserVocabularyProgress.UpdateSrsParametersAsync(progress, ct);
 
-            // 8. Return result
             return new SRSUpdateResult
             {
                 Success = true,
@@ -123,7 +103,6 @@ namespace WordSoul.Application.Services.SRS
                 MemoryState = srsResult.MemoryState,
                 RetentionScore = retentionScore,
                 Message = GetEncouragingMessage(grade, srsResult.MemoryState),
-
                 OldEaseFactor = oldEF,
                 OldInterval = oldInterval,
                 OldRepetition = oldRep,
@@ -137,30 +116,64 @@ namespace WordSoul.Application.Services.SRS
             CancellationToken ct = default)
         {
             var now = _timeProvider.UtcNow;
-            var settings = await _settingsProvider.GetSettingsAsync(ct);
+            var settings = await ResolveEffectiveSettingsAsync(ct);
 
             var dueProgresses = await _uow.UserVocabularyProgress
                 .GetDueVocabulariesAsync(userId, now, ct);
 
-            // Sort by priority:
-            // 1. Overdue (oldest first)
-            // 2. Low retention score (struggling words)
-            var sorted = dueProgresses
-                .OrderBy(p => p.NextReviewTime)
-                .ThenBy(p => CalculateRetentionScore(p, settings))
-                .Take(limit)
-                .Select(p => new VocabularyDueDto
+            if (dueProgresses.Count == 0)
+                return [];
+
+            var latestReviewByVocab = _uow.VocabularyReviewHistory is not null
+                ? await _uow.VocabularyReviewHistory.GetLatestReviewTimesByUserAsync(
+                    userId,
+                    dueProgresses.Select(p => p.VocabularyId),
+                    ct)
+                : [];
+
+            var ranked = dueProgresses
+                .Select(p =>
                 {
-                    VocabularyId = p.VocabularyId,
-                    Word = p.Vocabulary?.Word,
-                    NextReviewDate = p.NextReviewTime,
-                    Repetition = p.Repetition,
-                    RetentionScore = CalculateRetentionScore(p, settings),
-                    DaysOverdue = (int)(now - p.NextReviewTime).TotalDays
+                    DateTime? latestReview = latestReviewByVocab.TryGetValue(p.VocabularyId, out var reviewTime)
+                        ? reviewTime
+                        : null;
+                    var lastReviewedUtc = SRSAlgorithm.ResolveEffectiveLastReviewUtc(
+                        p.NextReviewTime,
+                        p.Interval,
+                        p.FirstLearnedAt,
+                        p.LastUpdated,
+                        latestReview,
+                        now);
+                    var retrievability = _algorithm.CalculateEstimatedRetrievability(
+                        p.Interval,
+                        lastReviewedUtc,
+                        now);
+                    var retentionScore = CalculateRetentionScore(p, settings);
+
+                    return new
+                    {
+                        Progress = p,
+                        EstimatedRetrievability = retrievability,
+                        RetentionScore = retentionScore
+                    };
+                })
+                .OrderBy(item => item.EstimatedRetrievability)
+                .ThenBy(item => item.Progress.NextReviewTime)
+                .ThenBy(item => item.RetentionScore)
+                .Take(limit)
+                .Select(item => new VocabularyDueDto
+                {
+                    VocabularyId = item.Progress.VocabularyId,
+                    Word = item.Progress.Vocabulary?.Word,
+                    NextReviewDate = item.Progress.NextReviewTime,
+                    Repetition = item.Progress.Repetition,
+                    RetentionScore = item.RetentionScore,
+                    EstimatedRetrievability = item.EstimatedRetrievability,
+                    DaysOverdue = (int)(now - item.Progress.NextReviewTime).TotalDays
                 })
                 .ToList();
 
-            return sorted;
+            return ranked;
         }
 
         public async Task<decimal> GetOverallRetentionScoreAsync(
@@ -168,22 +181,52 @@ namespace WordSoul.Application.Services.SRS
             CancellationToken ct = default)
         {
             var allProgresses = await _uow.UserVocabularyProgress
-                .GetAllUserVocabularyProgressByUserAsync(userId, ct);  // Need to add this method
+                .GetAllUserVocabularyProgressByUserAsync(userId, ct);
 
             if (!allProgresses.Any())
                 return 0;
 
-            var settings = await _settingsProvider.GetSettingsAsync(ct);
+            var settings = await ResolveEffectiveSettingsAsync(ct);
             var scores = allProgresses
-                .Select(p => _algorithm.CalculateRetentionScore(
-                    p.InitialRecallCorrectCount,
-                    p.InitialRecallCount - p.InitialRecallCorrectCount,
-                    p.Repetition,
-                    settings
-                ))
+                .Select(p => CalculateRetentionScore(p, settings))
                 .ToList();
 
             return scores.Average();
+        }
+
+        private async Task<SrsAlgorithmSettings> ResolveEffectiveSettingsAsync(
+            CancellationToken ct)
+        {
+            var configured = await _settingsProvider.GetSettingsAsync(ct);
+
+            if (configured.PolicyVersion == SrsAlgorithmSettings.Default.PolicyVersion
+                || _uow.VocabularyReviewHistory is null)
+            {
+                return configured;
+            }
+
+            var sinceUtc = _timeProvider.UtcNow.Subtract(PolicyHealthLookbackWindow);
+            var (totalCount, relapseCount) = await _uow.VocabularyReviewHistory
+                .GetRecentPolicyHealthMetricsAsync(configured.PolicyVersion, sinceUtc, ct);
+
+            if (totalCount < MinimumPolicyHealthSamples)
+                return configured;
+
+            var relapseRatePercent = Math.Round((decimal)relapseCount / totalCount * 100m, 2);
+            var decision = _recoveryPolicy.Evaluate(relapseRatePercent, errorRatePercent: 0m);
+            if (decision.EffectiveSettings is null)
+                return configured;
+
+            _logger.LogWarning(
+                "SRS policy rollback triggered ({AlertCode} / {ReasonCode}) for policy version {PolicyVersion}: relapseRate={RelapseRate}% ({RelapseCount}/{TotalCount}). Falling back to safe defaults.",
+                decision.AlertCode,
+                decision.ReasonCode,
+                configured.PolicyVersion,
+                relapseRatePercent,
+                relapseCount,
+                totalCount);
+
+            return decision.EffectiveSettings;
         }
 
         private decimal CalculateRetentionScore(
@@ -194,11 +237,10 @@ namespace WordSoul.Application.Services.SRS
                 p.InitialRecallCorrectCount,
                 p.InitialRecallCount - p.InitialRecallCorrectCount,
                 p.Repetition,
-                settings
-            );
+                settings);
         }
 
-        private string GetEncouragingMessage(int grade, string memoryState)
+        private static string GetEncouragingMessage(int grade, string memoryState)
         {
             return grade switch
             {

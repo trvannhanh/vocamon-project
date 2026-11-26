@@ -21,8 +21,12 @@ public sealed class ReviewQueueHandoffPolicy
         var items = candidates
             .Where(x => !recalledVocabularyIds.Contains(x.VocabularyId))
             .GroupBy(x => x.VocabularyId)
-            .Select(x => x.OrderBy(item => item.NextReviewDate).First())
-            .OrderBy(x => x.NextReviewDate)
+            .Select(x => x
+                .OrderBy(item => item.EstimatedRetrievability ?? double.MaxValue)
+                .ThenBy(item => item.NextReviewDate)
+                .First())
+            .OrderBy(x => x.EstimatedRetrievability ?? double.MaxValue)
+            .ThenBy(x => x.NextReviewDate)
             .ThenBy(x => x.VocabularyId)
             .Take(MaximumItems)
             .ToArray();

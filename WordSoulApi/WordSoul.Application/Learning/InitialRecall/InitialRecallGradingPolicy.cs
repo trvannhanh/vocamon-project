@@ -9,10 +9,19 @@ public sealed class InitialRecallGradingPolicy : IInitialRecallGradingPolicy
     public InitialRecallGradeResult Evaluate(
         bool isCorrect,
         double responseTimeSeconds,
-        int hintCount)
+        int hintCount,
+        AnswerOutcome outcome = AnswerOutcome.Forgotten)
     {
         if (!isCorrect)
         {
+            if (outcome == AnswerOutcome.NearMiss)
+            {
+                return new InitialRecallGradeResult(
+                    2,
+                    Version,
+                    ReviewGradeReason.NearMissInitialRecall);
+            }
+
             return new InitialRecallGradeResult(
                 0,
                 Version,

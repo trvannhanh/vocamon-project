@@ -21,6 +21,7 @@ namespace WordSoul.Application.DTOs.User
         // Spaced Repetition (SRS) Advanced Stats
         public List<SrsMemoryStateStatDto> MemoryStateStats { get; set; } = [];
         public double RetentionRate { get; set; }
+        public double AverageEstimatedRetrievability { get; set; }
         public double AverageRecallSpeed { get; set; }
         public List<DailyActivityDto> WeeklyActivities { get; set; } = [];
     }

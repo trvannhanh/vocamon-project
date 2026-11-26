@@ -58,6 +58,7 @@ namespace WordSoul.Application.Services
         private readonly IPronunciationAssessmentProvider? _pronunciationProvider;
         private readonly ISpeechProviderGuard? _speechProviderGuard;
         private readonly PronunciationOptions? _pronunciationOptions;
+        private readonly ReviewQueueHandoffPolicy _reviewQueueHandoffPolicy;
 
         /// <summary>
         /// Khởi tạo LearningSessionService.
@@ -81,7 +82,8 @@ namespace WordSoul.Application.Services
             IReviewOutcomeProcessor reviewOutcomeProcessor,
             IPronunciationAssessmentProvider? pronunciationProvider = null,
             ISpeechProviderGuard? speechProviderGuard = null,
-            IOptions<PronunciationOptions>? pronunciationOptions = null)
+            IOptions<PronunciationOptions>? pronunciationOptions = null,
+            ReviewQueueHandoffPolicy? reviewQueueHandoffPolicy = null)
         {
             _uow = uow;
             _logger = logger;
@@ -102,6 +104,7 @@ namespace WordSoul.Application.Services
             _pronunciationProvider = pronunciationProvider;
             _speechProviderGuard = speechProviderGuard;
             _pronunciationOptions = pronunciationOptions?.Value;
+            _reviewQueueHandoffPolicy = reviewQueueHandoffPolicy ?? new ReviewQueueHandoffPolicy();
         }
 
         // ------------------------------------CREATE-----------------------------------------
@@ -284,7 +287,10 @@ namespace WordSoul.Application.Services
 
             // có thêm biến đầu vào setID để lấy từ vựng từ bộ cụ thể...
 
-            var dueDtos = await _srsService.GetDueVocabulariesAsync(userId, wordCount, ct);
+            var candidateLimit = Math.Min(
+                ReviewQueueHandoffPolicy.MaximumItems,
+                Math.Max(wordCount, wordCount * 2));
+            var dueDtos = await _srsService.GetDueVocabulariesAsync(userId, candidateLimit, ct);
 
             if (!dueDtos.Any())
             {
@@ -292,11 +298,39 @@ namespace WordSoul.Application.Services
                 throw new InvalidOperationException("No vocabularies due for review");
             }
 
-            // Lấy Vocabulary entities từ DB
-            var vocabIds = dueDtos.Select(d => d.VocabularyId).ToList();
+            var handoffToken = Guid.NewGuid();
+            var handoffCreatedAt = _timeProvider.UtcNow;
+            var handoffSnapshot = _reviewQueueHandoffPolicy.Create(
+                handoffToken,
+                userId,
+                handoffCreatedAt,
+                dueDtos,
+                recalledVocabularyIds: new HashSet<int>());
+            var replayedSnapshot = _reviewQueueHandoffPolicy.Replay(
+                handoffSnapshot,
+                handoffToken,
+                userId,
+                handoffCreatedAt);
 
-            var vocabularies = await _uow.Vocabulary
-                .GetVocabulariesByIdsAsync(vocabIds, ct);
+            var selectedDueDtos = replayedSnapshot.Items
+                .Take(wordCount)
+                .ToList();
+            if (selectedDueDtos.Count == 0)
+            {
+                _logger.LogInformation("No due vocabularies for user {UserId}", userId);
+                throw new InvalidOperationException("No vocabularies due for review");
+            }
+
+            // Lấy Vocabulary entities từ DB và bảo toàn thứ tự ưu tiên từ handoff snapshot
+            var vocabIds = selectedDueDtos.Select(d => d.VocabularyId).ToList();
+
+            var vocabulariesById = (await _uow.Vocabulary
+                .GetVocabulariesByIdsAsync(vocabIds, ct))
+                .ToDictionary(v => v.Id);
+            var vocabularies = vocabIds
+                .Where(vocabulariesById.ContainsKey)
+                .Select(id => vocabulariesById[id])
+                .ToList();
 
             return await CreateSessionAsync(userId, null, SessionType.Review, vocabularies, null, null, null, ct);
         }

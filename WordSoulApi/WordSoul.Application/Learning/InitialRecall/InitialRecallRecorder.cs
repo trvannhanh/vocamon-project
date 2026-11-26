@@ -26,7 +26,9 @@ public sealed class InitialRecallRecorder(
         var gradeResult = gradingPolicy.Evaluate(
             answerRecord.IsCorrect,
             answerRecord.ResponseTimeSeconds,
-            answerRecord.HintCount);
+            answerRecord.HintCount,
+            answerRecord.Outcome
+                ?? (answerRecord.IsCorrect ? AnswerOutcome.Correct : AnswerOutcome.Forgotten));
 
         sessionVocabulary.InitialRecallAnswerRecord = answerRecord;
         sessionVocabulary.InitialRecallAt = answerRecord.CreatedAt;

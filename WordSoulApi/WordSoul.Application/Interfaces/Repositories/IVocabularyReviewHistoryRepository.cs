@@ -17,5 +17,15 @@ namespace WordSoul.Application.Interfaces.Repositories
             List<int> vocabIds,
             DateTime since,
             CancellationToken cancellationToken = default);
+
+        Task<Dictionary<int, DateTime>> GetLatestReviewTimesByUserAsync(
+            int userId,
+            IEnumerable<int> vocabularyIds,
+            CancellationToken cancellationToken = default);
+
+        Task<(int TotalCount, int RelapseCount)> GetRecentPolicyHealthMetricsAsync(
+            int policyVersion,
+            DateTime sinceUtc,
+            CancellationToken cancellationToken = default);
     }
 }
