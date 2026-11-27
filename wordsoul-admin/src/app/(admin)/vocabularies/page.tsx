@@ -125,14 +125,6 @@ export default function VocabularySetsPage() {
     setModalMode('create');
     setEditingSet(null);
     setSelectedFile(null);
-    modalForm.resetFields();
-    modalForm.setFieldsValue({
-      difficultyLevel: 'Easy',
-      theme: 'DailyLife',
-      isPublic: true,
-      isActive: true,
-      rewardAssignmentMode: 'AutoAvailable',
-    });
     setModalOpen(true);
   };
 
@@ -140,13 +132,6 @@ export default function VocabularySetsPage() {
     setModalMode('edit');
     setEditingSet(set);
     setSelectedFile(null);
-    modalForm.setFieldsValue({
-      title: set.title,
-      description: set.description,
-      theme: set.theme,
-      difficultyLevel: set.difficultyLevel?.split(' ')[0] ?? 'Easy',
-      isActive: set.isActive,
-    });
     setModalOpen(true);
   };
 
@@ -427,7 +412,28 @@ export default function VocabularySetsPage() {
         width={520}
         destroyOnHidden
       >
-        <Form form={modalForm} layout="vertical" style={{ marginTop: 8 }}>
+        <Form
+          form={modalForm}
+          layout="vertical"
+          style={{ marginTop: 8 }}
+          initialValues={
+            editingSet
+              ? {
+                  title: editingSet.title,
+                  description: editingSet.description,
+                  theme: editingSet.theme,
+                  difficultyLevel: editingSet.difficultyLevel?.split(' ')[0] ?? 'Easy',
+                  isActive: editingSet.isActive,
+                }
+              : {
+                  difficultyLevel: 'Easy',
+                  theme: 'DailyLife',
+                  isPublic: true,
+                  isActive: true,
+                  rewardAssignmentMode: 'AutoAvailable',
+                }
+          }
+        >
           <Form.Item label="Cover Image" style={{ marginBottom: 12 }}>
             <ImageUploader
               value={modalMode === 'edit' ? editingSet?.imageUrl : undefined}

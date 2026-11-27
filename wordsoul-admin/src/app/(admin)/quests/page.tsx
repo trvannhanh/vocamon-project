@@ -117,24 +117,8 @@ export default function QuestsPage() {
   const openCreate = () => {
     setEditingQuest(null);
     setEditingAchievement(null);
-    form.resetFields();
     if (activeTab === 'quests') {
       setRewardTypeValue('XP');
-      form.setFieldsValue({ questType: 'Learn', rewardType: 'XP', targetValue: 5, rewardValue: 50 });
-    } else {
-      const rule = ACHIEVEMENT_CONDITION_RULES.MasterWords;
-      form.setFieldsValue({
-        conditionType: 'MasterWords',
-        conditionValue: 10,
-        progressUnit: rule.progressUnit,
-        sourceEventType: rule.sourceEventType,
-        tierGroupCode: 'MASTERY_WORDS',
-        tierOrder: 1,
-        visibility: 'Public',
-        effectiveFromUtc: dayjs.utc(),
-        rewardPackageCode: 'REWARD_PKG_DEFAULT',
-        definitionVersion: '1.0.0',
-      });
     }
     setIsModalOpen(true);
   };
@@ -143,43 +127,12 @@ export default function QuestsPage() {
     setEditingQuest(record);
     setEditingAchievement(null);
     setRewardTypeValue(record.rewardType ?? 'XP');
-    form.setFieldsValue({
-      title: record.title,
-      description: record.description,
-      questType: record.questType,
-      targetValue: record.targetValue,
-      rewardType: record.rewardType,
-      rewardValue: record.rewardValue,
-      rewardReferenceId: record.rewardReferenceId,
-      isActive: record.isActive,
-    });
     setIsModalOpen(true);
   };
 
   const openEditAchievement = (record: any) => {
     setEditingAchievement(record);
     setEditingQuest(null);
-    const cond = record.conditionType ?? 'MasterWords';
-    const rule = ACHIEVEMENT_CONDITION_RULES[cond] ?? ACHIEVEMENT_CONDITION_RULES.MasterWords;
-    form.setFieldsValue({
-      name: record.name,
-      description: record.description,
-      learningValue: record.learningValue,
-      conditionType: cond,
-      conditionValue: record.conditionValue,
-      tierGroupCode: record.tierGroupCode,
-      tierOrder: record.tierOrder ?? 1,
-      progressUnit: record.progressUnit ?? rule.progressUnit,
-      sourceEventType: record.sourceEventType ?? rule.sourceEventType,
-      effectiveFromUtc: record.effectiveFromUtc ? dayjs.utc(record.effectiveFromUtc) : dayjs.utc(),
-      effectiveUntilUtc: record.effectiveUntilUtc ? dayjs.utc(record.effectiveUntilUtc) : null,
-      visibility: record.visibility ?? 'Public',
-      hiddenHint: record.hiddenHint,
-      seasonCode: record.seasonCode,
-      rewardClaimUntilUtc: record.rewardClaimUntilUtc ? dayjs.utc(record.rewardClaimUntilUtc) : null,
-      rewardPackageCode: record.rewardPackageCode ?? 'REWARD_PKG_DEFAULT',
-      definitionVersion: record.definitionVersion ?? '1.0.0',
-    });
     setIsModalOpen(true);
   };
 
@@ -225,7 +178,6 @@ export default function QuestsPage() {
         }
       }
       setIsModalOpen(false);
-      form.resetFields();
       fetchData();
     } catch (err: unknown) {
       let errMsg = 'Failed to save';
@@ -448,7 +400,63 @@ export default function QuestsPage() {
         width={activeTab === 'achievements' ? 680 : 460}
         destroyOnHidden
       >
-        <Form form={form} layout="vertical" onFinish={handleSubmit} style={{ marginTop: 16 }}>
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={handleSubmit}
+          style={{ marginTop: 16 }}
+          initialValues={
+            activeTab === 'quests'
+              ? editingQuest
+                ? {
+                    title: editingQuest.title,
+                    description: editingQuest.description,
+                    questType: editingQuest.questType,
+                    targetValue: editingQuest.targetValue,
+                    rewardType: editingQuest.rewardType,
+                    rewardValue: editingQuest.rewardValue,
+                    rewardReferenceId: editingQuest.rewardReferenceId,
+                    isActive: editingQuest.isActive,
+                  }
+                : { questType: 'Learn', rewardType: 'XP', targetValue: 5, rewardValue: 50 }
+              : editingAchievement
+                ? (() => {
+                    const cond = editingAchievement.conditionType ?? 'MasterWords';
+                    const rule = ACHIEVEMENT_CONDITION_RULES[cond] ?? ACHIEVEMENT_CONDITION_RULES.MasterWords;
+                    return {
+                      name: editingAchievement.name,
+                      description: editingAchievement.description,
+                      learningValue: editingAchievement.learningValue,
+                      conditionType: cond,
+                      conditionValue: editingAchievement.conditionValue,
+                      tierGroupCode: editingAchievement.tierGroupCode,
+                      tierOrder: editingAchievement.tierOrder ?? 1,
+                      progressUnit: editingAchievement.progressUnit ?? rule.progressUnit,
+                      sourceEventType: editingAchievement.sourceEventType ?? rule.sourceEventType,
+                      effectiveFromUtc: editingAchievement.effectiveFromUtc ? dayjs.utc(editingAchievement.effectiveFromUtc) : dayjs.utc(),
+                      effectiveUntilUtc: editingAchievement.effectiveUntilUtc ? dayjs.utc(editingAchievement.effectiveUntilUtc) : null,
+                      visibility: editingAchievement.visibility ?? 'Public',
+                      hiddenHint: editingAchievement.hiddenHint,
+                      seasonCode: editingAchievement.seasonCode,
+                      rewardClaimUntilUtc: editingAchievement.rewardClaimUntilUtc ? dayjs.utc(editingAchievement.rewardClaimUntilUtc) : null,
+                      rewardPackageCode: editingAchievement.rewardPackageCode ?? 'REWARD_PKG_DEFAULT',
+                      definitionVersion: editingAchievement.definitionVersion ?? '1.0.0',
+                    };
+                  })()
+                : {
+                    conditionType: 'MasterWords',
+                    conditionValue: 10,
+                    progressUnit: ACHIEVEMENT_CONDITION_RULES.MasterWords.progressUnit,
+                    sourceEventType: ACHIEVEMENT_CONDITION_RULES.MasterWords.sourceEventType,
+                    tierGroupCode: 'MASTERY_WORDS',
+                    tierOrder: 1,
+                    visibility: 'Public',
+                    effectiveFromUtc: dayjs.utc(),
+                    rewardPackageCode: 'REWARD_PKG_DEFAULT',
+                    definitionVersion: '1.0.0',
+                  }
+          }
+        >
           {activeTab === 'quests' ? (
             <>
               <Form.Item name="title" label="Quest Title" rules={[{ required: true }]}><Input /></Form.Item>

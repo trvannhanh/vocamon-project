@@ -123,30 +123,12 @@ export default function PetsPage() {
   // ── Open modal ─────────────────────────────────────────────────────────────
   const openCreate = () => {
     setEditingPet(null);
-    form.resetFields();
-    form.setFieldsValue({ isActive: true, imageRightsCleared: false });
     setFileList([]);
     setModalOpen(true);
   };
 
   const openEdit = (pet: Pet) => {
     setEditingPet(pet);
-    form.setFieldsValue({
-      name: pet.name,
-      description: pet.description,
-      rarity: pet.rarity,
-      type: pet.type,
-      secondaryType: pet.secondaryType,
-      requiredLevel: pet.requiredLevel,
-      order: pet.order,
-      isActive: pet.isActive ?? true,
-      baseFormId: pet.baseFormId,
-      nextEvolutionId: pet.nextEvolutionId,
-      imageLicense: pet.imageLicense,
-      imageAttribution: pet.imageAttribution,
-      imageRightsCleared: pet.imageRightsCleared ?? false,
-      imageUrl: pet.imageUrl,
-    });
     setFileList(
       pet.imageUrl
         ? [{ uid: '-1', name: 'current', status: 'done', url: pet.imageUrl }]
@@ -427,7 +409,31 @@ export default function PetsPage() {
         width={560}
         destroyOnHidden
       >
-        <Form form={form} layout="vertical" style={{ marginTop: 16 }}>
+        <Form
+          form={form}
+          layout="vertical"
+          style={{ marginTop: 16 }}
+          initialValues={
+            editingPet
+              ? {
+                  name: editingPet.name,
+                  description: editingPet.description,
+                  rarity: editingPet.rarity,
+                  type: editingPet.type,
+                  secondaryType: editingPet.secondaryType,
+                  requiredLevel: editingPet.requiredLevel,
+                  order: editingPet.order,
+                  isActive: editingPet.isActive ?? true,
+                  baseFormId: editingPet.baseFormId,
+                  nextEvolutionId: editingPet.nextEvolutionId,
+                  imageLicense: editingPet.imageLicense,
+                  imageAttribution: editingPet.imageAttribution,
+                  imageRightsCleared: editingPet.imageRightsCleared ?? false,
+                  imageUrl: editingPet.imageUrl,
+                }
+              : { isActive: true, imageRightsCleared: false }
+          }
+        >
           <Row gutter={12}>
             <Col span={12}>
               <Form.Item name="name" label="Name" rules={[{ required: true, message: 'Required' }]}>

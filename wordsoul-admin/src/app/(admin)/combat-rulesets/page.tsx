@@ -258,10 +258,7 @@ export default function CombatRulesetsPage() {
             type="primary"
             size="small"
             icon={<PlusOutlined />}
-            onClick={() => {
-              form.setFieldsValue(activeVersion?.snapshot ? { ...activeVersion.snapshot, version: 'v1.1.0' } : DEFAULT_SNAPSHOT);
-              setPublishOpen(true);
-            }}
+            onClick={() => setPublishOpen(true)}
           >
             Publish Version
           </Button>
@@ -294,8 +291,14 @@ export default function CombatRulesetsPage() {
         onOk={() => form.submit()}
         confirmLoading={submitting}
         width={640}
+        destroyOnHidden
       >
-        <Form form={form} layout="vertical" onFinish={handlePublish} initialValues={DEFAULT_SNAPSHOT}>
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={handlePublish}
+          initialValues={activeVersion?.snapshot ? { ...activeVersion.snapshot, version: 'v1.1.0' } : DEFAULT_SNAPSHOT}
+        >
           <Space style={{ display: 'flex', width: '100%' }} align="start">
             <Form.Item name="version" label="Version (vX.Y.Z)" rules={[{ required: true }]} style={{ flex: 1 }}>
               <Input placeholder="v1.1.0" />

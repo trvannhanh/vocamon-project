@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
 import {
@@ -163,7 +163,6 @@ export default function UsersPage() {
   // â”€â”€ Role modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const openRoleModal = (u: User) => {
     setEditingUser(u);
-    roleForm.setFieldsValue({ role: u.role || 'User' });
     setIsRoleModalVisible(true);
   };
 
@@ -185,7 +184,6 @@ export default function UsersPage() {
       await authApi.post(endpoints.users, values);
       message.success('User created');
       setCreateOpen(false);
-      createForm.resetFields();
       fetchUsers(currentPage, pageSize, searchText, roleFilter);
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string; Message?: string } } })?.response?.data?.message
@@ -378,11 +376,7 @@ export default function UsersPage() {
             type="primary"
             size="small"
             icon={<PlusOutlined />}
-            onClick={() => {
-              createForm.resetFields();
-              createForm.setFieldsValue({ role: 'User', isActive: true, xp: 0, ap: 0, hintBalance: 3 });
-              setCreateOpen(true);
-            }}
+            onClick={() => setCreateOpen(true)}
           >
             Create User
           </Button>
@@ -493,8 +487,15 @@ export default function UsersPage() {
         onCancel={() => setIsRoleModalVisible(false)}
         footer={null}
         width={360}
+        destroyOnHidden
       >
-        <Form form={roleForm} layout="vertical" onFinish={handleUpdateRole} style={{ marginTop: 16 }}>
+        <Form
+          form={roleForm}
+          layout="vertical"
+          onFinish={handleUpdateRole}
+          style={{ marginTop: 16 }}
+          initialValues={{ role: editingUser?.role || 'User' }}
+        >
           <Form.Item name="role" label="Role" rules={[{ required: true }]}>
             <Select
               options={[
@@ -531,7 +532,13 @@ export default function UsersPage() {
         width={480}
         destroyOnHidden
       >
-        <Form form={createForm} layout="vertical" onFinish={handleCreateUser} style={{ marginTop: 12 }}>
+        <Form
+          form={createForm}
+          layout="vertical"
+          onFinish={handleCreateUser}
+          style={{ marginTop: 12 }}
+          initialValues={{ role: 'User', isActive: true, xp: 0, ap: 0, hintBalance: 3 }}
+        >
           <Row gutter={12}>
             <Col span={12}>
               <Form.Item name="username" label="Username" rules={[{ required: true, min: 3, max: 50 }]}>

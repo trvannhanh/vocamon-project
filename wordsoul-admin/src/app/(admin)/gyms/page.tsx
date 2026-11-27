@@ -127,48 +127,11 @@ export default function GymsPage() {
 
   const openCreate = () => {
     setEditingGym(null);
-    form.resetFields();
-    const nextOrder = gyms.length > 0 ? Math.max(...gyms.map(g => g.gymOrder ?? 0)) + 1 : 1;
-    form.setFieldsValue({
-      gymOrder: nextOrder,
-      theme: 'DailyLife',
-      requiredCefrLevel: 'A1',
-      xpThreshold: 0,
-      vocabThreshold: 0,
-      requiredLevel: 1,
-      requiredSrsMasteredWords: 0,
-      xpReward: 200,
-      questionCount: 10,
-      cooldownHours: 12,
-      aiReactionTimeMs: 5000,
-      botAccuracy: 0.65,
-      isActive: false,
-    });
     setModalOpen(true);
   };
 
   const openEdit = (record: AdminGymLeader) => {
     setEditingGym(record);
-    form.setFieldsValue({
-      gymOrder: record.gymOrder,
-      name: record.name,
-      title: record.title,
-      badgeName: record.badgeName,
-      theme: record.theme ?? 'DailyLife',
-      requiredCefrLevel: record.requiredCefrLevel ?? 'A1',
-      description: record.description,
-      xpThreshold: record.xpThreshold,
-      vocabThreshold: record.vocabThreshold ?? 0,
-      requiredLevel: record.requiredLevel ?? 1,
-      requiredSrsMasteredWords: record.requiredSrsMasteredWords ?? 0,
-      xpReward: record.xpReward ?? 200,
-      questionCount: record.questionCount ?? 10,
-      cooldownHours: 12,
-      prerequisiteRoomId: record.prerequisiteRoomId ?? undefined,
-      isActive: record.isActive,
-      aiReactionTimeMs: record.gymLeaderPets?.[0]?.botAvgResponseMs ?? 5000,
-      botAccuracy: record.gymLeaderPets?.[0]?.botAccuracy ?? 0.65,
-    });
     setModalOpen(true);
   };
 
@@ -464,7 +427,50 @@ export default function GymsPage() {
         width={620}
         destroyOnHidden
       >
-        <Form form={form} layout="vertical" onFinish={handleSaveGym} style={{ marginTop: 12 }}>
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={handleSaveGym}
+          style={{ marginTop: 12 }}
+          initialValues={
+            editingGym
+              ? {
+                  gymOrder: editingGym.gymOrder,
+                  name: editingGym.name,
+                  title: editingGym.title,
+                  badgeName: editingGym.badgeName,
+                  theme: editingGym.theme ?? 'DailyLife',
+                  requiredCefrLevel: editingGym.requiredCefrLevel ?? 'A1',
+                  description: editingGym.description,
+                  xpThreshold: editingGym.xpThreshold,
+                  vocabThreshold: editingGym.vocabThreshold ?? 0,
+                  requiredLevel: editingGym.requiredLevel ?? 1,
+                  requiredSrsMasteredWords: editingGym.requiredSrsMasteredWords ?? 0,
+                  xpReward: editingGym.xpReward ?? 200,
+                  questionCount: editingGym.questionCount ?? 10,
+                  cooldownHours: 12,
+                  prerequisiteRoomId: editingGym.prerequisiteRoomId ?? undefined,
+                  isActive: editingGym.isActive,
+                  aiReactionTimeMs: editingGym.gymLeaderPets?.[0]?.botAvgResponseMs ?? 5000,
+                  botAccuracy: editingGym.gymLeaderPets?.[0]?.botAccuracy ?? 0.65,
+                }
+              : {
+                  gymOrder: gyms.length > 0 ? Math.max(...gyms.map(g => g.gymOrder ?? 0)) + 1 : 1,
+                  theme: 'DailyLife',
+                  requiredCefrLevel: 'A1',
+                  xpThreshold: 0,
+                  vocabThreshold: 0,
+                  requiredLevel: 1,
+                  requiredSrsMasteredWords: 0,
+                  xpReward: 200,
+                  questionCount: 10,
+                  cooldownHours: 12,
+                  aiReactionTimeMs: 5000,
+                  botAccuracy: 0.65,
+                  isActive: false,
+                }
+          }
+        >
           <Row gutter={12}>
             <Col span={6}>
               <Form.Item name="gymOrder" label="Gym Order" rules={[{ required: true }]}>

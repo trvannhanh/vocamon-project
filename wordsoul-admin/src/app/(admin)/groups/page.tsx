@@ -131,13 +131,11 @@ export default function GroupsPage() {
 
   const openCreateModal = () => {
     setEditingGroup(null);
-    form.resetFields();
     setModalOpen(true);
   };
 
   const openEditModal = (group: UserGroup) => {
     setEditingGroup(group);
-    form.setFieldsValue({ name: group.name, description: group.description });
     setModalOpen(true);
   };
 
@@ -341,7 +339,12 @@ export default function GroupsPage() {
         okText={editingGroup ? 'Save' : 'Create'}
         destroyOnHidden
       >
-        <Form form={form} layout="vertical" style={{ marginTop: 16 }}>
+        <Form
+          form={form}
+          layout="vertical"
+          style={{ marginTop: 16 }}
+          initialValues={editingGroup ? { name: editingGroup.name, description: editingGroup.description } : undefined}
+        >
           <Form.Item
             name="name"
             label="Group Name"

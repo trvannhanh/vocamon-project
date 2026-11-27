@@ -240,15 +240,12 @@ export default function VocabularySetDetailPage() {
   const openEditVocabModal = (vocab: Vocabulary) => {
     setEditingVocab(vocab);
     setVocabModalMode('new');
-    vocabForm.setFieldsValue(vocab);
     setIsVocabModalOpen(true);
   };
 
   const openAddVocabModal = () => {
     setEditingVocab(null);
     setVocabModalMode('new');
-    vocabForm.resetFields();
-    vocabForm.setFieldsValue({ partOfSpeech: 'Noun', cefrLevel: 'A1' });
     setIsVocabModalOpen(true);
   };
 
@@ -281,7 +278,6 @@ export default function VocabularySetDetailPage() {
     petMutationExpectedVersionRef.current = rewardConfigVersion;
     pendingPetMutationRef.current = null;
     setPetOutcomeUnknown(false);
-    petForm.resetFields();
     setPetModalOpen(true);
   };
 
@@ -291,7 +287,6 @@ export default function VocabularySetDetailPage() {
     petMutationExpectedVersionRef.current = rewardConfigVersion;
     pendingPetMutationRef.current = null;
     setPetOutcomeUnknown(false);
-    petForm.setFieldsValue({ petId: pet.petId, dropRate: pet.dropRate, confirmHighImpactChange: false });
     setPetModalOpen(true);
   };
 
@@ -466,13 +461,6 @@ export default function VocabularySetDetailPage() {
                 icon={<EditOutlined />}
                 style={{ width: '100%', marginTop: 8 }}
                 onClick={() => {
-                  form.setFieldsValue({
-                    title: data.title,
-                    description: data.description,
-                    theme: data.theme,
-                    difficultyLevel: data.difficultyLevel?.split(' ')[0] ?? 'Easy',
-                    isActive: data.isActive,
-                  });
                   setEditSetFile(null);
                   setIsEditSetModalOpen(true);
                 }}
@@ -591,7 +579,23 @@ export default function VocabularySetDetailPage() {
         width={460}
         destroyOnHidden
       >
-        <Form form={form} layout="vertical" onFinish={handleUpdateSet} style={{ marginTop: 16 }}>
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={handleUpdateSet}
+          style={{ marginTop: 16 }}
+          initialValues={
+            data
+              ? {
+                  title: data.title,
+                  description: data.description,
+                  theme: data.theme,
+                  difficultyLevel: data.difficultyLevel?.split(' ')[0] ?? 'Easy',
+                  isActive: data.isActive,
+                }
+              : undefined
+          }
+        >
           <Form.Item label="Cover Image" style={{ marginBottom: 12 }}>
             <ImageUploader value={data?.imageUrl} onChange={setEditSetFile} />
           </Form.Item>
@@ -628,6 +632,7 @@ export default function VocabularySetDetailPage() {
         okText="Save"
         confirmLoading={vocabLoading}
         width={480}
+        destroyOnHidden
       >
         {!editingVocab && (
           <Radio.Group
@@ -643,7 +648,13 @@ export default function VocabularySetDetailPage() {
             ]}
           />
         )}
-        <Form form={vocabForm} layout="vertical" onFinish={handleSaveVocab} style={{ marginTop: 16 }}>
+        <Form
+          form={vocabForm}
+          layout="vertical"
+          onFinish={handleSaveVocab}
+          style={{ marginTop: 16 }}
+          initialValues={editingVocab ?? { partOfSpeech: 'Noun', cefrLevel: 'A1' }}
+        >
           {!editingVocab && vocabModalMode === 'existing' ? (
             <Form.Item
               name="existingVocabularyId"
@@ -707,14 +718,24 @@ export default function VocabularySetDetailPage() {
           }
           pendingPetMutationRef.current = null;
           setPetModalOpen(false);
-          petForm.resetFields();
         }}
         confirmLoading={petSubmitting}
         okText={petOutcomeUnknown ? 'Retry same command' : editingPet ? 'Save' : 'Add'}
         width={380}
         destroyOnHidden
       >
-        <Form form={petForm} layout="vertical" onFinish={handlePetSubmit} disabled={petSubmitting || petOutcomeUnknown} style={{ marginTop: 12 }}>
+        <Form
+          form={petForm}
+          layout="vertical"
+          onFinish={handlePetSubmit}
+          disabled={petSubmitting || petOutcomeUnknown}
+          style={{ marginTop: 12 }}
+          initialValues={
+            editingPet
+              ? { petId: editingPet.petId, dropRate: editingPet.dropRate, confirmHighImpactChange: false }
+              : undefined
+          }
+        >
           <Form.Item name="petId" label="Pet" rules={[{ required: true, message: 'Required' }]}>
             <Select
               showSearch

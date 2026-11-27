@@ -85,7 +85,6 @@ export default function ItemsPage() {
     setModalMode('create');
     setEditingItem(null);
     setSelectedFile(null);
-    form.resetFields();
     setModalOpen(true);
   }
 
@@ -93,11 +92,6 @@ export default function ItemsPage() {
     setModalMode('edit');
     setEditingItem(item);
     setSelectedFile(null);
-    form.setFieldsValue({
-      name:        item.name,
-      description: item.description,
-      type:        item.type,
-    });
     setModalOpen(true);
   }
 
@@ -271,7 +265,20 @@ export default function ItemsPage() {
         destroyOnHidden
         width={520}
       >
-        <Form form={form} layout="vertical" style={{ marginTop: 12 }}>
+        <Form
+          form={form}
+          layout="vertical"
+          style={{ marginTop: 12 }}
+          initialValues={
+            editingItem
+              ? {
+                  name: editingItem.name,
+                  description: editingItem.description,
+                  type: editingItem.type,
+                }
+              : undefined
+          }
+        >
           {/* Image — only show uploader for create; edit shows existing + optional replacement */}
           <Form.Item label="Image">
             <ImageUploader

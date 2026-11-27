@@ -152,7 +152,6 @@ export default function UserDetailDrawer({
       const updated = await authApi.get(endpoints.userDetail(detail.id));
       setDetail(updated.data);
       setAdjustOpen(false);
-      adjustForm.resetFields();
       message.success('Balance adjusted successfully');
     } catch (err: unknown) {
       if (err && typeof err === 'object' && 'errorFields' in err) return;

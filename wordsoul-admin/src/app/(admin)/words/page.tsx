@@ -118,8 +118,6 @@ export default function WordsPage() {
     setModalMode('create');
     setEditing(null);
     setSelectedFile(null);
-    form.resetFields();
-    form.setFieldsValue({ partOfSpeech: 'Noun', cefrLevel: 'A1', qualityScore: 80, rightsCleared: true });
     setModalOpen(true);
   };
 
@@ -127,17 +125,6 @@ export default function WordsPage() {
     setModalMode('edit');
     setEditing(record);
     setSelectedFile(null);
-    form.setFieldsValue({
-      word: record.word,
-      meaning: record.meaning,
-      pronunciation: record.pronunciation,
-      partOfSpeech: record.partOfSpeech ?? 'Noun',
-      cefrLevel: record.cefrLevel ?? 'A1',
-      description: record.description,
-      exampleSentence: record.exampleSentence,
-      qualityScore: 80,
-      rightsCleared: true,
-    });
     setModalOpen(true);
   };
 
@@ -380,7 +367,26 @@ export default function WordsPage() {
         width={480}
         destroyOnHidden
       >
-        <Form form={form} layout="vertical" style={{ marginTop: 12 }}>
+        <Form
+          form={form}
+          layout="vertical"
+          style={{ marginTop: 12 }}
+          initialValues={
+            editing
+              ? {
+                  word: editing.word,
+                  meaning: editing.meaning,
+                  pronunciation: editing.pronunciation,
+                  partOfSpeech: editing.partOfSpeech ?? 'Noun',
+                  cefrLevel: editing.cefrLevel ?? 'A1',
+                  description: editing.description,
+                  exampleSentence: editing.exampleSentence,
+                  qualityScore: 80,
+                  rightsCleared: true,
+                }
+              : { partOfSpeech: 'Noun', cefrLevel: 'A1', qualityScore: 80, rightsCleared: true }
+          }
+        >
           <Form.Item label="Word Image" style={{ marginBottom: 12 }}>
             <ImageUploader
               value={modalMode === 'edit' ? editing?.imageUrl : undefined}
