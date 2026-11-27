@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, App, Button, Card, Checkbox, Col, Descriptions, Empty, Form, Input, List, Modal, Progress, Radio, Row, Select, Space, Spin, Statistic, Table, Tag, Typography } from 'antd';
+import { Alert, App, Button, Card, Checkbox, Col, Descriptions, Empty, Form, Input, Modal, Progress, Radio, Row, Select, Space, Spin, Statistic, Table, Tag, Typography } from 'antd';
 import { CheckOutlined, CloseOutlined, LockOutlined, ReloadOutlined, SaveOutlined, UnlockOutlined } from '@ant-design/icons';
 import { isAxiosError } from 'axios';
 import { useAuth } from '@/contexts/AuthContext';
@@ -431,17 +431,17 @@ export default function AiContentReviewPage() {
         style={{ marginBottom: 16 }}
       >
         {metricsLoading && !metrics ? (
-          <div style={{ minHeight: 96, display: 'grid', placeItems: 'center' }}><Spin tip="Loading AI metrics" /></div>
+          <div style={{ minHeight: 96, display: 'grid', placeItems: 'center' }}><Spin description="Loading AI metrics" /></div>
         ) : metricsError ? (
             <Alert
               type="error"
               showIcon
-              message={metricsError}
+              title={metricsError}
               action={<Button size="small" onClick={() => void loadMetrics()}>Retry</Button>}
             />
         ) : metrics ? (
           <Spin spinning={metricsLoading}>
-            <Space direction="vertical" size={12} style={{ width: '100%' }}>
+            <Space orientation="vertical" size={12} style={{ width: '100%' }}>
               <Row gutter={[16, 12]}>
                 <Col xs={12} md={6}><Statistic title="Direct approval rate (DAR)" value={metrics.finalizedDrafts ? metrics.directApprovalRate : 'N/A'} precision={2} suffix={metrics.finalizedDrafts ? '%' : undefined} /><Text type="secondary">{metrics.directApprovals} drafts</Text></Col>
                 <Col xs={12} md={6}><Statistic title="Human edit rate (HER)" value={metrics.finalizedDrafts ? metrics.humanEditRate : 'N/A'} precision={2} suffix={metrics.finalizedDrafts ? '%' : undefined} /><Text type="secondary">{metrics.editedApprovals} drafts</Text></Col>
@@ -481,34 +481,51 @@ export default function AiContentReviewPage() {
           <Col xs={24} lg={8}>
             <Card title={`Pending queue (${items.length})`} styles={{ body: { padding: 0 } }}>
               {items.length === 0 ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No content awaiting review" /> : (
-                <List dataSource={items} renderItem={item => (
-                  <List.Item onClick={() => choose(item)} style={{ cursor: 'pointer', padding: 14, background: item.id === selectedId ? 'var(--surface-hover)' : undefined }}>
-                    <List.Item.Meta
-                      title={<Space><Text strong>{item.headword}</Text><Tag>r{item.currentRevision}</Tag></Space>}
-                      description={<Space direction="vertical" size={0}><Text type="secondary">{item.content.meaning}</Text><Text type="secondary" style={{ fontSize: 12 }}>{new Date(item.generatedAtUtc).toLocaleString()}</Text></Space>}
-                    />
-                  </List.Item>
-                )} />
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  {items.map((item, idx) => (
+                    <div
+                      key={item.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => choose(item)}
+                      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(item); } }}
+                      style={{
+                        cursor: 'pointer',
+                        padding: 14,
+                        background: item.id === selectedId ? 'var(--surface-hover)' : undefined,
+                        borderBottom: idx < items.length - 1 ? '1px solid var(--border)' : undefined,
+                      }}
+                    >
+                      <div style={{ marginBottom: 4 }}>
+                        <Space><Text strong>{item.headword}</Text><Tag>r{item.currentRevision}</Tag></Space>
+                      </div>
+                      <Space orientation="vertical" size={0}>
+                        <Text type="secondary">{item.content.meaning}</Text>
+                        <Text type="secondary" style={{ fontSize: 12 }}>{new Date(item.generatedAtUtc).toLocaleString()}</Text>
+                      </Space>
+                    </div>
+                  ))}
+                </div>
               )}
             </Card>
           </Col>
 
           <Col xs={24} lg={16}>
             {!selected ? <Card><Empty description="Select an item to review" /></Card> : (
-              <Space direction="vertical" size={16} style={{ width: '100%' }}>
-                {conflict && <Alert type="warning" showIcon message="Revision conflict" description={conflict} closable onClose={() => setConflict(undefined)} />}
-                {isOwnSubmission && <Alert type="info" showIcon message="Separation of duties" description="You can reject this item, but another administrator must edit or approve it." />}
+              <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+                {conflict && <Alert type="warning" showIcon title="Revision conflict" description={conflict} closable={{ onClose: () => setConflict(undefined) }} />}
+                {isOwnSubmission && <Alert type="info" showIcon title="Separation of duties" description="You can reject this item, but another administrator must edit or approve it." />}
                 {collaboration.snapshot && !collaboration.snapshot.collaborationAvailable && (
-                  <Alert type="warning" showIcon message="Collaborative editing unavailable" description={collaboration.snapshot.warningCode ?? 'Live presence is unavailable. Editing remains protected by version checks until collaboration recovers.'} />
+                  <Alert type="warning" showIcon title="Collaborative editing unavailable" description={collaboration.snapshot.warningCode ?? 'Live presence is unavailable. Editing remains protected by version checks until collaboration recovers.'} />
                 )}
                 {collaboration.snapshot?.collaborationAvailable && !collaboration.snapshot.isLeaseOwner && (
                   <Alert
                     type="warning"
                     showIcon
                     icon={<LockOutlined />}
-                    message="Another administrator is editing this record"
+                    title="Another administrator is editing this record"
                     description={
-                      <Space direction="vertical" size={4}>
+                      <Space orientation="vertical" size={4}>
                         <Text>{collaboration.snapshot.editorDisplayName ?? `User #${collaboration.snapshot.editorUserId ?? 'unknown'}`}</Text>
                         {collaboration.snapshot.expiresAtUtc && <Text type="secondary">Lease expires {new Date(collaboration.snapshot.expiresAtUtc).toLocaleString()}</Text>}
                         {user?.role === 'SuperAdmin' && <Button danger size="small" icon={<UnlockOutlined />} onClick={() => setForceReleaseOpen(true)}>Force release</Button>}
@@ -535,20 +552,24 @@ export default function AiContentReviewPage() {
                 </Card>
 
                 <Card title="Generation provenance">
-                  <Descriptions size="small" column={{ xs: 1, md: 2 }}>
-                    <Descriptions.Item label="Model">{selected.modelName} / {selected.modelVersion}</Descriptions.Item>
-                    <Descriptions.Item label="Contract">{selected.contractVersion}</Descriptions.Item>
-                    <Descriptions.Item label="Prompt template">{selected.promptTemplateId}</Descriptions.Item>
-                    <Descriptions.Item label="Quality policy">{selected.qualityPolicyVersion}</Descriptions.Item>
-                    <Descriptions.Item label="Requested by">User #{selected.requestedByUserId}</Descriptions.Item>
-                    <Descriptions.Item label="Tokens">{selected.generationCostTokens}</Descriptions.Item>
-                    <Descriptions.Item label="Expires">{new Date(selected.expiresAtUtc).toLocaleString()}</Descriptions.Item>
-                    <Descriptions.Item label="Governance">{selected.governancePolicyVersion}</Descriptions.Item>
-                  </Descriptions>
+                  <Descriptions
+                    size="small"
+                    column={{ xs: 1, md: 2 }}
+                    items={[
+                      { key: 'model', label: 'Model', children: `${selected.modelName} / ${selected.modelVersion}` },
+                      { key: 'contract', label: 'Contract', children: selected.contractVersion },
+                      { key: 'prompt', label: 'Prompt template', children: selected.promptTemplateId },
+                      { key: 'quality', label: 'Quality policy', children: selected.qualityPolicyVersion },
+                      { key: 'requester', label: 'Requested by', children: `User #${selected.requestedByUserId}` },
+                      { key: 'tokens', label: 'Tokens', children: selected.generationCostTokens },
+                      { key: 'expires', label: 'Expires', children: new Date(selected.expiresAtUtc).toLocaleString() },
+                      { key: 'governance', label: 'Governance', children: selected.governancePolicyVersion },
+                    ]}
+                  />
                 </Card>
 
                 <Card title="Moderation decision">
-                  <Space direction="vertical" style={{ width: '100%' }} size={12}>
+                  <Space orientation="vertical" style={{ width: '100%' }} size={12}>
                     <Checkbox checked={rightsCleared} onChange={event => setRightsCleared(event.target.checked)}>
                       I verified this content can be used and does not copy restricted material.
                     </Checkbox>
@@ -563,9 +584,29 @@ export default function AiContentReviewPage() {
                 </Card>
 
                 <Card title="Audit trail" size="small">
-                  <List size="small" dataSource={[...(selected.revisions ?? [])].reverse()} locale={{ emptyText: 'No human actions yet' }} renderItem={revision => (
-                    <List.Item><Space wrap><Tag>{revision.action}</Tag><Tag>{revision.decisionCategory}</Tag><Text>r{revision.revisionNumber}</Text><Text type="secondary">User #{revision.actorUserId} · {new Date(revision.createdAtUtc).toLocaleString()}</Text>{revision.reason && <Text>{revision.reason}</Text>}</Space></List.Item>
-                  )} />
+                  {(selected.revisions?.length ?? 0) === 0 ? (
+                    <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No human actions yet" />
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column' }}>
+                      {[...(selected.revisions ?? [])].reverse().map((revision, idx, arr) => (
+                        <div
+                          key={`${revision.revisionNumber}-${revision.createdAtUtc}`}
+                          style={{
+                            padding: '8px 0',
+                            borderBottom: idx < arr.length - 1 ? '1px solid var(--border)' : undefined,
+                          }}
+                        >
+                          <Space wrap>
+                            <Tag>{revision.action}</Tag>
+                            <Tag>{revision.decisionCategory}</Tag>
+                            <Text>r{revision.revisionNumber}</Text>
+                            <Text type="secondary">User #{revision.actorUserId} · {new Date(revision.createdAtUtc).toLocaleString()}</Text>
+                            {revision.reason && <Text>{revision.reason}</Text>}
+                          </Space>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </Card>
               </Space>
             )}
@@ -598,12 +639,12 @@ export default function AiContentReviewPage() {
         onOk={rebaseDraft}
         onCancel={keepServerVersion}
         closable={false}
-        maskClosable={false}
+        mask={{ closable: false }}
       >
         <Alert
           type="warning"
           showIcon
-          message="The record changed while you were editing"
+          title="The record changed while you were editing"
           description="Compare each conflicting field. Rebase preserves your non-conflicting changes and lets you choose which value wins here; review the form again before saving."
           style={{ marginBottom: 16 }}
         />
@@ -641,7 +682,7 @@ export default function AiContentReviewPage() {
         onOk={() => void forceRelease()}
         onCancel={() => { setForceReleaseOpen(false); setForceReleaseReason(''); }}
       >
-        <Alert type="warning" showIcon message="SuperAdmin override" description="Use this only when the current editor is unavailable. The action and reason are audited." style={{ marginBottom: 12 }} />
+        <Alert type="warning" showIcon title="SuperAdmin override" description="Use this only when the current editor is unavailable. The action and reason are audited." style={{ marginBottom: 12 }} />
         <Input.TextArea autoFocus rows={3} minLength={10} maxLength={500} showCount value={forceReleaseReason} onChange={event => setForceReleaseReason(event.target.value)} placeholder="Required reason (at least 10 characters)" />
       </Modal>
     </div>

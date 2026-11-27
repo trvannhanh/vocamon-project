@@ -3,7 +3,7 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   Table, Button, Input, Space, Typography, Tag, Tooltip, Popconfirm,
-  Modal, Form, Drawer, List, Avatar, App, Divider, Select,
+  Modal, Form, Drawer, Avatar, App, Divider, Select, Empty,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import {
@@ -409,41 +409,48 @@ export default function GroupsPage() {
               <Text type="secondary">{drawerGroup.memberCount} member{drawerGroup.memberCount !== 1 ? 's' : ''}</Text>
             </Divider>
 
-            <List
-              dataSource={drawerGroup.members}
-              renderItem={member => (
-                <List.Item
-                  actions={[
+            {drawerGroup.members.length === 0 ? (
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No members yet" />
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                {drawerGroup.members.map((member, idx) => (
+                  <div
+                    key={member.userId}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 12,
+                      padding: '12px 0',
+                      borderBottom: idx < drawerGroup.members.length - 1 ? '1px solid var(--border)' : undefined,
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                      <Avatar src={member.avatarUrl} style={{ background: '#1677ff', flexShrink: 0 }}>
+                        {!member.avatarUrl && member.username[0]?.toUpperCase()}
+                      </Avatar>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontWeight: 500 }}>{member.username}</div>
+                        <Space orientation="vertical" size={0}>
+                          <Text type="secondary" style={{ fontSize: 12 }}>{member.email}</Text>
+                          <Text type="secondary" style={{ fontSize: 11 }}>
+                            Joined {new Date(member.joinedAt).toLocaleDateString('vi-VN')}
+                          </Text>
+                        </Space>
+                      </div>
+                    </div>
                     <Popconfirm
-                      key="remove"
                       title="Remove this member?"
                       okText="Remove"
                       okButtonProps={{ danger: true }}
                       onConfirm={() => handleRemoveMember(member.userId)}
                     >
                       <Button size="small" type="text" danger icon={<UserDeleteOutlined />} />
-                    </Popconfirm>,
-                  ]}
-                >
-                  <List.Item.Meta
-                    avatar={
-                      <Avatar src={member.avatarUrl} style={{ background: '#1677ff' }}>
-                        {!member.avatarUrl && member.username[0]?.toUpperCase()}
-                      </Avatar>
-                    }
-                    title={member.username}
-                    description={
-                      <Space direction="vertical" size={0}>
-                        <Text type="secondary" style={{ fontSize: 12 }}>{member.email}</Text>
-                        <Text type="secondary" style={{ fontSize: 11 }}>
-                          Joined {new Date(member.joinedAt).toLocaleDateString('vi-VN')}
-                        </Text>
-                      </Space>
-                    }
-                  />
-                </List.Item>
-              )}
-            />
+                    </Popconfirm>
+                  </div>
+                ))}
+              </div>
+            )}
           </>
         )}
       </Drawer>

@@ -532,7 +532,7 @@ export default function VocabularySetDetailPage() {
                 <Alert
                   type={rewardPets.length === 0 ? 'warning' : 'info'}
                   showIcon
-                  message={
+                  title={
                     rewardPets.length === 0
                       ? 'No reward pets attached to this set yet.'
                       : `Partial reward pool configured (${rewardPets.length}/21 recommended). You can still play and top up drop rates anytime.`
@@ -597,18 +597,18 @@ export default function VocabularySetDetailPage() {
           </Form.Item>
           <Form.Item name="title" label="Title" rules={[{ required: true }]}><Input /></Form.Item>
           <Form.Item name="theme" label="Theme" rules={[{ required: true }]}>
-            <Select>
-              {['DailyLife','Nature','Food','Weather','Technology','Travel','Health','Sports','Business','Science','Art','Communication','Mystery','Dark','Academic','Challenge','TrapWords','System','Custom'].map(t => (
-                <Select.Option key={t} value={t}>{t}</Select.Option>
-              ))}
-            </Select>
+            <Select
+              options={['DailyLife','Nature','Food','Weather','Technology','Travel','Health','Sports','Business','Science','Art','Communication','Mystery','Dark','Academic','Challenge','TrapWords','System','Custom'].map(t => ({ value: t, label: t }))}
+            />
           </Form.Item>
           <Form.Item name="difficultyLevel" label="Difficulty" rules={[{ required: true }]}>
-            <Select>
-              <Select.Option value="Easy">Easy</Select.Option>
-              <Select.Option value="Medium">Medium</Select.Option>
-              <Select.Option value="Hard">Hard</Select.Option>
-            </Select>
+            <Select
+              options={[
+                { value: 'Easy', label: 'Easy' },
+                { value: 'Medium', label: 'Medium' },
+                { value: 'Hard', label: 'Hard' },
+              ]}
+            />
           </Form.Item>
           <Form.Item name="description" label="Description">
             <Input.TextArea rows={3} />
@@ -699,7 +699,7 @@ export default function VocabularySetDetailPage() {
         open={petModalOpen}
         onOk={() => petForm.submit()}
         closable={!petOutcomeUnknown}
-        maskClosable={false}
+        mask={{ closable: false }}
         onCancel={() => {
           if (petOutcomeUnknown) {
             message.warning('Retry the locked command to resolve its outcome before closing.');

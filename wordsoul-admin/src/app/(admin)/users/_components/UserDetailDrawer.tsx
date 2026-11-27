@@ -329,17 +329,12 @@ export default function UserDetailDrawer({
                       column={1}
                       size="small"
                       styles={{ label: { fontSize: 12, color: 'var(--text-muted)', width: 120 }, content: { fontSize: 12 } }}
-                    >
-                      <Descriptions.Item label="Joined">
-                        {dayjs(detail.createdAt).format('MMM D, YYYY')}
-                      </Descriptions.Item>
-                      <Descriptions.Item label="Streak">
-                        {detail.streakDays} day{detail.streakDays !== 1 ? 's' : ''}
-                      </Descriptions.Item>
-                      <Descriptions.Item label="Pets">
-                        {detail.petCount}
-                      </Descriptions.Item>
-                    </Descriptions>
+                      items={[
+                        { key: 'joined', label: 'Joined', children: dayjs(detail.createdAt).format('MMM D, YYYY') },
+                        { key: 'streak', label: 'Streak', children: `${detail.streakDays} day${detail.streakDays !== 1 ? 's' : ''}` },
+                        { key: 'pets', label: 'Pets', children: detail.petCount },
+                      ]}
+                    />
 
                     {/* PvP section */}
                     <div

@@ -436,17 +436,23 @@ export default function WordsPage() {
           type="info"
           showIcon
           style={{ marginBottom: 12, fontSize: 12 }}
-          message="Xóa vật lý từ vựng đã bị ngưng để bảo toàn lịch sử học SRS. Dùng Deprecate, Merge hoặc Restore."
+          title="Xóa vật lý từ vựng đã bị ngưng để bảo toàn lịch sử học SRS. Dùng Deprecate, Merge hoặc Restore."
         />
         {lifecycleImpact && (
-          <Descriptions size="small" bordered column={2} style={{ marginBottom: 16 }}>
-            <Descriptions.Item label="Sets">{lifecycleImpact.vocabularySetCount}</Descriptions.Item>
-            <Descriptions.Item label="Active Sessions">{lifecycleImpact.activeLearningSessionCount}</Descriptions.Item>
-            <Descriptions.Item label="SRS Progress">{lifecycleImpact.srsProgressCount}</Descriptions.Item>
-            <Descriptions.Item label="Active Battles">{lifecycleImpact.activeBattleCount}</Descriptions.Item>
-            <Descriptions.Item label="Impact">{lifecycleImpact.classification}</Descriptions.Item>
-            <Descriptions.Item label="Version">v{lifecycleWord?.lifecycleVersion ?? 1}</Descriptions.Item>
-          </Descriptions>
+          <Descriptions
+            size="small"
+            bordered
+            column={2}
+            style={{ marginBottom: 16 }}
+            items={[
+              { key: 'sets', label: 'Sets', children: lifecycleImpact.vocabularySetCount },
+              { key: 'sessions', label: 'Active Sessions', children: lifecycleImpact.activeLearningSessionCount },
+              { key: 'srs', label: 'SRS Progress', children: lifecycleImpact.srsProgressCount },
+              { key: 'battles', label: 'Active Battles', children: lifecycleImpact.activeBattleCount },
+              { key: 'impact', label: 'Impact', children: lifecycleImpact.classification },
+              { key: 'version', label: 'Version', children: `v${lifecycleWord?.lifecycleVersion ?? 1}` },
+            ]}
+          />
         )}
         <Form layout="vertical">
           <Form.Item label="Action">

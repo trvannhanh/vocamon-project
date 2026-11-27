@@ -386,24 +386,19 @@ export default function PetsPage() {
           onChange={v => setFilterRarity(v)}
           allowClear
           style={{ width: 140 }}
-        >
-          {RARITIES.map(r => (
-            <Select.Option key={r} value={r}>
-              <Tag color={RARITY_COLORS[r]}>{r}</Tag>
-            </Select.Option>
-          ))}
-        </Select>
+          options={RARITIES.map(r => ({
+            value: r,
+            label: <Tag color={RARITY_COLORS[r]}>{r}</Tag>,
+          }))}
+        />
         <Select
           placeholder="Type"
           value={filterType}
           onChange={v => setFilterType(v)}
           allowClear
           style={{ width: 140 }}
-        >
-          {PET_TYPES.map(t => (
-            <Select.Option key={t} value={t}>{t}</Select.Option>
-          ))}
-        </Select>
+          options={PET_TYPES.map(t => ({ value: t, label: t }))}
+        />
       </div>
 
       {/* Table */}
@@ -463,27 +458,32 @@ export default function PetsPage() {
           <Row gutter={12}>
             <Col span={8}>
               <Form.Item name="rarity" label="Rarity" rules={[{ required: true, message: 'Required' }]}>
-                <Select placeholder="Select">
-                  {RARITIES.map(r => (
-                    <Select.Option key={r} value={r}>
-                      <Tag color={RARITY_COLORS[r]}>{r}</Tag>
-                    </Select.Option>
-                  ))}
-                </Select>
+                <Select
+                  placeholder="Select"
+                  options={RARITIES.map(r => ({
+                    value: r,
+                    label: <Tag color={RARITY_COLORS[r]}>{r}</Tag>,
+                  }))}
+                />
               </Form.Item>
             </Col>
             <Col span={8}>
               <Form.Item name="type" label="Type" rules={[{ required: true, message: 'Required' }]}>
-                <Select placeholder="Primary type" showSearch>
-                  {PET_TYPES.map(t => <Select.Option key={t} value={t}>{t}</Select.Option>)}
-                </Select>
+                <Select
+                  placeholder="Primary type"
+                  showSearch
+                  options={PET_TYPES.map(t => ({ value: t, label: t }))}
+                />
               </Form.Item>
             </Col>
             <Col span={8}>
               <Form.Item name="secondaryType" label="Secondary Type">
-                <Select placeholder="Optional" allowClear showSearch>
-                  {PET_TYPES.map(t => <Select.Option key={t} value={t}>{t}</Select.Option>)}
-                </Select>
+                <Select
+                  placeholder="Optional"
+                  allowClear
+                  showSearch
+                  options={PET_TYPES.map(t => ({ value: t, label: t }))}
+                />
               </Form.Item>
             </Col>
           </Row>
@@ -521,7 +521,7 @@ export default function PetsPage() {
             type="info"
             showIcon
             style={{ marginBottom: 12, fontSize: 12 }}
-            message="Nếu không upload ảnh, hệ thống dùng ảnh mặc định /assets/pet-default.svg. Nếu upload ảnh hoặc nhập URL riêng, bắt buộc điền License, Attribution và xác nhận Rights Cleared."
+            title="Nếu không upload ảnh, hệ thống dùng ảnh mặc định /assets/pet-default.svg. Nếu upload ảnh hoặc nhập URL riêng, bắt buộc điền License, Attribution và xác nhận Rights Cleared."
           />
 
           <Form.Item label="Upload Image">

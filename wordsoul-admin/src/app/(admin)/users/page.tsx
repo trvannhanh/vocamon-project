@@ -496,11 +496,13 @@ export default function UsersPage() {
       >
         <Form form={roleForm} layout="vertical" onFinish={handleUpdateRole} style={{ marginTop: 16 }}>
           <Form.Item name="role" label="Role" rules={[{ required: true }]}>
-            <Select>
-              <Select.Option value="User">User</Select.Option>
-              <Select.Option value="Admin">Admin</Select.Option>
-              <Select.Option value="SuperAdmin">SuperAdmin</Select.Option>
-            </Select>
+            <Select
+              options={[
+                { value: 'User', label: 'User' },
+                { value: 'Admin', label: 'Admin' },
+                { value: 'SuperAdmin', label: 'SuperAdmin' },
+              ]}
+            />
           </Form.Item>
           <Form.Item style={{ marginBottom: 0, textAlign: 'right' }}>
             <Space>

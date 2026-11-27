@@ -321,7 +321,7 @@ export default function AiGenerationModal({ open, onCancel, onSuccess }: AiGener
               type="warning"
               showIcon
               style={{ marginBottom: 12, fontSize: 12 }}
-              message="Các từ sinh bởi AI đang ở trạng thái PendingReview và cần 1 Admin khác duyệt ở trang AI Content Moderation trước khi xuất bản. Nếu bạn là Admin duy nhất hoặc muốn tự chỉnh sửa ngay, bấm 'To Manual' ở từng dòng."
+              title="Các từ sinh bởi AI đang ở trạng thái PendingReview và cần 1 Admin khác duyệt ở trang AI Content Moderation trước khi xuất bản. Nếu bạn là Admin duy nhất hoặc muốn tự chỉnh sửa ngay, bấm 'To Manual' ở từng dòng."
             />
           )}
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 10 }}>
@@ -359,20 +359,22 @@ export default function AiGenerationModal({ open, onCancel, onSuccess }: AiGener
             </Col>
             <Col span={10}>
               <Form.Item name="theme" label="Theme" rules={[{ required: true }]}>
-                <Select placeholder="Select theme">
-                  {['DailyLife', 'Nature', 'Food', 'Weather', 'Technology', 'Travel', 'Health', 'Sports', 'Business', 'Science', 'Art', 'Communication', 'Mystery', 'Dark', 'Academic', 'Challenge', 'TrapWords', 'System', 'Custom'].map(t => (
-                    <Select.Option key={t} value={t}>{t}</Select.Option>
-                  ))}
-                </Select>
+                <Select
+                  placeholder="Select theme"
+                  options={['DailyLife', 'Nature', 'Food', 'Weather', 'Technology', 'Travel', 'Health', 'Sports', 'Business', 'Science', 'Art', 'Communication', 'Mystery', 'Dark', 'Academic', 'Challenge', 'TrapWords', 'System', 'Custom'].map(t => ({ value: t, label: t }))}
+                />
               </Form.Item>
             </Col>
           </Row>
           <Form.Item name="difficulty" label="Difficulty Level" rules={[{ required: true }]}>
-            <Select placeholder="Select difficulty">
-              <Select.Option value="Easy">Easy (A1–A2)</Select.Option>
-              <Select.Option value="Medium">Medium (B1–B2)</Select.Option>
-              <Select.Option value="Hard">Hard (C1–C2)</Select.Option>
-            </Select>
+            <Select
+              placeholder="Select difficulty"
+              options={[
+                { value: 'Easy', label: 'Easy (A1–A2)' },
+                { value: 'Medium', label: 'Medium (B1–B2)' },
+                { value: 'Hard', label: 'Hard (C1–C2)' },
+              ]}
+            />
           </Form.Item>
           <Form.Item name="description" label="Description (optional)">
             <Input.TextArea rows={2} placeholder="A short description about this vocabulary set…" />

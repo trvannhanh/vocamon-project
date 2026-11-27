@@ -524,18 +524,18 @@ export default function BulkImportModal<TItem = unknown>({
         />
 
         {parseError && (
-          <Alert type="error" showIcon message="Parse Error" description={parseError} />
+          <Alert type="error" showIcon title="Parse Error" description={parseError} />
         )}
 
         {submitError && (
-          <Alert type="error" showIcon message="Request Error" description={submitError} />
+          <Alert type="error" showIcon title="Request Error" description={submitError} />
         )}
 
         {result && (
           <Alert
             type={result.failedCount > 0 ? 'warning' : 'success'}
             showIcon
-            message={`${result.dryRun ? 'Dry-Run Summary' : 'Import Summary'}: ${result.succeededCount} succeeded, ${result.skippedCount} skipped, ${result.failedCount} failed (out of ${result.totalSubmitted})`}
+            title={`${result.dryRun ? 'Dry-Run Summary' : 'Import Summary'}: ${result.succeededCount} succeeded, ${result.skippedCount} skipped, ${result.failedCount} failed (out of ${result.totalSubmitted})`}
             description={
               result.errors.filter(e => e.rowIndex < 0).length > 0 ? (
                 <div>

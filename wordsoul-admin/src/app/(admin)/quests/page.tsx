@@ -456,13 +456,15 @@ export default function QuestsPage() {
               <Row gutter={12}>
                 <Col span={12}>
                   <Form.Item name="questType" label="Type" rules={[{ required: true }]}>
-                    <Select>
-                      <Select.Option value="Learn">Learn Words</Select.Option>
-                      <Select.Option value="Review">Review Words</Select.Option>
-                      <Select.Option value="Accuracy">Accuracy</Select.Option>
-                      <Select.Option value="Catch">Catch Pets</Select.Option>
-                      <Select.Option value="Pronunciation">Pronunciation</Select.Option>
-                    </Select>
+                    <Select
+                      options={[
+                        { value: 'Learn', label: 'Learn Words' },
+                        { value: 'Review', label: 'Review Words' },
+                        { value: 'Accuracy', label: 'Accuracy' },
+                        { value: 'Catch', label: 'Catch Pets' },
+                        { value: 'Pronunciation', label: 'Pronunciation' },
+                      ]}
+                    />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
@@ -474,12 +476,15 @@ export default function QuestsPage() {
               <Row gutter={12}>
                 <Col span={12}>
                   <Form.Item name="rewardType" label="Reward Type" rules={[{ required: true }]}>
-                    <Select onChange={(v) => { setRewardTypeValue(v); form.setFieldValue('rewardReferenceId', undefined); }}>
-                      <Select.Option value="XP">XP</Select.Option>
-                      <Select.Option value="AP">AP</Select.Option>
-                      <Select.Option value="Item">Item</Select.Option>
-                      <Select.Option value="Pet">Pet</Select.Option>
-                    </Select>
+                    <Select
+                      onChange={(v) => { setRewardTypeValue(v); form.setFieldValue('rewardReferenceId', undefined); }}
+                      options={[
+                        { value: 'XP', label: 'XP' },
+                        { value: 'AP', label: 'AP' },
+                        { value: 'Item', label: 'Item' },
+                        { value: 'Pet', label: 'Pet' },
+                      ]}
+                    />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
@@ -511,7 +516,7 @@ export default function QuestsPage() {
                 type="info"
                 showIcon
                 style={{ marginBottom: 12, fontSize: 12 }}
-                message="Tuân thủ LongTermAchievementDefinitionPolicy: ProgressUnit & SourceEventType được map tự động theo ConditionType; mã code dùng chữ IN HOA (A-Z, 0-9, _, :, -)."
+                title="Tuân thủ LongTermAchievementDefinitionPolicy: ProgressUnit & SourceEventType được map tự động theo ConditionType; mã code dùng chữ IN HOA (A-Z, 0-9, _, :, -)."
               />
               <Row gutter={12}>
                 <Col span={14}>
@@ -537,11 +542,13 @@ export default function QuestsPage() {
               <Row gutter={12}>
                 <Col span={8}>
                   <Form.Item name="conditionType" label="Condition Type" rules={[{ required: true }]}>
-                    <Select onChange={handleAchievementConditionChange}>
-                      {Object.entries(ACHIEVEMENT_CONDITION_RULES).map(([k, v]) => (
-                        <Select.Option key={k} value={k}>{v.label}</Select.Option>
-                      ))}
-                    </Select>
+                    <Select
+                      onChange={handleAchievementConditionChange}
+                      options={Object.entries(ACHIEVEMENT_CONDITION_RULES).map(([k, v]) => ({
+                        value: k,
+                        label: v.label,
+                      }))}
+                    />
                   </Form.Item>
                 </Col>
                 <Col span={6}>

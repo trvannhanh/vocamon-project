@@ -117,7 +117,7 @@ export default function CombatRulesetsPage() {
         <Alert
           type="error"
           showIcon
-          message="Access Restricted"
+          title="Access Restricted"
           description="Combat Rulesets management is only accessible to SuperAdmins."
         />
       </div>
@@ -273,7 +273,7 @@ export default function CombatRulesetsPage() {
           type="warning"
           showIcon
           style={{ marginBottom: 14 }}
-          message="No Active Combat Ruleset"
+          title="No Active Combat Ruleset"
           description="Battle start (Gym & PvP) requires an active combat ruleset version. Publish or activate one below."
         />
       )}

@@ -571,7 +571,7 @@ export default function GymsPage() {
           type="info"
           showIcon
           style={{ marginBottom: 12, fontSize: 12 }}
-          message="An active Gym battle requires exactly 3 active boss pets (Slots 1, 2, 3)."
+          title="An active Gym battle requires exactly 3 active boss pets (Slots 1, 2, 3)."
         />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {slots.map((slot, idx) => (

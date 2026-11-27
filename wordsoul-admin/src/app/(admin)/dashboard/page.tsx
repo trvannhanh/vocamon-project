@@ -449,7 +449,7 @@ export default function DashboardPage() {
               type="warning"
               showIcon
               style={{ marginBottom: 12 }}
-              message="Action Needed Before Player Gameplay"
+              title="Action Needed Before Player Gameplay"
               description={
                 <ul style={{ margin: '4px 0 0 18px', padding: 0 }}>
                   {readiness.blockers.map((b, i) => (
