@@ -318,7 +318,7 @@ export default function UserDetailDrawer({
                       <Button
                         size="small"
                         icon={<EditOutlined />}
-                        onClick={() => { adjustForm.resetFields(); setAdjustOpen(true); }}
+                        onClick={() => setAdjustOpen(true)}
                       >
                         Adjust Balance
                       </Button>
@@ -663,9 +663,10 @@ export default function UserDetailDrawer({
         title="Adjust User Balance"
         open={adjustOpen}
         onOk={handleAdjust}
-        onCancel={() => { setAdjustOpen(false); adjustForm.resetFields(); }}
+        onCancel={() => setAdjustOpen(false)}
         confirmLoading={adjusting}
         okText="Apply"
+        destroyOnHidden
       >
         <Form form={adjustForm} layout="vertical" style={{ marginTop: 8 }}>
           <Row gutter={12}>

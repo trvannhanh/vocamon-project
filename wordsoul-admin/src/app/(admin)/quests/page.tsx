@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
 import {
@@ -442,7 +442,7 @@ export default function QuestsPage() {
       <Modal
         title={modalTitle}
         open={isModalOpen}
-        onCancel={() => { setIsModalOpen(false); form.resetFields(); setEditingQuest(null); setEditingAchievement(null); }}
+        onCancel={() => { setIsModalOpen(false); setEditingQuest(null); setEditingAchievement(null); }}
         onOk={() => form.submit()}
         okText={isEditing ? 'Save' : 'Create'}
         width={activeTab === 'achievements' ? 680 : 460}

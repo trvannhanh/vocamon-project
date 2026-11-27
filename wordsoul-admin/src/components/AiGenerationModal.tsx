@@ -142,8 +142,6 @@ export default function AiGenerationModal({ open, onCancel, onSuccess }: AiGener
   };
 
   const handleClose = () => {
-    wordForm.resetFields();
-    configForm.resetFields();
     setPreviewData([]);
     setStep(0);
     onCancel();

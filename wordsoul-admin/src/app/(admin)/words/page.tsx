@@ -374,7 +374,7 @@ export default function WordsPage() {
         title={modalMode === 'create' ? 'Add Word' : 'Edit Word'}
         open={modalOpen}
         onOk={handleSubmit}
-        onCancel={() => { setModalOpen(false); form.resetFields(); }}
+        onCancel={() => setModalOpen(false)}
         confirmLoading={submitting}
         okText={modalMode === 'create' ? 'Create' : 'Save'}
         width={480}

@@ -199,16 +199,13 @@ export default function AiContentReviewPage() {
       setItems(data);
       const next = (keepSelection ? data.find(item => item.id === selectedId) : undefined) ?? data[0];
       if (next) selectItem(next);
-      else {
-        setSelectedId(undefined);
-        form.resetFields();
-      }
+      else setSelectedId(undefined);
     } catch (error) {
       message.error(`Could not load review queue (${apiError(error).code})`);
     } finally {
       setLoading(false);
     }
-  }, [form, message, selectItem, selectedId]);
+  }, [message, selectItem, selectedId]);
 
   const loadMetrics = useCallback(async () => {
     setMetricsLoading(true);
