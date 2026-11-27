@@ -9,4 +9,13 @@ public interface IInitialRecallGradingPolicy
         double responseTimeSeconds,
         int hintCount,
         AnswerOutcome outcome = AnswerOutcome.Forgotten);
+
+    InitialRecallGradeResult Evaluate(
+        bool isCorrect,
+        double responseTimeSeconds,
+        int hintCount,
+        AnswerOutcome outcome,
+        QuestionType questionType,
+        double? pronunciationScore = null) =>
+        Evaluate(isCorrect, responseTimeSeconds, hintCount, outcome);
 }

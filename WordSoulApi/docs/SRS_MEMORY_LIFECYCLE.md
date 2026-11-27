@@ -21,7 +21,8 @@ Hệ thống quản lý trạng thái ghi nhớ cho từng cặp `(UserId, Vocab
 | | `NextReviewTime` | `UtcNow + 1 day` | Mốc UTC mà kể từ đó từ vựng được xem là đến hạn (khi đủ điều kiện ôn) |
 | **Vòng đời & Retention** | `MemoryState` | `"New"` | Trạng thái vòng đời: `New`, `Learning`, `Review`, `Mastered`, `Relearning` |
 | | `RetentionScore` | `0` | Điểm duy trì `0..100` (tính từ tỷ lệ `InitialRecall` + thưởng `Repetition`) |
-| | `FirstLearnedAt`, `MasteredAt` | `null` | Mốc hoàn thành học lần đầu & mốc chạm `Mastered` đầu tiên |
+| | `FirstLearnedAt`, `MasteredAt`, `LastReviewedAt` | `null` | Mốc hoàn thành học lần đầu, chạm `Mastered`, và mốc UTC ôn thực sự phục vụ `ResolveEffectiveLastReviewUtc` / FSRS $\Delta t$ |
+| **FSRS-5 Shadow State (Pha 2A)** | `Difficulty`, `Stability`, `Retrievability` | `null` | Trạng thái mô hình 3 tham số $(D, S, R)$ cập nhật song song bên cạnh SM-2 khi `SrsFsrsShadowEnabled = true` (kèm telemetry `Fsrs*` trên `VocabularyReviewHistory`) |
 | **Telemetry tách bạch (v2+)** | `InitialRecallCount`, `InitialRecallCorrectCount` | `0` | Số lượt gợi nhớ đầu tiên trong phiên `Review` (không lẫn sửa sai) |
 | | `LearningPracticeAttemptCount`, `LearningPracticeSuccessCount` | `0` | Tổng số câu `CountsAsRecall` trong phiên `Learning` |
 | | `RemediationAttemptCount`, `RemediationSuccessCount` | `0` | Số lượt luyện sửa sai (Stage 2 `CorrectiveRecall` của `Review`) |
@@ -148,6 +149,8 @@ $$R(\Delta t) = \left(1 + \frac{19}{81} \cdot \frac{\Delta t}{S}\right)^{-0.5} \
 | `SrsMasteredIntervalDays` | `21` | `>= SecondIntervalDays` |
 | `SrsRetentionBonusPerRepetition` | `2` | `>= 0` |
 | `SrsRetentionBonusMax` | `20` | `>= RetentionBonusPerRepetition` (khi `> 0`) |
+| `SrsDesiredRetention` | `0.90` | `> 0.5 && < 1.0` |
+| `SrsFsrsShadowEnabled` | `true` | `Boolean` |
 
 ---
 
@@ -238,9 +241,10 @@ $$S_f' = \min\Bigl(S,\; w_{11} \cdot D^{-w_{12}} \cdot \bigl((S + 1)^{w_{13}} - 
   - Đúng dùng gợi ý hoặc chậm `> 10s` ➔ `Hard (2)`.
   - Đúng không gợi ý `5–10s` ➔ `Good (3)`.
   - Đúng không gợi ý `<= 5s` ➔ `Easy (4)`.
-- **Pha 2A — Triển khai trước khi có dữ liệu người dùng thật (Pre-launch)**:
-  1. Bỏ bước đánh giá Log-Loss/RMSE nội bộ trước khi launch; sử dụng trực tiếp **bộ trọng số mặc định pre-trained của FSRS-5** (`w0..w18`) bên cạnh SM-2 (theo chế độ *Shadow Mode*, bổ sung cột `LastReviewedAt`, `Difficulty`, `Stability`, `Retrievability` trên `UserVocabularyProgress`).
-  2. Thay thế thử nghiệm user thật bằng **Unit Tests & Property-based Simulation**: kiểm chứng tính đơn điệu của `Stability`, hành vi hồi phục sau lapse (`Post-Lapse Stability`), và bảo đảm công thức nghịch đảo tìm `Interval` khớp mục tiêu `DesiredRetention = 0.90` cấu hình qua `SrsAlgorithmSettings`.
+- **Pha 2A — Pre-launch Shadow Mode — `[Đã hoàn thành]`**:
+  1. Triển khai [`FsrsAlgorithm.cs`](../WordSoul.Application/Services/SRS/FsrsAlgorithm.cs) dùng bộ **19 trọng số mặc định pre-trained của FSRS-5** (`w0..w18`, version `"fsrs-5-default-19"`, xử lý short-term `< 1d` và post-lapse stability $S'_f$), ánh xạ `NearMiss` (`Grade = 2`) ➔ `Again (1)` để log `y ∈ {0, 1}` đồng nhất.
+  2. Bổ sung `LastReviewedAt`, `Difficulty`, `Stability`, `Retrievability` trên `UserVocabularyProgress`, 8 cột audit `Fsrs*` trên `VocabularyReviewHistory` (migrations SQL Server & PostgreSQL) và cấu hình `SrsDesiredRetention` (`0.90`) / `SrsFsrsShadowEnabled` (`true`) trong [`SrsAlgorithmSettings.cs`](../WordSoul.Application/Services/SRS/SrsAlgorithmSettings.cs); tích hợp không xâm lấn trong `SRSService.UpdateAfterReviewAsync` và `ReviewOutcomeProcessor`.
+  3. Kiểm chứng qua Unit Tests & Property-based Simulation (`FsrsPhase2ATests`) + Integration Tests: bảo toàn 100% lịch SM-2 hiện hành, kiểm chứng tính đơn điệu của `Stability`, hành vi hồi phục sau lapse, $D \in [1, 10]$, và công thức nghịch đảo khớp `DesiredRetention`.
 - **Pha 2B — Hậu kiểm & Cá nhân hóa sau khi có người dùng thật (Post-launch Gate)**:
   1. Khi `VocabularyReviewHistory` đã tích lũy đủ lịch sử thực tế, chạy đánh giá ngoại tuyến **Log-Loss** & **RMSE (bins)** so sánh xác suất dự đoán `Retrievability` (FSRS) với `EstimatedRetrievability` / `RetentionScore` (SM-2) trên dữ liệu WordSoul.
   2. Chuyển quyền điều phối lịch chính sang FSRS điều khiển bằng `DesiredRetention`, và kích hoạt optimizer cá nhân hóa tham số khi từng người dùng đạt đủ ngưỡng lịch sử ôn tập (vài trăm đến hàng nghìn lượt).

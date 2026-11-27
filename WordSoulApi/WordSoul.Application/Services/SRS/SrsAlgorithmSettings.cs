@@ -12,7 +12,9 @@ public sealed record SrsAlgorithmSettings(
     int SecondIntervalDays,
     int MasteredIntervalDays,
     decimal RetentionBonusPerRepetition,
-    decimal RetentionBonusMaximum)
+    decimal RetentionBonusMaximum,
+    double DesiredRetention = 0.90,
+    bool FsrsShadowEnabled = true)
 {
     public const string PolicyVersionKey = "SrsPolicyVersion";
     public const string MinEaseFactorKey = "SrsMinEf";
@@ -24,6 +26,8 @@ public sealed record SrsAlgorithmSettings(
     public const string RetentionBonusPerRepetitionKey =
         "SrsRetentionBonusPerRepetition";
     public const string RetentionBonusMaximumKey = "SrsRetentionBonusMax";
+    public const string DesiredRetentionKey = "SrsDesiredRetention";
+    public const string FsrsShadowEnabledKey = "SrsFsrsShadowEnabled";
 
     public static readonly IReadOnlySet<string> AlgorithmKeys =
         new HashSet<string>(
@@ -35,7 +39,9 @@ public sealed record SrsAlgorithmSettings(
                 SecondIntervalKey,
                 MasteredIntervalKey,
                 RetentionBonusPerRepetitionKey,
-                RetentionBonusMaximumKey
+                RetentionBonusMaximumKey,
+                DesiredRetentionKey,
+                FsrsShadowEnabledKey
             ],
             StringComparer.OrdinalIgnoreCase);
 
@@ -48,7 +54,9 @@ public sealed record SrsAlgorithmSettings(
         SecondIntervalDays: 6,
         MasteredIntervalDays: 21,
         RetentionBonusPerRepetition: 2m,
-        RetentionBonusMaximum: 20m);
+        RetentionBonusMaximum: 20m,
+        DesiredRetention: 0.90,
+        FsrsShadowEnabled: true);
 
     public static SrsAlgorithmSettings FromConfigurations(
         IEnumerable<SystemConfiguration> configurations)
@@ -74,7 +82,15 @@ public sealed record SrsAlgorithmSettings(
             Read(
                 values,
                 RetentionBonusMaximumKey,
-                defaults.RetentionBonusMaximum));
+                defaults.RetentionBonusMaximum),
+            Read(
+                values,
+                DesiredRetentionKey,
+                defaults.DesiredRetention),
+            Read(
+                values,
+                FsrsShadowEnabledKey,
+                defaults.FsrsShadowEnabled));
 
         settings.Validate();
         return settings;
@@ -111,6 +127,11 @@ public sealed record SrsAlgorithmSettings(
         {
             throw new InvalidOperationException(
                 "SRS retention bonuses cannot be negative.");
+        }
+        if (DesiredRetention is <= 0.5 or >= 1.0 || double.IsNaN(DesiredRetention))
+        {
+            throw new InvalidOperationException(
+                "SRS desired retention must be between 0.5 and 1.0 (exclusive).");
         }
     }
 

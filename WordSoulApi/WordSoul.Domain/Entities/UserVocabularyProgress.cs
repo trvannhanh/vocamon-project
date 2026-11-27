@@ -25,7 +25,13 @@ namespace WordSoul.Domain.Entities
         public decimal RetentionScore { get; set; } = 0;   // % ghi nhớ (0-100)
         public string MemoryState { get; set; } = "New";   // New/Learning/Review/Mastered
         public DateTime? FirstLearnedAt { get; set; }      // Lần đầu học
+        public DateTime? LastReviewedAt { get; set; }      // Lần ôn tập SRS gần nhất (InitialRecall / Legacy Review)
         public DateTime? MasteredAt { get; set; }          // Khi nào thuộc
+
+        // FSRS-5 Shadow State (Pha 2A Pre-launch — chạy song song SM-2, không chi phối lịch trình chính)
+        public double? Difficulty { get; set; }            // Độ khó FSRS D ∈ [1, 10]
+        public double? Stability { get; set; }             // Độ ổn định FSRS S (ngày)
+        public double? Retrievability { get; set; }        // Xác suất nhớ ước lượng tại lần cập nhật R ∈ [0, 1]
 
         // Versioned metrics keep acquisition, unaided review, and remediation separate.
         public int InitialRecallCount { get; set; }

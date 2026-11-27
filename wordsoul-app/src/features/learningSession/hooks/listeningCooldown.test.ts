@@ -106,4 +106,54 @@ describe("listeningCooldown helpers", () => {
     expect(merged[3].questionType).toBe(QuestionTypeEnum.FillInBlank);
     expect(merged[3].variant).toBe(QuestionVariantEnum.TypeInsteadOfSpeaking);
   });
+
+  it("preserves Review v6 Stage 0 InitialRecall phase when merging Listening or Speaking fallbacks", () => {
+    const currentBatch = [
+      makeQuestion(10, QuestionTypeEnum.Listening, QuestionVariantEnum.ListenAndType, {
+        phase: QuestionPhaseEnum.InitialRecall,
+      }),
+      makeQuestion(11, QuestionTypeEnum.Speaking, QuestionVariantEnum.SpeakWord, {
+        phase: QuestionPhaseEnum.InitialRecall,
+      }),
+    ];
+
+    const refreshedListeningMuted = [
+      makeQuestion(10, QuestionTypeEnum.FillInBlank, QuestionVariantEnum.RecallFromMeaning, {
+        phase: QuestionPhaseEnum.InitialRecall,
+      }),
+      makeQuestion(11, QuestionTypeEnum.Speaking, QuestionVariantEnum.SpeakWord, {
+        phase: QuestionPhaseEnum.InitialRecall,
+      }),
+    ];
+
+    const afterMuteListening = mergeListeningModeQuestions(
+      currentBatch,
+      0,
+      refreshedListeningMuted
+    );
+
+    expect(afterMuteListening[0].questionType).toBe(QuestionTypeEnum.FillInBlank);
+    expect(afterMuteListening[0].variant).toBe(QuestionVariantEnum.RecallFromMeaning);
+    expect(afterMuteListening[0].phase).toBe(QuestionPhaseEnum.InitialRecall);
+    expect(afterMuteListening[1].questionType).toBe(QuestionTypeEnum.Speaking);
+
+    const refreshedSpeakingMuted = [
+      makeQuestion(10, QuestionTypeEnum.FillInBlank, QuestionVariantEnum.RecallFromMeaning, {
+        phase: QuestionPhaseEnum.InitialRecall,
+      }),
+      makeQuestion(11, QuestionTypeEnum.FillInBlank, QuestionVariantEnum.TypeInsteadOfSpeaking, {
+        phase: QuestionPhaseEnum.InitialRecall,
+      }),
+    ];
+
+    const afterMuteSpeaking = mergeSpeakingModeQuestions(
+      afterMuteListening,
+      0,
+      refreshedSpeakingMuted
+    );
+
+    expect(afterMuteSpeaking[1].questionType).toBe(QuestionTypeEnum.FillInBlank);
+    expect(afterMuteSpeaking[1].variant).toBe(QuestionVariantEnum.TypeInsteadOfSpeaking);
+    expect(afterMuteSpeaking[1].phase).toBe(QuestionPhaseEnum.InitialRecall);
+  });
 });

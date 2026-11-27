@@ -140,7 +140,8 @@ namespace WordSoul.Application.Services
                         p.FirstLearnedAt,
                         p.LastUpdated,
                         latestReview,
-                        now);
+                        now,
+                        p.LastReviewedAt);
                     return _srsAlgorithm.CalculateEstimatedRetrievability(
                         p.Interval,
                         lastReviewedUtc,

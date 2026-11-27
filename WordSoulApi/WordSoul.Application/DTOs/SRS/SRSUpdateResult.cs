@@ -13,13 +13,16 @@ namespace WordSoul.Application.DTOs.SRS
         public double NewEaseFactor { get; set; }
         public int NewInterval { get; set; }
         public DateTime NextReviewDate { get; set; }
-        public string MemoryState { get; set; }
+        public string MemoryState { get; set; } = string.Empty;
         public decimal RetentionScore { get; set; }
-        public string Message { get; set; }  // Encouragement message
+        public string Message { get; set; } = string.Empty; // Encouragement message
 
         public double OldEaseFactor { get; set; }
         public int OldInterval { get; set; }
         public int OldRepetition { get; set; }
         public DateTime OldNextReviewDate { get; set; }
+
+        public DateTime? LastReviewedAt { get; set; }
+        public FsrsShadowResult? FsrsShadow { get; set; }
     }
 }

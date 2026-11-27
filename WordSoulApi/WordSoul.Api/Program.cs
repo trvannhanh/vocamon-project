@@ -345,12 +345,15 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 builder.Services.AddScoped<IRealtimeNotificationService, SignalRNotificationService>();
 
-// Register SRSAlgorithm
+// Register SRSAlgorithm & FSRS Shadow calculator
 builder.Services.AddScoped<SRSAlgorithm>();
+builder.Services.AddScoped<FsrsAlgorithm>();
 
 builder.Services.AddSingleton<LegacyQuestionFlowPolicy>();
 builder.Services.AddSingleton<LearningQuestionFlowPolicy>();
 builder.Services.AddSingleton<ReviewQuestionFlowPolicy>();
+builder.Services.AddSingleton<ReviewV6FlowPolicy>();
+builder.Services.AddSingleton<ReviewModalitySelector>();
 builder.Services.AddSingleton<AdaptiveLearningFlowPolicy>();
 builder.Services.AddSingleton<AdaptiveSpeakingLearningFlowPolicy>();
 builder.Services.AddSingleton<AdaptiveLearningV5FlowPolicy>();

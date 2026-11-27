@@ -58,7 +58,15 @@ public sealed class ReviewOutcomeProcessor(
             IntervalBefore = srsResult.OldInterval,
             IntervalAfter = srsResult.NewInterval,
             NextReviewBefore = srsResult.OldNextReviewDate,
-            NextReviewAfter = srsResult.NextReviewDate
+            NextReviewAfter = srsResult.NextReviewDate,
+            FsrsRating = srsResult.FsrsShadow?.Rating,
+            FsrsDifficultyBefore = srsResult.FsrsShadow?.DifficultyBefore,
+            FsrsDifficultyAfter = srsResult.FsrsShadow?.DifficultyAfter,
+            FsrsStabilityBefore = srsResult.FsrsShadow?.StabilityBefore,
+            FsrsStabilityAfter = srsResult.FsrsShadow?.StabilityAfter,
+            FsrsPredictedRetrievability = srsResult.FsrsShadow?.PredictedRetrievability,
+            FsrsScheduledIntervalDays = srsResult.FsrsShadow?.ScheduledIntervalDays,
+            FsrsParameterVersion = srsResult.FsrsShadow?.ParameterVersion
         };
 
         await uow.VocabularyReviewHistory

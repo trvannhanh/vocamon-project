@@ -1,4 +1,4 @@
-﻿
+﻿using System.ComponentModel.DataAnnotations;
 using WordSoul.Domain.Enums;
 
 namespace WordSoul.Domain.Entities
@@ -37,5 +37,16 @@ namespace WordSoul.Domain.Entities
         public int IntervalAfter { get; set; }      // Interval mới
         public DateTime? NextReviewBefore { get; set; }
         public DateTime? NextReviewAfter { get; set; }
+
+        // FSRS-5 Shadow Telemetry (Pha 2A/2B — phục vụ đối chiếu Log-Loss / RMSE)
+        public int? FsrsRating { get; set; }
+        public double? FsrsDifficultyBefore { get; set; }
+        public double? FsrsDifficultyAfter { get; set; }
+        public double? FsrsStabilityBefore { get; set; }
+        public double? FsrsStabilityAfter { get; set; }
+        public double? FsrsPredictedRetrievability { get; set; }
+        public int? FsrsScheduledIntervalDays { get; set; }
+        [MaxLength(40)]
+        public string? FsrsParameterVersion { get; set; }
     }
 }

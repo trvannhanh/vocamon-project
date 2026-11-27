@@ -15,20 +15,20 @@ Mỗi `LearningSession` lưu một số nguyên `FlowVersion` tại thời đi�
 | Loại phiên (`SessionType`) | `FlowVersion` được gán khi tạo mới | Hằng số `QuestionFlowVersions` | Policy thực thi qua `QuestionFlowResolver` |
 |---|---|---|---|
 | **Learning** (Học mới) | **`5`** | `AdaptiveV5` | `AdaptiveLearningV5FlowPolicy` (6 stages) |
-| **Review** (Ôn tập) | **`2`** | `Current` | `ReviewQuestionFlowPolicy` (3 stages) |
+| **Review** (Ôn tập) | **`6`** | `ReviewV6` | `ReviewV6FlowPolicy` (3 stages, Dynamic Stage 0) |
 | Legacy fallback trên Entity | **`1`** | `Legacy` | `LegacyQuestionFlowPolicy` (4 stages) |
 
 ### Bảng so sánh nhanh qua các Version
 
-| Tiêu chí | v1 (`Legacy`) | v2 (`Current`) | v3 (`Adaptive`) | v4 (`AdaptiveWithSpeaking`) | v5 (`AdaptiveV5`) |
-|---|---|---|---|---|---|
-| **Hằng số** | `Legacy` (`1`) | `Current` (`2`) | `Adaptive` (`3`) | `AdaptiveWithSpeaking` (`4`) | `AdaptiveV5` (`5`) |
-| **IsVersioned()** | `false` | `true` | `true` | `true` | `true` |
-| **Tách Learning / Review** | Không (dùng chung 1 policy) | Có (`Learning`: 4, `Review`: 3) | `Learning`: 5, `Review`: fallback v2 (3) | `Learning`: 6, `Review`: fallback v2 (3) | `Learning`: 6, `Review`: fallback v2 (3) |
-| **Pre-Test đầu vào** | Không | Không | Đúng `<= 5s` hoàn thành ngay | Đúng `<= 5s` hoàn thành ngay | **Siết chặt**: `<= 5s` ➔ Stage 4 `Listening`; chậm/hint ➔ Stage 3 `FillInContext` |
-| **Thứ tự Scaffolding** | Tuyến tính (`+1 / -1`) | Tuyến tính (`+1 / -1`) | `FillInContext (2)` trước `MeaningFromWord (3)` | Như v3 + `Speaking (5)` | **`MeaningFromWord (2)` trước `FillInContext (3)`** |
-| **Che `Meaning` DTO** | Có gửi `Meaning` | Có gửi `Meaning` | Có gửi `Meaning` | Có gửi `Meaning` | **Ẩn `Meaning = null`** khi `MeaningFromWord` chưa reveal |
-| **Phát âm (`Speaking`)** | Không | Không | Không | Có (Stage 5, AI & retry 1 lần) | Có (Stage 5, AI & retry 1 lần) |
+| Tiêu chí | v1 (`Legacy`) | v2 (`Current`) | v3 (`Adaptive`) | v4 (`AdaptiveWithSpeaking`) | v5 (`AdaptiveV5`) | v6 (`ReviewV6`) |
+|---|---|---|---|---|---|---|
+| **Hằng số** | `Legacy` (`1`) | `Current` (`2`) | `Adaptive` (`3`) | `AdaptiveWithSpeaking` (`4`) | `AdaptiveV5` (`5`) | `ReviewV6` (`6`) |
+| **IsVersioned()** | `false` | `true` | `true` | `true` | `true` | `true` |
+| **Tách Learning / Review** | Không (dùng chung 1 policy) | Có (`Learning`: 4, `Review`: 3) | `Learning`: 5, `Review`: fallback v2 (3) | `Learning`: 6, `Review`: fallback v2 (3) | `Learning`: 6, `Review`: fallback v2 (3) | `Learning`: fallback v5 (6), `Review`: 3 (Dynamic Stage 0) |
+| **Pre-Test đầu vào** | Không | Không | Đúng `<= 5s` hoàn thành ngay | Đúng `<= 5s` hoàn thành ngay | **Siết chặt**: `<= 5s` ➔ Stage 4 `Listening`; chậm/hint ➔ Stage 3 `FillInContext` | `Review` Stage 0 chọn động (`FillInContext` / `WordFromMeaning` / `ListenAndType` / `SpeakWord`) & pin trên `SessionVocabulary` |
+| **Thứ tự Scaffolding** | Tuyến tính (`+1 / -1`) | Tuyến tính (`+1 / -1`) | `FillInContext (2)` trước `MeaningFromWord (3)` | Như v3 + `Speaking (5)` | **`MeaningFromWord (2)` trước `FillInContext (3)`** | `InitialRecall (0)` ➔ `Feedback Flashcard (1)` ➔ `CorrectiveRecall (2)` (chống trùng `Listening`) |
+| **Che `Meaning` DTO** | Có gửi `Meaning` | Có gửi `Meaning` | Có gửi `Meaning` | Có gửi `Meaning` | **Ẩn `Meaning = null`** khi `MeaningFromWord` chưa reveal | Ẩn `PronunciationUrl = null` ở Stage 0 `Speaking`, tắt cloze khi `WordFromMeaning` |
+| **Phát âm (`Speaking`)** | Không | Không | Không | Có (Stage 5, AI & retry 1 lần) | Có (Stage 5, AI & retry 1 lần) | Có ở Stage 0 `Review` (chấm điểm AI 85/75/pass, tắt retry tại chỗ để giữ sạch *Academic Truth*) |
 | **Interleaving Retry** | Tĩnh (`DefaultRetrySpacing = 2`) | Tĩnh (`2`) | Tĩnh (`2`) | Tĩnh (`2`) | **Dynamic Expanding** (`1 / 2 / 4` theo streak `AnswerRecord`) |
 | **`BonusChallenge` `WrongWord`** | Chấm thủ công | Chấm thủ công | Chấm thủ công | Chấm thủ công | **Tự động sinh** MCQ tương phản + chống farm |
 | **Fallback tắt nghe / nói** | Listening ➔ `RecallFromMeaning` | Listening ➔ `RecallFromMeaning` | Listening ➔ `RecallFromMeaning` | Listening ➔ `RecallFromMeaning`; Speaking ➔ `TypeInsteadOfSpeaking` | Như v4 |
@@ -258,6 +258,22 @@ flowchart TD
 
 ---
 
+### 3.6. Version 6 — `ReviewV6` (`FlowVersion = 6`, Mặc định `Review` hiện tại)
+
+- **Policy (`Review`)**: [`ReviewV6FlowPolicy`](../WordSoul.Application/Learning/QuestionFlow/ReviewV6FlowPolicy.cs) (`TotalStages = 3`, kết hợp [`ReviewModalitySelector`](../WordSoul.Application/Learning/QuestionFlow/ReviewModalitySelector.cs)).
+- **Policy (`Learning`)**: Fallback về `AdaptiveLearningV5FlowPolicy` (`TotalStages = 6`).
+- **Luồng chọn phương thức Stage 0 (`InitialRecall`) lúc tạo phiên (`CreateReviewingSessionAsync`)**:
+  1. Từ trưởng thành (`Interval >= SrsMasteredIntervalDays (21)` && `Repetition >= 3`): ưu tiên `SpeakWord` (nếu Speech provider khả dụng & không cooldown), fallback `ListenAndType`, cuối cùng `FillInContext` / `WordFromMeaning`.
+  2. Từ trung bình (`Repetition >= 2` && `Interval >= SrsInitialInterval2 (6)`): ưu tiên `ListenAndType` (nếu có audio & không cooldown), fallback `FillInContext` / `WordFromMeaning`.
+  3. Từ mới / relearning: `FillInContext` (khi `Description` chứa từ) hoặc `WordFromMeaning`.
+  4. Pin cố định `SessionVocabulary.InitialQuestionType` & `InitialVariant` xuống DB để F5 / reload / replay idempotency không đổi dạng đề.
+- **Bảo toàn *Academic Truth* & chống trùng ở Stage 2**:
+  - Stage 0 `Speaking` ẩn `PronunciationUrl = null` (chỉ hiện chữ + IPA, tắt nghe mẫu trước khi nói) và tắt retry tại chỗ cho `NearMiss` (`AllowImmediateRetry = false`), ghi nhận thẳng *Soft Lapse* (`Grade = 2`) rồi chuyển qua Stage 1 (`Feedback` Flashcard).
+  - `InitialRecallGradingPolicy` (Version `3`) + `InitialRecallRecorder` hỗ trợ payload `speaking:p=...;a=...;f=...;c=...` để chấm điểm phát âm (`>= 85` crisp ➔ Grade `5`, `>= 75` ➔ Grade `4`, pass ➔ Grade `3`) không phụ thuộc ngưỡng thời gian gõ phím.
+  - Stage 2 (`CorrectiveRecall`) đổi sang `FillInContext` nếu Stage 0 là `Listening`, tránh lặp lại `Listening ➔ Flashcard ➔ Listening`.
+
+---
+
 ## 4. Cơ chế Bổ trợ Xuyên suốt Phiên học
 
 ### 4.1. Đánh giá Đáp án Text & Sửa sai tại chỗ (`AnswerEvaluator` & `LevenshteinDistance`)
@@ -367,16 +383,11 @@ Bảng tổng hợp các vấn đề tâm lý học nhận thức ở `v1–v4` 
 
 Các hạng mục cần thiết kế mở rộng schema / hợp đồng M04 trước khi triển khai:
 
-1. **Dynamic Review Modality (Nâng cấp luồng `Review`)**:
-   - Chọn động Stage 0 (`InitialRecall`) theo `Interval` / `Repetition`: `Interval` thấp (`FillInContext` / `WordFromMeaning`) ➔ trung bình (`ListenAndType`) ➔ cao (`SpeakWord`).
-   - *Ràng buộc kỹ thuật bắt buộc*:
-     - Pin `InitialQuestionType` / `InitialVariant` trên `SessionVocabulary` lúc tạo phiên Review (tránh đổi đề khi F5).
-     - Điều chỉnh Stage 2 (`CorrectiveRecall`) tránh trùng `Listening` nếu Stage 0 đã là `ListenAndType`.
-     - Hiệu chỉnh `InitialRecallGradingPolicy` (ngưỡng `5s`/`10s` không phù hợp với thao tác ghi âm `Speaking`) và tắt retry `NearMiss` tại Stage 0 `Review` để bảo toàn bằng chứng gợi nhớ đầu.
-     - Mở rộng điều kiện `session.FlowVersion == QuestionFlowVersions.Current` trong `InitialRecallRecorder`.
+1. **Dynamic Review Modality (`FlowVersion = 6`, `ReviewV6`) — `[Đã triển khai ở LRN-115]`**:
+   - Đã hoàn thành [`ReviewModalitySelector.cs`](../WordSoul.Application/Learning/QuestionFlow/ReviewModalitySelector.cs), [`ReviewV6FlowPolicy.cs`](../WordSoul.Application/Learning/QuestionFlow/ReviewV6FlowPolicy.cs), pin `InitialQuestionType`/`InitialVariant` trên `SessionVocabulary`, mở rộng `InitialRecallGradingPolicy` (`Version = 3`) & `InitialRecallRecorder`, tắt `PronunciationUrl` / retry `NearMiss` ở Stage 0 `Speaking`, và đồng bộ badge Stage 0/2 trên `GameScreen.tsx`.
 2. **Variable Context (Đa câu ví dụ luân phiên)**:
    - `Vocabulary` hiện mới lưu 1 `Description` và 1 `ExampleSentence` (`VocabularyVariant` dùng cho biến thể đáp án từ). Cần bổ sung bảng câu ví dụ nhiều ngữ cảnh (2–3 câu/từ) kèm audio TTS cache để chống ghi nhớ vẹt theo ngữ cảnh (*Context-Dependent Memory*).
-3. **Chuyển SM-2 sang FSRS (Free Spaced Repetition Scheduler)**:
-   - Nhờ `VocabularyReviewHistory` và `UserVocabularyProgress` của v2 đã tách sạch bằng chứng `InitialRecall`, hệ thống đã sẵn dữ liệu chuẩn để huấn luyện/đối chứng A-B **FSRS** (*Difficulty, Stability, Retrievability*) song song với `SRSAlgorithm` & `SrsPolicyRecoveryPolicy`.
+3. **Chuyển SM-2 sang FSRS (Free Spaced Repetition Scheduler) — `[Đã hoàn thành Pha 2A ở LRN-118]`**:
+   - Đã triển khai FSRS-5 Shadow Mode (`FsrsAlgorithm`, 19 weights mặc định `fsrs-5-default-19`, cột `LastReviewedAt`, `Difficulty`, `Stability`, `Retrievability` và telemetry `VocabularyReviewHistory.Fsrs*`) song song cùng SM-2. Xem chi tiết tại [SRS_MEMORY_LIFECYCLE.md](./SRS_MEMORY_LIFECYCLE.md).
 4. **Generative Learning (Đặt câu ngắn AI chấm)**:
    - Tách thành chế độ luyện nâng cao cho từ đã `MemoryState = "Mastered"` thay vì đưa vào vòng phiên học nhanh để tránh chi phí AI và độ trễ.

@@ -63,7 +63,9 @@
     "speaking_label": "Luyện phát âm",
     "speaking_instruction": "Đọc to và rõ ràng từ bên trên vào micro",
     "speaking_play_sample": "🔊 Nghe mẫu",
-    "recall_without_speaking_label": "Gõ từ thay câu phát âm"
+    "recall_without_speaking_label": "Gõ từ thay câu phát âm",
+    "initial_recall_speaking_label": "Kiểm tra trí nhớ · Phát âm",
+    "initial_recall_listening_label": "Kiểm tra trí nhớ · Nghe & Gõ"
   },
   "answer": {
     "session_completed": "Hoàn thành phiên học.",

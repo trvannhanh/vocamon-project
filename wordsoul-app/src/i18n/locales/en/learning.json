@@ -63,7 +63,9 @@
     "speaking_label": "Speak & Pronounce",
     "speaking_instruction": "Read the word aloud clearly into your microphone",
     "speaking_play_sample": "🔊 Listen Sample",
-    "recall_without_speaking_label": "Type Word (Speaking Paused)"
+    "recall_without_speaking_label": "Type Word (Speaking Paused)",
+    "initial_recall_speaking_label": "Memory Check · Speaking",
+    "initial_recall_listening_label": "Memory Check · Listening"
   },
   "answer": {
     "session_completed": "Study session complete.",

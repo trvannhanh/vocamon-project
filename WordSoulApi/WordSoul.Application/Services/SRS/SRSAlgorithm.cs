@@ -189,7 +189,8 @@ namespace WordSoul.Application.Services.SRS
         }
 
         /// <summary>
-        /// Resolves the most accurate anchor timestamp for elapsed-time forgetting calculations without schema changes.
+        /// Resolves the most accurate anchor timestamp for elapsed-time forgetting calculations.
+        /// Prefers explicit LastReviewedAt when available, then falls back to review history or schedule metadata.
         /// </summary>
         public static DateTime ResolveEffectiveLastReviewUtc(
             DateTime nextReviewTimeUtc,
@@ -197,8 +198,12 @@ namespace WordSoul.Application.Services.SRS
             DateTime? firstLearnedAtUtc,
             DateTime lastUpdatedUtc,
             DateTime? latestHistoryReviewTimeUtc,
-            DateTime asOfUtc)
+            DateTime asOfUtc,
+            DateTime? explicitLastReviewedAtUtc = null)
         {
+            if (explicitLastReviewedAtUtc.HasValue && explicitLastReviewedAtUtc.Value <= asOfUtc)
+                return explicitLastReviewedAtUtc.Value;
+
             if (latestHistoryReviewTimeUtc.HasValue && latestHistoryReviewTimeUtc.Value <= asOfUtc)
                 return latestHistoryReviewTimeUtc.Value;
 

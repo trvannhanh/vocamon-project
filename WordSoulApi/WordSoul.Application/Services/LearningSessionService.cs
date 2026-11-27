@@ -59,6 +59,7 @@ namespace WordSoul.Application.Services
         private readonly ISpeechProviderGuard? _speechProviderGuard;
         private readonly PronunciationOptions? _pronunciationOptions;
         private readonly ReviewQueueHandoffPolicy _reviewQueueHandoffPolicy;
+        private readonly ReviewModalitySelector _reviewModalitySelector;
 
         /// <summary>
         /// Khởi tạo LearningSessionService.
@@ -83,7 +84,8 @@ namespace WordSoul.Application.Services
             IPronunciationAssessmentProvider? pronunciationProvider = null,
             ISpeechProviderGuard? speechProviderGuard = null,
             IOptions<PronunciationOptions>? pronunciationOptions = null,
-            ReviewQueueHandoffPolicy? reviewQueueHandoffPolicy = null)
+            ReviewQueueHandoffPolicy? reviewQueueHandoffPolicy = null,
+            ReviewModalitySelector? reviewModalitySelector = null)
         {
             _uow = uow;
             _logger = logger;
@@ -105,6 +107,7 @@ namespace WordSoul.Application.Services
             _speechProviderGuard = speechProviderGuard;
             _pronunciationOptions = pronunciationOptions?.Value;
             _reviewQueueHandoffPolicy = reviewQueueHandoffPolicy ?? new ReviewQueueHandoffPolicy();
+            _reviewModalitySelector = reviewModalitySelector ?? new ReviewModalitySelector();
         }
 
         // ------------------------------------CREATE-----------------------------------------
@@ -332,7 +335,55 @@ namespace WordSoul.Application.Services
                 .Select(id => vocabulariesById[id])
                 .ToList();
 
-            return await CreateSessionAsync(userId, null, SessionType.Review, vocabularies, null, null, null, ct);
+            var user = _uow.User is null
+                ? null
+                : await _uow.User.GetUserByIdAsync(userId, ct);
+            var utcNow = _timeProvider.UtcNow;
+            var listeningAvailable = !IsListeningCooldownActive(user, utcNow);
+            var speakingAvailable = _pronunciationProvider is not null
+                && !IsSpeakingCooldownActive(user, utcNow)
+                && !IsSpeakingDisabledByServer();
+
+            var progressByVocabId = _uow.UserVocabularyProgress is null
+                ? new Dictionary<int, UserVocabularyProgress>()
+                : (await _uow.UserVocabularyProgress.GetAllUserVocabularyProgressByUserAsync(userId, ct))
+                    .GroupBy(p => p.VocabularyId)
+                    .ToDictionary(g => g.Key, g => g.First());
+
+            var configuredSecondInterval = _sysConfig is null
+                ? SrsAlgorithmSettings.Default.SecondIntervalDays
+                : await _sysConfig.GetValueAsync(
+                    SrsAlgorithmSettings.SecondIntervalKey,
+                    SrsAlgorithmSettings.Default.SecondIntervalDays,
+                    ct);
+            var secondIntervalDays = configuredSecondInterval > 0
+                ? configuredSecondInterval
+                : SrsAlgorithmSettings.Default.SecondIntervalDays;
+
+            var configuredMasteredInterval = _sysConfig is null
+                ? SrsAlgorithmSettings.Default.MasteredIntervalDays
+                : await _sysConfig.GetValueAsync(
+                    SrsAlgorithmSettings.MasteredIntervalKey,
+                    SrsAlgorithmSettings.Default.MasteredIntervalDays,
+                    ct);
+            var masteredIntervalDays = Math.Max(
+                secondIntervalDays,
+                configuredMasteredInterval > 0
+                    ? configuredMasteredInterval
+                    : SrsAlgorithmSettings.Default.MasteredIntervalDays);
+
+            var initialReviewModalities = vocabularies.ToDictionary(
+                v => v.Id,
+                v => _reviewModalitySelector.SelectInitialRecallModality(
+                    progressByVocabId.GetValueOrDefault(v.Id),
+                    v,
+                    speakingAvailable,
+                    listeningAvailable,
+                    secondIntervalDays,
+                    masteredIntervalDays));
+
+            return await CreateSessionAsync(
+                userId, null, SessionType.Review, vocabularies, null, null, null, ct, initialReviewModalities);
         }
 
         private static void ValidateLearningIdentifiers(int userId, int setId)
@@ -534,7 +585,8 @@ namespace WordSoul.Application.Services
             int? petId, // Id pet (nếu có)
             double? catchRate, // Tỷ lệ bắt pet (nếu có)
             PetRewardSelection? rewardSelection,
-            CancellationToken ct)
+            CancellationToken ct,
+            IReadOnlyDictionary<int, (QuestionType QuestionType, QuestionVariant Variant)>? initialReviewModalities = null)
         {
             var petBuff = await _petBuffService.GetActivePetBuffAsync(userId, ct);
             var contextCreatedAtUtc = _timeProvider.UtcNow;
@@ -563,18 +615,29 @@ namespace WordSoul.Application.Services
                 Type = type,
                 FlowVersion = type == SessionType.Learning
                     ? QuestionFlowVersions.AdaptiveV5
-                    : QuestionFlowVersions.Current,
+                    : QuestionFlowVersions.ReviewV6,
                 StartTime = contextCreatedAtUtc,
                 EndTime = sessionWindowExpiresAtUtc,
                 IsCompleted = false,
-                SessionVocabularies = vocabularies.Select((v, index) => new SessionVocabulary
+                SessionVocabularies = vocabularies.Select((v, index) =>
                 {
-                    VocabularyId = v.Id,
-                    Order = index + 1,
-                    CurrentStageIndex = 0,
-                    IsCompleted = false,
-                    ContentSnapshotJson = CreateContentSnapshot(v).Serialize(),
-                    ContentRevisionDigest = CreateContentSnapshot(v).Digest()
+                    var pinnedModality = type == SessionType.Review
+                        && initialReviewModalities != null
+                        && initialReviewModalities.TryGetValue(v.Id, out var modality)
+                            ? modality
+                            : ((QuestionType QuestionType, QuestionVariant Variant)?)null;
+
+                    return new SessionVocabulary
+                    {
+                        VocabularyId = v.Id,
+                        Order = index + 1,
+                        CurrentStageIndex = 0,
+                        IsCompleted = false,
+                        InitialQuestionType = pinnedModality?.QuestionType,
+                        InitialVariant = pinnedModality?.Variant,
+                        ContentSnapshotJson = CreateContentSnapshot(v).Serialize(),
+                        ContentRevisionDigest = CreateContentSnapshot(v).Digest()
+                    };
                 }).ToList(),
                 PetId = petId,
                 BuffPetId = petBuff?.PetId,
@@ -881,14 +944,15 @@ namespace WordSoul.Application.Services
                 var vocab = GetPinnedVocabulary(sv);
                 if (vocab == null) continue;
 
-                var baseStep = flowPolicy.GetStep(sv.CurrentStageIndex);
+                var baseStep = flowPolicy.GetStep(sv.CurrentStageIndex, sv);
                 var flowStep = ResolveEffectiveFlowStep(baseStep, isListeningMuted, isSpeakingMuted);
                 questions.Add(CreateQuizQuestionDto(
                     vocab,
                     flowStep,
                     allWords,
                     allMeanings,
-                    flowStep.IsRemediation));
+                    flowStep.IsRemediation,
+                    session.FlowVersion));
             }
 
             // Lấy lịch sử AnswerRecord trong session để điều phối interleaving và contrast bonus
@@ -974,7 +1038,8 @@ namespace WordSoul.Application.Services
             FlowStep flowStep,
             List<string> allWords,
             List<string> allMeanings,
-            bool isRetry)
+            bool isRetry,
+            int flowVersion = QuestionFlowVersions.Current)
         {
             var type = flowStep.QuestionType;
             var variant = flowStep.Variant;
@@ -1005,7 +1070,8 @@ namespace WordSoul.Application.Services
             }
             else if (type == QuestionType.FillInBlank)
             {
-                if (!string.IsNullOrWhiteSpace(vocab.Description) &&
+                if (!(flowVersion >= QuestionFlowVersions.ReviewV6 && variant == QuestionVariant.WordFromMeaning) &&
+                    !string.IsNullOrWhiteSpace(vocab.Description) &&
                     vocab.Description.Contains(word, StringComparison.OrdinalIgnoreCase))
                 {
                     questionPrompt = BuildContextSentence(vocab.Description, word);
@@ -1015,6 +1081,8 @@ namespace WordSoul.Application.Services
             var revealsAnswer = flowStep.RevealsAnswer;
             var showsPromptWord = revealsAnswer || type == QuestionType.Speaking;
             var hidesMeaning = !revealsAnswer && variant == QuestionVariant.MeaningFromWord;
+            var hideSpeakingSampleAudio =
+                type == QuestionType.Speaking && flowStep.Phase == QuestionPhase.InitialRecall;
             string? hintText = variant switch
             {
                 QuestionVariant.FillWithFirstLetter => BuildFirstLetterHint(word),
@@ -1032,7 +1100,8 @@ namespace WordSoul.Application.Services
                 Meaning = hidesMeaning ? null : vocab.Meaning,
                 Pronunciation = showsPromptWord ? vocab.Pronunciation : null,
                 PronunciationUrl =
-                    type is QuestionType.Listening or QuestionType.Speaking || revealsAnswer
+                    !hideSpeakingSampleAudio &&
+                    (type is QuestionType.Listening or QuestionType.Speaking || revealsAnswer)
                         ? vocab.PronunciationUrl
                         : null,
                 ImageUrl = vocab.ImageUrl,
@@ -1819,7 +1888,8 @@ namespace WordSoul.Application.Services
                     session.Type,
                     session.FlowVersion);
                 var baseStep = flowPolicy.GetStep(
-                    sessionVocab.CurrentStageIndex);
+                    sessionVocab.CurrentStageIndex,
+                    sessionVocab);
                 var user = _uow.User is null
                     ? null
                     : await _uow.User.GetUserByIdAsync(userId, ct);
@@ -2005,7 +2075,9 @@ namespace WordSoul.Application.Services
             var flowPolicy = _questionFlowResolver.Resolve(
                 preCheckSession.Type,
                 preCheckSession.FlowVersion);
-            var baseStep = flowPolicy.GetStep(preCheckSessionVocab.CurrentStageIndex);
+            var baseStep = flowPolicy.GetStep(
+                preCheckSessionVocab.CurrentStageIndex,
+                preCheckSessionVocab);
             if (baseStep.QuestionType != QuestionType.Speaking)
                 throw new InvalidOperationException(
                     $"Question type mismatch. Expected {baseStep.QuestionType}, received {QuestionType.Speaking}.");
@@ -2067,6 +2139,8 @@ namespace WordSoul.Application.Services
             var isPass = scoreDecision.OverallScore >= passScoreThreshold
                 && scoreDecision.Classification != PronunciationFeedbackPolicy.Substandard;
 
+            var allowSpeakingNearMissRetry =
+                preCheckSession.Type == SessionType.Learning || baseStep.IsRemediation;
             AnswerVerdict verdict;
             bool isNearMissRetry;
             if (isPass)
@@ -2078,7 +2152,7 @@ namespace WordSoul.Application.Services
                 && trailingNearMissCount == 0)
             {
                 verdict = new AnswerVerdict(AnswerOutcome.NearMiss, AcademicCorrect: false, null, null);
-                isNearMissRetry = true;
+                isNearMissRetry = allowSpeakingNearMissRetry;
             }
             else
             {
@@ -2091,7 +2165,7 @@ namespace WordSoul.Application.Services
                 Math.Round(providerOutput.AccuracyScore, 1),
                 Math.Round(providerOutput.FluencyScore, 1),
                 Math.Round(providerOutput.CompletenessScore, 1));
-            var storedAnswerPayload = FormatSpeakingAnswerPayload(speakingScores);
+            var storedAnswerPayload = speakingScores.Format();
             var feedbackHint = BuildSpeakingFeedbackHint(
                 verdict.Outcome,
                 speakingScores.PronunciationScore,
@@ -2130,7 +2204,7 @@ namespace WordSoul.Application.Services
                     throw new InvalidOperationException("Vocabulary is already completed in this session.");
 
                 var txFlowPolicy = _questionFlowResolver.Resolve(session.Type, session.FlowVersion);
-                var txStep = txFlowPolicy.GetStep(sessionVocab.CurrentStageIndex);
+                var txStep = txFlowPolicy.GetStep(sessionVocab.CurrentStageIndex, sessionVocab);
                 if (txStep.QuestionType != QuestionType.Speaking)
                     throw new InvalidOperationException(
                         $"Question type mismatch. Expected {txStep.QuestionType}, received {QuestionType.Speaking}.");
@@ -2539,6 +2613,14 @@ namespace WordSoul.Application.Services
                     IntervalAfter = srsResult.NewInterval,
                     NextReviewBefore = srsResult.OldNextReviewDate,
                     NextReviewAfter = srsResult.NextReviewDate,
+                    FsrsRating = srsResult.FsrsShadow?.Rating,
+                    FsrsDifficultyBefore = srsResult.FsrsShadow?.DifficultyBefore,
+                    FsrsDifficultyAfter = srsResult.FsrsShadow?.DifficultyAfter,
+                    FsrsStabilityBefore = srsResult.FsrsShadow?.StabilityBefore,
+                    FsrsStabilityAfter = srsResult.FsrsShadow?.StabilityAfter,
+                    FsrsPredictedRetrievability = srsResult.FsrsShadow?.PredictedRetrievability,
+                    FsrsScheduledIntervalDays = srsResult.FsrsShadow?.ScheduledIntervalDays,
+                    FsrsParameterVersion = srsResult.FsrsShadow?.ParameterVersion,
                 };
 
                 await _uow.VocabularyReviewHistory.CreateReviewHistoryAsync(reviewHistory, ct);
@@ -2698,9 +2780,10 @@ namespace WordSoul.Application.Services
                 : null;
 
             var speakingScores = questionType == QuestionType.Speaking
-                ? TryParseSpeakingAnswerPayload(existingAnswer.Answer)
+                ? SpeakingScoreSnapshot.TryParse(existingAnswer.Answer)
                 : null;
-            var isNearMissRetry = existingAnswer.Outcome == AnswerOutcome.NearMiss;
+            var isNearMissRetry = existingAnswer.Outcome == AnswerOutcome.NearMiss
+                && existingAnswer.StageIndexBefore == existingAnswer.ResultingLevel;
 
             return new SubmitAnswerResponseDto
             {
@@ -2810,12 +2893,6 @@ namespace WordSoul.Application.Services
             QuestionVariant variant = QuestionVariant.WordFromMeaning) =>
             AnswerEvaluator.Evaluate(questionType, answer, targetText, sessionCandidates, variant);
 
-        private sealed record SpeakingScoreSnapshot(
-            double PronunciationScore,
-            double AccuracyScore,
-            double FluencyScore,
-            double CompletenessScore);
-
         private static int CountTrailingNearMissAtStage(
             IReadOnlyList<AnswerRecord> attempts,
             int stageIndex)
@@ -2831,36 +2908,6 @@ namespace WordSoul.Application.Services
             return count;
         }
 
-        private static string FormatSpeakingAnswerPayload(SpeakingScoreSnapshot scores) =>
-            string.Create(
-                CultureInfo.InvariantCulture,
-                $"speaking:p={scores.PronunciationScore:0.#};a={scores.AccuracyScore:0.#};f={scores.FluencyScore:0.#};c={scores.CompletenessScore:0.#}");
-
-        private static SpeakingScoreSnapshot? TryParseSpeakingAnswerPayload(string? answer)
-        {
-            if (string.IsNullOrWhiteSpace(answer) || !answer.StartsWith("speaking:", StringComparison.OrdinalIgnoreCase))
-                return null;
-
-            double? p = null, a = null, f = null, c = null;
-            foreach (var part in answer["speaking:".Length..].Split(';', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var kv = part.Split('=', 2);
-                if (kv.Length != 2 || !double.TryParse(kv[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed))
-                    continue;
-                switch (kv[0])
-                {
-                    case "p": p = parsed; break;
-                    case "a": a = parsed; break;
-                    case "f": f = parsed; break;
-                    case "c": c = parsed; break;
-                }
-            }
-
-            return p.HasValue && a.HasValue && f.HasValue && c.HasValue
-                ? new SpeakingScoreSnapshot(p.Value, a.Value, f.Value, c.Value)
-                : null;
-        }
-
         private static string? BuildSpeakingFeedbackHint(
             AnswerOutcome? outcome,
             double? score,
@@ -2873,6 +2920,9 @@ namespace WordSoul.Application.Services
                 AnswerOutcome.NearMiss when isNearMissRetry => rounded is null
                     ? "Phát âm gần đạt. Hãy nói rõ hơn và thử lại ngay!"
                     : $"Phát âm gần đạt ({rounded}). Hãy nói rõ hơn và thử lại ngay!",
+                AnswerOutcome.NearMiss => rounded is null
+                    ? "Phát âm gần đạt (tính Soft Lapse). Hãy nghe mẫu lại và củng cố nhé!"
+                    : $"Phát âm gần đạt ({rounded}). Hãy nghe mẫu lại và củng cố nhé!",
                 AnswerOutcome.Forgotten => rounded is null
                     ? "Phát âm chưa đạt. Hãy nghe mẫu lại và củng cố nhé!"
                     : $"Điểm phát âm: {rounded}. Hãy nghe mẫu lại và củng cố nhé!",

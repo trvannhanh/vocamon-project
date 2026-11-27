@@ -1,3 +1,5 @@
+using WordSoul.Domain.Entities;
+
 namespace WordSoul.Application.Learning.QuestionFlow;
 
 public interface IQuestionFlowPolicy
@@ -6,6 +8,9 @@ public interface IQuestionFlowPolicy
     int TotalStages { get; }
 
     FlowStep GetStep(int stageIndex);
+
+    FlowStep GetStep(int stageIndex, SessionVocabulary sessionVocabulary) =>
+        GetStep(stageIndex);
 
     FlowTransition Evaluate(
         int stageIndex,

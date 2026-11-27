@@ -51,7 +51,8 @@ namespace WordSoul.IntegrationTests.Services
                 _srsAlgorithm,
                 NullLogger<SRSService>.Instance,
                 _timeProvider,
-                new FakeSrsAlgorithmSettingsProvider()
+                new FakeSrsAlgorithmSettingsProvider(),
+                fsrsAlgorithm: new FsrsAlgorithm()
             );
 
             return new LearningSessionService(
@@ -934,7 +935,8 @@ namespace WordSoul.IntegrationTests.Services
                 new ReviewQuestionFlowPolicy(),
                 new AdaptiveLearningFlowPolicy(),
                 new AdaptiveSpeakingLearningFlowPolicy(),
-                new AdaptiveLearningV5FlowPolicy());
+                new AdaptiveLearningV5FlowPolicy(),
+                new ReviewV6FlowPolicy());
 
         private static IInitialRecallRecorder CreateInitialRecallRecorder() =>
             new InitialRecallRecorder(new InitialRecallGradingPolicy());
@@ -1552,6 +1554,271 @@ namespace WordSoul.IntegrationTests.Services
             response.IsCorrect.Should().BeFalse();
             response.CatchRate.Should().BeLessThan(0.50);
             response.AppliedPetEffects.Should().BeEmpty();
+        }
+
+        [Fact]
+        [Trait("Suite", "M03CrossFunctional")]
+        [Trait("Suite", "M04CrossFunctional")]
+        public async Task CreateReviewingSession_ReviewV6_PinsModalitiesByMaturityAndPersistsFsrsShadowMetrics()
+        {
+            var user = await _dataBuilder.CreateUserAsync("review_v6_learner");
+
+            var wEarly = await _dataBuilder.CreateVocabularyAsync("brisk", "nhanh nhen");
+            wEarly.Description = "Move at a brisk pace before noon.";
+            wEarly.PronunciationUrl = "https://cdn.example/brisk.mp3";
+
+            var wInter = await _dataBuilder.CreateVocabularyAsync("lucid", "ro rang");
+            wInter.Description = "She gave a lucid explanation.";
+            wInter.PronunciationUrl = "https://cdn.example/lucid.mp3";
+
+            var wMature = await _dataBuilder.CreateVocabularyAsync("serene", "thanh binh");
+            wMature.Description = "The morning was serene.";
+            wMature.PronunciationUrl = "https://cdn.example/serene.mp3";
+
+            var pEarly = new UserVocabularyProgress
+            {
+                UserId = user.Id,
+                VocabularyId = wEarly.Id,
+                EasinessFactor = 2.5,
+                Interval = 2,
+                Repetition = 1,
+                MemoryState = "Learning",
+                FirstLearnedAt = _timeProvider.UtcNow.AddDays(-5),
+                LastReviewedAt = _timeProvider.UtcNow.AddDays(-3),
+                NextReviewTime = _timeProvider.UtcNow.AddDays(-1)
+            };
+            var pInter = new UserVocabularyProgress
+            {
+                UserId = user.Id,
+                VocabularyId = wInter.Id,
+                EasinessFactor = 2.5,
+                Interval = 8,
+                Repetition = 2,
+                MemoryState = "Review",
+                FirstLearnedAt = _timeProvider.UtcNow.AddDays(-18),
+                LastReviewedAt = _timeProvider.UtcNow.AddDays(-10),
+                NextReviewTime = _timeProvider.UtcNow.AddDays(-2),
+                Difficulty = 4.9,
+                Stability = 8.0
+            };
+            var pMature = new UserVocabularyProgress
+            {
+                UserId = user.Id,
+                VocabularyId = wMature.Id,
+                EasinessFactor = 2.6,
+                Interval = 30,
+                Repetition = 5,
+                MemoryState = "Mastered",
+                FirstLearnedAt = _timeProvider.UtcNow.AddDays(-65),
+                LastReviewedAt = _timeProvider.UtcNow.AddDays(-35),
+                NextReviewTime = _timeProvider.UtcNow.AddDays(-5),
+                Difficulty = 3.8,
+                Stability = 28.0
+            };
+            _context.UserVocabularyProgresses.AddRange(pEarly, pInter, pMature);
+            await _context.SaveChangesAsync();
+
+            var service = CreateService(
+                pronunciationProvider: new FakePronunciationAssessmentProvider(),
+                pronunciationOptions: Options.Create(new PronunciationOptions { Enabled = true }));
+
+            var sessionDto = await service.CreateReviewingSessionAsync(user.Id);
+            var persistedSession = await _context.LearningSessions
+                .AsNoTracking()
+                .SingleAsync(s => s.Id == sessionDto.Id);
+            persistedSession.FlowVersion.Should().Be(QuestionFlowVersions.ReviewV6);
+
+            var pinned = await _context.SessionVocabularies
+                .AsNoTracking()
+                .Where(sv => sv.LearningSessionId == sessionDto.Id)
+                .ToDictionaryAsync(sv => sv.VocabularyId);
+
+            pinned[wEarly.Id].InitialQuestionType.Should().Be(QuestionType.FillInBlank);
+            pinned[wEarly.Id].InitialVariant.Should().Be(QuestionVariant.FillInContext);
+            pinned[wInter.Id].InitialQuestionType.Should().Be(QuestionType.Listening);
+            pinned[wInter.Id].InitialVariant.Should().Be(QuestionVariant.ListenAndType);
+            pinned[wMature.Id].InitialQuestionType.Should().Be(QuestionType.Speaking);
+            pinned[wMature.Id].InitialVariant.Should().Be(QuestionVariant.SpeakWord);
+
+            // F5 reload yields identical questions and hides sample audio on Stage 0 Speaking
+            var batch1 = (await service.GetSessionQuestionsAsync(user.Id, sessionDto.Id)).ToList();
+            var batch2 = (await service.GetSessionQuestionsAsync(user.Id, sessionDto.Id)).ToList();
+            batch2.Select(q => (q.VocabularyId, q.QuestionType, q.Variant, q.Phase))
+                .Should().Equal(batch1.Select(q => (q.VocabularyId, q.QuestionType, q.Variant, q.Phase)));
+
+            var qSpeak = batch1.Single(q => q.VocabularyId == wMature.Id);
+            qSpeak.QuestionType.Should().Be(QuestionType.Speaking);
+            qSpeak.Phase.Should().Be(QuestionPhase.InitialRecall);
+            qSpeak.PronunciationUrl.Should().BeNull();
+
+            var qListen = batch1.Single(q => q.VocabularyId == wInter.Id);
+            qListen.QuestionType.Should().Be(QuestionType.Listening);
+            qListen.PronunciationUrl.Should().Be("https://cdn.example/lucid.mp3");
+
+            // Failing Listening at Stage 0 records FSRS shadow history & transitions Stage 0 -> 1 -> 2 FillInContext
+            var failListen = await service.SubmitAnswerAsync(user.Id, sessionDto.Id, new SubmitAnswerRequestDto
+            {
+                SubmissionId = Guid.NewGuid(),
+                VocabularyId = wInter.Id,
+                QuestionType = QuestionType.Listening,
+                Variant = QuestionVariant.ListenAndType,
+                Answer = "completelywrong",
+                ResponseTimeSeconds = 3.5,
+                HintCount = 0
+            });
+            failListen.IsCorrect.Should().BeFalse();
+            failListen.NewStageIndex.Should().Be(1);
+
+            var history = await _context.VocabularyReviewHistories
+                .AsNoTracking()
+                .SingleAsync(h => h.VocabularyId == wInter.Id);
+            history.FsrsRating.Should().Be(1);
+            history.FsrsParameterVersion.Should().Be(FsrsAlgorithm.DefaultParameterVersion);
+            history.FsrsDifficultyAfter.Should().NotBeNull();
+            history.FsrsStabilityAfter.Should().BeGreaterThan(0);
+            history.FsrsPredictedRetrievability.Should().NotBeNull();
+            history.FsrsScheduledIntervalDays.Should().BeGreaterThanOrEqualTo(0);
+
+            var updatedInter = await _context.UserVocabularyProgresses
+                .AsNoTracking()
+                .SingleAsync(p => p.UserId == user.Id && p.VocabularyId == wInter.Id);
+            updatedInter.LastReviewedAt.Should().Be(_timeProvider.UtcNow);
+            updatedInter.Difficulty.Should().Be(history.FsrsDifficultyAfter);
+            updatedInter.Stability.Should().Be(history.FsrsStabilityAfter);
+
+            // Advance Stage 1 Flashcard -> Stage 2 CorrectiveRecall must NOT repeat Listening
+            await service.SubmitAnswerAsync(user.Id, sessionDto.Id, new SubmitAnswerRequestDto
+            {
+                SubmissionId = Guid.NewGuid(),
+                VocabularyId = wInter.Id,
+                QuestionType = QuestionType.Flashcard,
+                Variant = QuestionVariant.StandardFlashcard,
+                Answer = "lucid",
+                ResponseTimeSeconds = 1.0,
+                HintCount = 0
+            });
+
+            var correctiveBatch = (await service.GetSessionQuestionsAsync(user.Id, sessionDto.Id)).ToList();
+            var qInterStage2 = correctiveBatch.Single(q => q.VocabularyId == wInter.Id);
+            qInterStage2.Phase.Should().Be(QuestionPhase.CorrectiveRecall);
+            qInterStage2.QuestionType.Should().Be(QuestionType.FillInBlank);
+            qInterStage2.Variant.Should().Be(QuestionVariant.FillInContext);
+        }
+
+        [Fact]
+        [Trait("Suite", "M03CrossFunctional")]
+        [Trait("Suite", "M04CrossFunctional")]
+        public async Task SubmitSpeakingAnswerAsync_ReviewV6Stage0NeedsPractice_PersistsSoftLapseGrade2AndFsrsAgain()
+        {
+            var user = await _dataBuilder.CreateUserAsync("review_v6_speak_user");
+            var vocab = await _dataBuilder.CreateVocabularyAsync("serene", "thanh binh");
+            vocab.Description = "The lake is serene.";
+            vocab.PronunciationUrl = "https://cdn.example/serene.mp3";
+
+            _context.UserVocabularyProgresses.Add(new UserVocabularyProgress
+            {
+                UserId = user.Id,
+                VocabularyId = vocab.Id,
+                EasinessFactor = 2.6,
+                Interval = 30,
+                Repetition = 5,
+                MemoryState = "Mastered",
+                FirstLearnedAt = _timeProvider.UtcNow.AddDays(-60),
+                LastReviewedAt = _timeProvider.UtcNow.AddDays(-35),
+                NextReviewTime = _timeProvider.UtcNow.AddDays(-5),
+                Difficulty = 4.0,
+                Stability = 25.0
+            });
+            await _context.SaveChangesAsync();
+
+            var service = CreateService(
+                pronunciationProvider: new FixedScorePronunciationProvider(60),
+                pronunciationOptions: Options.Create(new PronunciationOptions { Enabled = true }));
+
+            var sessionDto = await service.CreateReviewingSessionAsync(user.Id);
+            var submissionId = Guid.NewGuid();
+            var wavBuffer = CreateWavBytes();
+
+            var firstSubmit = await service.SubmitSpeakingAnswerAsync(user.Id, sessionDto.Id, new SubmitSpeakingAnswerRequestDto
+            {
+                SubmissionId = submissionId,
+                VocabularyId = vocab.Id,
+                ResponseTimeSeconds = 2.4,
+                AudioBytes = wavBuffer,
+                AudioContentType = "audio/wav"
+            });
+
+            firstSubmit.AnswerOutcome.Should().Be(AnswerOutcome.NearMiss);
+            firstSubmit.AllowImmediateRetry.Should().BeFalse();
+            firstSubmit.NewStageIndex.Should().Be(1);
+
+            var replay = await service.SubmitSpeakingAnswerAsync(user.Id, sessionDto.Id, new SubmitSpeakingAnswerRequestDto
+            {
+                SubmissionId = submissionId,
+                VocabularyId = vocab.Id,
+                ResponseTimeSeconds = 2.4,
+                AudioBytes = wavBuffer,
+                AudioContentType = "audio/wav"
+            });
+
+            replay.AttemptNumber.Should().Be(firstSubmit.AttemptNumber);
+            replay.AnswerOutcome.Should().Be(AnswerOutcome.NearMiss);
+            replay.AllowImmediateRetry.Should().BeFalse();
+
+            var sv = await _context.SessionVocabularies
+                .AsNoTracking()
+                .SingleAsync(s => s.LearningSessionId == sessionDto.Id && s.VocabularyId == vocab.Id);
+            sv.InitialRecallGrade.Should().Be(2);
+            sv.InitialRecallGradeReason.Should().Be(ReviewGradeReason.NearMissInitialRecall);
+
+            var history = await _context.VocabularyReviewHistories
+                .AsNoTracking()
+                .SingleAsync(h => h.VocabularyId == vocab.Id);
+            history.Grade.Should().Be(2);
+            history.FsrsRating.Should().Be(1);
+            history.FsrsStabilityAfter.Should().BeGreaterThanOrEqualTo(0.01);
+            history.FsrsStabilityAfter.Should().BeLessThan(25.0);
+        }
+
+        private sealed class FixedScorePronunciationProvider(double score) : IPronunciationAssessmentProvider
+        {
+            public string Name => "Stub";
+            public string Version => "1.0";
+            public bool RequiresEgressGuard => false;
+
+            public Task<PronunciationAssessmentOutput> AssessAsync(
+                ReadOnlyMemory<byte> audio,
+                string contentType,
+                string referenceText,
+                string targetAccent,
+                CancellationToken ct = default) =>
+                Task.FromResult(new PronunciationAssessmentOutput
+                {
+                    PronunciationScore = score,
+                    AccuracyScore = score,
+                    FluencyScore = score,
+                    CompletenessScore = 80,
+                    Confidence = 0.9
+                });
+        }
+
+        private static byte[] CreateWavBytes()
+        {
+            var wavBuffer = new byte[44 + 320];
+            "RIFF"u8.CopyTo(wavBuffer.AsSpan(0, 4));
+            BinaryPrimitives.WriteUInt32LittleEndian(wavBuffer.AsSpan(4, 4), (uint)(wavBuffer.Length - 8));
+            "WAVE"u8.CopyTo(wavBuffer.AsSpan(8, 4));
+            "fmt "u8.CopyTo(wavBuffer.AsSpan(12, 4));
+            BinaryPrimitives.WriteUInt32LittleEndian(wavBuffer.AsSpan(16, 4), 16);
+            BinaryPrimitives.WriteUInt16LittleEndian(wavBuffer.AsSpan(20, 2), 1);
+            BinaryPrimitives.WriteUInt16LittleEndian(wavBuffer.AsSpan(22, 2), 1);
+            BinaryPrimitives.WriteUInt32LittleEndian(wavBuffer.AsSpan(24, 4), 16000);
+            BinaryPrimitives.WriteUInt32LittleEndian(wavBuffer.AsSpan(28, 4), 32000);
+            BinaryPrimitives.WriteUInt16LittleEndian(wavBuffer.AsSpan(32, 2), 2);
+            BinaryPrimitives.WriteUInt16LittleEndian(wavBuffer.AsSpan(34, 2), 16);
+            "data"u8.CopyTo(wavBuffer.AsSpan(36, 4));
+            BinaryPrimitives.WriteUInt32LittleEndian(wavBuffer.AsSpan(40, 4), 320);
+            return wavBuffer;
         }
     }
 }

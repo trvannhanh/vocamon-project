@@ -10,6 +10,7 @@ public sealed class QuestionFlowResolver : IQuestionFlowResolver
     private readonly AdaptiveLearningFlowPolicy _adaptiveLearningPolicy;
     private readonly AdaptiveSpeakingLearningFlowPolicy _adaptiveSpeakingPolicy;
     private readonly AdaptiveLearningV5FlowPolicy _adaptiveV5Policy;
+    private readonly ReviewV6FlowPolicy _reviewV6Policy;
 
     public QuestionFlowResolver(
         LegacyQuestionFlowPolicy legacyPolicy,
@@ -17,7 +18,8 @@ public sealed class QuestionFlowResolver : IQuestionFlowResolver
         ReviewQuestionFlowPolicy reviewPolicy,
         AdaptiveLearningFlowPolicy adaptiveLearningPolicy,
         AdaptiveSpeakingLearningFlowPolicy? adaptiveSpeakingPolicy = null,
-        AdaptiveLearningV5FlowPolicy? adaptiveV5Policy = null)
+        AdaptiveLearningV5FlowPolicy? adaptiveV5Policy = null,
+        ReviewV6FlowPolicy? reviewV6Policy = null)
     {
         _legacyPolicy = legacyPolicy;
         _learningPolicy = learningPolicy;
@@ -25,6 +27,7 @@ public sealed class QuestionFlowResolver : IQuestionFlowResolver
         _adaptiveLearningPolicy = adaptiveLearningPolicy;
         _adaptiveSpeakingPolicy = adaptiveSpeakingPolicy ?? new AdaptiveSpeakingLearningFlowPolicy();
         _adaptiveV5Policy = adaptiveV5Policy ?? new AdaptiveLearningV5FlowPolicy();
+        _reviewV6Policy = reviewV6Policy ?? new ReviewV6FlowPolicy();
     }
 
     public IQuestionFlowPolicy Resolve(
@@ -75,6 +78,17 @@ public sealed class QuestionFlowResolver : IQuestionFlowResolver
             {
                 SessionType.Learning => _adaptiveV5Policy,
                 SessionType.Review => _reviewPolicy,
+                _ => throw new InvalidOperationException(
+                    $"Session type {sessionType} does not have a question flow.")
+            };
+        }
+
+        if (flowVersion == QuestionFlowVersions.ReviewV6)
+        {
+            return sessionType switch
+            {
+                SessionType.Learning => _adaptiveV5Policy,
+                SessionType.Review => _reviewV6Policy,
                 _ => throw new InvalidOperationException(
                     $"Session type {sessionType} does not have a question flow.")
             };

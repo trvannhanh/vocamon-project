@@ -235,6 +235,8 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
                 : t("game.recall_without_audio_label")
               : phase === QuestionPhaseEnum.InitialRecall
               ? t("game.initial_recall_label")
+              : phase === QuestionPhaseEnum.CorrectiveRecall
+              ? t("game.corrective_recall_label")
               : t("game.fill_blank_label")
           }
           variant={isFallbackRecall ? "purple" : "blue"}
@@ -330,7 +332,14 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
         transition={{ duration: 0.3 }}
         key={(word ?? String(question.vocabularyId)) + "spk"}
       >
-        <TypeBadge label={t("game.speaking_label")} variant="purple" />
+        <TypeBadge
+          label={
+            phase === QuestionPhaseEnum.InitialRecall
+              ? t("game.initial_recall_speaking_label")
+              : t("game.speaking_label")
+          }
+          variant="purple"
+        />
 
         <div className="w-20 h-px" style={{ backgroundColor: "var(--ws-border-soft)" }} />
 
@@ -386,7 +395,13 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
       key={word + "ls"}
     >
       <TypeBadge
-        label={phase === QuestionPhaseEnum.CorrectiveRecall ? t("game.corrective_recall_label") : t("game.listening_label")}
+        label={
+          phase === QuestionPhaseEnum.CorrectiveRecall
+            ? t("game.corrective_recall_label")
+            : phase === QuestionPhaseEnum.InitialRecall
+            ? t("game.initial_recall_listening_label")
+            : t("game.listening_label")
+        }
         variant="purple"
       />
 

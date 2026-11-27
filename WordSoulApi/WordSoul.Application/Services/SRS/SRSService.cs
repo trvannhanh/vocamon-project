@@ -20,6 +20,7 @@ namespace WordSoul.Application.Services.SRS
         private readonly ISrsAlgorithmSettingsProvider _settingsProvider;
         private readonly SrsPolicyRecoveryPolicy _recoveryPolicy;
         private readonly IUserAchievementService? _achievementService;
+        private readonly FsrsAlgorithm _fsrsAlgorithm;
 
         public SRSService(
             IUnitOfWork uow,
@@ -28,7 +29,8 @@ namespace WordSoul.Application.Services.SRS
             ITimeProvider timeProvider,
             ISrsAlgorithmSettingsProvider settingsProvider,
             SrsPolicyRecoveryPolicy? recoveryPolicy = null,
-            IUserAchievementService? achievementService = null)
+            IUserAchievementService? achievementService = null,
+            FsrsAlgorithm? fsrsAlgorithm = null)
         {
             _uow = uow;
             _algorithm = algorithm;
@@ -37,6 +39,7 @@ namespace WordSoul.Application.Services.SRS
             _settingsProvider = settingsProvider;
             _recoveryPolicy = recoveryPolicy ?? new SrsPolicyRecoveryPolicy();
             _achievementService = achievementService;
+            _fsrsAlgorithm = fsrsAlgorithm ?? new FsrsAlgorithm();
         }
 
         public async Task<SRSUpdateResult> UpdateAfterReviewAsync(
@@ -54,26 +57,53 @@ namespace WordSoul.Application.Services.SRS
                     $"Progress not found for User {userId}, Vocab {vocabularyId}");
             }
 
+            var now = _timeProvider.UtcNow;
             var settings = await ResolveEffectiveSettingsAsync(ct);
             var oldEF = progress.EasinessFactor;
             var oldInterval = progress.Interval;
             var oldRep = progress.Repetition;
             var oldNextReview = progress.NextReviewTime;
 
+            var lastReviewAnchorUtc = SRSAlgorithm.ResolveEffectiveLastReviewUtc(
+                oldNextReview,
+                oldInterval,
+                progress.FirstLearnedAt,
+                progress.LastUpdated,
+                latestHistoryReviewTimeUtc: null,
+                now,
+                progress.LastReviewedAt);
+
             var srsResult = _algorithm.CalculateNext(
                 grade,
                 progress.EasinessFactor,
                 progress.Interval,
                 progress.Repetition,
-                _timeProvider.UtcNow,
+                now,
                 settings);
+
+            FsrsShadowResult? fsrsShadow = null;
+            if (settings.FsrsShadowEnabled)
+            {
+                fsrsShadow = _fsrsAlgorithm.CalculateShadow(
+                    grade,
+                    progress.Difficulty,
+                    progress.Stability,
+                    lastReviewAnchorUtc,
+                    now,
+                    settings.DesiredRetention);
+
+                progress.Difficulty = fsrsShadow.DifficultyAfter;
+                progress.Stability = fsrsShadow.StabilityAfter;
+                progress.Retrievability = fsrsShadow.PredictedRetrievability;
+            }
 
             progress.EasinessFactor = srsResult.NewEaseFactor;
             progress.Interval = srsResult.NewInterval;
             progress.Repetition = srsResult.NewRepetition;
             progress.NextReviewTime = srsResult.NextReviewDate;
             progress.LastGrade = grade;
-            progress.LastUpdated = _timeProvider.UtcNow;
+            progress.LastUpdated = now;
+            progress.LastReviewedAt = now;
 
             var retentionScore = CalculateRetentionScore(progress, settings);
             progress.RetentionScore = retentionScore;
@@ -81,7 +111,7 @@ namespace WordSoul.Application.Services.SRS
             var isNewlyMastered = false;
             if (srsResult.MemoryState == "Mastered" && progress.MasteredAt == null)
             {
-                progress.MasteredAt = _timeProvider.UtcNow;
+                progress.MasteredAt = now;
                 isNewlyMastered = true;
                 _logger.LogInformation(
                     "User {UserId} mastered vocabulary {VocabId}",
@@ -92,7 +122,7 @@ namespace WordSoul.Application.Services.SRS
 
             if (progress.FirstLearnedAt == null)
             {
-                progress.FirstLearnedAt = _timeProvider.UtcNow;
+                progress.FirstLearnedAt = now;
             }
 
             await _uow.UserVocabularyProgress.UpdateSrsParametersAsync(progress, ct);
@@ -120,6 +150,8 @@ namespace WordSoul.Application.Services.SRS
                 OldInterval = oldInterval,
                 OldRepetition = oldRep,
                 OldNextReviewDate = oldNextReview,
+                LastReviewedAt = progress.LastReviewedAt,
+                FsrsShadow = fsrsShadow,
             };
         }
 
@@ -156,7 +188,8 @@ namespace WordSoul.Application.Services.SRS
                         p.FirstLearnedAt,
                         p.LastUpdated,
                         latestReview,
-                        now);
+                        now,
+                        p.LastReviewedAt);
                     var retrievability = _algorithm.CalculateEstimatedRetrievability(
                         p.Interval,
                         lastReviewedUtc,

@@ -1,6 +1,4 @@
-﻿
-
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using WordSoul.Domain.Enums;
 
 namespace WordSoul.Domain.Entities
@@ -16,6 +14,10 @@ namespace WordSoul.Domain.Entities
         // Position in the question flow, not a QuestionType enum value.
         public int CurrentStageIndex { get; set; } = 0;
 
+        // Pinned Stage 0 modality for dynamic review flows (FlowVersion >= 6). Null for Learning and v1-v5 Review.
+        public QuestionType? InitialQuestionType { get; set; }
+        public QuestionVariant? InitialVariant { get; set; }
+
         // Captured once from the first unaided recall in a review flow.
         // Null for learning sessions and legacy review sessions.
         public int? InitialRecallAnswerRecordId { get; set; }
@@ -25,7 +27,7 @@ namespace WordSoul.Domain.Entities
         public int? InitialRecallGrade { get; set; }
         public int? InitialRecallGradingPolicyVersion { get; set; }
         public ReviewGradeReason? InitialRecallGradeReason { get; set; }
-        
+
         public bool IsCompleted { get; set; } = false;
 
         // Immutable content used by this session. Legacy rows may be null and fall back to Vocabulary.

@@ -3354,6 +3354,9 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<int>("CurrentStageIndex")
                         .HasColumnType("int");
 
+                    b.Property<int?>("InitialQuestionType")
+                        .HasColumnType("int");
+
                     b.Property<int?>("InitialRecallAnswerRecordId")
                         .HasColumnType("int");
 
@@ -3370,6 +3373,9 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.Property<int?>("InitialRecallGradingPolicyVersion")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("InitialVariant")
                         .HasColumnType("int");
 
                     b.Property<bool>("IsCompleted")
@@ -3780,6 +3786,30 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                             MaxValue = 100.0,
                             MinValue = 0.0,
                             Value = "20"
+                        },
+                        new
+                        {
+                            Key = "SrsDesiredRetention",
+                            Category = "SRS",
+                            DataType = "Float",
+                            Description = "Target FSRS recall probability for interval scheduling (0.70-0.99)",
+                            IsLiveEditable = true,
+                            LastUpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            LastUpdatedBy = "System",
+                            MaxValue = 0.98999999999999999,
+                            MinValue = 0.69999999999999996,
+                            Value = "0.90"
+                        },
+                        new
+                        {
+                            Key = "SrsFsrsShadowEnabled",
+                            Category = "SRS",
+                            DataType = "Boolean",
+                            Description = "Compute and log FSRS-5 shadow D/S/R metrics alongside SM-2",
+                            IsLiveEditable = true,
+                            LastUpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            LastUpdatedBy = "System",
+                            Value = "true"
                         },
                         new
                         {
@@ -4540,6 +4570,9 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<int>("CorrectCount")
                         .HasColumnType("int");
 
+                    b.Property<double?>("Difficulty")
+                        .HasColumnType("float");
+
                     b.Property<double>("EasinessFactor")
                         .HasColumnType("float");
 
@@ -4557,6 +4590,9 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("LastGrade")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("LastReviewedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime>("LastUpdated")
                         .HasColumnType("datetime2");
@@ -4589,6 +4625,12 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("RetentionScore")
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
+
+                    b.Property<double?>("Retrievability")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("Stability")
+                        .HasColumnType("float");
 
                     b.Property<int>("TotalAttempt")
                         .HasColumnType("int");
@@ -4953,6 +4995,31 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .HasColumnType("float");
 
                     b.Property<double>("EaseFactorBefore")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("FsrsDifficultyAfter")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("FsrsDifficultyBefore")
+                        .HasColumnType("float");
+
+                    b.Property<string>("FsrsParameterVersion")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<double?>("FsrsPredictedRetrievability")
+                        .HasColumnType("float");
+
+                    b.Property<int?>("FsrsRating")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("FsrsScheduledIntervalDays")
+                        .HasColumnType("int");
+
+                    b.Property<double?>("FsrsStabilityAfter")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("FsrsStabilityBefore")
                         .HasColumnType("float");
 
                     b.Property<int>("Grade")
