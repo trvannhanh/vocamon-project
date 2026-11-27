@@ -86,6 +86,7 @@ const NAV_GROUPS: NavGroup[] = [
     superAdminOnly: true,
     items: [
       { key: '/system-health',          icon: <MonitorOutlined />,  label: 'System Health' },
+      { key: '/combat-rulesets',        icon: <FireOutlined />,     label: 'Combat Rulesets' },
       { key: '/settings/system-config', icon: <ControlOutlined />,  label: 'System Config' },
       { key: '/settings/logs',          icon: <FileTextOutlined />, label: 'Activity Logs' },
       { key: '/system-logs',            icon: <MonitorOutlined />,  label: 'System Logs' },
@@ -111,6 +112,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/battles':         'Battle Replays',
   '/analytics':       'Session Analytics',
   '/system-health':           'System Health',
+  '/combat-rulesets':         'Combat Rulesets',
   '/settings/system-config':  'System Configuration',
   '/settings/logs':           'Activity Logs',
   '/system-logs':             'System Logs',

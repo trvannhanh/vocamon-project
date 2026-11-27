@@ -179,15 +179,12 @@ export default function RolesPage() {
     const fetchCounts = async () => {
       setCountsLoading(true);
       try {
-        const [usersRes, adminsRes, superAdminsRes] = await Promise.all([
-          authApi.get(`${endpoints.users}?pageSize=500&role=User`),
-          authApi.get(`${endpoints.users}?pageSize=500&role=Admin`),
-          authApi.get(`${endpoints.users}?pageSize=500&role=SuperAdmin`),
-        ]);
+        const { data } = await authApi.get<{ roleCounts?: Record<string, number> }>(endpoints.dashboard);
+        const roleCounts = data?.roleCounts ?? {};
         setCounts({
-          User: usersRes.data.length,
-          Admin: adminsRes.data.length,
-          SuperAdmin: superAdminsRes.data.length,
+          User: roleCounts.User ?? roleCounts.user ?? 0,
+          Admin: roleCounts.Admin ?? roleCounts.admin ?? 0,
+          SuperAdmin: roleCounts.SuperAdmin ?? roleCounts.superAdmin ?? 0,
         });
       } catch {
         setCounts({ User: null, Admin: null, SuperAdmin: null });

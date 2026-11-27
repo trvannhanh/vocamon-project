@@ -73,7 +73,9 @@ export default function GroupsPage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerGroup, setDrawerGroup] = useState<UserGroupDetail | null>(null);
   const [drawerLoading, setDrawerLoading] = useState(false);
-  const [addMemberUserId, setAddMemberUserId] = useState<number | null>(null);
+  const [addMemberUserIds, setAddMemberUserIds] = useState<number[]>([]);
+  const [bulkEmailsText, setBulkEmailsText] = useState('');
+  const [addingMembers, setAddingMembers] = useState(false);
   const [userOptions, setUserOptions] = useState<UserOption[]>([]);
   const [userSearchLoading, setUserSearchLoading] = useState(false);
 
@@ -114,10 +116,10 @@ export default function GroupsPage() {
     if (!keyword || keyword.length < 2) { setUserOptions([]); return; }
     setUserSearchLoading(true);
     try {
-      const { data } = await authApi.get<PagedResult<UserOption>>(endpoints.users, {
-        params: { pageNumber: 1, pageSize: 20, search: keyword },
+      const { data } = await authApi.get<UserOption[] | PagedResult<UserOption>>(endpoints.users, {
+        params: { pageNumber: 1, pageSize: 20, name: keyword },
       });
-      setUserOptions(data.items ?? []);
+      setUserOptions(Array.isArray(data) ? data : (data.items ?? []));
     } catch {
       setUserOptions([]);
     } finally {
@@ -174,21 +176,43 @@ export default function GroupsPage() {
   const openDrawer = async (group: UserGroup) => {
     setDrawerOpen(true);
     setDrawerGroup(null);
-    setAddMemberUserId(null);
+    setAddMemberUserIds([]);
+    setBulkEmailsText('');
     setUserOptions([]);
     await fetchGroupDetail(group.id);
   };
 
-  const handleAddMember = async () => {
-    if (!drawerGroup || !addMemberUserId) return;
+  const handleAddMembersBulk = async () => {
+    if (!drawerGroup) return;
+    const emails = bulkEmailsText
+      .split(/[\s,;]+/)
+      .map(e => e.trim())
+      .filter(Boolean);
+    if (addMemberUserIds.length === 0 && emails.length === 0) return;
+
+    setAddingMembers(true);
     try {
-      await authApi.post(endpoints.adminGroupMembers(drawerGroup.id), { userId: addMemberUserId });
-      message.success('Member added');
-      setAddMemberUserId(null);
+      const { data } = await authApi.post<{
+        addedCount?: number;
+        alreadyMemberCount?: number;
+        notFoundEmails?: string[];
+      }>(endpoints.adminGroupMembersBulk(drawerGroup.id), {
+        userIds: addMemberUserIds,
+        emails,
+      });
+      const added = data?.addedCount ?? 0;
+      const already = data?.alreadyMemberCount ?? 0;
+      const missing = data?.notFoundEmails?.length ?? 0;
+      message.success(`Added ${added} member(s)${already ? `, ${already} already in group` : ''}${missing ? `, ${missing} email(s) not found` : ''}.`);
+      setAddMemberUserIds([]);
+      setBulkEmailsText('');
       setUserOptions([]);
       await fetchGroupDetail(drawerGroup.id);
+      fetchGroups();
     } catch {
-      message.error('Failed to add member');
+      message.error('Failed to add members');
+    } finally {
+      setAddingMembers(false);
     }
   };
 
@@ -347,29 +371,37 @@ export default function GroupsPage() {
               </Text>
             )}
 
-            <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
               <Select
+                mode="multiple"
                 showSearch
-                style={{ flex: 1 }}
-                placeholder="Search user to add..."
+                style={{ width: '100%' }}
+                placeholder="Search and select one or more users..."
                 filterOption={false}
                 onSearch={searchUsers}
                 loading={userSearchLoading}
-                value={addMemberUserId}
-                onChange={val => setAddMemberUserId(val)}
-                notFoundContent={userSearchLoading ? 'Searching...' : 'No users found'}
+                value={addMemberUserIds}
+                onChange={vals => setAddMemberUserIds(vals)}
+                notFoundContent={userSearchLoading ? 'Searching...' : 'Type 2+ chars to search users'}
                 options={userOptions.map(u => ({
                   value: u.id,
                   label: `${u.username} (${u.email})`,
                 }))}
               />
+              <Input.TextArea
+                rows={2}
+                placeholder="Or paste multiple user emails separated by commas, spaces, or newlines..."
+                value={bulkEmailsText}
+                onChange={e => setBulkEmailsText(e.target.value)}
+              />
               <Button
                 type="primary"
                 icon={<UserAddOutlined />}
-                disabled={!addMemberUserId}
-                onClick={handleAddMember}
+                loading={addingMembers}
+                disabled={addMemberUserIds.length === 0 && bulkEmailsText.trim().length === 0}
+                onClick={handleAddMembersBulk}
               >
-                Add
+                Add Selected / Emails to Group
               </Button>
             </div>
 

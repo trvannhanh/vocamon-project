@@ -9,14 +9,20 @@ export const endpoints = {
   refreshToken: '/auth/refresh-token',
 
   // Dashboard & Analytics
-  dashboard: '/admin/dashboard', // To be implemented in Backend
+  dashboard: '/admin/dashboard',
+  setupReadiness: '/admin/setup-readiness',
+  adminBootstrap: '/admin/bootstrap',
 
-  // System Configuration (SuperAdmin)
+  // System Configuration & Rulesets (SuperAdmin)
   systemConfig: '/admin/configurations',
   systemHealth: '/admin/health',
+  combatRulesets: '/admin/combat-rulesets',
+  activateCombatRuleset: (version: string) => `/admin/combat-rulesets/${encodeURIComponent(version)}/activate`,
+  emergencyDisableCombatRulesets: '/admin/combat-rulesets/emergency-disable',
 
   // Users
   users: '/users',
+  usersBulk: '/users/bulk',
   userDetail: (id: number) => `/users/${id}`,
   userStatus: (id: number) => `/users/${id}/status`,
   userActivities: (id: number) => `/users/${id}/activities`,
@@ -26,6 +32,7 @@ export const endpoints = {
 
   // Items
   items: '/items',
+  itemsBulk: '/items/bulk',
   itemDetail: (id: number) => `/items/${id}`,
 
   // Vocabulary Sets
@@ -33,11 +40,20 @@ export const endpoints = {
   vocabularySetDetail: (id: number) => `/vocabulary-sets/${id}/details`,
   vocabularySetUpdate: (id: number) => `/vocabulary-sets/${id}`,
   vocabularySetDelete: (id: number) => `/vocabulary-sets/${id}`,
+  vocabularySetAttachWord: (setId: number, vocabId: number) => `/vocabulary-sets/${setId}/vocabularies/${vocabId}`,
+  vocabularySetRemoveWord: (setId: number, vocabId: number) => `/vocabulary-sets/${setId}/vocabularies/${vocabId}`,
+  vocabularySetBatchWords: (setId: number) => `/vocabulary-sets/${setId}/vocabularies/batch`,
+  vocabularySetAddWordInSet: (setId: number) => `/vocabularies/${setId}/vocabularies`,
   vocabularySetRewardPets: (id: number) => `/vocabulary-sets/${id}/reward-pets`,
   vocabularySetRewardPet: (setId: number, petId: number) => `/vocabulary-sets/${setId}/reward-pets/${petId}`,
   aiPreview: '/vocabulary-sets/ai-preview',
   aiCreate: '/vocabulary-sets/ai-create',
   vocabularies: '/vocabularies',
+  vocabulariesBulk: '/vocabularies/bulk',
+  vocabularyLifecycleImpact: (id: number) => `/admin/vocabularies/lifecycle/${id}/impact`,
+  vocabularyLifecycleDeprecate: (id: number) => `/admin/vocabularies/lifecycle/${id}/deprecate`,
+  vocabularyLifecycleMerge: (id: number) => `/admin/vocabularies/lifecycle/${id}/merge`,
+  vocabularyLifecycleRestore: (id: number) => `/admin/vocabularies/lifecycle/${id}/restore`,
   aiContentPending: '/admin/ai-content/pending',
   aiContentMetrics: '/admin/ai-content/metrics',
   aiContentItem: (id: string) => `/admin/ai-content/${id}`,
@@ -52,10 +68,16 @@ export const endpoints = {
 
   // Quests & Achievements
   adminQuests: '/admin/quests-achievements/quests',
+  adminQuestsBulk: '/admin/quests-achievements/quests/bulk',
   adminAchievements: '/admin/quests-achievements/achievements',
+  adminAchievementsBulk: '/admin/quests-achievements/achievements/bulk',
+  adminAchievementsInitializeUsers: '/admin/quests-achievements/achievements/initialize-users',
 
   // Gyms
   adminGyms: '/admin/gyms',
+  adminGymsBulk: '/admin/gyms/bulk',
+  adminGymDetail: (id: number) => `/admin/gyms/${id}`,
+  adminGymPets: (id: number) => `/admin/gyms/${id}/pets`,
 
   // Maintenance
   redisFlush: '/admin/maintenance/redis-flush',
@@ -65,6 +87,7 @@ export const endpoints = {
   adminGroups: '/admin/groups',
   adminGroupDetail: (id: number) => `/admin/groups/${id}`,
   adminGroupMembers: (id: number) => `/admin/groups/${id}/members`,
+  adminGroupMembersBulk: (id: number) => `/admin/groups/${id}/members/bulk`,
   adminGroupMember: (groupId: number, userId: number) => `/admin/groups/${groupId}/members/${userId}`,
 
   // Settings — Logs
@@ -73,6 +96,8 @@ export const endpoints = {
 
   // Pets
   pets: '/pets',
+  adminPets: '/pets/admin',
+  petsBulkImport: '/pets/bulk-import',
   petDetail: (id: number) => `/pets/${id}`,
 
   // User Balance Adjustment (SuperAdmin)

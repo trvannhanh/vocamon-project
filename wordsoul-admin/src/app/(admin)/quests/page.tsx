@@ -1,16 +1,48 @@
 ﻿'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Table, Button, Select, Modal, Form, Input, InputNumber, Switch, App, Space, Popconfirm } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import {
+  Table, Button, Select, Modal, Form, Input, InputNumber, Switch,
+  App, Space, Popconfirm, Tag, DatePicker, Row, Col, Alert,
+} from 'antd';
+import { PlusOutlined, EditOutlined, DeleteOutlined, TeamOutlined, UploadOutlined } from '@ant-design/icons';
+import axios from 'axios';
+import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc';
 import { authApi, endpoints } from '@/services/api';
+import BulkImportModal from '@/components/BulkImportModal';
+
+dayjs.extend(utc);
 
 const QUEST_TYPE_STYLE: Record<string, { color: string; bg: string }> = {
-  Learn:    { color: '#0369A1', bg: '#F0F9FF' },
-  Review:   { color: '#6D28D9', bg: '#F5F3FF' },
-  Accuracy: { color: '#B45309', bg: '#FFFBEB' },
-  Catch:    { color: '#15803D', bg: '#F0FDF4' },
+  Learn:         { color: '#0369A1', bg: '#F0F9FF' },
+  Review:        { color: '#6D28D9', bg: '#F5F3FF' },
+  Accuracy:      { color: '#B45309', bg: '#FFFBEB' },
+  Catch:         { color: '#15803D', bg: '#F0FDF4' },
+  Pronunciation: { color: '#BE185D', bg: '#FDF2F8' },
 };
+
+const ACHIEVEMENT_CONDITION_RULES: Record<string, { progressUnit: string; sourceEventType: string; label: string }> = {
+  MasterWords:           { progressUnit: 'LearnedVocabularySense', sourceEventType: 'M04.VocabularySenseFirstLearnedV1',  label: 'Master Words' },
+  DailyStreak:           { progressUnit: 'ConsecutiveStudyDay',    sourceEventType: 'M07.StudyDayMaintainedV1',          label: 'Daily Streak' },
+  CompletedSet:          { progressUnit: 'CompletedLearningSet',   sourceEventType: 'M03.LearningSetCompletedV1',        label: 'Completed Set' },
+  CatchedPets:           { progressUnit: 'AcquiredPet',            sourceEventType: 'M06.PetAcquiredV1',                 label: 'Catched Pets' },
+  GymDefeated:           { progressUnit: 'DefeatedGym',            sourceEventType: 'M08.GymFirstDefeatedV1',            label: 'Gym Defeated' },
+  PronunciationMastered: { progressUnit: 'QualifiedPronunciation', sourceEventType: 'M05.PronunciationResultReleasedV1', label: 'Pronunciation Mastered' },
+};
+
+const VISIBILITY_OPTIONS = [
+  { value: 'Public', label: 'Public' },
+  { value: 'TeaserUntilUnlocked', label: 'Teaser Until Unlocked' },
+  { value: 'SecretUntilUnlocked', label: 'Secret Until Unlocked' },
+];
+
+interface LookupItem {
+  id: number;
+  name: string;
+  rarity?: string;
+  type?: string;
+}
 
 function TypeBadge({ type }: { type: string }) {
   const s = QUEST_TYPE_STYLE[type] ?? { color: 'var(--text-muted)', bg: 'var(--bg-muted)' };
@@ -25,37 +57,85 @@ type TabKey = 'quests' | 'achievements';
 
 export default function QuestsPage() {
   const [activeTab, setActiveTab] = useState<TabKey>('quests');
-  const [quests, setQuests] = useState([]);
-  const [achievements, setAchievements] = useState([]);
+  const [quests, setQuests] = useState<any[]>([]);
+  const [achievements, setAchievements] = useState<any[]>([]);
+  const [itemsCatalog, setItemsCatalog] = useState<LookupItem[]>([]);
+  const [petsCatalog, setPetsCatalog] = useState<LookupItem[]>([]);
+  const [statusFilter, setStatusFilter] = useState<string>('all');
   const [loading, setLoading] = useState(false);
+  const [initializingUsers, setInitializingUsers] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const [editingQuest, setEditingQuest] = useState<any>(null);
   const [editingAchievement, setEditingAchievement] = useState<any>(null);
   const [rewardTypeValue, setRewardTypeValue] = useState<string>('XP');
   const [form] = Form.useForm();
   const { message } = App.useApp();
 
+  const visibilityWatch = Form.useWatch('visibility', form);
+  const seasonCodeWatch = Form.useWatch('seasonCode', form);
+
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
       if (activeTab === 'quests') {
-        const res = await authApi.get(endpoints.adminQuests);
+        const params = statusFilter === 'all' ? undefined : { isActive: statusFilter === 'active' };
+        const res = await authApi.get(endpoints.adminQuests, { params });
         setQuests(res.data);
       } else {
-        const res = await authApi.get(endpoints.adminAchievements);
+        const res = await authApi.get(endpoints.adminAchievements, { params: { page: 1, size: 100 } });
         setAchievements(res.data);
       }
     } catch { message.error('Failed to fetch data'); }
     finally { setLoading(false); }
-  }, [activeTab, message]);
+  }, [activeTab, statusFilter, message]);
+
+  const fetchLookups = useCallback(async () => {
+    try {
+      const [itemsRes, petsRes] = await Promise.all([
+        authApi.get<LookupItem[]>(endpoints.items),
+        authApi.get<LookupItem[]>(endpoints.adminPets, { params: { pageSize: 500 } }),
+      ]);
+      setItemsCatalog(Array.isArray(itemsRes.data) ? itemsRes.data : []);
+      setPetsCatalog(Array.isArray(petsRes.data) ? petsRes.data : []);
+    } catch { /* silent */ }
+  }, []);
 
   useEffect(() => { fetchData(); }, [fetchData]);
+  useEffect(() => { fetchLookups(); }, [fetchLookups]);
+
+  const handleAchievementConditionChange = (conditionType: string) => {
+    const rule = ACHIEVEMENT_CONDITION_RULES[conditionType];
+    if (rule) {
+      form.setFieldsValue({
+        progressUnit: rule.progressUnit,
+        sourceEventType: rule.sourceEventType,
+      });
+    }
+  };
 
   const openCreate = () => {
     setEditingQuest(null);
     setEditingAchievement(null);
     form.resetFields();
-    setRewardTypeValue('XP');
+    if (activeTab === 'quests') {
+      setRewardTypeValue('XP');
+      form.setFieldsValue({ questType: 'Learn', rewardType: 'XP', targetValue: 5, rewardValue: 50 });
+    } else {
+      const rule = ACHIEVEMENT_CONDITION_RULES.MasterWords;
+      form.setFieldsValue({
+        conditionType: 'MasterWords',
+        conditionValue: 10,
+        progressUnit: rule.progressUnit,
+        sourceEventType: rule.sourceEventType,
+        tierGroupCode: 'MASTERY_WORDS',
+        tierOrder: 1,
+        visibility: 'Public',
+        effectiveFromUtc: dayjs.utc(),
+        rewardPackageCode: 'REWARD_PKG_DEFAULT',
+        definitionVersion: '1.0.0',
+      });
+    }
     setIsModalOpen(true);
   };
 
@@ -79,13 +159,26 @@ export default function QuestsPage() {
   const openEditAchievement = (record: any) => {
     setEditingAchievement(record);
     setEditingQuest(null);
+    const cond = record.conditionType ?? 'MasterWords';
+    const rule = ACHIEVEMENT_CONDITION_RULES[cond] ?? ACHIEVEMENT_CONDITION_RULES.MasterWords;
     form.setFieldsValue({
       name: record.name,
       description: record.description,
-      conditionType: record.conditionType,
+      learningValue: record.learningValue,
+      conditionType: cond,
       conditionValue: record.conditionValue,
-      rewardItemId: record.rewardItemId,
-      rewardXp: record.rewardXp,
+      tierGroupCode: record.tierGroupCode,
+      tierOrder: record.tierOrder ?? 1,
+      progressUnit: record.progressUnit ?? rule.progressUnit,
+      sourceEventType: record.sourceEventType ?? rule.sourceEventType,
+      effectiveFromUtc: record.effectiveFromUtc ? dayjs.utc(record.effectiveFromUtc) : dayjs.utc(),
+      effectiveUntilUtc: record.effectiveUntilUtc ? dayjs.utc(record.effectiveUntilUtc) : null,
+      visibility: record.visibility ?? 'Public',
+      hiddenHint: record.hiddenHint,
+      seasonCode: record.seasonCode,
+      rewardClaimUntilUtc: record.rewardClaimUntilUtc ? dayjs.utc(record.rewardClaimUntilUtc) : null,
+      rewardPackageCode: record.rewardPackageCode ?? 'REWARD_PKG_DEFAULT',
+      definitionVersion: record.definitionVersion ?? '1.0.0',
     });
     setIsModalOpen(true);
   };
@@ -101,18 +194,59 @@ export default function QuestsPage() {
           message.success('Quest created');
         }
       } else {
+        const hasSeason = Boolean(values.seasonCode?.trim());
+        const payload = {
+          name: values.name?.trim(),
+          description: values.description?.trim() || null,
+          learningValue: values.learningValue?.trim(),
+          conditionType: values.conditionType,
+          conditionValue: values.conditionValue,
+          tierGroupCode: values.tierGroupCode?.trim(),
+          tierOrder: values.tierOrder ?? 1,
+          sourceEventType: values.sourceEventType,
+          progressUnit: values.progressUnit,
+          effectiveFromUtc: (values.effectiveFromUtc ?? dayjs.utc()).utc().toISOString(),
+          effectiveUntilUtc: values.effectiveUntilUtc ? values.effectiveUntilUtc.utc().toISOString() : null,
+          visibility: values.visibility ?? 'Public',
+          hiddenHint: values.visibility === 'TeaserUntilUnlocked' ? values.hiddenHint?.trim() : null,
+          seasonCode: hasSeason ? values.seasonCode.trim() : null,
+          rewardClaimUntilUtc: hasSeason && values.rewardClaimUntilUtc ? values.rewardClaimUntilUtc.utc().toISOString() : null,
+          rewardPackageCode: values.rewardPackageCode?.trim(),
+          definitionVersion: values.definitionVersion?.trim(),
+          rewardItemId: null,
+          rewardXp: 0,
+        };
         if (editingAchievement) {
-          await authApi.put(`${endpoints.adminAchievements}/${editingAchievement.id}`, values);
+          await authApi.put(`${endpoints.adminAchievements}/${editingAchievement.id}`, payload);
           message.success('Achievement updated');
         } else {
-          await authApi.post(endpoints.adminAchievements, values);
+          await authApi.post(endpoints.adminAchievements, payload);
           message.success('Achievement created');
         }
       }
       setIsModalOpen(false);
       form.resetFields();
       fetchData();
-    } catch { message.error('Failed to save'); }
+    } catch (err: unknown) {
+      let errMsg = 'Failed to save';
+      if (axios.isAxiosError(err)) {
+        const d = err.response?.data as { detail?: string; message?: string; Message?: string; title?: string } | string | undefined;
+        errMsg = typeof d === 'string' ? d : d?.detail || d?.message || d?.Message || d?.title || errMsg;
+      }
+      message.error(errMsg);
+    }
+  };
+
+  const handleInitializeUsersAchievements = async () => {
+    setInitializingUsers(true);
+    try {
+      const res = await authApi.post<{ initializedUsers: number }>(endpoints.adminAchievementsInitializeUsers);
+      message.success(`Initialized achievements for ${res.data?.initializedUsers ?? 0} user(s).`);
+    } catch {
+      message.error('Failed to initialize user achievements');
+    } finally {
+      setInitializingUsers(false);
+    }
   };
 
   const handleDeleteQuest = async (id: number) => {
@@ -140,11 +274,11 @@ export default function QuestsPage() {
 
   const questColumns = [
     { title: 'Quest Title', dataIndex: 'title', key: 'title', render: (v: string) => <span style={{ fontWeight: 500, fontSize: 13 }}>{v}</span> },
-    { title: 'Type', dataIndex: 'questType', key: 'questType', width: 110, render: (v: string) => <TypeBadge type={v} /> },
+    { title: 'Type', dataIndex: 'questType', key: 'questType', width: 120, render: (v: string) => <TypeBadge type={v} /> },
     { title: 'Target', dataIndex: 'targetValue', key: 'targetValue', width: 70, render: (v: number) => <span style={{ fontSize: 12, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>{v}</span> },
     { title: 'Reward Type', dataIndex: 'rewardType', key: 'rewardType', width: 100, render: (v: string) => <TypeBadge type={v} /> },
     { title: 'Reward', dataIndex: 'rewardValue', key: 'rewardValue', width: 80, render: (v: number) => <span style={{ fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>{v}</span> },
-    { title: 'Ref ID', dataIndex: 'rewardReferenceId', key: 'rewardReferenceId', width: 70, render: (v: number) => <span style={{ fontSize: 12 }}>{v ?? 'â€”'}</span> },
+    { title: 'Ref ID', dataIndex: 'rewardReferenceId', key: 'rewardReferenceId', width: 70, render: (v: number) => <span style={{ fontSize: 12 }}>{v ?? '—'}</span> },
     {
       title: 'Active',
       dataIndex: 'isActive',
@@ -170,12 +304,31 @@ export default function QuestsPage() {
   ];
 
   const achievementColumns = [
-    { title: 'Achievement', dataIndex: 'name', key: 'name', render: (v: string) => <span style={{ fontWeight: 500, fontSize: 13 }}>{v}</span> },
-    { title: 'Description', dataIndex: 'description', key: 'description', render: (v: string) => <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{v}</span> },
-    { title: 'Condition', dataIndex: 'conditionType', key: 'conditionType', width: 140, render: (v: string) => <TypeBadge type={v} /> },
+    {
+      title: 'Achievement',
+      dataIndex: 'name',
+      key: 'name',
+      render: (v: string, r: any) => (
+        <div>
+          <div style={{ fontWeight: 500, fontSize: 13 }}>{v}</div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{r.learningValue}</div>
+        </div>
+      ),
+    },
+    {
+      title: 'Tier',
+      key: 'tier',
+      width: 140,
+      render: (_: unknown, r: any) => (
+        <span style={{ fontSize: 12 }}>
+          <Tag>{r.tierGroupCode ?? '—'}</Tag> #{r.tierOrder ?? 1}
+        </span>
+      ),
+    },
+    { title: 'Condition', dataIndex: 'conditionType', key: 'conditionType', width: 150, render: (v: string) => <TypeBadge type={v} /> },
     { title: 'Target', dataIndex: 'conditionValue', key: 'conditionValue', width: 70, render: (v: number) => <span style={{ fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>{v}</span> },
-    { title: 'XP', dataIndex: 'rewardXp', key: 'rewardXp', width: 70, render: (v: number) => <span style={{ fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>{v ?? 'â€”'}</span> },
-    { title: 'Item ID', dataIndex: 'rewardItemId', key: 'rewardItemId', width: 70, render: (v: number) => <span style={{ fontSize: 12 }}>{v ?? 'â€”'}</span> },
+    { title: 'Package', dataIndex: 'rewardPackageCode', key: 'rewardPackageCode', width: 160, render: (v: string) => <code style={{ fontSize: 11 }}>{v || '—'}</code> },
+    { title: 'Ver', dataIndex: 'definitionVersion', key: 'definitionVersion', width: 70, render: (v: string) => <span style={{ fontSize: 12 }}>{v || '—'}</span> },
     {
       title: '',
       key: 'actions',
@@ -207,39 +360,70 @@ export default function QuestsPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Quests & Achievements</h1>
-          <p className="page-subtitle">Configure daily quests and one-time achievement milestones.</p>
+          <p className="page-subtitle">Configure daily quests and long-term achievement milestones.</p>
         </div>
-        <Button
-          type="primary"
-          size="small"
-          icon={<PlusOutlined />}
-          onClick={openCreate}
-        >
-          Create {activeTab === 'quests' ? 'Quest' : 'Achievement'}
-        </Button>
+        <Space size={8}>
+          {activeTab === 'achievements' && (
+            <Popconfirm
+              title="Initialize achievement trackers for all existing users?"
+              onConfirm={handleInitializeUsersAchievements}
+              okText="Initialize"
+            >
+              <Button size="small" icon={<TeamOutlined />} loading={initializingUsers}>
+                Initialize Users
+              </Button>
+            </Popconfirm>
+          )}
+          <Button size="small" icon={<UploadOutlined />} onClick={() => setBulkOpen(true)}>
+            Bulk Import {activeTab === 'quests' ? 'Quests' : 'Achievements'}
+          </Button>
+          <Button
+            type="primary"
+            size="small"
+            icon={<PlusOutlined />}
+            onClick={openCreate}
+          >
+            Create {activeTab === 'quests' ? 'Quest' : 'Achievement'}
+          </Button>
+        </Space>
       </div>
 
-      {/* Tabs */}
-      <div style={{ display: 'flex', gap: 2, marginBottom: 12 }}>
-        {tabs.map(tab => (
-          <button
-            key={tab.key}
-            onClick={() => setActiveTab(tab.key)}
-            style={{
-              padding: '5px 14px',
-              borderRadius: 6,
-              border: activeTab === tab.key ? '1px solid var(--accent-border)' : '1px solid var(--border)',
-              background: activeTab === tab.key ? 'var(--accent-subtle)' : 'var(--bg-surface)',
-              color: activeTab === tab.key ? 'var(--accent)' : 'var(--text-secondary)',
-              fontWeight: activeTab === tab.key ? 600 : 400,
-              fontSize: 13,
-              cursor: 'pointer',
-              transition: 'all 0.15s',
-            }}
-          >
-            {tab.label}
-          </button>
-        ))}
+      {/* Tabs + Filters */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+        <div style={{ display: 'flex', gap: 4 }}>
+          {tabs.map(tab => (
+            <button
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key)}
+              style={{
+                padding: '5px 14px',
+                borderRadius: 6,
+                border: activeTab === tab.key ? '1px solid var(--accent-border)' : '1px solid var(--border)',
+                background: activeTab === tab.key ? 'var(--accent-subtle)' : 'var(--bg-surface)',
+                color: activeTab === tab.key ? 'var(--accent)' : 'var(--text-secondary)',
+                fontWeight: activeTab === tab.key ? 600 : 400,
+                fontSize: 13,
+                cursor: 'pointer',
+                transition: 'all 0.15s',
+              }}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        {activeTab === 'quests' && (
+          <Select
+            size="small"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            style={{ width: 130 }}
+            options={[
+              { value: 'all', label: 'All Quests' },
+              { value: 'active', label: 'Active Only' },
+              { value: 'inactive', label: 'Inactive Only' },
+            ]}
+          />
+        )}
       </div>
 
       {/* Table */}
@@ -261,7 +445,7 @@ export default function QuestsPage() {
         onCancel={() => { setIsModalOpen(false); form.resetFields(); setEditingQuest(null); setEditingAchievement(null); }}
         onOk={() => form.submit()}
         okText={isEditing ? 'Save' : 'Create'}
-        width={420}
+        width={activeTab === 'achievements' ? 680 : 460}
         destroyOnHidden
       >
         <Form form={form} layout="vertical" onFinish={handleSubmit} style={{ marginTop: 16 }}>
@@ -269,26 +453,53 @@ export default function QuestsPage() {
             <>
               <Form.Item name="title" label="Quest Title" rules={[{ required: true }]}><Input /></Form.Item>
               <Form.Item name="description" label="Description"><Input.TextArea rows={2} /></Form.Item>
-              <Form.Item name="questType" label="Type" rules={[{ required: true }]}>
-                <Select>
-                  <Select.Option value="Learn">Learn Words</Select.Option>
-                  <Select.Option value="Review">Review Words</Select.Option>
-                  <Select.Option value="Accuracy">Accuracy</Select.Option>
-                  <Select.Option value="Catch">Catch</Select.Option>
-                </Select>
-              </Form.Item>
-              <Form.Item name="targetValue" label="Target Value" rules={[{ required: true }]}><InputNumber style={{ width: '100%' }} min={1} /></Form.Item>
-              <Form.Item name="rewardType" label="Reward Type" rules={[{ required: true }]}>
-                <Select onChange={(v) => setRewardTypeValue(v)}>
-                  <Select.Option value="XP">XP</Select.Option>
-                  <Select.Option value="AP">AP</Select.Option>
-                  <Select.Option value="Item">Item</Select.Option>
-                  <Select.Option value="Pet">Pet</Select.Option>
-                </Select>
-              </Form.Item>
-              <Form.Item name="rewardValue" label="Reward Value" rules={[{ required: true }]}><InputNumber style={{ width: '100%' }} min={1} /></Form.Item>
+              <Row gutter={12}>
+                <Col span={12}>
+                  <Form.Item name="questType" label="Type" rules={[{ required: true }]}>
+                    <Select>
+                      <Select.Option value="Learn">Learn Words</Select.Option>
+                      <Select.Option value="Review">Review Words</Select.Option>
+                      <Select.Option value="Accuracy">Accuracy</Select.Option>
+                      <Select.Option value="Catch">Catch Pets</Select.Option>
+                      <Select.Option value="Pronunciation">Pronunciation</Select.Option>
+                    </Select>
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="targetValue" label="Target Value" rules={[{ required: true }]}>
+                    <InputNumber style={{ width: '100%' }} min={1} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={12}>
+                <Col span={12}>
+                  <Form.Item name="rewardType" label="Reward Type" rules={[{ required: true }]}>
+                    <Select onChange={(v) => { setRewardTypeValue(v); form.setFieldValue('rewardReferenceId', undefined); }}>
+                      <Select.Option value="XP">XP</Select.Option>
+                      <Select.Option value="AP">AP</Select.Option>
+                      <Select.Option value="Item">Item</Select.Option>
+                      <Select.Option value="Pet">Pet</Select.Option>
+                    </Select>
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="rewardValue" label="Reward Value" rules={[{ required: true }]}>
+                    <InputNumber style={{ width: '100%' }} min={1} />
+                  </Form.Item>
+                </Col>
+              </Row>
               {(rewardTypeValue === 'Item' || rewardTypeValue === 'Pet') && (
-                <Form.Item name="rewardReferenceId" label="Reward Reference ID (Item/Pet ID)" rules={[{ required: true }]}><InputNumber style={{ width: '100%' }} min={1} /></Form.Item>
+                <Form.Item name="rewardReferenceId" label={`Select ${rewardTypeValue}`} rules={[{ required: true }]}>
+                  <Select
+                    showSearch
+                    placeholder={`Select ${rewardTypeValue.toLowerCase()}...`}
+                    optionFilterProp="label"
+                    options={(rewardTypeValue === 'Item' ? itemsCatalog : petsCatalog).map((entry) => ({
+                      value: entry.id,
+                      label: `${entry.name} (#${entry.id}${entry.rarity ? ` · ${entry.rarity}` : entry.type ? ` · ${entry.type}` : ''})`,
+                    }))}
+                  />
+                </Form.Item>
               )}
               {isEditing && (
                 <Form.Item name="isActive" label="Active" valuePropName="checked"><Switch /></Form.Item>
@@ -296,25 +507,194 @@ export default function QuestsPage() {
             </>
           ) : (
             <>
-              <Form.Item name="name" label="Achievement Name" rules={[{ required: true }]}><Input /></Form.Item>
-              <Form.Item name="description" label="Description"><Input.TextArea rows={2} /></Form.Item>
-              <Form.Item name="conditionType" label="Condition Type" rules={[{ required: true }]}>
-                <Select>
-                  <Select.Option value="LevelReached">Level Reached</Select.Option>
-                  <Select.Option value="TotalWordsLearned">Words Learned</Select.Option>
-                  <Select.Option value="GymDefeated">Gym Defeated</Select.Option>
-                  <Select.Option value="PvPWon">PvP Won</Select.Option>
-                  <Select.Option value="LoginStreak">Login Streak</Select.Option>
-                  <Select.Option value="PetsCaught">Pets Caught</Select.Option>
-                </Select>
+              <Alert
+                type="info"
+                showIcon
+                style={{ marginBottom: 12, fontSize: 12 }}
+                message="Tuân thủ LongTermAchievementDefinitionPolicy: ProgressUnit & SourceEventType được map tự động theo ConditionType; mã code dùng chữ IN HOA (A-Z, 0-9, _, :, -)."
+              />
+              <Row gutter={12}>
+                <Col span={14}>
+                  <Form.Item name="name" label="Achievement Name" rules={[{ required: true, max: 200 }]}><Input /></Form.Item>
+                </Col>
+                <Col span={10}>
+                  <Form.Item
+                    name="definitionVersion"
+                    label="Definition Version"
+                    rules={[
+                      { required: true },
+                      { pattern: /^[0-9]+\.[0-9]+(?:\.[0-9]+)?$/, message: 'Format e.g. 1.0.0' },
+                    ]}
+                  >
+                    <Input placeholder="1.0.0" />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Form.Item name="learningValue" label="Learning Value (mục tiêu học tập)" rules={[{ required: true, max: 300 }]}>
+                <Input placeholder="e.g. Master 50 core vocabulary senses across study sessions" />
               </Form.Item>
-              <Form.Item name="conditionValue" label="Target Value" rules={[{ required: true }]}><InputNumber style={{ width: '100%' }} min={1} /></Form.Item>
-              <Form.Item name="rewardXp" label="XP Reward" initialValue={0}><InputNumber style={{ width: '100%' }} min={0} /></Form.Item>
-              <Form.Item name="rewardItemId" label="Reward Item ID (optional)"><InputNumber style={{ width: '100%' }} min={1} /></Form.Item>
+              <Form.Item name="description" label="Description"><Input.TextArea rows={2} /></Form.Item>
+              <Row gutter={12}>
+                <Col span={8}>
+                  <Form.Item name="conditionType" label="Condition Type" rules={[{ required: true }]}>
+                    <Select onChange={handleAchievementConditionChange}>
+                      {Object.entries(ACHIEVEMENT_CONDITION_RULES).map(([k, v]) => (
+                        <Select.Option key={k} value={k}>{v.label}</Select.Option>
+                      ))}
+                    </Select>
+                  </Form.Item>
+                </Col>
+                <Col span={6}>
+                  <Form.Item name="conditionValue" label="Target" rules={[{ required: true }]}>
+                    <InputNumber style={{ width: '100%' }} min={1} />
+                  </Form.Item>
+                </Col>
+                <Col span={6}>
+                  <Form.Item name="tierGroupCode" label="Tier Group Code" rules={[{ required: true, max: 100 }]}>
+                    <Input placeholder="MASTERY_WORDS" />
+                  </Form.Item>
+                </Col>
+                <Col span={4}>
+                  <Form.Item name="tierOrder" label="Tier Order" rules={[{ required: true }]}>
+                    <InputNumber style={{ width: '100%' }} min={1} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={12}>
+                <Col span={12}>
+                  <Form.Item name="progressUnit" label="Progress Unit (Auto)" rules={[{ required: true }]}>
+                    <Input readOnly />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="sourceEventType" label="Source Event (Auto)" rules={[{ required: true }]}>
+                    <Input readOnly />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={12}>
+                <Col span={12}>
+                  <Form.Item
+                    name="rewardPackageCode"
+                    label="Reward Package Code"
+                    rules={[
+                      { required: true },
+                      { pattern: /^[A-Z][A-Z0-9_:-]{2,99}$/, message: 'Must match ^[A-Z][A-Z0-9_:-]{2,99}$' },
+                    ]}
+                  >
+                    <Input placeholder="REWARD_PKG_DEFAULT" />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="visibility" label="Visibility" rules={[{ required: true }]}>
+                    <Select options={VISIBILITY_OPTIONS} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              {visibilityWatch === 'TeaserUntilUnlocked' && (
+                <Form.Item name="hiddenHint" label="Hidden Hint (bắt buộc cho Teaser)" rules={[{ required: true, max: 300 }]}>
+                  <Input placeholder="Hint displayed before unlocking" />
+                </Form.Item>
+              )}
+              <Row gutter={12}>
+                <Col span={12}>
+                  <Form.Item name="effectiveFromUtc" label="Effective From (UTC)" rules={[{ required: true }]}>
+                    <DatePicker showTime style={{ width: '100%' }} />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item
+                    name="seasonCode"
+                    label="Season Code (optional)"
+                    rules={[{ pattern: /^[A-Z][A-Z0-9_:-]{2,99}$/, message: 'Must match ^[A-Z][A-Z0-9_:-]{2,99}$' }]}
+                  >
+                    <Input placeholder="e.g. SPRING_2026" allowClear />
+                  </Form.Item>
+                </Col>
+              </Row>
+              {(seasonCodeWatch && seasonCodeWatch.trim().length > 0) && (
+                <Row gutter={12}>
+                  <Col span={12}>
+                    <Form.Item name="effectiveUntilUtc" label="Season End (UTC)" rules={[{ required: true }]}>
+                      <DatePicker showTime style={{ width: '100%' }} />
+                    </Form.Item>
+                  </Col>
+                  <Col span={12}>
+                    <Form.Item name="rewardClaimUntilUtc" label="Reward Claim Deadline (UTC)" rules={[{ required: true }]}>
+                      <DatePicker showTime style={{ width: '100%' }} />
+                    </Form.Item>
+                  </Col>
+                </Row>
+              )}
             </>
           )}
         </Form>
       </Modal>
+
+      <BulkImportModal
+        open={bulkOpen}
+        onClose={() => setBulkOpen(false)}
+        title={activeTab === 'quests' ? 'Bulk Import Daily Quests' : 'Bulk Import Achievements'}
+        subtitle={
+          activeTab === 'quests'
+            ? 'QuestType: Learn, Review, Accuracy, Catch, Pronunciation | RewardType: XP, AP, Item, Pet.'
+            : 'ProgressUnit & SourceEventType are auto-mapped from ConditionType when autoMapProgressRule is true.'
+        }
+        templateFilePrefix={activeTab === 'quests' ? 'wordsoul-daily-quests' : 'wordsoul-achievements'}
+        csvSchema={
+          activeTab === 'quests'
+            ? { numericFields: ['targetValue', 'rewardValue', 'rewardReferenceId'] }
+            : {
+                numericFields: ['conditionValue', 'tierOrder'],
+                booleanFields: ['autoMapProgressRule'],
+              }
+        }
+        sampleRows={
+          activeTab === 'quests'
+            ? [
+                {
+                  title: 'Learn 5 New Words',
+                  description: 'Complete at least 5 new vocabulary cards today.',
+                  questType: 'Learn',
+                  targetValue: 5,
+                  rewardType: 'XP',
+                  rewardValue: 50,
+                },
+                {
+                  title: 'Review 10 Cards',
+                  description: 'Complete 10 spaced-repetition review questions.',
+                  questType: 'Review',
+                  targetValue: 10,
+                  rewardType: 'AP',
+                  rewardValue: 20,
+                },
+              ]
+            : [
+                {
+                  name: 'First 10 Words',
+                  description: 'Learn your first 10 words cleanly.',
+                  learningValue: 'Build initial active vocabulary foundation.',
+                  conditionType: 'MasterWords',
+                  conditionValue: 10,
+                  tierGroupCode: 'MASTERY_WORDS',
+                  tierOrder: 1,
+                  autoMapProgressRule: true,
+                  visibility: 'Public',
+                  rewardPackageCode: 'REWARD_PKG_TIER1',
+                  definitionVersion: '1.0.0',
+                },
+              ]
+        }
+        onSubmitBulk={async (rows, dryRun) => {
+          if (activeTab === 'quests') {
+            const { data } = await authApi.post(endpoints.adminQuestsBulk, { quests: rows, dryRun });
+            return data;
+          }
+          const { data } = await authApi.post(endpoints.adminAchievementsBulk, { achievements: rows, dryRun });
+          return data;
+        }}
+        onSuccess={() => fetchData()}
+      />
     </div>
   );
 }

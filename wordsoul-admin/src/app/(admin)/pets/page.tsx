@@ -4,14 +4,16 @@ import React, { useState, useEffect } from 'react';
 import {
   Table, Input, Select, Button, Modal, Form,
   App, Popconfirm, Space, Avatar, Tag, Upload,
-  InputNumber, Row, Col,
+  InputNumber, Row, Col, Switch, Alert,
 } from 'antd';
 import {
   SearchOutlined, EditOutlined, DeleteOutlined,
   PlusOutlined, UploadOutlined, HeartOutlined,
 } from '@ant-design/icons';
 import type { UploadFile } from 'antd';
+import axios from 'axios';
 import { authApi, endpoints } from '@/services/api';
+import BulkImportModal from '@/components/BulkImportModal';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 interface Pet {
@@ -25,7 +27,12 @@ interface Pet {
   baseFormId?: number;
   nextEvolutionId?: number;
   requiredLevel?: number;
-  isOwned?: boolean;
+  order?: number;
+  isActive?: boolean;
+  imageSource?: string;
+  imageLicense?: string;
+  imageAttribution?: string;
+  imageRightsCleared?: boolean;
 }
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -67,6 +74,7 @@ export default function PetsPage() {
 
   // Modal
   const [modalOpen, setModalOpen] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const [editingPet, setEditingPet] = useState<Pet | null>(null);
   const [form] = Form.useForm();
   const [fileList, setFileList] = useState<UploadFile[]>([]);
@@ -83,7 +91,7 @@ export default function PetsPage() {
         if (filterRarity !== undefined) params.rarity = RARITIES.indexOf(filterRarity);
         if (filterType !== undefined) params.type = PET_TYPES.indexOf(filterType);
 
-        const res = await authApi.get<Pet[]>(endpoints.pets, { params });
+        const res = await authApi.get<Pet[]>(endpoints.adminPets, { params });
         if (!cancelled) setPets(res.data);
       } catch {
         if (!cancelled) message.error('Failed to load pets');
@@ -103,7 +111,7 @@ export default function PetsPage() {
       if (search) params.name = search;
       if (filterRarity !== undefined) params.rarity = RARITIES.indexOf(filterRarity);
       if (filterType !== undefined) params.type = PET_TYPES.indexOf(filterType);
-      const res = await authApi.get<Pet[]>(endpoints.pets, { params });
+      const res = await authApi.get<Pet[]>(endpoints.adminPets, { params });
       setPets(res.data);
     } catch {
       message.error('Failed to load pets');
@@ -116,6 +124,7 @@ export default function PetsPage() {
   const openCreate = () => {
     setEditingPet(null);
     form.resetFields();
+    form.setFieldsValue({ isActive: true, imageRightsCleared: false });
     setFileList([]);
     setModalOpen(true);
   };
@@ -129,8 +138,14 @@ export default function PetsPage() {
       type: pet.type,
       secondaryType: pet.secondaryType,
       requiredLevel: pet.requiredLevel,
+      order: pet.order,
+      isActive: pet.isActive ?? true,
       baseFormId: pet.baseFormId,
       nextEvolutionId: pet.nextEvolutionId,
+      imageLicense: pet.imageLicense,
+      imageAttribution: pet.imageAttribution,
+      imageRightsCleared: pet.imageRightsCleared ?? false,
+      imageUrl: pet.imageUrl,
     });
     setFileList(
       pet.imageUrl
@@ -149,6 +164,15 @@ export default function PetsPage() {
     }
 
     const values = form.getFieldsValue();
+    const newFile = fileList.find(f => f.originFileObj);
+    const hasUpload = Boolean(newFile?.originFileObj);
+    const customUrl = !editingPet && values.imageUrl && values.imageUrl.trim() !== '' && values.imageUrl.trim() !== '/assets/pet-default.svg';
+
+    if ((hasUpload || customUrl) && (!values.imageRightsCleared || !values.imageLicense?.trim() || !values.imageAttribution?.trim())) {
+      message.error('When uploading a custom image or URL, you must provide Image License, Attribution, and confirm Rights Cleared.');
+      return;
+    }
+
     const formData = new FormData();
     formData.append('Name', values.name);
     formData.append('Description', values.description ?? '');
@@ -158,13 +182,25 @@ export default function PetsPage() {
       formData.append('SecondaryType', String(PET_TYPES.indexOf(values.secondaryType)));
     if (values.requiredLevel != null)
       formData.append('RequiredLevel', String(values.requiredLevel));
+    if (values.order != null)
+      formData.append('Order', String(values.order));
+    formData.append('IsActive', String(values.isActive ?? true));
     if (values.baseFormId != null)
       formData.append('BaseFormId', String(values.baseFormId));
     if (values.nextEvolutionId != null)
       formData.append('NextEvolutionId', String(values.nextEvolutionId));
 
+    if (!editingPet && values.imageUrl)
+      formData.append('ImageUrl', values.imageUrl.trim());
+    if (values.imageSource)
+      formData.append('ImageSource', values.imageSource.trim());
+    if (values.imageLicense)
+      formData.append('ImageLicense', values.imageLicense.trim());
+    if (values.imageAttribution)
+      formData.append('ImageAttribution', values.imageAttribution.trim());
+    formData.append('ImageRightsCleared', String(Boolean(values.imageRightsCleared)));
+
     // Attach new image file if selected
-    const newFile = fileList.find(f => f.originFileObj);
     if (newFile?.originFileObj) {
       formData.append('ImageFile', newFile.originFileObj);
     }
@@ -184,8 +220,17 @@ export default function PetsPage() {
       }
       setModalOpen(false);
       refresh();
-    } catch {
-      message.error('Failed to save pet');
+    } catch (err: unknown) {
+      let errMsg = 'Failed to save pet';
+      if (axios.isAxiosError(err)) {
+        const data = err.response?.data as { detail?: string; message?: string; Message?: string; title?: string; issueCodes?: string[] } | string | undefined;
+        if (typeof data === 'string') errMsg = data;
+        else if (data?.detail) errMsg = data.detail;
+        else if (data?.message || data?.Message) errMsg = data.message ?? data.Message!;
+        else if (data?.issueCodes?.length) errMsg = `Catalog conflict: ${data.issueCodes.join(', ')}`;
+        else if (data?.title) errMsg = data.title;
+      }
+      message.error(errMsg);
     } finally {
       setSaving(false);
     }
@@ -248,16 +293,38 @@ export default function PetsPage() {
       render: (v: number | undefined) => v ?? <span style={{ color: 'var(--text-muted)' }}>—</span>,
     },
     {
+      title: 'Order',
+      dataIndex: 'order',
+      width: 70,
+      render: (v: number | undefined) => v ?? <span style={{ color: 'var(--text-muted)' }}>—</span>,
+    },
+    {
+      title: 'Status',
+      dataIndex: 'isActive',
+      width: 85,
+      render: (v: boolean | undefined) => (
+        <Tag color={v !== false ? 'success' : 'default'}>{v !== false ? 'Active' : 'Inactive'}</Tag>
+      ),
+    },
+    {
       title: 'Base Form',
       dataIndex: 'baseFormId',
-      width: 90,
-      render: (v: number | undefined) => v ?? <span style={{ color: 'var(--text-muted)' }}>—</span>,
+      width: 120,
+      render: (v: number | undefined) => {
+        if (!v) return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+        const match = pets.find(p => p.id === v);
+        return match ? `${match.name} (#${v})` : `#${v}`;
+      },
     },
     {
       title: 'Next Evo',
       dataIndex: 'nextEvolutionId',
-      width: 90,
-      render: (v: number | undefined) => v ?? <span style={{ color: 'var(--text-muted)' }}>—</span>,
+      width: 120,
+      render: (v: number | undefined) => {
+        if (!v) return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+        const match = pets.find(p => p.id === v);
+        return match ? `${match.name} (#${v})` : `#${v}`;
+      },
     },
     {
       title: 'Actions',
@@ -293,9 +360,14 @@ export default function PetsPage() {
           <h1 className="page-title">Pet Management</h1>
           <p className="page-subtitle">Create, edit and remove pets from the platform.</p>
         </div>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-          Create Pet
-        </Button>
+        <Space>
+          <Button icon={<UploadOutlined />} onClick={() => setBulkOpen(true)}>
+            Bulk Import (JSON/CSV)
+          </Button>
+          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+            Create Pet
+          </Button>
+        </Space>
       </div>
 
       {/* Filters */}
@@ -362,19 +434,29 @@ export default function PetsPage() {
       >
         <Form form={form} layout="vertical" style={{ marginTop: 16 }}>
           <Row gutter={12}>
-            <Col span={16}>
+            <Col span={12}>
               <Form.Item name="name" label="Name" rules={[{ required: true, message: 'Required' }]}>
                 <Input placeholder="e.g. Flamequill" />
               </Form.Item>
             </Col>
-            <Col span={8}>
-              <Form.Item name="requiredLevel" label="Req. Level">
+            <Col span={4}>
+              <Form.Item name="order" label="Order">
+                <InputNumber min={1} style={{ width: '100%' }} placeholder="#" />
+              </Form.Item>
+            </Col>
+            <Col span={4}>
+              <Form.Item name="requiredLevel" label="Req. Lv">
                 <InputNumber min={1} style={{ width: '100%' }} placeholder="1" />
+              </Form.Item>
+            </Col>
+            <Col span={4}>
+              <Form.Item name="isActive" label="Active" valuePropName="checked">
+                <Switch />
               </Form.Item>
             </Col>
           </Row>
 
-          <Form.Item name="description" label="Description">
+          <Form.Item name="description" label="Description" rules={[{ required: true, message: 'Description is required' }]}>
             <Input.TextArea rows={2} placeholder="Short description…" />
           </Form.Item>
 
@@ -408,18 +490,41 @@ export default function PetsPage() {
 
           <Row gutter={12}>
             <Col span={12}>
-              <Form.Item name="baseFormId" label="Base Form ID">
-                <InputNumber min={1} style={{ width: '100%' }} placeholder="ID of base form" />
+              <Form.Item name="baseFormId" label="Base Form">
+                <Select
+                  allowClear
+                  showSearch
+                  placeholder="Select base pet (optional)"
+                  optionFilterProp="label"
+                  options={pets
+                    .filter(p => !editingPet || p.id !== editingPet.id)
+                    .map(p => ({ value: p.id, label: `${p.name} (#${p.id} · ${p.rarity})` }))}
+                />
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="nextEvolutionId" label="Next Evolution ID">
-                <InputNumber min={1} style={{ width: '100%' }} placeholder="ID of next evo" />
+              <Form.Item name="nextEvolutionId" label="Next Evolution">
+                <Select
+                  allowClear
+                  showSearch
+                  placeholder="Select evolution target (optional)"
+                  optionFilterProp="label"
+                  options={pets
+                    .filter(p => !editingPet || p.id !== editingPet.id)
+                    .map(p => ({ value: p.id, label: `${p.name} (#${p.id} · ${p.rarity})` }))}
+                />
               </Form.Item>
             </Col>
           </Row>
 
-          <Form.Item label="Image">
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginBottom: 12, fontSize: 12 }}
+            message="Nếu không upload ảnh, hệ thống dùng ảnh mặc định /assets/pet-default.svg. Nếu upload ảnh hoặc nhập URL riêng, bắt buộc điền License, Attribution và xác nhận Rights Cleared."
+          />
+
+          <Form.Item label="Upload Image">
             <Upload
               listType="picture"
               fileList={fileList}
@@ -431,8 +536,90 @@ export default function PetsPage() {
               <Button icon={<UploadOutlined />}>Upload Image</Button>
             </Upload>
           </Form.Item>
+
+          {!editingPet && (
+            <Form.Item name="imageUrl" label="Or Custom Image URL (optional)">
+              <Input placeholder="/assets/pet-default.svg or https://..." />
+            </Form.Item>
+          )}
+
+          <Row gutter={12}>
+            <Col span={10}>
+              <Form.Item name="imageLicense" label="Image License">
+                <Input placeholder="e.g. CC-BY-4.0 or WORDSOUL_INTERNAL" maxLength={100} />
+              </Form.Item>
+            </Col>
+            <Col span={10}>
+              <Form.Item name="imageAttribution" label="Image Attribution">
+                <Input placeholder="e.g. Artist / Studio" maxLength={300} />
+              </Form.Item>
+            </Col>
+            <Col span={4}>
+              <Form.Item name="imageRightsCleared" label="Rights OK" valuePropName="checked">
+                <Switch />
+              </Form.Item>
+            </Col>
+          </Row>
         </Form>
       </Modal>
+
+      <BulkImportModal
+        open={bulkOpen}
+        onClose={() => setBulkOpen(false)}
+        title="Bulk Import Pets (with Evolution Chain Resolution)"
+        subtitle="Supports TempKey / BaseFormKey / NextEvolutionKey intra-batch links, Dry-Run validation, JSON or CSV."
+        templateFilePrefix="wordsoul-pets"
+        csvSchema={{
+          numericFields: ['requiredLevel', 'order', 'baseFormId', 'nextEvolutionId'],
+          booleanFields: ['isActive', 'imageRightsCleared'],
+        }}
+        sampleRows={[
+          {
+            tempKey: 'ember-1',
+            name: 'Emberkit',
+            description: 'A playful spark fox with glowing ears.',
+            rarity: 'Common',
+            type: 'Fire',
+            requiredLevel: 1,
+            order: 101,
+            isActive: true,
+            nextEvolutionKey: 'ember-2',
+            imageUrl: '/assets/pet-default.svg',
+          },
+          {
+            tempKey: 'ember-2',
+            name: 'Emberlynx',
+            description: 'Swifter evolved flame predator.',
+            rarity: 'Uncommon',
+            type: 'Fire',
+            secondaryType: 'Dark',
+            requiredLevel: 10,
+            order: 102,
+            isActive: true,
+            baseFormKey: 'ember-1',
+            nextEvolutionKey: 'ember-3',
+            imageUrl: '/assets/pet-default.svg',
+          },
+          {
+            tempKey: 'ember-3',
+            name: 'Solflare',
+            description: 'Apex solar guardian.',
+            rarity: 'Rare',
+            type: 'Fire',
+            secondaryType: 'Flying',
+            requiredLevel: 25,
+            order: 103,
+            isActive: true,
+            baseFormKey: 'ember-1',
+            imageUrl: '/assets/pet-default.svg',
+          },
+        ]}
+        onSubmitBulk={async (rows, dryRun) => {
+          const { data } = await authApi.post(endpoints.petsBulkImport, { pets: rows, dryRun });
+          return data;
+        }}
+        onSuccess={() => refresh()}
+      />
     </div>
   );
 }

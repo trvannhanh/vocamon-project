@@ -7,10 +7,11 @@ import {
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import {
-  DeleteOutlined, EditOutlined, GiftOutlined, PlusOutlined, SearchOutlined,
+  DeleteOutlined, EditOutlined, GiftOutlined, PlusOutlined, SearchOutlined, UploadOutlined,
 } from '@ant-design/icons';
 import { authApi, endpoints } from '@/services/api';
 import ImageUploader from '../_components/ImageUploader';
+import BulkImportModal from '@/components/BulkImportModal';
 
 const { Text } = Typography;
 
@@ -50,6 +51,8 @@ export default function ItemsPage() {
 
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [skipExistingNames, setSkipExistingNames] = useState(true);
   const [modalMode, setModalMode] = useState<'create' | 'edit'>('create');
   const [editingItem, setEditingItem] = useState<Item | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -236,9 +239,14 @@ export default function ItemsPage() {
           />
         </Col>
         <Col>
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-            Create Item
-          </Button>
+          <Space>
+            <Button icon={<UploadOutlined />} onClick={() => setBulkOpen(true)}>
+              Bulk Import
+            </Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+              Create Item
+            </Button>
+          </Space>
         </Col>
       </Row>
 
@@ -304,6 +312,55 @@ export default function ItemsPage() {
           </Form.Item>
         </Form>
       </Modal>
+
+      <BulkImportModal
+        open={bulkOpen}
+        onClose={() => setBulkOpen(false)}
+        title="Bulk Import Items"
+        subtitle="Valid Types: Currency, Evolution, Booster."
+        templateFilePrefix="wordsoul-items"
+        extraControls={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span style={{ fontSize: 12 }}>Duplicate names:</span>
+            <Select
+              size="small"
+              value={skipExistingNames ? 'skip' : 'fail'}
+              onChange={v => setSkipExistingNames(v === 'skip')}
+              options={[
+                { value: 'skip', label: 'Skip existing item names' },
+                { value: 'fail', label: 'Fail row if item exists' },
+              ]}
+              style={{ width: 210 }}
+            />
+          </div>
+        }
+        sampleRows={[
+          {
+            name: 'Sun Shard',
+            description: 'Evolution crystal used to evolve Fire & Light pets.',
+            type: 'Evolution',
+          },
+          {
+            name: 'Focus Elixir',
+            description: 'Doubles XP gain during the next learning session.',
+            type: 'Booster',
+          },
+          {
+            name: 'Star Coin Pouch',
+            description: 'Contains bonus in-game currency.',
+            type: 'Currency',
+          },
+        ]}
+        onSubmitBulk={async (rows, dryRun) => {
+          const { data } = await authApi.post(endpoints.itemsBulk, {
+            items: rows,
+            skipExistingNames,
+            dryRun,
+          });
+          return data;
+        }}
+        onSuccess={() => loadItems()}
+      />
     </div>
   );
 }

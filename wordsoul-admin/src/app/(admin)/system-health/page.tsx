@@ -10,11 +10,13 @@ import dayjs from 'dayjs';
 interface HealthStats {
   status: string;
   uptime: string;
+  uptimeSeconds?: number;
   database: string;
+  redis?: string;
+  activeBattles?: number;
   timestamp: string;
 }
 
-// ── Health stat row ────────────────────────────────────────────────────────────
 function HealthRow({
   label,
   value,
@@ -42,11 +44,11 @@ function HealthRow({
   );
 }
 
-// ── Page ──────────────────────────────────────────────────────────────────────
 export default function SystemHealthPage() {
   const { user } = useAuth();
   const [health, setHealth] = useState<HealthStats | null>(null);
   const [loading, setLoading] = useState(false);
+  const [maintenanceBusy, setMaintenanceBusy] = useState<string | null>(null);
   const { message } = App.useApp();
 
   const fetchHealth = async () => {
@@ -61,7 +63,21 @@ export default function SystemHealthPage() {
     }
   };
 
-  useEffect(() => { if (user?.role === 'SuperAdmin') fetchHealth(); }, [user]);
+  useEffect(() => {
+    if (user?.role !== 'SuperAdmin') return;
+    let active = true;
+    (async () => {
+      try {
+        const { data } = await authApi.get<HealthStats>(endpoints.systemHealth);
+        if (active) setHealth(data);
+      } catch {
+        if (active) message.error('Failed to load system health');
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [user, message]);
 
   if (user?.role !== 'SuperAdmin') {
     return (
@@ -76,13 +92,24 @@ export default function SystemHealthPage() {
     );
   }
 
+  const getDbStatus = (): 'healthy' | 'error' | 'neutral' => {
+    if (!health) return 'neutral';
+    return health.database === 'Connected' || health.database === 'Healthy' ? 'healthy' : 'error';
+  };
+
+  const getRedisStatus = (): 'healthy' | 'warning' | 'error' | 'neutral' => {
+    if (!health?.redis) return 'neutral';
+    if (health.redis === 'Connected') return 'healthy';
+    if (health.redis === 'NotConfigured') return 'warning';
+    return 'error';
+  };
+
   return (
     <div>
-      {/* Page Header */}
       <div className="page-header">
         <div>
           <h1 className="page-title">System Health</h1>
-          <p className="page-subtitle">Monitor real-time system status, services, and run maintenance tasks.</p>
+          <p className="page-subtitle">Monitor live database/Redis connectivity, active battles, and run maintenance tasks.</p>
         </div>
         <Button size="small" icon={<ReloadOutlined />} onClick={fetchHealth} loading={loading}>
           Refresh
@@ -93,7 +120,7 @@ export default function SystemHealthPage() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))',
           gap: 10,
           marginBottom: 20,
         }}
@@ -102,17 +129,22 @@ export default function SystemHealthPage() {
           {
             label: 'API Status',
             value: health?.status ?? '—',
-            status: (health?.status === 'Healthy' ? 'healthy' : health ? 'error' : 'neutral') as 'healthy' | 'error' | 'neutral',
+            status: (health?.status === 'Healthy' ? 'healthy' : health?.status === 'Degraded' ? 'warning' : health ? 'error' : 'neutral') as 'healthy' | 'warning' | 'error' | 'neutral',
           },
           {
             label: 'Database',
             value: health?.database ?? '—',
-            status: (health?.database === 'Healthy' ? 'healthy' : health ? 'error' : 'neutral') as 'healthy' | 'error' | 'neutral',
+            status: getDbStatus(),
           },
           {
-            label: 'Uptime',
-            value: '99.9%',
-            status: 'healthy' as const,
+            label: 'Redis Cache',
+            value: health?.redis ?? '—',
+            status: getRedisStatus(),
+          },
+          {
+            label: 'Process Uptime',
+            value: health?.uptime ?? '—',
+            status: (health ? 'healthy' : 'neutral') as 'healthy' | 'neutral',
           },
           {
             label: 'Last Checked',
@@ -138,10 +170,16 @@ export default function SystemHealthPage() {
                   width: 7,
                   height: 7,
                   borderRadius: '50%',
-                  background: item.status === 'healthy' ? 'var(--success)' : item.status === 'error' ? 'var(--danger)' : 'var(--text-muted)',
+                  background:
+                    item.status === 'healthy'
+                      ? 'var(--success)'
+                      : item.status === 'warning'
+                        ? 'var(--warning)'
+                        : item.status === 'error'
+                          ? 'var(--danger)'
+                          : 'var(--text-muted)',
                   display: 'inline-block',
                   flexShrink: 0,
-                  animation: item.status === 'healthy' ? 'pulse-status 2.5s ease-in-out infinite' : 'none',
                 }}
               />
               {item.value}
@@ -150,9 +188,8 @@ export default function SystemHealthPage() {
         ))}
       </div>
 
-      {/* Maintenance & Monitor */}
+      {/* Maintenance & Live Runtime */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-        {/* Maintenance */}
         <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
           <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)' }}>
             <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>Maintenance</span>
@@ -171,14 +208,26 @@ export default function SystemHealthPage() {
             >
               <div>
                 <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }}>Flush Redis Cache</div>
-                <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>Clear all AI preview and metadata caches.</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+                  Delete cached `wordsoul:*` keys in the configured Redis instance.
+                </div>
               </div>
               <Button
                 size="small"
                 danger
+                loading={maintenanceBusy === 'redis'}
+                disabled={health?.redis === 'Disconnected'}
                 onClick={async () => {
-                  await authApi.post(endpoints.redisFlush);
-                  message.success('Redis cache flushed');
+                  setMaintenanceBusy('redis');
+                  try {
+                    const { data } = await authApi.post<{ message?: string }>(endpoints.redisFlush);
+                    message.success(data?.message || 'Redis cache flushed');
+                  } catch (err: unknown) {
+                    const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+                    message.error(msg || 'Failed to flush Redis cache');
+                  } finally {
+                    setMaintenanceBusy(null);
+                  }
                 }}
               >
                 Flush
@@ -197,13 +246,23 @@ export default function SystemHealthPage() {
             >
               <div>
                 <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }}>Database Cleanup</div>
-                <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>Archive records older than 1 year.</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+                  Clear expired refresh tokens and prune system/activity logs older than 365 days.
+                </div>
               </div>
               <Button
                 size="small"
+                loading={maintenanceBusy === 'db'}
                 onClick={async () => {
-                  await authApi.post(endpoints.dbCleanup);
-                  message.success('Cleanup started');
+                  setMaintenanceBusy('db');
+                  try {
+                    const { data } = await authApi.post<{ message?: string }>(endpoints.dbCleanup);
+                    message.success(data?.message || 'Cleanup completed');
+                  } catch {
+                    message.error('Database cleanup failed');
+                  } finally {
+                    setMaintenanceBusy(null);
+                  }
                 }}
               >
                 Run
@@ -212,23 +271,30 @@ export default function SystemHealthPage() {
           </div>
         </div>
 
-        {/* WebSocket Monitor */}
+        {/* Runtime Hub Summary */}
         <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
           <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)' }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>WebSocket Monitor</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>Realtime &amp; Battle Runtime</span>
           </div>
           <div style={{ padding: '4px 16px' }}>
-            {[
-              { label: 'Notification Hub', value: '12 connections', status: 'healthy' },
-              { label: 'Battle Hub (PvP)', value: '4 connections', status: 'healthy' },
-              { label: 'Avg. Latency', value: '42ms', status: 'healthy' },
-            ].map(item => (
-              <HealthRow key={item.label} label={item.label} value={item.value} status={item.status as 'healthy'} />
-            ))}
+            <HealthRow
+              label="Active Battle Sessions"
+              value={health ? `${health.activeBattles ?? 0} in-progress / paused` : '—'}
+              status={health ? 'healthy' : 'neutral'}
+            />
+            <HealthRow
+              label="Notification Hub (/notificationHub)"
+              value={health?.status === 'Healthy' || health?.status === 'Degraded' ? 'Endpoint Mapped' : 'Unavailable'}
+              status={health?.database === 'Connected' ? 'healthy' : 'neutral'}
+            />
+            <HealthRow
+              label="Battle Hub (/battleHub)"
+              value={health?.database === 'Connected' ? 'Endpoint Mapped' : 'Unavailable'}
+              status={health?.database === 'Connected' ? 'healthy' : 'neutral'}
+            />
           </div>
         </div>
       </div>
     </div>
   );
 }
-

@@ -26,7 +26,10 @@ interface VocabularySet {
   isActive: boolean;
   isPublic: boolean;
   createdByUsername: string;
+  vocabularyIds?: number[];
   totalVocabularies?: number;
+  rewardPoolStatus?: string;
+  rewardPoolSummary?: string;
 }
 
 const DIFFICULTY_STYLE: Record<string, { color: string; bg: string; border: string }> = {
@@ -123,7 +126,13 @@ export default function VocabularySetsPage() {
     setEditingSet(null);
     setSelectedFile(null);
     modalForm.resetFields();
-    modalForm.setFieldsValue({ difficultyLevel: 'Easy', theme: 'DailyLife', isPublic: true, isActive: true });
+    modalForm.setFieldsValue({
+      difficultyLevel: 'Easy',
+      theme: 'DailyLife',
+      isPublic: true,
+      isActive: true,
+      rewardAssignmentMode: 'AutoAvailable',
+    });
     setModalOpen(true);
   };
 
@@ -153,7 +162,10 @@ export default function VocabularySetsPage() {
         if (values.description) fd.append('description', values.description);
         fd.append('difficultyLevel', values.difficultyLevel);
         fd.append('isPublic', String(values.isPublic ?? true));
-        fd.append('isActive', 'true');
+        fd.append('isActive', String(values.isActive ?? true));
+        if (values.rewardAssignmentMode) {
+          fd.append('rewardAssignmentMode', values.rewardAssignmentMode);
+        }
         if (selectedFile) fd.append('imageFile', selectedFile);
         await authApi.post(endpoints.vocabularySets, fd, {
           headers: { 'Content-Type': 'multipart/form-data' },
@@ -167,7 +179,6 @@ export default function VocabularySetsPage() {
         fd.append('description', values.description ?? '');
         fd.append('difficultyLevel', values.difficultyLevel);
         fd.append('isActive', String(values.isActive ?? true));
-        fd.append('vocabularyIds', '[]');
         if (selectedFile) fd.append('imageFile', selectedFile);
         await authApi.put(`${endpoints.vocabularySets}/${editingSet.id}`, fd, {
           headers: { 'Content-Type': 'multipart/form-data' },
@@ -179,7 +190,11 @@ export default function VocabularySetsPage() {
       fetchSets(currentPage, pageSize);
     } catch (err: unknown) {
       if (err && typeof err === 'object' && 'errorFields' in err) return;
-      message.error(`Failed to ${modalMode === 'create' ? 'create' : 'update'} vocabulary set`);
+      const errDetail = (err as { response?: { data?: string | { detail?: string; message?: string; Message?: string } } })?.response?.data;
+      const msg = typeof errDetail === 'string'
+        ? errDetail
+        : errDetail?.detail || errDetail?.message || errDetail?.Message;
+      message.error(msg || `Failed to ${modalMode === 'create' ? 'create' : 'update'} vocabulary set`);
     } finally {
       setSubmitting(false);
     }
@@ -243,12 +258,11 @@ export default function VocabularySetsPage() {
     },
     {
       title: 'Words',
-      dataIndex: 'totalVocabularies',
-      key: 'totalVocabularies',
-      width: 64,
-      render: (n: number) => (
+      key: 'wordCount',
+      width: 68,
+      render: (_: unknown, record: VocabularySet) => (
         <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
-          {n ?? '—'}
+          {record.vocabularyIds?.length ?? record.totalVocabularies ?? 0}
         </span>
       ),
     },
@@ -256,11 +270,14 @@ export default function VocabularySetsPage() {
       title: 'Visibility',
       dataIndex: 'isPublic',
       key: 'isPublic',
-      width: 80,
-      render: (isPublic: boolean) => (
-        <span style={{ fontSize: 11, color: isPublic ? 'var(--success)' : 'var(--text-muted)' }}>
-          {isPublic ? 'Public' : 'Private'}
-        </span>
+      width: 110,
+      render: (isPublic: boolean, record: VocabularySet) => (
+        <Space size={4}>
+          <Tag color={isPublic ? 'green' : 'default'} style={{ marginInlineEnd: 0 }}>
+            {isPublic ? 'Public' : 'Private'}
+          </Tag>
+          {!record.isActive && <Tag color="red" style={{ marginInlineEnd: 0 }}>Inactive</Tag>}
+        </Space>
       ),
     },
     {
@@ -444,6 +461,23 @@ export default function VocabularySetsPage() {
           </Row>
 
           <Row gutter={24}>
+            {modalMode === 'create' && (
+              <Col span={24}>
+                <Form.Item
+                  name="rewardAssignmentMode"
+                  label="Reward Pet Assignment Mode"
+                  extra="AutoAvailable works even with fewer than 21 pets in DB; AutoStrict21 enforces the full 10/5/3/2/1 rarity quota."
+                >
+                  <Select
+                    options={[
+                      { value: 'AutoAvailable', label: 'AutoAvailable (Recommended for clean/partial DB)' },
+                      { value: 'AutoStrict21', label: 'AutoStrict21 (Require full 21 pets: 10C/5U/3R/2E/1L)' },
+                      { value: 'Manual', label: 'Manual (Configure reward pets later)' },
+                    ]}
+                  />
+                </Form.Item>
+              </Col>
+            )}
             {modalMode === 'create' && (
               <Col>
                 <Form.Item name="isPublic" label="Public" valuePropName="checked">

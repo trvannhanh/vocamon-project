@@ -3,17 +3,18 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Table, Input, Select, Button, Modal,
-  Form, App, Popconfirm, Space, Avatar, Tag, Tooltip,
+  Form, App, Popconfirm, Space, Avatar, Tag, Tooltip, InputNumber, Switch, Row, Col,
 } from 'antd';
 import {
   SearchOutlined, EditOutlined, DeleteOutlined,
-  StopOutlined, CheckCircleOutlined, ExportOutlined,
+  StopOutlined, CheckCircleOutlined, ExportOutlined, PlusOutlined, UploadOutlined,
 } from '@ant-design/icons';
 import type { TableRowSelection } from 'antd/es/table/interface';
 import { authApi, endpoints } from '@/services/api';
 import { useAuth } from '@/contexts/AuthContext';
 import dayjs from 'dayjs';
 import UserDetailDrawer from './_components/UserDetailDrawer';
+import BulkImportModal from '@/components/BulkImportModal';
 
 interface User {
   id: number;
@@ -104,6 +105,12 @@ export default function UsersPage() {
   const [drawerUserId, setDrawerUserId] = useState<number | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
+  // Create single user + Bulk import
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createSubmitting, setCreateSubmitting] = useState(false);
+  const [createForm] = Form.useForm();
+  const [bulkOpen, setBulkOpen] = useState(false);
+
   const isSuperAdmin = currentUser?.role === 'SuperAdmin';
 
   const fetchUsers = useCallback(async (page: number, size: number, name?: string, role?: string | null) => {
@@ -169,6 +176,23 @@ export default function UsersPage() {
       fetchUsers(currentPage, pageSize, searchText, roleFilter);
     } catch {
       message.error('Failed to update role');
+    }
+  };
+
+  const handleCreateUser = async (values: Record<string, unknown>) => {
+    setCreateSubmitting(true);
+    try {
+      await authApi.post(endpoints.users, values);
+      message.success('User created');
+      setCreateOpen(false);
+      createForm.resetFields();
+      fetchUsers(currentPage, pageSize, searchText, roleFilter);
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string; Message?: string } } })?.response?.data?.message
+        || (err as { response?: { data?: { Message?: string } } })?.response?.data?.Message;
+      message.error(msg || 'Failed to create user');
+    } finally {
+      setCreateSubmitting(false);
     }
   };
 
@@ -333,15 +357,36 @@ export default function UsersPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">User Management</h1>
-          <p className="page-subtitle">View, filter, and manage platform user accounts and roles.</p>
+          <p className="page-subtitle">View, filter, create, and manage platform user accounts and roles.</p>
         </div>
-        <Button
-          size="small"
-          icon={<ExportOutlined />}
-          onClick={() => exportToCsv(users)}
-        >
-          Export CSV
-        </Button>
+        <Space>
+          <Button
+            size="small"
+            icon={<ExportOutlined />}
+            onClick={() => exportToCsv(users)}
+          >
+            Export CSV
+          </Button>
+          <Button
+            size="small"
+            icon={<UploadOutlined />}
+            onClick={() => setBulkOpen(true)}
+          >
+            Bulk Import Users
+          </Button>
+          <Button
+            type="primary"
+            size="small"
+            icon={<PlusOutlined />}
+            onClick={() => {
+              createForm.resetFields();
+              createForm.setFieldsValue({ role: 'User', isActive: true, xp: 0, ap: 0, hintBalance: 3 });
+              setCreateOpen(true);
+            }}
+          >
+            Create User
+          </Button>
+        </Space>
       </div>
 
       {/* Main Card */}
@@ -471,6 +516,98 @@ export default function UsersPage() {
         userId={drawerUserId}
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
+      />
+
+      {/* Create Single User Modal */}
+      <Modal
+        title="Create User Account"
+        open={createOpen}
+        onCancel={() => setCreateOpen(false)}
+        onOk={() => createForm.submit()}
+        okText="Create User"
+        confirmLoading={createSubmitting}
+        width={480}
+        destroyOnHidden
+      >
+        <Form form={createForm} layout="vertical" onFinish={handleCreateUser} style={{ marginTop: 12 }}>
+          <Row gutter={12}>
+            <Col span={12}>
+              <Form.Item name="username" label="Username" rules={[{ required: true, min: 3, max: 50 }]}>
+                <Input placeholder="e.g. player_one" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="role" label="Role" rules={[{ required: true }]}>
+                <Select
+                  options={[
+                    { value: 'User', label: 'User' },
+                    ...(isSuperAdmin
+                      ? [
+                          { value: 'Admin', label: 'Admin' },
+                          { value: 'SuperAdmin', label: 'SuperAdmin' },
+                        ]
+                      : []),
+                  ]}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Form.Item name="email" label="Email" rules={[{ required: true, type: 'email' }]}>
+            <Input placeholder="user@example.com" />
+          </Form.Item>
+          <Form.Item name="password" label="Password (min 6 chars)" rules={[{ required: true, min: 6 }]}>
+            <Input.Password />
+          </Form.Item>
+          <Row gutter={12}>
+            <Col span={6}><Form.Item name="xp" label="XP"><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
+            <Col span={6}><Form.Item name="ap" label="AP"><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
+            <Col span={6}><Form.Item name="hintBalance" label="Hints"><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
+            <Col span={6}><Form.Item name="isActive" label="Active" valuePropName="checked"><Switch /></Form.Item></Col>
+          </Row>
+        </Form>
+      </Modal>
+
+      <BulkImportModal
+        open={bulkOpen}
+        onClose={() => setBulkOpen(false)}
+        title="Bulk Import Users"
+        subtitle={
+          isSuperAdmin
+            ? 'Creates accounts with hashed passwords. Roles: User, Admin, SuperAdmin.'
+            : 'Creates player accounts (User role only; Admin/SuperAdmin creation requires SuperAdmin).'
+        }
+        templateFilePrefix="wordsoul-users"
+        csvSchema={{
+          numericFields: ['xp', 'ap', 'hintBalance'],
+          booleanFields: ['isActive'],
+        }}
+        sampleRows={[
+          {
+            username: 'learner_01',
+            email: 'learner01@example.com',
+            password: 'ChangeMe123!',
+            role: 'User',
+            isActive: true,
+            xp: 0,
+            ap: 0,
+            hintBalance: 5,
+          },
+          {
+            username: 'learner_02',
+            email: 'learner02@example.com',
+            password: 'ChangeMe123!',
+            role: 'User',
+            isActive: true,
+            xp: 0,
+            ap: 0,
+            hintBalance: 5,
+          },
+        ]}
+        onSubmitBulk={async (rows, dryRun) => {
+          const { data } = await authApi.post(endpoints.usersBulk, { users: rows, dryRun });
+          return data;
+        }}
+        onSuccess={() => fetchUsers(currentPage, pageSize, searchText, roleFilter)}
       />
     </div>
   );

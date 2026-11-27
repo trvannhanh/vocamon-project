@@ -3,17 +3,24 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
-  Button, Table, Space, Tag, Popconfirm,
-  Modal, Form, Input, Select, Upload, App, InputNumber, Checkbox,
+  Alert, Button, Table, Space, Tag, Popconfirm,
+  Modal, Form, Input, Select, Upload, App, InputNumber, Checkbox, Switch, Radio,
 } from 'antd';
 import {
   ArrowLeftOutlined, EditOutlined, DeleteOutlined,
-  PlusOutlined, UploadOutlined,
+  PlusOutlined, UploadOutlined, AppstoreAddOutlined,
 } from '@ant-design/icons';
 import { authApi, endpoints } from '@/services/api';
 import axios from 'axios';
 import dayjs from 'dayjs';
 import ImageUploader from '../../_components/ImageUploader';
+
+interface PetLookup {
+  id: number;
+  name: string;
+  rarity: string;
+  isActive?: boolean;
+}
 
 interface RewardPet {
   petId: number;
@@ -42,7 +49,16 @@ interface Vocabulary {
   imageUrl: string;
   pronunciation: string;
   partOfSpeech: string;
+  cefrLevel?: string;
+  description?: string;
+  exampleSentence?: string;
 }
+
+const POS_OPTIONS = [
+  'Noun', 'Verb', 'Adjective', 'Adverb', 'Pronoun',
+  'Preposition', 'Conjunction', 'Interjection', 'Determiner', 'AuxiliaryVerb', 'Particle',
+];
+const CEFR_OPTIONS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 interface VocabularySetDetail {
   id: number;
@@ -80,6 +96,9 @@ export default function VocabularySetDetailPage() {
   const [isEditSetModalOpen, setIsEditSetModalOpen] = useState(false);
   const [isVocabModalOpen, setIsVocabModalOpen] = useState(false);
   const [editingVocab, setEditingVocab] = useState<Vocabulary | null>(null);
+  const [vocabModalMode, setVocabModalMode] = useState<'new' | 'existing'>('new');
+  const [vocabCatalog, setVocabCatalog] = useState<Vocabulary[]>([]);
+  const [petCatalog, setPetCatalog] = useState<PetLookup[]>([]);
   const [editSetFile, setEditSetFile] = useState<File | null>(null);
 
   // Reward pets
@@ -94,6 +113,11 @@ export default function VocabularySetDetailPage() {
   const [petSubmitting, setPetSubmitting] = useState(false);
   const [petOutcomeUnknown, setPetOutcomeUnknown] = useState(false);
   const [editingPet, setEditingPet] = useState<RewardPet | null>(null);
+
+  // Batch attach modal
+  const [batchAttachOpen, setBatchAttachOpen] = useState(false);
+  const [batchSelectedIds, setBatchSelectedIds] = useState<number[]>([]);
+  const [batchBusy, setBatchBusy] = useState(false);
 
   const [form] = Form.useForm();
   const [vocabForm] = Form.useForm();
@@ -117,7 +141,19 @@ export default function VocabularySetDetailPage() {
     } catch { /* silent */ }
   }, [id]);
 
-  useEffect(() => { if (id) { fetchDetails(); fetchRewardPets(); } }, [id]);
+  const fetchLookups = useCallback(async () => {
+    try {
+      const [wordsRes, petsRes] = await Promise.all([
+        authApi.get(endpoints.vocabularies, { params: { pageNumber: 1, pageSize: 500 } }),
+        authApi.get<PetLookup[]>(endpoints.adminPets, { params: { pageSize: 500 } }),
+      ]);
+      const wordsData = Array.isArray(wordsRes.data) ? wordsRes.data : (wordsRes.data?.items ?? []);
+      setVocabCatalog(wordsData);
+      setPetCatalog(Array.isArray(petsRes.data) ? petsRes.data : []);
+    } catch { /* silent */ }
+  }, []);
+
+  useEffect(() => { if (id) { fetchDetails(); fetchRewardPets(); fetchLookups(); } }, [id]);
 
   const handleUpdateSet = async (values: any) => {
     try {
@@ -127,7 +163,6 @@ export default function VocabularySetDetailPage() {
       fd.append('description', values.description ?? '');
       fd.append('difficultyLevel', values.difficultyLevel);
       fd.append('isActive', String(values.isActive ?? true));
-      fd.append('vocabularyIds', '[]');
       if (editSetFile) fd.append('imageFile', editSetFile);
       await authApi.put(`${endpoints.vocabularySets}/${id}`, fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
@@ -141,7 +176,7 @@ export default function VocabularySetDetailPage() {
 
   const handleRemoveVocab = async (vocabId: number) => {
     try {
-      await authApi.delete(`/vocabularies/${id}/vocabularies/${vocabId}`);
+      await authApi.delete(endpoints.vocabularySetRemoveWord(Number(id), vocabId));
       message.success('Vocabulary removed');
       fetchDetails();
     } catch { message.error('Failed to remove vocabulary'); }
@@ -150,42 +185,94 @@ export default function VocabularySetDetailPage() {
   const handleSaveVocab = async (values: any) => {
     setVocabLoading(true);
     try {
-      const formData = new FormData();
-      formData.append('Word', values.word);
-      formData.append('Meaning', values.meaning);
-      formData.append('Pronunciation', values.pronunciation || '');
-      formData.append('PartOfSpeech', values.partOfSpeech || '');
-      if (values.imageFile?.[0]?.originFileObj) {
-        formData.append('ImageFile', values.imageFile[0].originFileObj);
-      }
       if (editingVocab) {
+        const formData = new FormData();
+        formData.append('Word', values.word);
+        formData.append('Meaning', values.meaning);
+        formData.append('Pronunciation', values.pronunciation || '');
+        formData.append('PartOfSpeech', values.partOfSpeech || 'Noun');
+        formData.append('CEFRLevel', values.cefrLevel || 'A1');
+        if (values.description) formData.append('Description', values.description);
+        if (values.exampleSentence) formData.append('ExampleSentence', values.exampleSentence);
+        if (values.imageFile?.[0]?.originFileObj) {
+          formData.append('ImageFile', values.imageFile[0].originFileObj);
+        }
         await authApi.put(`${endpoints.vocabularies}/${editingVocab.id}`, formData, {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
         message.success('Vocabulary updated');
+      } else if (vocabModalMode === 'existing') {
+        await authApi.post(endpoints.vocabularySetAttachWord(Number(id), values.existingVocabularyId));
+        message.success('Existing vocabulary attached to set');
       } else {
-        const res = await authApi.post(endpoints.vocabularies, formData, {
+        const formData = new FormData();
+        formData.append('Word', values.word);
+        formData.append('Meaning', values.meaning);
+        formData.append('Pronunciation', values.pronunciation || '');
+        formData.append('PartOfSpeech', values.partOfSpeech || 'Noun');
+        formData.append('CEFRLevel', values.cefrLevel || 'A1');
+        if (values.description) formData.append('Description', values.description);
+        if (values.exampleSentence) formData.append('ExampleSentence', values.exampleSentence);
+        if (values.imageFile?.[0]?.originFileObj) {
+          formData.append('ImageFile', values.imageFile[0].originFileObj);
+        }
+        await authApi.post(endpoints.vocabularySetAddWordInSet(Number(id)), formData, {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
-        await authApi.post(`/vocabularies/${id}/vocabularies`, { vocabularyId: res.data.id });
-        message.success('Vocabulary added');
+        message.success('Vocabulary created and added to set');
       }
       setIsVocabModalOpen(false);
       fetchDetails();
-    } catch { message.error('Failed to save vocabulary'); }
+      fetchLookups();
+    } catch (err: unknown) {
+      let errMsg = 'Failed to save vocabulary';
+      if (axios.isAxiosError(err)) {
+        const d = err.response?.data as { message?: string; Code?: string } | string | undefined;
+        if (typeof d === 'string') errMsg = d;
+        else if (d?.message) errMsg = d.message;
+        else if (d?.Code) errMsg = d.Code;
+      }
+      message.error(errMsg);
+    }
     finally { setVocabLoading(false); }
   };
 
   const openEditVocabModal = (vocab: Vocabulary) => {
     setEditingVocab(vocab);
+    setVocabModalMode('new');
     vocabForm.setFieldsValue(vocab);
     setIsVocabModalOpen(true);
   };
 
   const openAddVocabModal = () => {
     setEditingVocab(null);
+    setVocabModalMode('new');
     vocabForm.resetFields();
+    vocabForm.setFieldsValue({ partOfSpeech: 'Noun', cefrLevel: 'A1' });
     setIsVocabModalOpen(true);
+  };
+
+  const handleBatchAttach = async () => {
+    if (batchSelectedIds.length === 0) {
+      message.warning('Select at least one word.');
+      return;
+    }
+    setBatchBusy(true);
+    try {
+      const { data: res } = await authApi.post(endpoints.vocabularySetBatchWords(Number(id)), {
+        vocabularyIds: batchSelectedIds,
+        action: 'Add',
+        dryRun: false,
+      });
+      message.success(`Attached ${res.succeededCount ?? batchSelectedIds.length} word(s) to set.`);
+      setBatchAttachOpen(false);
+      setBatchSelectedIds([]);
+      fetchDetails();
+    } catch {
+      message.error('Batch attach failed');
+    } finally {
+      setBatchBusy(false);
+    }
   };
 
   const openAddPetModal = () => {
@@ -407,9 +494,18 @@ export default function VocabularySetDetailPage() {
                   ({data.totalVocabularies})
                 </span>
               </span>
-              <Button type="primary" size="small" icon={<PlusOutlined />} onClick={openAddVocabModal}>
-                Add Word
-              </Button>
+              <Space>
+                <Button
+                  size="small"
+                  icon={<AppstoreAddOutlined />}
+                  onClick={() => { setBatchSelectedIds([]); setBatchAttachOpen(true); }}
+                >
+                  Batch Attach Words
+                </Button>
+                <Button type="primary" size="small" icon={<PlusOutlined />} onClick={openAddVocabModal}>
+                  Add Word
+                </Button>
+              </Space>
             </div>
             <Table
               dataSource={data.vocabularies}
@@ -431,6 +527,19 @@ export default function VocabularySetDetailPage() {
               </span>
               <Button size="small" icon={<PlusOutlined />} onClick={openAddPetModal}>Add Pet</Button>
             </div>
+            {rewardPets.length < 21 && (
+              <div style={{ padding: '8px 12px 0' }}>
+                <Alert
+                  type={rewardPets.length === 0 ? 'warning' : 'info'}
+                  showIcon
+                  message={
+                    rewardPets.length === 0
+                      ? 'No reward pets attached to this set yet.'
+                      : `Partial reward pool configured (${rewardPets.length}/21 recommended). You can still play and top up drop rates anytime.`
+                  }
+                />
+              </div>
+            )}
             <Table
               dataSource={rewardPets}
               rowKey="petId"
@@ -504,6 +613,9 @@ export default function VocabularySetDetailPage() {
           <Form.Item name="description" label="Description">
             <Input.TextArea rows={3} />
           </Form.Item>
+          <Form.Item name="isActive" label="Active" valuePropName="checked">
+            <Switch />
+          </Form.Item>
         </Form>
       </Modal>
 
@@ -515,31 +627,70 @@ export default function VocabularySetDetailPage() {
         onOk={() => vocabForm.submit()}
         okText="Save"
         confirmLoading={vocabLoading}
-        width={420}
+        width={480}
       >
+        {!editingVocab && (
+          <Radio.Group
+            value={vocabModalMode}
+            onChange={(e) => setVocabModalMode(e.target.value)}
+            optionType="button"
+            buttonStyle="solid"
+            size="small"
+            style={{ marginTop: 12 }}
+            options={[
+              { label: 'Create New Word', value: 'new' },
+              { label: 'Attach Existing Word', value: 'existing' },
+            ]}
+          />
+        )}
         <Form form={vocabForm} layout="vertical" onFinish={handleSaveVocab} style={{ marginTop: 16 }}>
-          <Form.Item name="word" label="Word" rules={[{ required: true }]}><Input /></Form.Item>
-          <Form.Item name="partOfSpeech" label="Part of Speech">
-            <Select>
-              {['Noun', 'Verb', 'Adjective', 'Adverb'].map(t => (
-                <Select.Option key={t} value={t}>{t}</Select.Option>
-              ))}
-            </Select>
-          </Form.Item>
-          <Form.Item name="pronunciation" label="Pronunciation"><Input placeholder="e.g. /ˈæpl/" /></Form.Item>
-          <Form.Item name="meaning" label="Meaning" rules={[{ required: true }]}>
-            <Input.TextArea rows={2} />
-          </Form.Item>
-          <Form.Item
-            name="imageFile"
-            label="Image"
-            valuePropName="fileList"
-            getValueFromEvent={(e: any) => Array.isArray(e) ? e : e?.fileList}
-          >
-            <Upload beforeUpload={() => false} maxCount={1} listType="picture">
-              <Button size="small" icon={<UploadOutlined />}>Select Image</Button>
-            </Upload>
-          </Form.Item>
+          {!editingVocab && vocabModalMode === 'existing' ? (
+            <Form.Item
+              name="existingVocabularyId"
+              label="Select Existing Word"
+              rules={[{ required: true, message: 'Select a word to attach' }]}
+            >
+              <Select
+                showSearch
+                placeholder="Search word..."
+                optionFilterProp="label"
+                options={vocabCatalog
+                  .filter(v => !data.vocabularies.some(existing => existing.id === v.id))
+                  .map(v => ({
+                    value: v.id,
+                    label: `${v.word} (${v.partOfSpeech ?? '—'}) — ${v.meaning}`,
+                  }))}
+              />
+            </Form.Item>
+          ) : (
+            <>
+              <Form.Item name="word" label="Word" rules={[{ required: true }]}><Input /></Form.Item>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                <Form.Item name="partOfSpeech" label="Part of Speech" rules={[{ required: true }]}>
+                  <Select options={POS_OPTIONS.map(t => ({ value: t, label: t }))} />
+                </Form.Item>
+                <Form.Item name="cefrLevel" label="CEFR Level">
+                  <Select options={CEFR_OPTIONS.map(c => ({ value: c, label: c }))} />
+                </Form.Item>
+              </div>
+              <Form.Item name="pronunciation" label="Pronunciation"><Input placeholder="e.g. /ˈæpl/" /></Form.Item>
+              <Form.Item name="meaning" label="Meaning" rules={[{ required: true }]}>
+                <Input.TextArea rows={2} />
+              </Form.Item>
+              <Form.Item name="description" label="Description"><Input.TextArea rows={2} /></Form.Item>
+              <Form.Item name="exampleSentence" label="Example Sentence"><Input.TextArea rows={2} /></Form.Item>
+              <Form.Item
+                name="imageFile"
+                label="Image"
+                valuePropName="fileList"
+                getValueFromEvent={(e: any) => Array.isArray(e) ? e : e?.fileList}
+              >
+                <Upload beforeUpload={() => false} maxCount={1} listType="picture">
+                  <Button size="small" icon={<UploadOutlined />}>Select Image</Button>
+                </Upload>
+              </Form.Item>
+            </>
+          )}
         </Form>
       </Modal>
       {/* Add/Edit Reward Pet Modal */}
@@ -560,12 +711,21 @@ export default function VocabularySetDetailPage() {
         }}
         confirmLoading={petSubmitting}
         okText={petOutcomeUnknown ? 'Retry same command' : editingPet ? 'Save' : 'Add'}
-        width={340}
+        width={380}
         destroyOnHidden
       >
         <Form form={petForm} layout="vertical" onFinish={handlePetSubmit} disabled={petSubmitting || petOutcomeUnknown} style={{ marginTop: 12 }}>
-          <Form.Item name="petId" label="Pet ID" rules={[{ required: true, message: 'Required' }]}>
-            <InputNumber style={{ width: '100%' }} min={1} disabled={!!editingPet} />
+          <Form.Item name="petId" label="Pet" rules={[{ required: true, message: 'Required' }]}>
+            <Select
+              showSearch
+              disabled={!!editingPet}
+              placeholder="Select pet"
+              optionFilterProp="label"
+              options={petCatalog.map(p => ({
+                value: p.id,
+                label: `${p.name} (#${p.id} · ${p.rarity})`,
+              }))}
+            />
           </Form.Item>
           <Form.Item name="dropRate" label="Drop Rate (0.0 – 1.0)" rules={[{ required: true }]} initialValue={0.1}>
             <InputNumber style={{ width: '100%' }} min={0.01} max={1} step={0.05} precision={2} />
@@ -582,6 +742,53 @@ export default function VocabularySetDetailPage() {
             <Checkbox>I confirm this reward configuration change</Checkbox>
           </Form.Item>
         </Form>
+      </Modal>
+
+      <Modal
+        title="Batch Attach Existing Words to Set"
+        open={batchAttachOpen}
+        onCancel={() => setBatchAttachOpen(false)}
+        onOk={handleBatchAttach}
+        confirmLoading={batchBusy}
+        okText={`Attach ${batchSelectedIds.length || ''} Word(s)`}
+        width={560}
+        destroyOnHidden
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 12 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+              Choose multiple published words from your catalog to attach in one batch.
+            </span>
+            <Button
+              size="small"
+              onClick={() => {
+                const available = vocabCatalog
+                  .filter(v => !data.vocabularies.some(existing => existing.id === v.id))
+                  .slice(0, 10)
+                  .map(v => v.id);
+                setBatchSelectedIds(available);
+              }}
+            >
+              Select First 10 Available
+            </Button>
+          </div>
+          <Select
+            mode="multiple"
+            showSearch
+            allowClear
+            style={{ width: '100%' }}
+            placeholder="Select multiple words..."
+            value={batchSelectedIds}
+            onChange={setBatchSelectedIds}
+            optionFilterProp="label"
+            options={vocabCatalog
+              .filter(v => !data.vocabularies.some(existing => existing.id === v.id))
+              .map(v => ({
+                value: v.id,
+                label: `${v.word} (${v.partOfSpeech ?? '—'}) — ${v.meaning}`,
+              }))}
+          />
+        </div>
       </Modal>
     </div>
   );

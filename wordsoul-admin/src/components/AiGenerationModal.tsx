@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Modal, Form, Input, Select, Button, Table, App, Tag, Row, Col, Steps } from 'antd';
+import { Modal, Form, Input, Select, Button, Table, App, Tag, Row, Col, Steps, Switch, Alert } from 'antd';
 import { RobotOutlined, ArrowRightOutlined, ArrowLeftOutlined, CheckOutlined } from '@ant-design/icons';
+import axios from 'axios';
 import { authApi, endpoints } from '@/services/api';
 
 interface AiGenerationModalProps {
@@ -12,16 +13,31 @@ interface AiGenerationModalProps {
 }
 
 interface PreviewItem {
+  id?: number;
+  isExisting?: boolean;
+  isAiGenerated?: boolean;
+  isCustom?: boolean;
   word: string;
   meaning: string;
   pronunciation: string;
   partOfSpeech: string;
+  cefrLevel?: string;
+  description?: string;
   exampleSentence?: string;
+  aiContentRecordId?: string;
+  aiStatus?: string;
+  aiModerationStatus?: string;
 }
+
+const POS_OPTIONS = [
+  'Noun', 'Verb', 'Adjective', 'Adverb', 'Pronoun',
+  'Preposition', 'Conjunction', 'Interjection', 'Determiner', 'AuxiliaryVerb', 'Particle',
+];
+const CEFR_OPTIONS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 const STEP_ITEMS = [
   { title: 'Enter Words' },
-  { title: 'AI Preview' },
+  { title: 'Review & Edit' },
   { title: 'Set Details' },
 ];
 
@@ -46,15 +62,31 @@ export default function AiGenerationModal({ open, onCancel, onSuccess }: AiGener
         return;
       }
 
+      const useAi = values.useAi ?? true;
       setLoading(true);
-      const response = await authApi.post(endpoints.aiPreview, { words });
-      setPreviewData(response.data);
+      const response = await authApi.post<PreviewItem[]>(endpoints.aiPreview, { words, useAi });
+      const normalized = (response.data ?? []).map((item) => ({
+        ...item,
+        partOfSpeech: item.partOfSpeech || 'Noun',
+        cefrLevel: item.cefrLevel || 'A1',
+        isCustom: !item.isExisting && !item.isAiGenerated ? true : Boolean(item.isCustom),
+      }));
+      setPreviewData(normalized);
       setStep(1);
-    } catch (error: any) {
-      message.error(error.response?.data || 'AI generation failed');
+    } catch (error: unknown) {
+      let msg = 'Preview generation failed';
+      if (axios.isAxiosError(error)) {
+        const d = error.response?.data as { detail?: string; message?: string; Message?: string } | string | undefined;
+        msg = typeof d === 'string' ? d : d?.detail || d?.message || d?.Message || msg;
+      }
+      message.error(msg);
     } finally {
       setLoading(false);
     }
+  };
+
+  const updatePreviewRow = (idx: number, patch: Partial<PreviewItem>) => {
+    setPreviewData((prev) => prev.map((row, i) => (i === idx ? { ...row, ...patch } : row)));
   };
 
   const handleCreate = async () => {
@@ -67,13 +99,23 @@ export default function AiGenerationModal({ open, onCancel, onSuccess }: AiGener
       formData.append('Theme', values.theme);
       formData.append('DifficultyLevel', values.difficulty);
       formData.append('Description', values.description || '');
-      formData.append('IsPublic', 'true');
+      formData.append('IsPublic', String(values.isPublic ?? true));
 
       previewData.forEach((item, i) => {
+        if (item.id != null) formData.append(`Vocabularies[${i}].Id`, String(item.id));
+        formData.append(`Vocabularies[${i}].IsExisting`, String(Boolean(item.isExisting)));
+        formData.append(`Vocabularies[${i}].IsAiGenerated`, String(Boolean(item.isAiGenerated)));
+        formData.append(`Vocabularies[${i}].IsCustom`, String(Boolean(item.isCustom)));
+        if (item.aiContentRecordId && item.isAiGenerated) {
+          formData.append(`Vocabularies[${i}].AiContentRecordId`, item.aiContentRecordId);
+        }
         formData.append(`Vocabularies[${i}].Word`, item.word);
-        formData.append(`Vocabularies[${i}].Meaning`, item.meaning);
+        formData.append(`Vocabularies[${i}].Meaning`, item.meaning || '');
         formData.append(`Vocabularies[${i}].Pronunciation`, item.pronunciation || '');
-        formData.append(`Vocabularies[${i}].PartOfSpeech`, item.partOfSpeech || '');
+        formData.append(`Vocabularies[${i}].PartOfSpeech`, item.partOfSpeech || 'Noun');
+        formData.append(`Vocabularies[${i}].CefrLevel`, item.cefrLevel || 'A1');
+        if (item.description) formData.append(`Vocabularies[${i}].Description`, item.description);
+        if (item.exampleSentence) formData.append(`Vocabularies[${i}].ExampleSentence`, item.exampleSentence);
       });
 
       await authApi.post(endpoints.aiCreate, formData, {
@@ -83,8 +125,15 @@ export default function AiGenerationModal({ open, onCancel, onSuccess }: AiGener
       message.success('Vocabulary Set created');
       handleClose();
       onSuccess();
-    } catch (error: any) {
-      message.error(error.response?.data?.Message || 'Failed to create set');
+    } catch (error: unknown) {
+      let msg = 'Failed to create set';
+      if (axios.isAxiosError(error)) {
+        const d = error.response?.data as { detail?: string; message?: string; Message?: string; Code?: string; code?: string } | string | undefined;
+        msg = typeof d === 'string'
+          ? d
+          : d?.Code || d?.code || d?.detail || d?.message || d?.Message || msg;
+      }
+      message.error(msg);
     } finally {
       setLoading(false);
     }
@@ -98,46 +147,105 @@ export default function AiGenerationModal({ open, onCancel, onSuccess }: AiGener
     onCancel();
   };
 
+  const hasPendingAiModeration = previewData.some(
+    (item) => item.isAiGenerated && item.aiModerationStatus === 'PendingReview'
+  );
+
   const previewColumns = [
     {
       title: 'Word',
       dataIndex: 'word',
       key: 'word',
-      render: (v: string) => <span style={{ fontWeight: 600, fontSize: 13 }}>{v}</span>,
+      width: 110,
+      render: (v: string, record: PreviewItem) => (
+        <div>
+          <div style={{ fontWeight: 600, fontSize: 13 }}>{v}</div>
+          <Tag
+            color={record.isExisting ? 'green' : record.isAiGenerated ? 'gold' : 'blue'}
+            style={{ fontSize: 10, marginTop: 2 }}
+          >
+            {record.isExisting ? 'Reused' : record.isAiGenerated ? (record.aiModerationStatus ?? 'AI') : 'Manual'}
+          </Tag>
+        </div>
+      ),
     },
     {
-      title: 'Type',
+      title: 'POS',
       dataIndex: 'partOfSpeech',
       key: 'partOfSpeech',
-      width: 90,
-      render: (v: string) => v ? <Tag style={{ fontSize: 11 }}>{v}</Tag> : null,
+      width: 110,
+      render: (v: string, record: PreviewItem, idx: number) => (
+        <Select
+          size="small"
+          style={{ width: '100%' }}
+          value={v || 'Noun'}
+          disabled={Boolean(record.isExisting)}
+          onChange={(val) => updatePreviewRow(idx, { partOfSpeech: val })}
+          options={POS_OPTIONS.map((p) => ({ value: p, label: p }))}
+        />
+      ),
+    },
+    {
+      title: 'CEFR',
+      dataIndex: 'cefrLevel',
+      key: 'cefrLevel',
+      width: 78,
+      render: (v: string, record: PreviewItem, idx: number) => (
+        <Select
+          size="small"
+          style={{ width: '100%' }}
+          value={v || 'A1'}
+          disabled={Boolean(record.isExisting)}
+          onChange={(val) => updatePreviewRow(idx, { cefrLevel: val })}
+          options={CEFR_OPTIONS.map((c) => ({ value: c, label: c }))}
+        />
+      ),
     },
     {
       title: 'Pronunciation',
       dataIndex: 'pronunciation',
       key: 'pronunciation',
-      width: 130,
-      render: (v: string) => <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'monospace' }}>{v}</span>,
+      width: 120,
+      render: (v: string, record: PreviewItem, idx: number) => (
+        <Input
+          size="small"
+          value={v}
+          disabled={Boolean(record.isExisting)}
+          placeholder="/.../"
+          onChange={(e) => updatePreviewRow(idx, { pronunciation: e.target.value })}
+        />
+      ),
     },
     {
       title: 'Meaning',
       dataIndex: 'meaning',
       key: 'meaning',
-      render: (v: string) => <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{v}</span>,
+      width: 170,
+      render: (v: string, record: PreviewItem, idx: number) => (
+        <Input
+          size="small"
+          value={v}
+          disabled={Boolean(record.isExisting)}
+          placeholder="Meaning..."
+          onChange={(e) => updatePreviewRow(idx, { meaning: e.target.value })}
+        />
+      ),
     },
     {
-      title: 'Description',
-      dataIndex: 'description',
-      key: 'description',
-      ellipsis: true,
-      render: (v: string) => <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{v || '—'}</span>,
-    },
-    {
-      title: 'Example',
-      dataIndex: 'exampleSentence',
-      key: 'exampleSentence',
-      ellipsis: true,
-      render: (v: string) => <span style={{ fontSize: 12, fontStyle: 'italic' }}>{v || '—'}</span>,
+      title: 'Mode',
+      key: 'mode',
+      width: 96,
+      render: (_: unknown, record: PreviewItem, idx: number) =>
+        record.isAiGenerated ? (
+          <Button
+            size="small"
+            onClick={() => updatePreviewRow(idx, { isAiGenerated: false, isCustom: true, aiContentRecordId: undefined })}
+          >
+            To Manual
+          </Button>
+        ) : (
+          <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Ready</span>
+        ),
     },
   ];
 
@@ -154,7 +262,7 @@ export default function AiGenerationModal({ open, onCancel, onSuccess }: AiGener
       }
       open={open}
       onCancel={handleClose}
-      width={680}
+      width={780}
       footer={null}
       destroyOnHidden
     >
@@ -167,21 +275,24 @@ export default function AiGenerationModal({ open, onCancel, onSuccess }: AiGener
 
       {/* Step 0 — Word input */}
       {step === 0 && (
-        <Form form={wordForm} layout="vertical">
+        <Form form={wordForm} layout="vertical" initialValues={{ useAi: true }}>
+          <Form.Item name="useAi" label="Use AI Provider (tắt để nhập thủ công không cần duyệt AI)" valuePropName="checked">
+            <Switch />
+          </Form.Item>
           <Form.Item
             name="words"
             label={
               <span style={{ fontSize: 13 }}>
                 Words to generate{' '}
                 <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 400 }}>
-                  (one per line)
+                  (one per line, max 50)
                 </span>
               </span>
             }
             rules={[{ required: true, message: 'Please enter at least one word' }]}
           >
             <Input.TextArea
-              rows={10}
+              rows={9}
               placeholder={'apple\nbanana\nambitious\nresign…'}
               style={{ fontFamily: 'monospace', fontSize: 13, resize: 'vertical' }}
             />
@@ -194,7 +305,7 @@ export default function AiGenerationModal({ open, onCancel, onSuccess }: AiGener
               onClick={handlePreview}
               loading={loading}
             >
-              Generate with AI
+              Preview Words
             </Button>
           </div>
         </Form>
@@ -203,17 +314,25 @@ export default function AiGenerationModal({ open, onCancel, onSuccess }: AiGener
       {/* Step 1 — Preview */}
       {step === 1 && (
         <div>
+          {hasPendingAiModeration && (
+            <Alert
+              type="warning"
+              showIcon
+              style={{ marginBottom: 12, fontSize: 12 }}
+              message="Các từ sinh bởi AI đang ở trạng thái PendingReview và cần 1 Admin khác duyệt ở trang AI Content Moderation trước khi xuất bản. Nếu bạn là Admin duy nhất hoặc muốn tự chỉnh sửa ngay, bấm 'To Manual' ở từng dòng."
+            />
+          )}
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 10 }}>
-            {previewData.length} words generated. Review before proceeding.
+            {previewData.length} words loaded. Edit inline or switch modes before proceeding.
           </div>
           <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden', marginBottom: 16 }}>
             <Table
               dataSource={previewData}
               columns={previewColumns}
-              rowKey="word"
+              rowKey={(record, idx) => `${record.word}-${idx}`}
               pagination={false}
               size="small"
-              scroll={{ y: 280 }}
+              scroll={{ y: 300 }}
             />
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
