@@ -17,6 +17,32 @@ public static class PetCatalogIntegrityPolicy
         return new PetCatalogIntegrityResult(Version, issues, impacts);
     }
 
+    /// <summary>
+    /// Evaluates catalog integrity for a mutation while ignoring identical integrity issues that
+    /// already existed on unmodified pets in <paramref name="currentCatalog"/>.
+    /// </summary>
+    public static PetCatalogIntegrityResult EvaluateMutation(
+        IReadOnlyCollection<Pet> currentCatalog,
+        IReadOnlyCollection<Pet> proposedCatalog,
+        IReadOnlyCollection<int>? mutatedPetIds = null)
+    {
+        var proposedIssues = Validate(proposedCatalog);
+        var impacts = proposedIssues.Any(i => i.Code == "DUPLICATE_CATALOG_ID")
+            ? []
+            : DescribeImpacts(currentCatalog, proposedCatalog);
+
+        if (currentCatalog.Count == 0 || proposedIssues.Count == 0)
+            return new PetCatalogIntegrityResult(Version, proposedIssues, impacts);
+
+        var baselineIssues = Validate(currentCatalog).ToHashSet();
+        var mutated = mutatedPetIds?.ToHashSet() ?? [];
+        var introducedIssues = proposedIssues
+            .Where(issue => mutated.Contains(issue.PetId) || !baselineIssues.Contains(issue))
+            .ToList();
+
+        return new PetCatalogIntegrityResult(Version, introducedIssues, impacts);
+    }
+
     private static IReadOnlyList<PetCatalogIssue> Validate(IReadOnlyCollection<Pet> catalog)
     {
         var issues = new List<PetCatalogIssue>();

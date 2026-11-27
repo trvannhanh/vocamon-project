@@ -58,7 +58,7 @@ namespace WordSoul.Application.Services
             var currentCatalog = await _uow.Pet.GetPetCatalogAsync();
             var candidate = Clone(pet);
             candidate.Id = NextTemporaryId(currentCatalog);
-            var integrity = EnsureCatalogIntegrity(currentCatalog, [.. currentCatalog.Select(Clone), candidate]);
+            var integrity = EnsureCatalogIntegrity(currentCatalog, [.. currentCatalog.Select(Clone), candidate], [candidate.Id]);
             ValidateImageRights(petDto.ImageFile, petDto.ImageUrl, petDto.ImageLicense, petDto.ImageAttribution, petDto.ImageRightsCleared);
 
             ManagedImageUploadResult? uploaded = null;
@@ -99,7 +99,8 @@ namespace WordSoul.Application.Services
             }).ToList();
             var integrity = EnsureCatalogIntegrity(
                 currentCatalog,
-                [.. currentCatalog.Select(Clone), .. candidates]);
+                [.. currentCatalog.Select(Clone), .. candidates],
+                candidates.Select(c => c.Id).ToArray());
             foreach (var dto in bulkDto.Pets)
                 ValidateImageRights(dto.ImageFile, dto.ImageLicense, dto.ImageAttribution, dto.ImageRightsCleared);
 
@@ -270,34 +271,48 @@ namespace WordSoul.Application.Services
                 });
             }
 
-            if (result.Errors.Count == 0)
+            var integrity = PetCatalogIntegrityPolicy.EvaluateMutation(
+                currentCatalog,
+                [.. currentCatalog.Select(Clone), .. candidates],
+                rowTempIds);
+
+            if (!integrity.IsValid)
             {
-                var integrity = PetCatalogIntegrityPolicy.Evaluate(
-                    currentCatalog,
-                    [.. currentCatalog.Select(Clone), .. candidates]);
+                var tempIdToRow = rowTempIds
+                    .Select((id, idx) => (id, idx))
+                    .ToDictionary(x => x.id, x => x.idx);
 
-                if (!integrity.IsValid)
+                foreach (var issue in integrity.Issues)
                 {
-                    var tempIdToRow = rowTempIds
-                        .Select((id, idx) => (id, idx))
-                        .ToDictionary(x => x.id, x => x.idx);
-
-                    foreach (var issue in integrity.Issues)
+                    var rowIdx = tempIdToRow.TryGetValue(issue.PetId, out var rIdx) ? rIdx : -1;
+                    // Tránh sinh thêm lỗi DB# với rowIndex = -1 khi bản ghi trong batch đã báo lỗi trùng tên.
+                    if (rowIdx < 0 &&
+                        issue.Code == "DUPLICATE_CATALOG_NAME" &&
+                        integrity.Issues.Any(other =>
+                            other.Code == "DUPLICATE_CATALOG_NAME" &&
+                            tempIdToRow.ContainsKey(other.PetId)))
                     {
-                        var rowIdx = tempIdToRow.TryGetValue(issue.PetId, out var rIdx) ? rIdx : -1;
-                        var key = rowIdx >= 0 ? request.Pets[rowIdx].Name : $"DB#{issue.PetId}";
-                        result.Errors.Add(new BulkOperationRowErrorDto
-                        {
-                            RowIndex = rowIdx,
-                            Key = key,
-                            ErrorCode = issue.Code,
-                            Message = $"{issue.Code} on field '{issue.Field}'."
-                        });
+                        continue;
                     }
+
+                    if (rowIdx >= 0 && result.Errors.Any(e => e.RowIndex == rowIdx && e.ErrorCode == issue.Code))
+                        continue;
+
+                    var key = rowIdx >= 0 ? request.Pets[rowIdx].Name : $"DB#{issue.PetId}";
+                    result.Errors.Add(new BulkOperationRowErrorDto
+                    {
+                        RowIndex = rowIdx,
+                        Key = key,
+                        ErrorCode = issue.Code,
+                        Message = $"{issue.Code} on field '{issue.Field}'."
+                    });
                 }
             }
 
-            result.FailedCount = result.Errors.Count;
+            result.FailedCount = result.Errors
+                .Select(e => e.RowIndex >= 0 ? $"row:{e.RowIndex}" : $"global:{e.Key ?? e.ErrorCode}")
+                .Distinct(StringComparer.Ordinal)
+                .Count();
             if (request.DryRun || result.Errors.Count > 0)
             {
                 if (request.DryRun && result.Errors.Count == 0)
@@ -534,7 +549,7 @@ namespace WordSoul.Application.Services
             var candidate = candidateCatalog.SingleOrDefault(p => p.Id == id)
                 ?? throw new KeyNotFoundException($"Pet with ID {id} not found in the catalog.");
             Apply(candidate, dto);
-            var integrity = EnsureCatalogIntegrity(currentCatalog, candidateCatalog);
+            var integrity = EnsureCatalogIntegrity(currentCatalog, candidateCatalog, [id]);
             ValidateImageRights(dto.ImageFile, dto.ImageLicense, dto.ImageAttribution, dto.ImageRightsCleared);
 
             ManagedImageUploadResult? uploaded = null;
@@ -575,7 +590,7 @@ namespace WordSoul.Application.Services
             var candidates = candidateCatalog.ToDictionary(p => p.Id);
             foreach (var dto in pets)
                 Apply(candidates[dto.Id], dto);
-            var integrity = EnsureCatalogIntegrity(currentCatalog, candidateCatalog);
+            var integrity = EnsureCatalogIntegrity(currentCatalog, candidateCatalog, pets.Select(p => p.Id).ToArray());
             foreach (var dto in pets)
                 ValidateImageRights(dto.ImageFile, dto.ImageLicense, dto.ImageAttribution, dto.ImageRightsCleared);
             var updatedList = new List<PetDto>();
@@ -637,9 +652,10 @@ namespace WordSoul.Application.Services
 
         private static PetCatalogIntegrityResult EnsureCatalogIntegrity(
             IReadOnlyCollection<Pet> currentCatalog,
-            IReadOnlyCollection<Pet> proposedCatalog)
+            IReadOnlyCollection<Pet> proposedCatalog,
+            IReadOnlyCollection<int>? mutatedPetIds = null)
         {
-            var result = PetCatalogIntegrityPolicy.Evaluate(currentCatalog, proposedCatalog);
+            var result = PetCatalogIntegrityPolicy.EvaluateMutation(currentCatalog, proposedCatalog, mutatedPetIds);
             if (!result.IsValid)
                 throw new PetCatalogConflictException(result.Issues.Select(i => i.Code));
             return result;

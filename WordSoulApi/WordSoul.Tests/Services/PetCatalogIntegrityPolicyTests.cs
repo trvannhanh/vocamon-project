@@ -92,6 +92,46 @@ public class PetCatalogIntegrityPolicyTests
             ["EVOLUTION_GRAPH_CHANGED", "CATALOG_AVAILABILITY_CHANGED"]);
     }
 
+    [Fact]
+    public void EvaluateMutation_LegacyBrokenUnmodifiedPets_DoesNotBlockAddingValidFamily()
+    {
+        var existing = new[]
+        {
+            Pet(1, "LegacyRoot", next: 2),
+            Pet(2, "LegacyMid", baseForm: null, next: 3), // pre-existing EVOLUTION_FAMILY_MISMATCH on 1 & 2
+            Pet(3, "LegacyOrphan", baseForm: 99) // pre-existing MISSING_BASE_FORM on 3
+        };
+        var newRoot = Pet(-1, "Emberkit", next: -2);
+        var newMid = Pet(-2, "Emberlynx", baseForm: -1);
+
+        var result = PetCatalogIntegrityPolicy.EvaluateMutation(
+            existing,
+            [.. existing, newRoot, newMid],
+            [-1, -2]);
+
+        result.IsValid.Should().BeTrue();
+        result.Issues.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void EvaluateMutation_BrokenMutatedPet_StillReportsIssue()
+    {
+        var existing = new[]
+        {
+            Pet(1, "LegacyOrphan", baseForm: 99),
+            Pet(2, "OtherOrphan", baseForm: 88)
+        };
+        var editedFirst = Pet(1, "LegacyOrphan", baseForm: 77);
+
+        var result = PetCatalogIntegrityPolicy.EvaluateMutation(
+            existing,
+            [editedFirst, existing[1]],
+            [1]);
+
+        result.IsValid.Should().BeFalse();
+        result.Issues.Should().ContainSingle(i => i.PetId == 1 && i.Code == "MISSING_BASE_FORM");
+    }
+
     private static List<Pet> ValidFamily() =>
     [
         Pet(1, "Seed", next: 2, requiredLevel: 10),

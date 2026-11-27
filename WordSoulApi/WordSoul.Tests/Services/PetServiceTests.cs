@@ -206,6 +206,22 @@ public class PetServiceTests
         upload.Verify(x => x.UploadManagedImageAsync(It.IsAny<Microsoft.AspNetCore.Http.IFormFile>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    [Fact]
+    public async Task CreatePet_WithLegacyBrokenCatalog_StillSucceedsForValidNewPet()
+    {
+        var legacyBroken = Pet(99, "BrokenLegacy", baseForm: 777);
+        var (service, uow, repo, _) = CreateService([legacyBroken]);
+        repo.Setup(r => r.CreatePetAsync(It.IsAny<Pet>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Pet p, CancellationToken _) => p);
+        repo.Setup(r => r.AddPetImageAsync(It.IsAny<PetImageAsset>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        var result = await service.CreatePetAsync(new CreatePetDto { Name = "Emberkit", Description = "Healthy" });
+
+        result.Name.Should().Be("Emberkit");
+        uow.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     private static (PetService Service, Mock<IUnitOfWork> Uow, Mock<IPetRepository> Repo, Mock<IUploadAssetsService> Upload) CreateService(
         IReadOnlyList<Pet> catalog)
     {

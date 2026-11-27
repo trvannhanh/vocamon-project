@@ -145,6 +145,72 @@ public class CleanDeployBulkAndDecouplingTests
         petRepo.Verify(r => r.CreatePetAsync(It.IsAny<Pet>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    [Fact]
+    public async Task PetService_CreatePetsCatalogBulk_LegacyBrokenCatalog_DoesNotBlockValidBatch()
+    {
+        var uow = new Mock<IUnitOfWork>();
+        var petRepo = new Mock<IPetRepository>();
+        uow.SetupGet(u => u.Pet).Returns(petRepo.Object);
+        petRepo.Setup(r => r.GetPetCatalogAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new List<Pet>
+        {
+            new() { Id = 1, Name = "LegacyA", BaseFormId = 999, IsActive = true }, // MISSING_BASE_FORM
+            new() { Id = 2, Name = "LegacyB", BaseFormId = 1, NextEvolutionId = 3, IsActive = true }, // BASE_FORM_NOT_ROOT + EVOLUTION_FAMILY_MISMATCH
+            new() { Id = 3, Name = "LegacyC", BaseFormId = null, IsActive = true },
+        });
+
+        var service = new PetService(
+            uow.Object,
+            new Mock<ILogger<PetService>>().Object,
+            new Mock<IUploadAssetsService>().Object,
+            new Mock<IActivityLogService>().Object);
+
+        var result = await service.CreatePetsCatalogBulkAsync(new BulkCreatePetsRequestDto
+        {
+            DryRun = true,
+            Pets =
+            [
+                new BulkPetCatalogItemDto { TempKey = "e1", Name = "Emberkit", Rarity = PetRarity.Common, Type = PetType.Fire, NextEvolutionKey = "e2" },
+                new BulkPetCatalogItemDto { TempKey = "e2", Name = "Emberlynx", Rarity = PetRarity.Uncommon, Type = PetType.Fire, BaseFormKey = "e1", NextEvolutionKey = "e3" },
+                new BulkPetCatalogItemDto { TempKey = "e3", Name = "Solflare", Rarity = PetRarity.Rare, Type = PetType.Fire, BaseFormKey = "e1" }
+            ]
+        });
+
+        result.DryRun.Should().BeTrue();
+        result.FailedCount.Should().Be(0);
+        result.Errors.Should().BeEmpty();
+        result.SucceededCount.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task PetService_CreatePetsCatalogBulk_DuplicateNameWithDb_AttributesFailureOnlyToBatchRow()
+    {
+        var uow = new Mock<IUnitOfWork>();
+        var petRepo = new Mock<IPetRepository>();
+        uow.SetupGet(u => u.Pet).Returns(petRepo.Object);
+        petRepo.Setup(r => r.GetPetCatalogAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new List<Pet>
+        {
+            new() { Id = 1, Name = "Emberkit", IsActive = true }
+        });
+
+        var service = new PetService(
+            uow.Object,
+            new Mock<ILogger<PetService>>().Object,
+            new Mock<IUploadAssetsService>().Object,
+            new Mock<IActivityLogService>().Object);
+
+        var result = await service.CreatePetsCatalogBulkAsync(new BulkCreatePetsRequestDto
+        {
+            DryRun = true,
+            Pets =
+            [
+                new BulkPetCatalogItemDto { TempKey = "e1", Name = "Emberkit", Rarity = PetRarity.Common, Type = PetType.Fire }
+            ]
+        });
+
+        result.FailedCount.Should().Be(1);
+        result.Errors.Should().ContainSingle(e => e.RowIndex == 0 && e.ErrorCode == "DUPLICATE_CATALOG_NAME");
+    }
+
     // -------------------------------------------------------------------------
     // VocabularySet Decoupled Reward Modes (AutoAvailable / Manual / AutoStrict21)
     // -------------------------------------------------------------------------

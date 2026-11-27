@@ -543,7 +543,7 @@ export default function BulkImportModal<TItem = unknown>({
                     .filter(e => e.rowIndex < 0)
                     .map((e, i) => (
                       <div key={i}>
-                        <strong>{e.errorCode}:</strong> {e.message}
+                        <strong>{e.errorCode}{e.key ? ` (${e.key})` : ''}:</strong> {e.message}
                       </div>
                     ))}
                 </div>
