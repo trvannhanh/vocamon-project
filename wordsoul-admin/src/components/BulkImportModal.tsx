@@ -339,19 +339,25 @@ export default function BulkImportModal<TItem = unknown>({
     }
   };
 
+  const tableRows = useMemo(
+    () => parsedRows.slice(0, 100).map((row, idx) => ({ ...row, __rowIndex: idx })),
+    [parsedRows]
+  );
+
   const inferredColumns: ColumnsType<Record<string, unknown>> = useMemo(() => {
     const statusCol: ColumnsType<Record<string, unknown>>[number] = {
       title: '#',
       key: '__idx',
       width: 56,
-      render: (_: unknown, __: Record<string, unknown>, idx: number) => idx,
+      render: (_: unknown, record: Record<string, unknown>) => Number(record.__rowIndex ?? 0),
     };
 
     const resultCol: ColumnsType<Record<string, unknown>>[number] = {
       title: 'Validation',
       key: '__validation',
       width: 220,
-      render: (_: unknown, __: Record<string, unknown>, idx: number) => {
+      render: (_: unknown, record: Record<string, unknown>) => {
+        const idx = Number(record.__rowIndex ?? -1);
         const rowErrs = errorMap.get(idx);
         if (rowErrs && rowErrs.length > 0) {
           return (
@@ -549,8 +555,8 @@ export default function BulkImportModal<TItem = unknown>({
         {parsedRows.length > 0 && (
           <Table
             columns={inferredColumns}
-            dataSource={parsedRows.slice(0, 100)}
-            rowKey={(_, idx) => String(idx)}
+            dataSource={tableRows}
+            rowKey="__rowIndex"
             size="small"
             pagination={{ pageSize: 8, hideOnSinglePage: true }}
             scroll={{ x: 'max-content' }}

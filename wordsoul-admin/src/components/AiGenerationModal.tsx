@@ -13,6 +13,7 @@ interface AiGenerationModalProps {
 }
 
 interface PreviewItem {
+  _key?: string;
   id?: number;
   isExisting?: boolean;
   isAiGenerated?: boolean;
@@ -65,8 +66,9 @@ export default function AiGenerationModal({ open, onCancel, onSuccess }: AiGener
       const useAi = values.useAi ?? true;
       setLoading(true);
       const response = await authApi.post<PreviewItem[]>(endpoints.aiPreview, { words, useAi });
-      const normalized = (response.data ?? []).map((item) => ({
+      const normalized = (response.data ?? []).map((item, i) => ({
         ...item,
+        _key: `${item.word || 'row'}-${i}`,
         partOfSpeech: item.partOfSpeech || 'Noun',
         cefrLevel: item.cefrLevel || 'A1',
         isCustom: !item.isExisting && !item.isAiGenerated ? true : Boolean(item.isCustom),
@@ -329,7 +331,7 @@ export default function AiGenerationModal({ open, onCancel, onSuccess }: AiGener
             <Table
               dataSource={previewData}
               columns={previewColumns}
-              rowKey={(record, idx) => `${record.word}-${idx}`}
+              rowKey={(record) => record._key ?? record.word}
               pagination={false}
               size="small"
               scroll={{ y: 300 }}
