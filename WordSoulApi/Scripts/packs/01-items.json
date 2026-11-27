@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Spark Coin Pouch",
+    "description": "Grants bonus WordSoul currency upon use.",
+    "type": "Currency"
+  },
+  {
+    "name": "Focus Elixir",
+    "description": "Doubles learning XP earned in your next study session.",
+    "type": "Booster"
+  },
+  {
+    "name": "Hint Scroll",
+    "description": "Reveals extra clue hints during vocabulary reviews.",
+    "type": "Booster"
+  },
+  {
+    "name": "Sun Shard",
+    "description": "Evolution crystal attuned to Fire and Dragon pets.",
+    "type": "Evolution"
+  },
+  {
+    "name": "Tide Dewdrop",
+    "description": "Evolution crystal attuned to Water and Ice pets.",
+    "type": "Evolution"
+  },
+  {
+    "name": "Verdant Seed",
+    "description": "Evolution crystal attuned to Grass and Fairy pets.",
+    "type": "Evolution"
+  }
+]

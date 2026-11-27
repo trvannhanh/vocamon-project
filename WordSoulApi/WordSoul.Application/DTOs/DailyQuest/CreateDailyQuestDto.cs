@@ -33,4 +33,11 @@ namespace WordSoul.Application.DTOs.DailyQuest
         public int? RewardReferenceId { get; set; }
         public bool IsActive { get; set; } = true;
     }
+
+    public sealed class BulkCreateDailyQuestsRequestDto
+    {
+        [Required]
+        public List<CreateDailyQuestDto> Quests { get; set; } = [];
+        public bool DryRun { get; set; }
+    }
 }

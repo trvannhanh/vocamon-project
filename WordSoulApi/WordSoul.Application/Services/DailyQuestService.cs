@@ -1,5 +1,6 @@
 
 using Microsoft.Extensions.Logging;
+using WordSoul.Application.DTOs.Common;
 using WordSoul.Application.DTOs.DailyQuest;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Services;
@@ -85,20 +86,32 @@ namespace WordSoul.Application.Services
         {
             var quests = await _uow.DailyQuest.GetActiveQuestsAsync(ct);
 
-            return quests.Select(q => new DailyQuestDto
-            {
-                Id = q.Id,
-                Title = q.Title,
-                Description = q.Description,
-                QuestType = q.QuestType.ToString(),
-                TargetValue = q.TargetValue,
-                RewardType = q.RewardType.ToString(),
-                RewardValue = q.RewardValue,
-                RewardReferenceId = q.RewardReferenceId,
-                IsActive = q.IsActive,
-                CreatedAt = q.CreatedAt
-            }).ToList();
+            return quests.Select(MapToQuestDto).ToList();
         }
+
+        // Lấy danh sách toàn bộ quest template (bao gồm quest đang tắt) cho Admin
+        public async Task<List<DailyQuestDto>> GetAllQuestsAsync(
+            bool? isActive = null,
+            CancellationToken ct = default)
+        {
+            var quests = await _uow.DailyQuest.GetAllQuestsAsync(isActive, ct);
+
+            return quests.Select(MapToQuestDto).ToList();
+        }
+
+        private static DailyQuestDto MapToQuestDto(DailyQuest q) => new()
+        {
+            Id = q.Id,
+            Title = q.Title,
+            Description = q.Description,
+            QuestType = q.QuestType.ToString(),
+            TargetValue = q.TargetValue,
+            RewardType = q.RewardType.ToString(),
+            RewardValue = q.RewardValue,
+            RewardReferenceId = q.RewardReferenceId,
+            IsActive = q.IsActive,
+            CreatedAt = q.CreatedAt
+        };
 
         // Tạo quest template mới
         public async Task<DailyQuestDto> CreateQuestAsync(
@@ -141,19 +154,98 @@ namespace WordSoul.Application.Services
 
             _logger.LogInformation("Created new DailyQuest: {Title}", quest.Title);
 
-            return new DailyQuestDto
+            return MapToQuestDto(quest);
+        }
+
+        public async Task<BulkOperationResultDto<DailyQuestDto>> CreateQuestsBulkAsync(
+            BulkCreateDailyQuestsRequestDto request,
+            CancellationToken ct = default)
+        {
+            var result = new BulkOperationResultDto<DailyQuestDto>
             {
-                Id = quest.Id,
-                Title = quest.Title,
-                Description = quest.Description,
-                QuestType = quest.QuestType.ToString(),
-                TargetValue = quest.TargetValue,
-                RewardType = quest.RewardType.ToString(),
-                RewardValue = quest.RewardValue,
-                RewardReferenceId = quest.RewardReferenceId,
-                IsActive = quest.IsActive,
-                CreatedAt = quest.CreatedAt
+                DryRun = request.DryRun,
+                TotalSubmitted = request.Quests.Count
             };
+
+            var entities = new List<DailyQuest>();
+            for (var index = 0; index < request.Quests.Count; index++)
+            {
+                var dto = request.Quests[index];
+                if (string.IsNullOrWhiteSpace(dto.Title))
+                {
+                    result.Errors.Add(new BulkOperationRowErrorDto { RowIndex = index, ErrorCode = "TITLE_REQUIRED", Message = "Quest title is required." });
+                    continue;
+                }
+                if (!Enum.IsDefined(dto.QuestType))
+                {
+                    result.Errors.Add(new BulkOperationRowErrorDto { RowIndex = index, Key = dto.Title, ErrorCode = "INVALID_QUEST_TYPE", Message = "Invalid QuestType." });
+                    continue;
+                }
+                if (dto.TargetValue <= 0)
+                {
+                    result.Errors.Add(new BulkOperationRowErrorDto { RowIndex = index, Key = dto.Title, ErrorCode = "INVALID_TARGET_VALUE", Message = "TargetValue must be greater than zero." });
+                    continue;
+                }
+                if (!Enum.IsDefined(dto.RewardType))
+                {
+                    result.Errors.Add(new BulkOperationRowErrorDto { RowIndex = index, Key = dto.Title, ErrorCode = "INVALID_REWARD_TYPE", Message = "Invalid RewardType." });
+                    continue;
+                }
+                if (dto.RewardValue <= 0)
+                {
+                    result.Errors.Add(new BulkOperationRowErrorDto { RowIndex = index, Key = dto.Title, ErrorCode = "INVALID_REWARD_VALUE", Message = "RewardValue must be greater than zero." });
+                    continue;
+                }
+
+                if (dto.RewardType == RewardType.Item)
+                {
+                    if (dto.RewardReferenceId is null || await _uow.Item.GetItemByIdAsync(dto.RewardReferenceId.Value, ct) is null)
+                    {
+                        result.Errors.Add(new BulkOperationRowErrorDto { RowIndex = index, Key = dto.Title, ErrorCode = "REWARD_ITEM_NOT_FOUND", Message = $"Reward Item ID '{dto.RewardReferenceId}' was not found." });
+                        continue;
+                    }
+                }
+                else if (dto.RewardType == RewardType.Pet)
+                {
+                    if (dto.RewardReferenceId is null || await _uow.Pet.GetPetByIdAsync(dto.RewardReferenceId.Value, ct) is null)
+                    {
+                        result.Errors.Add(new BulkOperationRowErrorDto { RowIndex = index, Key = dto.Title, ErrorCode = "REWARD_PET_NOT_FOUND", Message = $"Reward Pet ID '{dto.RewardReferenceId}' was not found." });
+                        continue;
+                    }
+                }
+
+                entities.Add(new DailyQuest
+                {
+                    Title = dto.Title.Trim(),
+                    Description = dto.Description?.Trim(),
+                    QuestType = dto.QuestType,
+                    TargetValue = dto.TargetValue,
+                    RewardType = dto.RewardType,
+                    RewardValue = dto.RewardValue,
+                    RewardReferenceId = dto.RewardReferenceId,
+                    IsActive = true,
+                    CreatedAt = DateTime.UtcNow
+                });
+            }
+
+            result.FailedCount = result.Errors.Count;
+            if (request.DryRun || result.Errors.Count > 0 || entities.Count == 0)
+            {
+                if (request.DryRun && result.Errors.Count == 0)
+                {
+                    result.CreatedItems = entities.Select(MapToQuestDto).ToList();
+                    result.SucceededCount = result.CreatedItems.Count;
+                }
+                return result;
+            }
+
+            foreach (var quest in entities)
+                await _uow.DailyQuest.CreateQuestAsync(quest, ct);
+            await _uow.SaveChangesAsync(ct);
+
+            result.CreatedItems = entities.Select(MapToQuestDto).ToList();
+            result.SucceededCount = result.CreatedItems.Count;
+            return result;
         }
 
         public async Task<DailyQuestDto?> UpdateQuestAsync(

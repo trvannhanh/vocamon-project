@@ -140,4 +140,46 @@ namespace WordSoul.Application.DTOs.Achievement
         public int? RewardItemId { get; set; }
         public int RewardXp { get; set; }
     }
+
+    public sealed class BulkAchievementItemDto
+    {
+        [Required, MaxLength(200)]
+        public string Name { get; set; } = string.Empty;
+
+        [MaxLength(500)]
+        public string? Description { get; set; }
+
+        public ConditionType ConditionType { get; set; }
+
+        [Range(1, int.MaxValue)]
+        public int ConditionValue { get; set; }
+
+        [MaxLength(100)]
+        public string TierGroupCode { get; set; } = string.Empty;
+
+        [Range(1, int.MaxValue)]
+        public int TierOrder { get; set; } = 1;
+
+        [Required, MaxLength(300)]
+        public string LearningValue { get; set; } = string.Empty;
+
+        public bool AutoMapProgressRule { get; set; } = true;
+        public string? SourceEventType { get; set; }
+        public AchievementProgressUnit? ProgressUnit { get; set; }
+        public DateTime? EffectiveFromUtc { get; set; }
+        public DateTime? EffectiveUntilUtc { get; set; }
+        public AchievementVisibility Visibility { get; set; } = AchievementVisibility.Public;
+        public string? HiddenHint { get; set; }
+        public string? SeasonCode { get; set; }
+        public DateTime? RewardClaimUntilUtc { get; set; }
+        public string RewardPackageCode { get; set; } = "REWARD_PKG_DEFAULT";
+        public string DefinitionVersion { get; set; } = "1.0.0";
+    }
+
+    public sealed class BulkCreateAchievementsRequestDto
+    {
+        [Required]
+        public List<BulkAchievementItemDto> Achievements { get; set; } = [];
+        public bool DryRun { get; set; }
+    }
 }

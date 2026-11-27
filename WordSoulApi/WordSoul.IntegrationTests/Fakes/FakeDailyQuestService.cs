@@ -1,4 +1,5 @@
 ﻿
+using WordSoul.Application.DTOs.Common;
 using WordSoul.Application.DTOs.DailyQuest;
 using WordSoul.Application.Interfaces.Services;
 using WordSoul.Domain.Entities;
@@ -20,6 +21,11 @@ namespace WordSoul.IntegrationTests.Fakes
             throw new NotImplementedException();
         }
 
+        public Task<BulkOperationResultDto<DailyQuestDto>> CreateQuestsBulkAsync(BulkCreateDailyQuestsRequestDto request, CancellationToken ct = default)
+        {
+            return Task.FromResult(new BulkOperationResultDto<DailyQuestDto> { DryRun = request.DryRun, TotalSubmitted = request.Quests.Count });
+        }
+
         public Task GenerateDailyQuestsForUserAsync(int userId, CancellationToken ct = default)
         {
             return Task.CompletedTask;
@@ -28,6 +34,11 @@ namespace WordSoul.IntegrationTests.Fakes
         public Task<List<DailyQuestDto>> GetActiveQuestsAsync(CancellationToken ct = default)
         {
             throw new NotImplementedException();
+        }
+
+        public Task<List<DailyQuestDto>> GetAllQuestsAsync(bool? isActive = null, CancellationToken ct = default)
+        {
+            return Task.FromResult(new List<DailyQuestDto>());
         }
 
         public Task<List<UserDailyQuest>> GetUserDailyQuestsAsync(int userId, DateTime date, CancellationToken ct = default)

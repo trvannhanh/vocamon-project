@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using WordSoul.Application.DTOs.Common;
 using WordSoul.Application.DTOs.Pet;
 using WordSoul.Application.Exceptions;
 using WordSoul.Application.Interfaces;
@@ -47,23 +48,25 @@ namespace WordSoul.Application.Services
                 Rarity = petDto.Rarity,
                 Type = petDto.Type,
                 SecondaryType = petDto.SecondaryType,
+                Order = petDto.Order,
                 BaseFormId = petDto.BaseFormId,
                 NextEvolutionId = petDto.NextEvolutionId,
-                RequiredLevel = petDto.RequiredLevel
+                RequiredLevel = petDto.RequiredLevel,
+                IsActive = petDto.IsActive
             };
 
             var currentCatalog = await _uow.Pet.GetPetCatalogAsync();
             var candidate = Clone(pet);
             candidate.Id = NextTemporaryId(currentCatalog);
             var integrity = EnsureCatalogIntegrity(currentCatalog, [.. currentCatalog.Select(Clone), candidate]);
-            ValidateImageRights(petDto.ImageFile, petDto.ImageLicense, petDto.ImageAttribution, petDto.ImageRightsCleared);
+            ValidateImageRights(petDto.ImageFile, petDto.ImageUrl, petDto.ImageLicense, petDto.ImageAttribution, petDto.ImageRightsCleared);
 
             ManagedImageUploadResult? uploaded = null;
             try
             {
                 if (petDto.ImageFile is { Length: > 0 })
                     uploaded = await _uploadAssetsService.UploadManagedImageAsync(petDto.ImageFile, "pets");
-                ApplyInitialImage(pet, uploaded, petDto.ImageLicense, petDto.ImageAttribution);
+                ApplyInitialImage(pet, uploaded, petDto.ImageUrl, petDto.ImageSource, petDto.ImageLicense, petDto.ImageAttribution);
                 await _uow.Pet.CreatePetAsync(pet);
                 await _uow.Pet.AddPetImageAsync(CreateImageRecord(pet, uploaded));
                 await _uow.SaveChangesAsync();
@@ -144,6 +147,260 @@ namespace WordSoul.Application.Services
                 .ToList();
         }
 
+        public async Task<BulkOperationResultDto<AdminPetDto>> CreatePetsCatalogBulkAsync(
+            BulkCreatePetsRequestDto request,
+            CancellationToken cancellationToken = default)
+        {
+            var result = new BulkOperationResultDto<AdminPetDto>
+            {
+                DryRun = request.DryRun,
+                TotalSubmitted = request.Pets.Count
+            };
+
+            if (request.Pets.Count == 0)
+                return result;
+
+            var currentCatalog = await _uow.Pet.GetPetCatalogAsync(cancellationToken);
+            var existingByNormalizedName = currentCatalog
+                .Where(p => !string.IsNullOrWhiteSpace(p.Name))
+                .GroupBy(p => NormalizePetKey(p.Name), StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+
+            // Gán temporary negative ID và lập bảng ánh xạ TempKey / Name -> tempId
+            var nextTempId = NextTemporaryId(currentCatalog);
+            var batchKeyToTempId = new Dictionary<string, int>(StringComparer.Ordinal);
+            var rowTempIds = new int[request.Pets.Count];
+
+            for (var i = 0; i < request.Pets.Count; i++)
+            {
+                var item = request.Pets[i];
+                var tempId = nextTempId--;
+                rowTempIds[i] = tempId;
+
+                var primaryKey = !string.IsNullOrWhiteSpace(item.TempKey)
+                    ? NormalizePetKey(item.TempKey)
+                    : NormalizePetKey(item.Name);
+
+                if (!string.IsNullOrEmpty(primaryKey))
+                    batchKeyToTempId.TryAdd(primaryKey, tempId);
+
+                var nameKey = NormalizePetKey(item.Name);
+                if (!string.IsNullOrEmpty(nameKey))
+                    batchKeyToTempId.TryAdd(nameKey, tempId);
+            }
+
+            // Build synthetic candidates để chạy PetCatalogIntegrityPolicy và ImageRights validation
+            var candidates = new List<Pet>(request.Pets.Count);
+            for (var i = 0; i < request.Pets.Count; i++)
+            {
+                var item = request.Pets[i];
+                var tempId = rowTempIds[i];
+
+                if (string.IsNullOrWhiteSpace(item.Name))
+                {
+                    result.Errors.Add(new BulkOperationRowErrorDto
+                    {
+                        RowIndex = i,
+                        Key = item.TempKey,
+                        ErrorCode = "CATALOG_NAME_REQUIRED",
+                        Message = "Pet name is required."
+                    });
+                }
+
+                try
+                {
+                    ValidateImageRights(null, item.ImageUrl, item.ImageLicense, item.ImageAttribution, item.ImageRightsCleared);
+                }
+                catch (PetImageException ex)
+                {
+                    result.Errors.Add(new BulkOperationRowErrorDto
+                    {
+                        RowIndex = i,
+                        Key = item.Name,
+                        ErrorCode = ex.Code,
+                        Message = ex.Message
+                    });
+                }
+
+                int? resolvedBaseId = item.BaseFormId;
+                if (resolvedBaseId is null && !string.IsNullOrWhiteSpace(item.BaseFormKey))
+                {
+                    resolvedBaseId = ResolvePetReferenceId(item.BaseFormKey, existingByNormalizedName, batchKeyToTempId);
+                    if (resolvedBaseId is null)
+                    {
+                        result.Errors.Add(new BulkOperationRowErrorDto
+                        {
+                            RowIndex = i,
+                            Key = item.Name,
+                            ErrorCode = "UNRESOLVED_BASE_FORM_KEY",
+                            Message = $"BaseFormKey '{item.BaseFormKey}' could not be resolved to an existing or batch pet."
+                        });
+                    }
+                }
+
+                int? resolvedNextId = item.NextEvolutionId;
+                if (resolvedNextId is null && !string.IsNullOrWhiteSpace(item.NextEvolutionKey))
+                {
+                    resolvedNextId = ResolvePetReferenceId(item.NextEvolutionKey, existingByNormalizedName, batchKeyToTempId);
+                    if (resolvedNextId is null)
+                    {
+                        result.Errors.Add(new BulkOperationRowErrorDto
+                        {
+                            RowIndex = i,
+                            Key = item.Name,
+                            ErrorCode = "UNRESOLVED_NEXT_EVOLUTION_KEY",
+                            Message = $"NextEvolutionKey '{item.NextEvolutionKey}' could not be resolved to an existing or batch pet."
+                        });
+                    }
+                }
+
+                candidates.Add(new Pet
+                {
+                    Id = tempId,
+                    Name = item.Name?.Trim() ?? string.Empty,
+                    Description = item.Description?.Trim(),
+                    Rarity = item.Rarity,
+                    Type = item.Type,
+                    SecondaryType = item.SecondaryType,
+                    RequiredLevel = item.RequiredLevel,
+                    Order = item.Order,
+                    IsActive = item.IsActive,
+                    BaseFormId = resolvedBaseId,
+                    NextEvolutionId = resolvedNextId
+                });
+            }
+
+            if (result.Errors.Count == 0)
+            {
+                var integrity = PetCatalogIntegrityPolicy.Evaluate(
+                    currentCatalog,
+                    [.. currentCatalog.Select(Clone), .. candidates]);
+
+                if (!integrity.IsValid)
+                {
+                    var tempIdToRow = rowTempIds
+                        .Select((id, idx) => (id, idx))
+                        .ToDictionary(x => x.id, x => x.idx);
+
+                    foreach (var issue in integrity.Issues)
+                    {
+                        var rowIdx = tempIdToRow.TryGetValue(issue.PetId, out var rIdx) ? rIdx : -1;
+                        var key = rowIdx >= 0 ? request.Pets[rowIdx].Name : $"DB#{issue.PetId}";
+                        result.Errors.Add(new BulkOperationRowErrorDto
+                        {
+                            RowIndex = rowIdx,
+                            Key = key,
+                            ErrorCode = issue.Code,
+                            Message = $"{issue.Code} on field '{issue.Field}'."
+                        });
+                    }
+                }
+            }
+
+            result.FailedCount = result.Errors.Count;
+            if (request.DryRun || result.Errors.Count > 0)
+            {
+                if (request.DryRun && result.Errors.Count == 0)
+                {
+                    result.CreatedItems = candidates.Select(c =>
+                    {
+                        ApplyInitialImage(c, null,
+                            request.Pets[Array.IndexOf(rowTempIds, c.Id)].ImageUrl,
+                            request.Pets[Array.IndexOf(rowTempIds, c.Id)].ImageSource,
+                            request.Pets[Array.IndexOf(rowTempIds, c.Id)].ImageLicense,
+                            request.Pets[Array.IndexOf(rowTempIds, c.Id)].ImageAttribution);
+                        return ToAdminDto(c);
+                    }).ToList();
+                    result.SucceededCount = result.CreatedItems.Count;
+                }
+                return result;
+            }
+
+            await using var transaction = _uow.HasActiveTransaction
+                ? null
+                : await _uow.BeginTransactionAsync(cancellationToken);
+
+            // Pass 1: Insert toàn bộ Pet mới (chưa gắn FK tiến hóa trỏ tới tempId âm)
+            var persistedEntities = new List<Pet>(candidates.Count);
+            for (var i = 0; i < candidates.Count; i++)
+            {
+                var candidate = candidates[i];
+                var item = request.Pets[i];
+                var entity = new Pet
+                {
+                    Name = candidate.Name,
+                    Description = candidate.Description,
+                    Rarity = candidate.Rarity,
+                    Type = candidate.Type,
+                    SecondaryType = candidate.SecondaryType,
+                    RequiredLevel = candidate.RequiredLevel,
+                    Order = candidate.Order,
+                    IsActive = candidate.IsActive,
+                    BaseFormId = candidate.BaseFormId is > 0 ? candidate.BaseFormId : null,
+                    NextEvolutionId = candidate.NextEvolutionId is > 0 ? candidate.NextEvolutionId : null
+                };
+                ApplyInitialImage(entity, null, item.ImageUrl, item.ImageSource, item.ImageLicense, item.ImageAttribution);
+                await _uow.Pet.CreatePetAsync(entity, cancellationToken);
+                await _uow.Pet.AddPetImageAsync(CreateImageRecord(entity, null), cancellationToken);
+                persistedEntities.Add(entity);
+            }
+
+            await _uow.SaveChangesAsync(cancellationToken);
+
+            // Pass 2: Ánh xạ tempId âm -> Pet.Id thực vừa sinh từ DB
+            var tempToRealId = new Dictionary<int, int>();
+            for (var i = 0; i < candidates.Count; i++)
+                tempToRealId[candidates[i].Id] = persistedEntities[i].Id;
+
+            bool needsEvolutionUpdate = false;
+            for (var i = 0; i < candidates.Count; i++)
+            {
+                var candidate = candidates[i];
+                var entity = persistedEntities[i];
+
+                if (candidate.BaseFormId is < 0 && tempToRealId.TryGetValue(candidate.BaseFormId.Value, out var realBaseId))
+                {
+                    entity.BaseFormId = realBaseId;
+                    needsEvolutionUpdate = true;
+                }
+                if (candidate.NextEvolutionId is < 0 && tempToRealId.TryGetValue(candidate.NextEvolutionId.Value, out var realNextId))
+                {
+                    entity.NextEvolutionId = realNextId;
+                    needsEvolutionUpdate = true;
+                }
+            }
+
+            if (needsEvolutionUpdate)
+                await _uow.SaveChangesAsync(cancellationToken);
+
+            if (transaction is not null)
+                await transaction.CommitAsync(cancellationToken);
+
+            result.CreatedItems = persistedEntities.Select(p => ToAdminDto(p)).ToList();
+            result.SucceededCount = result.CreatedItems.Count;
+            return result;
+        }
+
+        private static int? ResolvePetReferenceId(
+            string key,
+            IReadOnlyDictionary<string, Pet> existingByName,
+            IReadOnlyDictionary<string, int> batchKeyToTempId)
+        {
+            var normalized = NormalizePetKey(key);
+            if (batchKeyToTempId.TryGetValue(normalized, out var tempId))
+                return tempId;
+            if (existingByName.TryGetValue(normalized, out var existing))
+                return existing.Id;
+            return null;
+        }
+
+        private static string NormalizePetKey(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return string.Empty;
+            return string.Join(' ', value.Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+                .ToLowerInvariant();
+        }
+
         // ============================================================================
         // READ
         // ============================================================================
@@ -216,6 +473,42 @@ namespace WordSoul.Application.Services
                 IsActive = owned?.IsActive,
                 AcquiredAt = owned?.AcquiredAt
             };
+        }
+
+        public async Task<IReadOnlyList<AdminPetDto>> AdminGetAllPetsAsync(
+            string? name = null,
+            PetRarity? rarity = null,
+            PetType? type = null,
+            bool? isActive = null,
+            int pageNumber = 1,
+            int pageSize = 200,
+            CancellationToken cancellationToken = default)
+        {
+            var catalog = await _uow.Pet.GetPetCatalogAsync(cancellationToken);
+            IEnumerable<Pet> query = catalog;
+
+            if (!string.IsNullOrWhiteSpace(name))
+            {
+                var term = name.Trim();
+                query = query.Where(p => p.Name.Contains(term, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (rarity.HasValue)
+                query = query.Where(p => p.Rarity == rarity.Value);
+
+            if (type.HasValue)
+                query = query.Where(p => p.Type == type.Value || p.SecondaryType == type.Value);
+
+            if (isActive.HasValue)
+                query = query.Where(p => p.IsActive == isActive.Value);
+
+            return query
+                .OrderBy(p => p.Order ?? int.MaxValue)
+                .ThenBy(p => p.Id)
+                .Skip((Math.Max(1, pageNumber) - 1) * Math.Max(1, pageSize))
+                .Take(Math.Max(1, pageSize))
+                .Select(p => ToAdminDto(p))
+                .ToList();
         }
 
         public async Task<PetDto?> GetPetByIdAsync(int id)
@@ -392,6 +685,7 @@ namespace WordSoul.Application.Services
             pet.BaseFormId = dto.BaseFormId;
             pet.NextEvolutionId = dto.NextEvolutionId;
             pet.RequiredLevel = dto.RequiredLevel;
+            pet.Order = dto.Order;
             pet.IsActive = dto.IsActive;
         }
 
@@ -399,9 +693,20 @@ namespace WordSoul.Application.Services
             Microsoft.AspNetCore.Http.IFormFile? file,
             string? license,
             string? attribution,
+            bool rightsCleared) =>
+            ValidateImageRights(file, null, license, attribution, rightsCleared);
+
+        private static void ValidateImageRights(
+            Microsoft.AspNetCore.Http.IFormFile? file,
+            string? explicitImageUrl,
+            string? license,
+            string? attribution,
             bool rightsCleared)
         {
-            if (file is not { Length: > 0 })
+            var hasFile = file is { Length: > 0 };
+            var hasCustomUrl = !string.IsNullOrWhiteSpace(explicitImageUrl) &&
+                               !string.Equals(explicitImageUrl.Trim(), DefaultPetImageUrl, StringComparison.OrdinalIgnoreCase);
+            if (!hasFile && !hasCustomUrl)
                 return;
 
             if (!rightsCleared || string.IsNullOrWhiteSpace(license) ||
@@ -415,25 +720,45 @@ namespace WordSoul.Application.Services
             Pet pet,
             ManagedImageUploadResult? uploaded,
             string? license,
+            string? attribution) =>
+            ApplyInitialImage(pet, uploaded, null, null, license, attribution);
+
+        private static void ApplyInitialImage(
+            Pet pet,
+            ManagedImageUploadResult? uploaded,
+            string? explicitImageUrl,
+            string? explicitImageSource,
+            string? license,
             string? attribution)
         {
             pet.ImageAssetVersion = 1;
             pet.ImageUpdatedAtUtc = DateTime.UtcNow;
-            if (uploaded is null)
+            if (uploaded is not null)
             {
-                pet.ImageUrl = DefaultPetImageUrl;
-                pet.ImageSource = "SYSTEM_DEFAULT";
-                pet.ImageLicense = "WORDSOUL_INTERNAL";
-                pet.ImageAttribution = "WordSoul";
+                pet.ImageUrl = uploaded.Url;
+                pet.ImagePublicId = uploaded.PublicId;
+                pet.ImageSource = "ADMIN_UPLOAD";
+                pet.ImageLicense = license!.Trim();
+                pet.ImageAttribution = attribution!.Trim();
                 pet.ImageRightsCleared = true;
                 return;
             }
 
-            pet.ImageUrl = uploaded.Url;
-            pet.ImagePublicId = uploaded.PublicId;
-            pet.ImageSource = "ADMIN_UPLOAD";
-            pet.ImageLicense = license!.Trim();
-            pet.ImageAttribution = attribution!.Trim();
+            if (!string.IsNullOrWhiteSpace(explicitImageUrl) &&
+                !string.Equals(explicitImageUrl.Trim(), DefaultPetImageUrl, StringComparison.OrdinalIgnoreCase))
+            {
+                pet.ImageUrl = explicitImageUrl.Trim();
+                pet.ImageSource = string.IsNullOrWhiteSpace(explicitImageSource) ? "ADMIN_URL" : explicitImageSource.Trim();
+                pet.ImageLicense = license!.Trim();
+                pet.ImageAttribution = attribution!.Trim();
+                pet.ImageRightsCleared = true;
+                return;
+            }
+
+            pet.ImageUrl = DefaultPetImageUrl;
+            pet.ImageSource = "SYSTEM_DEFAULT";
+            pet.ImageLicense = "WORDSOUL_INTERNAL";
+            pet.ImageAttribution = "WordSoul";
             pet.ImageRightsCleared = true;
         }
 

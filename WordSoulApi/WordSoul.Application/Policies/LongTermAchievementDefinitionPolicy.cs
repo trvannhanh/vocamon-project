@@ -19,6 +19,22 @@ public static partial class LongTermAchievementDefinitionPolicy
             [ConditionType.PronunciationMastered] = (AchievementProgressUnit.QualifiedPronunciation, "M05.PronunciationResultReleasedV1")
         };
 
+    public static bool TryGetRule(
+        ConditionType conditionType,
+        out AchievementProgressUnit progressUnit,
+        out string sourceEventType)
+    {
+        if (Rules.TryGetValue(conditionType, out var rule))
+        {
+            progressUnit = rule.Unit;
+            sourceEventType = rule.Source;
+            return true;
+        }
+        progressUnit = default;
+        sourceEventType = string.Empty;
+        return false;
+    }
+
     public static void Validate(Achievement achievement)
     {
         if (string.IsNullOrWhiteSpace(achievement.LearningValue))

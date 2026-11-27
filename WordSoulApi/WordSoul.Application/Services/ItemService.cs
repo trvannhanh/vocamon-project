@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using WordSoul.Application.DTOs.Common;
 using WordSoul.Application.DTOs.Item;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Services;
@@ -161,5 +162,159 @@ namespace WordSoul.Application.Services
 
             _logger.LogInformation("Deleted item {Id} — {Name}", id, item.Name);
         }
+
+        public async Task<BulkOperationResultDto<ItemDto>> CreateItemsBulkAsync(
+            BulkCreateItemsRequestDto request,
+            CancellationToken ct = default)
+        {
+            var result = new BulkOperationResultDto<ItemDto>
+            {
+                DryRun = request.DryRun,
+                TotalSubmitted = request.Items.Count
+            };
+
+            if (request.Items.Count == 0)
+                return result;
+
+            var existingItems = await _uow.Item.GetItemAsync(ct);
+            var existingNames = existingItems
+                .Select(i => i.Name.Trim())
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var batchNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var validEntities = new List<Item>();
+
+            for (var index = 0; index < request.Items.Count; index++)
+            {
+                var entry = request.Items[index];
+                var name = entry.Name?.Trim() ?? string.Empty;
+
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    result.Errors.Add(new BulkOperationRowErrorDto { RowIndex = index, ErrorCode = "ITEM_NAME_REQUIRED", Message = "Item name is required." });
+                    continue;
+                }
+
+                if (!Enum.IsDefined(entry.Type))
+                {
+                    result.Errors.Add(new BulkOperationRowErrorDto { RowIndex = index, Key = name, ErrorCode = "INVALID_ITEM_TYPE", Message = $"Invalid ItemType '{entry.Type}'." });
+                    continue;
+                }
+
+                if (!batchNames.Add(name))
+                {
+                    result.Errors.Add(new BulkOperationRowErrorDto { RowIndex = index, Key = name, ErrorCode = "DUPLICATE_IN_BATCH", Message = $"Duplicate item name '{name}' in batch." });
+                    continue;
+                }
+
+                if (existingNames.Contains(name))
+                {
+                    if (request.SkipExistingNames)
+                    {
+                        result.SkippedCount++;
+                        continue;
+                    }
+                    result.Errors.Add(new BulkOperationRowErrorDto { RowIndex = index, Key = name, ErrorCode = "ITEM_ALREADY_EXISTS", Message = $"Item '{name}' already exists." });
+                    continue;
+                }
+
+                validEntities.Add(new Item
+                {
+                    Name = name,
+                    Description = entry.Description?.Trim() ?? string.Empty,
+                    Type = entry.Type,
+                    ImageUrl = entry.ImageUrl?.Trim()
+                });
+            }
+
+            result.FailedCount = result.Errors.Count;
+            if (request.DryRun || result.Errors.Count > 0 || validEntities.Count == 0)
+            {
+                if (request.DryRun && result.Errors.Count == 0)
+                {
+                    result.CreatedItems = validEntities.Select(MapToDto).ToList();
+                    result.SucceededCount = result.CreatedItems.Count;
+                }
+                return result;
+            }
+
+            foreach (var entity in validEntities)
+                await _uow.Item.CreateItemAsync(entity, ct);
+            await _uow.SaveChangesAsync(ct);
+
+            result.CreatedItems = validEntities.Select(MapToDto).ToList();
+            result.SucceededCount = result.CreatedItems.Count;
+            return result;
+        }
+
+        public async Task<BulkOperationResultDto<ItemDto>> UpdateItemsBulkAsync(
+            BulkUpdateItemsRequestDto request,
+            CancellationToken ct = default)
+        {
+            var result = new BulkOperationResultDto<ItemDto>
+            {
+                DryRun = request.DryRun,
+                TotalSubmitted = request.Items.Count
+            };
+
+            var toUpdate = new List<Item>();
+            for (var index = 0; index < request.Items.Count; index++)
+            {
+                var entry = request.Items[index];
+                if (entry.Id is null or <= 0)
+                {
+                    result.Errors.Add(new BulkOperationRowErrorDto { RowIndex = index, Key = entry.Name, ErrorCode = "ITEM_ID_REQUIRED", Message = "Valid Item Id is required for bulk update." });
+                    continue;
+                }
+
+                var existing = await _uow.Item.GetItemByIdAsync(entry.Id.Value, ct);
+                if (existing == null)
+                {
+                    result.Errors.Add(new BulkOperationRowErrorDto { RowIndex = index, Key = entry.Id.Value.ToString(), ErrorCode = "ITEM_NOT_FOUND", Message = $"Item ID {entry.Id.Value} not found." });
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(entry.Name))
+                {
+                    result.Errors.Add(new BulkOperationRowErrorDto { RowIndex = index, Key = entry.Id.Value.ToString(), ErrorCode = "ITEM_NAME_REQUIRED", Message = "Item name is required." });
+                    continue;
+                }
+
+                existing.Name = entry.Name.Trim();
+                existing.Description = entry.Description?.Trim() ?? string.Empty;
+                existing.Type = entry.Type;
+                if (entry.ImageUrl != null)
+                    existing.ImageUrl = entry.ImageUrl.Trim();
+                toUpdate.Add(existing);
+            }
+
+            result.FailedCount = result.Errors.Count;
+            if (request.DryRun || result.Errors.Count > 0 || toUpdate.Count == 0)
+            {
+                if (request.DryRun && result.Errors.Count == 0)
+                {
+                    result.UpdatedItems = toUpdate.Select(MapToDto).ToList();
+                    result.SucceededCount = result.UpdatedItems.Count;
+                }
+                return result;
+            }
+
+            foreach (var entity in toUpdate)
+                await _uow.Item.UpdateItemAsync(entity, ct);
+            await _uow.SaveChangesAsync(ct);
+
+            result.UpdatedItems = toUpdate.Select(MapToDto).ToList();
+            result.SucceededCount = result.UpdatedItems.Count;
+            return result;
+        }
+
+        private static ItemDto MapToDto(Item item) => new()
+        {
+            Id = item.Id,
+            Name = item.Name,
+            Description = item.Description,
+            ImageUrl = item.ImageUrl,
+            Type = item.Type.ToString()
+        };
     }
 }

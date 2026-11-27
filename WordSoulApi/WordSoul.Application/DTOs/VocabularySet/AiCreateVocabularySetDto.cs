@@ -29,6 +29,9 @@ namespace WordSoul.Application.DTOs.VocabularySet
 
         public bool IsPublic { get; set; } = true;
 
+        public VocabularySetRewardAssignmentMode? RewardAssignmentMode { get; set; }
+        public List<ManualSetRewardPetInputDto> RewardPets { get; set; } = [];
+
         [Required(ErrorMessage = "At least one word is required")]
         public List<VocabularyPreviewDto> Vocabularies { get; set; } = [];
     }

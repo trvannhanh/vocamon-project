@@ -59,6 +59,34 @@ namespace WordSoul.Api.Controllers
             catch (Exception ex) { return StatusCode(500, new { Message = "Error creating item.", Error = ex.Message }); }
         }
 
+        // POST: api/items/bulk
+        [HttpPost("bulk")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
+        public async Task<IActionResult> CreateItemsBulk([FromBody] BulkCreateItemsRequestDto request, CancellationToken ct = default)
+        {
+            if (request == null || request.Items.Count == 0)
+                return BadRequest("Items list is required.");
+
+            var result = await _itemService.CreateItemsBulkAsync(request, ct);
+            if (!request.DryRun && result.FailedCount > 0)
+                return UnprocessableEntity(result);
+            return Ok(result);
+        }
+
+        // PUT: api/items/bulk
+        [HttpPut("bulk")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
+        public async Task<IActionResult> UpdateItemsBulk([FromBody] BulkUpdateItemsRequestDto request, CancellationToken ct = default)
+        {
+            if (request == null || request.Items.Count == 0)
+                return BadRequest("Items list is required.");
+
+            var result = await _itemService.UpdateItemsBulkAsync(request, ct);
+            if (!request.DryRun && result.FailedCount > 0)
+                return UnprocessableEntity(result);
+            return Ok(result);
+        }
+
         // PUT: api/items/{id}
         [HttpPut("{id:int}")]
         [Authorize(Roles = "Admin,SuperAdmin")]

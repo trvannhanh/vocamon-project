@@ -83,6 +83,11 @@ namespace WordSoul.Api.Controllers
                     (imageUrl, publicId) = await _uploadAssetsService.UploadImageAsync(createDto.ImageFile, "vocabulary_sets");
                 }
 
+                if (createDto.RewardAssignmentMode is null)
+                {
+                    createDto.RewardAssignmentMode = VocabularySetRewardAssignmentMode.AutoAvailable;
+                }
+
                 var createdVocabularySet = await _vocabularySetService.CreateVocabularySetAsync(createDto, imageUrl, userId);
                 _logger.LogInformation("Created vocabulary set ID: {Id} by user {UserId}", createdVocabularySet.Id, userId);
                 return CreatedAtAction(nameof(GetVocabularySetById), new { id = createdVocabularySet.Id }, createdVocabularySet);
@@ -165,6 +170,11 @@ namespace WordSoul.Api.Controllers
                 }
 
                 _logger.LogInformation("User {UserId} starting AI-create for {Count} words", userId, createDto.Vocabularies.Count);
+
+                if (createDto.RewardAssignmentMode is null)
+                {
+                    createDto.RewardAssignmentMode = VocabularySetRewardAssignmentMode.AutoAvailable;
+                }
 
                 var result = await _vocabularySetService.AiCreateVocabularySetAsync(createDto, imageUrl, userId);
 
@@ -317,6 +327,8 @@ namespace WordSoul.Api.Controllers
             VocabularyDifficultyLevel? difficulty,
             DateTime? createdAfter,
             bool? isOwned, // Bộ lọc sở hữu (chỉ áp dụng khi đăng nhập)
+            bool? isPublic = null,
+            bool? isActive = null,
             int pageNumber = 1,
             int pageSize = 10)
         {
@@ -330,8 +342,16 @@ namespace WordSoul.Api.Controllers
                     return BadRequest("Cannot filter by ownership without logging in.");
                 }
 
+                bool isAdmin = User.IsInRole("Admin") || User.IsInRole("SuperAdmin");
+                if (isAdmin && !isOwned.HasValue)
+                {
+                    var adminResults = await _vocabularySetService.GetAllVocabularySetsForAdminAsync(
+                        title, theme, difficulty, createdAfter, isPublic, isActive, pageNumber, pageSize, HttpContext.RequestAborted);
+                    return Ok(adminResults);
+                }
+
                 var results = await _vocabularySetService.GetAllVocabularySetsAsync(
-                    title, theme, difficulty, createdAfter, isOwned, userId, pageNumber, pageSize);
+                    title, theme, difficulty, createdAfter, isOwned, userId, pageNumber, pageSize, HttpContext.RequestAborted);
 
                 return Ok(results);
             }
@@ -499,7 +519,7 @@ namespace WordSoul.Api.Controllers
             }
         }
 
-        // POST: api/vocabulary-sets/{setId}/vocabularies/new : Tạo từ vựng mới + thêm vào bộ (owner only)
+        // POST: api/vocabulary-sets/{setId}/vocabularies/new : Tạo từ vựng mới + thêm vào bộ (owner hoặc admin)
         [Authorize(Roles = "Admin,SuperAdmin,User")]
         [HttpPost("{setId}/vocabularies/new")]
         public async Task<IActionResult> AddNewVocabularyToSet(int setId, [FromBody] VocabularyPreviewDto dto)
@@ -512,7 +532,8 @@ namespace WordSoul.Api.Controllers
 
             try
             {
-                var result = await _vocabularySetService.AddNewVocabularyToSetAsync(setId, dto, userId);
+                bool bypassOwnerCheck = User.IsInRole("Admin") || User.IsInRole("SuperAdmin");
+                var result = await _vocabularySetService.AddNewVocabularyToSetAsync(setId, dto, userId, bypassOwnerCheck, HttpContext.RequestAborted);
                 return CreatedAtAction(nameof(GetVocabularySetById), new { id = setId }, result);
             }
             catch (UnauthorizedAccessException) { return Forbid(); }
@@ -557,8 +578,8 @@ namespace WordSoul.Api.Controllers
             }
         }
 
-        // POST: api/vocabulary-sets/{setId}/vocabularies/{vocabId} : Thêm từ vựng đã có vào bộ (owner only)
-        [Authorize(Roles = "User")]
+        // POST: api/vocabulary-sets/{setId}/vocabularies/{vocabId} : Thêm từ vựng đã có vào bộ (owner hoặc admin)
+        [Authorize(Roles = "Admin,SuperAdmin,User")]
         [HttpPost("{setId}/vocabularies/{vocabId}")]
         public async Task<IActionResult> AddExistingVocabularyToSet(int setId, int vocabId)
         {
@@ -567,11 +588,13 @@ namespace WordSoul.Api.Controllers
 
             try
             {
-                await _setVocabularyService.AddExistingVocabularyToSetAsync(setId, vocabId, userId);
+                bool bypassOwnerCheck = User.IsInRole("Admin") || User.IsInRole("SuperAdmin");
+                await _setVocabularyService.AddExistingVocabularyToSetAsync(setId, vocabId, userId, bypassOwnerCheck, HttpContext.RequestAborted);
                 return Ok(new { message = "Thêm từ vựng thành công." });
             }
             catch (UnauthorizedAccessException) { return Forbid(); }
             catch (KeyNotFoundException ex) { return NotFound(ex.Message); }
+            catch (InvalidOperationException ex) { return UnprocessableEntity(new { Code = ex.Message }); }
             catch (ArgumentException ex) { return Conflict(ex.Message); }
             catch (Exception ex)
             {
@@ -580,8 +603,32 @@ namespace WordSoul.Api.Controllers
             }
         }
 
-        // DELETE: api/vocabulary-sets/{setId}/vocabularies/{vocabId} : Gỡ từ vựng khỏi bộ (owner only)
-        [Authorize(Roles = "User")]
+        // POST: api/vocabulary-sets/{setId}/vocabularies/batch : Gán hoặc gỡ hàng loạt từ vựng khỏi bộ
+        [Authorize(Roles = "Admin,SuperAdmin,User")]
+        [HttpPost("{setId}/vocabularies/batch")]
+        public async Task<IActionResult> BatchSetVocabularies(
+            int setId,
+            [FromBody] BatchSetVocabulariesDto dto,
+            CancellationToken ct = default)
+        {
+            if (dto == null || dto.VocabularyIds.Count == 0)
+                return BadRequest("VocabularyIds list is required.");
+
+            var userId = User.GetUserId();
+            if (userId == 0) return Unauthorized();
+
+            try
+            {
+                bool bypassOwnerCheck = User.IsInRole("Admin") || User.IsInRole("SuperAdmin");
+                var result = await _setVocabularyService.BatchSetVocabulariesAsync(setId, dto, userId, bypassOwnerCheck, ct);
+                return Ok(result);
+            }
+            catch (UnauthorizedAccessException) { return Forbid(); }
+            catch (KeyNotFoundException ex) { return NotFound(ex.Message); }
+        }
+
+        // DELETE: api/vocabulary-sets/{setId}/vocabularies/{vocabId} : Gỡ từ vựng khỏi bộ (owner hoặc admin)
+        [Authorize(Roles = "Admin,SuperAdmin,User")]
         [HttpDelete("{setId}/vocabularies/{vocabId}")]
         public async Task<IActionResult> RemoveVocabularyFromSet(int setId, int vocabId)
         {
@@ -590,10 +637,10 @@ namespace WordSoul.Api.Controllers
 
             try
             {
-                // Validate ownership before delegating to service
+                bool bypassOwnerCheck = User.IsInRole("Admin") || User.IsInRole("SuperAdmin");
                 var set = await _vocabularySetService.GetVocabularySetByIdAsync(setId);
                 if (set == null) return NotFound("Bộ từ vựng không tồn tại.");
-                if (set.CreatedById != userId) return Forbid();
+                if (!bypassOwnerCheck && set.CreatedById != userId) return Forbid();
 
                 var removed = await _setVocabularyService.RemoveVocabularyFromSetAsync(setId, vocabId);
                 if (!removed) return NotFound("Từ vựng không có trong bộ này.");

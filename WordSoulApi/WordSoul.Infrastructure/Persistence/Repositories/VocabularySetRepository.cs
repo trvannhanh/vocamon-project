@@ -54,6 +54,7 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
                     .ThenInclude(sv => sv.Vocabulary)
                 .Include(vs => vs.CreatedBy)
                 .Include(vs => vs.UserVocabularySets)
+                .Include(vs => vs.SetRewardPets)
                 .AsSplitQuery()
                 .OrderBy(vs => vs.Id)
                 .AsQueryable();
@@ -100,6 +101,52 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
                         !vs.UserVocabularySets.Any(uvs => uvs.UserId == userId.Value && uvs.IsActive));
                 }
             }
+
+            return await query
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken);
+        }
+
+        public async Task<List<VocabularySet>> GetAllVocabularySetsForAdminAsync(
+            string? title,
+            VocabularySetTheme? theme,
+            VocabularyDifficultyLevel? difficulty,
+            DateTime? createdAfter,
+            bool? isPublic,
+            bool? isActive,
+            int pageNumber,
+            int pageSize,
+            CancellationToken cancellationToken = default)
+        {
+            var query = _context.VocabularySets
+                .AsNoTracking()
+                .Include(vs => vs.SetVocabularies)
+                    .ThenInclude(sv => sv.Vocabulary)
+                .Include(vs => vs.CreatedBy)
+                .Include(vs => vs.UserVocabularySets)
+                .Include(vs => vs.SetRewardPets)
+                .AsSplitQuery()
+                .OrderBy(vs => vs.Id)
+                .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(title))
+                query = query.Where(vs => vs.Title.Contains(title));
+
+            if (theme.HasValue)
+                query = query.Where(vs => vs.Theme == theme.Value);
+
+            if (difficulty.HasValue)
+                query = query.Where(vs => vs.DifficultyLevel == difficulty.Value);
+
+            if (createdAfter.HasValue)
+                query = query.Where(vs => vs.CreatedAt >= createdAfter.Value);
+
+            if (isPublic.HasValue)
+                query = query.Where(vs => vs.IsPublic == isPublic.Value);
+
+            if (isActive.HasValue)
+                query = query.Where(vs => vs.IsActive == isActive.Value);
 
             return await query
                 .Skip((pageNumber - 1) * pageSize)

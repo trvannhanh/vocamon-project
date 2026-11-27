@@ -17,6 +17,7 @@ namespace WordSoul.Application.DTOs.Pet
         public int? BaseFormId { get; set; }
         public int? NextEvolutionId { get; set; }
         public int? RequiredLevel { get; set; }
+        public int? Order { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public bool IsActive { get; set; } = true;
         public string? ImageLicense { get; set; }

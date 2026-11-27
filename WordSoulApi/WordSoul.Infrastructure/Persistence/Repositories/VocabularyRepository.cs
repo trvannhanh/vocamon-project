@@ -91,6 +91,19 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
                 .ToListAsync(ct);
         }
 
+        public async Task<List<Vocabulary>> GetAllByNormalizedWordsAsync(
+            IReadOnlyCollection<string> normalizedWords,
+            CancellationToken cancellationToken = default)
+        {
+            if (normalizedWords.Count == 0)
+                return [];
+
+            var words = normalizedWords.Select(w => w.Trim().ToLowerInvariant()).Distinct().ToList();
+            return await _context.Vocabularies
+                .Where(v => v.Word != null && words.Contains(v.Word.ToLower()))
+                .ToListAsync(cancellationToken);
+        }
+
         // -------------------------------------UPDATE-----------------------------------------
         // Cập nhật từ vựng
         public Task<Vocabulary> UpdateVocabularyAsync(Vocabulary vocabulary, CancellationToken cancellationToken = default)

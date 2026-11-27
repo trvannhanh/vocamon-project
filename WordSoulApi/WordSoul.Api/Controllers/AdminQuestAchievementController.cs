@@ -25,9 +25,9 @@ namespace WordSoul.Api.Controllers
         // --- Quests ---
 
         [HttpGet("quests")]
-        public async Task<IActionResult> GetAllQuests()
+        public async Task<IActionResult> GetAllQuests([FromQuery] bool? isActive = null, CancellationToken ct = default)
         {
-            var quests = await _questService.GetActiveQuestsAsync();
+            var quests = await _questService.GetAllQuestsAsync(isActive, ct);
             return Ok(quests);
         }
 
@@ -35,6 +35,18 @@ namespace WordSoul.Api.Controllers
         public async Task<IActionResult> CreateQuest([FromBody] CreateDailyQuestDto dto)
         {
             var result = await _questService.CreateQuestAsync(dto);
+            return Ok(result);
+        }
+
+        [HttpPost("quests/bulk")]
+        public async Task<IActionResult> CreateQuestsBulk([FromBody] BulkCreateDailyQuestsRequestDto request, CancellationToken ct)
+        {
+            if (request == null || request.Quests.Count == 0)
+                return BadRequest("Quests list is required.");
+
+            var result = await _questService.CreateQuestsBulkAsync(request, ct);
+            if (!request.DryRun && result.FailedCount > 0)
+                return UnprocessableEntity(result);
             return Ok(result);
         }
 
@@ -66,6 +78,18 @@ namespace WordSoul.Api.Controllers
         public async Task<IActionResult> CreateAchievement([FromBody] CreateAchievementDto dto)
         {
             var result = await _achievementService.CreateAchievementAsync(dto);
+            return Ok(result);
+        }
+
+        [HttpPost("achievements/bulk")]
+        public async Task<IActionResult> CreateAchievementsBulk([FromBody] BulkCreateAchievementsRequestDto request, CancellationToken ct)
+        {
+            if (request == null || request.Achievements.Count == 0)
+                return BadRequest("Achievements list is required.");
+
+            var result = await _achievementService.CreateAchievementsBulkAsync(request, ct);
+            if (!request.DryRun && result.FailedCount > 0)
+                return UnprocessableEntity(result);
             return Ok(result);
         }
 

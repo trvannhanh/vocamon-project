@@ -112,10 +112,21 @@ Hệ thống cung cấp công cụ ETL `tools/WordSoul.DataMigration` hỗ trợ
 | `AppSettings__Issuer` | `WordSoulApi` | Issuer của JWT token |
 | `AppSettings__Audience` | `WordSoulApp` | Audience của JWT token |
 | `Redis__ConnectionString` | *(Để trống hoặc điền Upstash)* | Nếu để trống, API tự động dùng in-memory fallback |
+| `Bootstrap__SuperAdmin__Username` | `admin_root` | *(Tùy chọn cho DB trống)* Tự tạo tài khoản `SuperAdmin` đầu tiên lúc khởi động khi chưa có SuperAdmin |
+| `Bootstrap__SuperAdmin__Email` | `admin@yourdomain.com` | Email của `SuperAdmin` khởi tạo ban đầu |
+| `Bootstrap__SuperAdmin__Password` | `<Mật khẩu mạnh >= 8 ký tự>` | Chỉ chạy 1 lần khi DB chưa có `SuperAdmin`; nên xoay/xóa biến sau lần boot đầu |
 
 6. Bấm **Create Web Service**. Quá trình build Docker và khởi động dịch vụ diễn ra trong khoảng 3 - 5 phút.
 7. Khi deploy thành công, truy cập `https://wordsoul-api.onrender.com/health` để kiểm tra:
    - Kết quả trả về HTTP 200: `{"status":"Healthy","database":"PostgreSql","databaseConnected":true,"timestamp":"..."}`
+
+---
+
+### Bước 3B: Khởi tạo Dữ liệu Chơi Game khi Deploy Sạch (Không cần SQL Server / SSMS)
+Khi deploy lên một PostgreSQL trắng hoàn toàn (chưa chạy ETL từ SQL Server):
+1. Khi ứng dụng API khởi động và migrate lần đầu, `CleanDeployBootstrapService` tự động tạo `CombatRulesetVersion v1.0.0` ở trạng thái `Active` và (nếu có cấu hình biến `Bootstrap__SuperAdmin__*`) tạo tài khoản `SuperAdmin` ban đầu.
+2. Đăng nhập vào `wordsoul-admin` (`/dashboard`) bằng tài khoản `SuperAdmin`, kiểm tra card **Clean-Deploy Setup Readiness** và bấm **Import Starter Pack** (nạp ngay Items, 21 Pets đủ 5 độ hiếm + chuỗi tiến hóa, Starter Vocabulary Set + 12 từ A1, Daily Quests, Achievements và 2 Gym kèm 3 Boss Pets).
+3. Hoặc tự import từng nhóm bằng file JSON trong [`Scripts/packs/`](../Scripts/packs/) qua các nút **Bulk Import** trong `wordsoul-admin` (hỗ trợ JSON/CSV và kiểm tra trước bằng **Dry-Run Validate**).
 
 ---
 

@@ -15,5 +15,7 @@
         public bool IsPublic { get; set; }
         public bool IsOwned { get; set; } // Mới: Trạng thái sở hữu của user hiện tại
         public List<int> VocabularyIds { get; set; } = [];
+        public string RewardPoolStatus { get; set; } = "Complete";
+        public string? RewardPoolSummary { get; set; }
     }
 }

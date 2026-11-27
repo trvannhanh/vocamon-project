@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using WordSoul.Application.DTOs.Common;
 using WordSoul.Application.DTOs.Pet;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
@@ -23,6 +24,13 @@ namespace WordSoul.Application.Interfaces.Services
         Task<List<PetDto>> CreatePetsBulkAsync(BulkCreatePetDto bulkDto);
 
         /// <summary>
+        /// Nhập hàng loạt Pet theo JSON kèm giải đồ thị tiến hóa trong cùng batch (TempKey / Name) và DryRun.
+        /// </summary>
+        Task<BulkOperationResultDto<AdminPetDto>> CreatePetsCatalogBulkAsync(
+            BulkCreatePetsRequestDto request,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Lấy chi tiết Pet của người dùng.
         /// </summary>
         Task<UserPetDetailDto?> GetPetDetailAsync(int userId, int petId);
@@ -41,6 +49,15 @@ namespace WordSoul.Application.Interfaces.Services
             int? vocabularySetId = null,
             int pageNumber = 1,
             int pageSize = 10,
+            CancellationToken cancellationToken = default);
+
+        Task<IReadOnlyList<AdminPetDto>> AdminGetAllPetsAsync(
+            string? name = null,
+            PetRarity? rarity = null,
+            PetType? type = null,
+            bool? isActive = null,
+            int pageNumber = 1,
+            int pageSize = 200,
             CancellationToken cancellationToken = default);
 
         /// <summary>

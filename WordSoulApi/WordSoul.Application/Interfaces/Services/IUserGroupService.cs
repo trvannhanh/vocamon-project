@@ -10,6 +10,7 @@ namespace WordSoul.Application.Interfaces.Services
         Task<UserGroupDto> UpdateAsync(int id, UpdateUserGroupDto dto, CancellationToken ct = default);
         Task<bool> DeleteAsync(int id, CancellationToken ct = default);
         Task<bool> AddMemberAsync(int groupId, int userId, CancellationToken ct = default);
+        Task<BulkAddGroupMembersResultDto> AddMembersBulkAsync(int groupId, BulkAddGroupMembersDto dto, CancellationToken ct = default);
         Task<bool> RemoveMemberAsync(int groupId, int userId, CancellationToken ct = default);
     }
 }

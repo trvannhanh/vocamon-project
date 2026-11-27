@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using WordSoul.Application.DTOs.Achievement;
+using WordSoul.Application.DTOs.Common;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Services;
 using WordSoul.Domain.Entities;
@@ -105,6 +106,128 @@ namespace WordSoul.Application.Services
                 throw new Exception($"Error creating achievement : {ex.Message}", ex);
             }
         }
+
+        public async Task<BulkOperationResultDto<AchievementDto>> CreateAchievementsBulkAsync(
+            BulkCreateAchievementsRequestDto request,
+            CancellationToken ct = default)
+        {
+            var result = new BulkOperationResultDto<AchievementDto>
+            {
+                DryRun = request.DryRun,
+                TotalSubmitted = request.Achievements.Count
+            };
+
+            var nowUtc = _timeProvider.UtcNow;
+            var entities = new List<Achievement>();
+
+            for (var index = 0; index < request.Achievements.Count; index++)
+            {
+                var item = request.Achievements[index];
+                if (string.IsNullOrWhiteSpace(item.Name))
+                {
+                    result.Errors.Add(new BulkOperationRowErrorDto { RowIndex = index, ErrorCode = "NAME_REQUIRED", Message = "Achievement name is required." });
+                    continue;
+                }
+
+                var progressUnit = item.ProgressUnit;
+                var sourceEventType = item.SourceEventType;
+                if (item.AutoMapProgressRule && LongTermAchievementDefinitionPolicy.TryGetRule(item.ConditionType, out var mappedUnit, out var mappedSource))
+                {
+                    progressUnit ??= mappedUnit;
+                    sourceEventType ??= mappedSource;
+                }
+
+                var effectiveFrom = item.EffectiveFromUtc.HasValue ? AsUtc(item.EffectiveFromUtc.Value) : nowUtc;
+                var effectiveUntil = item.EffectiveUntilUtc.HasValue ? AsUtc(item.EffectiveUntilUtc.Value) : (DateTime?)null;
+                var rewardClaimUntil = item.RewardClaimUntilUtc.HasValue ? AsUtc(item.RewardClaimUntilUtc.Value) : (DateTime?)null;
+
+                var achievement = new Achievement
+                {
+                    Name = item.Name.Trim(),
+                    Description = item.Description?.Trim(),
+                    ConditionType = item.ConditionType,
+                    ConditionValue = item.ConditionValue,
+                    TierGroupCode = NormalizeTierGroupCode(item.TierGroupCode),
+                    TierOrder = item.TierOrder,
+                    LearningValue = NormalizeRequired(item.LearningValue),
+                    SourceEventType = NormalizeRequired(sourceEventType),
+                    ProgressUnit = progressUnit ?? AchievementProgressUnit.LearnedVocabularySense,
+                    EffectiveFromUtc = effectiveFrom,
+                    EffectiveUntilUtc = effectiveUntil,
+                    Visibility = item.Visibility,
+                    HiddenHint = NormalizeOptional(item.HiddenHint),
+                    SeasonCode = NormalizeCodeOptional(item.SeasonCode),
+                    RewardClaimUntilUtc = rewardClaimUntil,
+                    RewardPackageCode = NormalizeCode(item.RewardPackageCode),
+                    DefinitionVersion = NormalizeRequired(item.DefinitionVersion),
+                    RewardItemId = null,
+                    RewardXp = 0
+                };
+
+                try
+                {
+                    LongTermAchievementDefinitionPolicy.Validate(achievement);
+                    entities.Add(achievement);
+                }
+                catch (Exception ex)
+                {
+                    result.Errors.Add(new BulkOperationRowErrorDto
+                    {
+                        RowIndex = index,
+                        Key = item.Name,
+                        ErrorCode = "POLICY_VALIDATION_FAILED",
+                        Message = ex.Message
+                    });
+                }
+            }
+
+            result.FailedCount = result.Errors.Count;
+            if (request.DryRun || result.Errors.Count > 0 || entities.Count == 0)
+            {
+                if (request.DryRun && result.Errors.Count == 0)
+                {
+                    result.CreatedItems = entities.Select(MapToAchievementDto).ToList();
+                    result.SucceededCount = result.CreatedItems.Count;
+                }
+                return result;
+            }
+
+            foreach (var achievement in entities)
+                await _uow.Achievement.CreateAchievementAsync(achievement, ct);
+            await _uow.SaveChangesAsync(ct);
+
+            result.CreatedItems = entities.Select(MapToAchievementDto).ToList();
+            result.SucceededCount = result.CreatedItems.Count;
+            return result;
+        }
+
+        private static AchievementDto MapToAchievementDto(Achievement a) => new()
+        {
+            Id = a.Id,
+            Name = a.Name,
+            Description = a.Description,
+            ConditionType = a.ConditionType.ToString(),
+            ConditionValue = a.ConditionValue,
+            TierGroupCode = a.TierGroupCode,
+            TierOrder = a.TierOrder,
+            LearningValue = a.LearningValue,
+            SourceEventType = a.SourceEventType,
+            ProgressUnit = a.ProgressUnit,
+            EffectiveFromUtc = a.EffectiveFromUtc,
+            EffectiveUntilUtc = a.EffectiveUntilUtc,
+            Visibility = a.Visibility,
+            HiddenHint = a.HiddenHint,
+            SeasonCode = a.SeasonCode,
+            RewardClaimUntilUtc = a.RewardClaimUntilUtc,
+            RetiredAtUtc = a.RetiredAtUtc,
+            RetirementReason = a.RetirementReason,
+            RewardPackageCode = a.RewardPackageCode,
+            DefinitionVersion = a.DefinitionVersion,
+            RewardItemId = a.RewardItemId,
+            RewardXp = a.RewardXp,
+            ItemImageUrl = a.Item?.ImageUrl,
+            ItemName = a.Item?.Name
+        };
 
         //------------------------------READ------------------------------
         public async Task<List<AchievementDto>> GetAchievementsAsync(

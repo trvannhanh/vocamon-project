@@ -16,6 +16,7 @@ namespace WordSoul.Application.DTOs.Vocabulary
         public string? PronunciationUrl { get; set; }
         public string RetirementStatus { get; set; } = string.Empty;
         public int? ReplacementVocabularyId { get; set; }
+        public int LifecycleVersion { get; set; } = 1;
 
     }
 }

@@ -38,6 +38,42 @@ namespace WordSoul.Api.Controllers
 
         //------------------------------ POST -----------------------------------
 
+        // POST: api/users : Tạo người dùng mới từ Admin/SuperAdmin
+        [Authorize(Roles = "Admin,SuperAdmin")]
+        [HttpPost]
+        public async Task<IActionResult> CreateUser([FromBody] AdminCreateUserDto dto, CancellationToken cancellationToken)
+        {
+            if (dto == null) return BadRequest("User data is required.");
+            try
+            {
+                var callerIsSuperAdmin = User.IsInRole("SuperAdmin");
+                var created = await _userService.CreateUserByAdminAsync(dto, callerIsSuperAdmin, cancellationToken);
+                return CreatedAtAction(nameof(GetUserById), new { id = created.Id }, created);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { Message = ex.Message });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+        }
+
+        // POST: api/users/bulk : Tạo nhiều người dùng cùng lúc (hỗ trợ DryRun)
+        [Authorize(Roles = "Admin,SuperAdmin")]
+        [HttpPost("bulk")]
+        public async Task<IActionResult> CreateUsersBulk([FromBody] BulkCreateUsersRequestDto request, CancellationToken cancellationToken)
+        {
+            if (request == null || request.Users.Count == 0)
+                return BadRequest("Users list must not be empty.");
+
+            var callerIsSuperAdmin = User.IsInRole("SuperAdmin");
+            var result = await _userService.CreateUsersBulkAsync(request, callerIsSuperAdmin, cancellationToken);
+            if (result.FailedCount > 0 && !request.DryRun)
+                return BadRequest(result);
+            return Ok(result);
+        }
 
         // POST: api/users/{userId}/pets/{petId} : Gán pet cho user
         [Authorize(Roles = "Admin,SuperAdmin")]

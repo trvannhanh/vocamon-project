@@ -48,6 +48,10 @@ namespace WordSoul.Application.Interfaces.Repositories
             List<int> ids,
             CancellationToken ct = default);
 
+        Task<List<Vocabulary>> GetAllByNormalizedWordsAsync(
+            IReadOnlyCollection<string> normalizedWords,
+            CancellationToken cancellationToken = default);
+
         // ----------------------------- UPDATE -----------------------------
         /// <summary>
         /// Cập nhật thông tin từ vựng.

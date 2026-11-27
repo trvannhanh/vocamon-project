@@ -1,0 +1,49 @@
+[
+  {
+    "gymOrder": 1,
+    "name": "Warden Ignis",
+    "title": "Keeper of Basics",
+    "description": "First trial arena testing foundational A1/A2 recall.",
+    "badgeName": "Hearth Spark Badge",
+    "theme": "DailyLife",
+    "requiredCefrLevel": "A1",
+    "xpThreshold": 0,
+    "vocabThreshold": 0,
+    "requiredLevel": 1,
+    "requiredSrsMasteredWords": 0,
+    "isActive": true,
+    "requiredMemoryState": "Learning",
+    "xpReward": 200,
+    "questionCount": 10,
+    "cooldownHours": 12,
+    "pets": [
+      { "slotIndex": 0, "petName": "Emberkit", "level": 5, "botAccuracy": 0.55, "botAvgResponseMs": 6000 },
+      { "slotIndex": 1, "petName": "Pebblin", "level": 6, "botAccuracy": 0.60, "botAvgResponseMs": 5500 },
+      { "slotIndex": 2, "petName": "Emberlynx", "level": 8, "botAccuracy": 0.65, "botAvgResponseMs": 5000 }
+    ]
+  },
+  {
+    "gymOrder": 2,
+    "name": "Marina Tide",
+    "title": "Scholar of Currents",
+    "description": "Second arena focused on B1 fluency and steady recall speed.",
+    "badgeName": "Crest Wave Badge",
+    "theme": "DailyLife",
+    "requiredCefrLevel": "A1",
+    "xpThreshold": 150,
+    "vocabThreshold": 5,
+    "requiredLevel": 2,
+    "requiredSrsMasteredWords": 0,
+    "prerequisiteGymOrder": 1,
+    "isActive": true,
+    "requiredMemoryState": "Learning",
+    "xpReward": 350,
+    "questionCount": 12,
+    "cooldownHours": 12,
+    "pets": [
+      { "slotIndex": 0, "petName": "Ripplefin", "level": 10, "botAccuracy": 0.65, "botAvgResponseMs": 5000 },
+      { "slotIndex": 1, "petName": "Galewing", "level": 12, "botAccuracy": 0.70, "botAvgResponseMs": 4500 },
+      { "slotIndex": 2, "petName": "Abyssaleon", "level": 15, "botAccuracy": 0.75, "botAvgResponseMs": 4000 }
+    ]
+  }
+]

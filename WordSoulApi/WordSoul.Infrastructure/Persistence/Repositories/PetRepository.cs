@@ -132,41 +132,46 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
             IEnumerable<PetType>? preferredTypes = null,
             CancellationToken cancellationToken = default)
         {
+            if (count <= 0)
+                return [];
+
             var typeList = preferredTypes?.ToList();
 
-            // Phase 1: nếu có preferredTypes → ưu tiên lấy pets có type khớp
+            var activeInRarity = await _context.Pets
+                .AsNoTracking()
+                .Where(p => p.Rarity == rarity && p.IsActive)
+                .ToListAsync(cancellationToken);
+
+            if (activeInRarity.Count == 0)
+                return [];
+
             if (typeList is { Count: > 0 })
             {
-                var preferred = await _context.Pets
-                    .Where(p => p.Rarity == rarity && p.IsActive && 
-                                (typeList.Contains(p.Type) || (p.SecondaryType != null && typeList.Contains(p.SecondaryType.Value))))
-                    .OrderBy(_ => Guid.NewGuid())
+                var typeSet = typeList.ToHashSet();
+                var preferred = activeInRarity
+                    .Where(p => typeSet.Contains(p.Type) || (p.SecondaryType.HasValue && typeSet.Contains(p.SecondaryType.Value)))
+                    .OrderBy(_ => Random.Shared.Next())
                     .Take(count)
-                    .ToListAsync(cancellationToken);
+                    .ToList();
 
                 if (preferred.Count >= count)
                     return preferred;
 
-                // Phase 2: fallback — bổ sung từ bất kỳ type nào (trừ id đã lấy)
                 var takenIds = preferred.Select(p => p.Id).ToHashSet();
-                int remaining = count - preferred.Count;
-
-                var fallback = await _context.Pets
-                    .Where(p => p.Rarity == rarity && p.IsActive && !takenIds.Contains(p.Id))
-                    .OrderBy(_ => Guid.NewGuid())
-                    .Take(remaining)
-                    .ToListAsync(cancellationToken);
+                var fallback = activeInRarity
+                    .Where(p => !takenIds.Contains(p.Id))
+                    .OrderBy(_ => Random.Shared.Next())
+                    .Take(count - preferred.Count)
+                    .ToList();
 
                 preferred.AddRange(fallback);
                 return preferred;
             }
 
-            // Không có preferredTypes → random thuần theo rarity (behavior cũ)
-            return await _context.Pets
-                .Where(p => p.Rarity == rarity && p.IsActive)
-                .OrderBy(_ => Guid.NewGuid())
+            return activeInRarity
+                .OrderBy(_ => Random.Shared.Next())
                 .Take(count)
-                .ToListAsync(cancellationToken);
+                .ToList();
         }
 
 

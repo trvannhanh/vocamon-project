@@ -1,0 +1,41 @@
+[
+  {
+    "name": "Lexicon Apprentice",
+    "description": "Learn your first 10 vocabulary words.",
+    "learningValue": "Establish an initial core vocabulary habit.",
+    "conditionType": "MasterWords",
+    "conditionValue": 10,
+    "tierGroupCode": "MASTERY_WORDS",
+    "tierOrder": 1,
+    "autoMapProgressRule": true,
+    "visibility": "Public",
+    "rewardPackageCode": "REWARD_PKG_LEXICON_1",
+    "definitionVersion": "1.0.0"
+  },
+  {
+    "name": "Companion Seeker",
+    "description": "Collect 3 unique pets through vocabulary mastery.",
+    "learningValue": "Reward sustained vocabulary set completion.",
+    "conditionType": "CatchedPets",
+    "conditionValue": 3,
+    "tierGroupCode": "PET_COLLECTION",
+    "tierOrder": 1,
+    "autoMapProgressRule": true,
+    "visibility": "Public",
+    "rewardPackageCode": "REWARD_PKG_PETS_1",
+    "definitionVersion": "1.0.0"
+  },
+  {
+    "name": "Arena Challenger",
+    "description": "Defeat your first Gym Leader in vocabulary combat.",
+    "learningValue": "Demonstrate timed recall accuracy under pressure.",
+    "conditionType": "GymDefeated",
+    "conditionValue": 1,
+    "tierGroupCode": "GYM_VICTORY",
+    "tierOrder": 1,
+    "autoMapProgressRule": true,
+    "visibility": "Public",
+    "rewardPackageCode": "REWARD_PKG_GYM_1",
+    "definitionVersion": "1.0.0"
+  }
+]

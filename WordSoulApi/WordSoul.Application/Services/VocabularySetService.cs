@@ -94,9 +94,9 @@ namespace WordSoul.Application.Services
                     .ToList()
             };
 
-            // Auto-assign reward pets by rarity, ưu tiên type khớp với Theme
+            // Gán Reward Pets theo chế độ được chọn (mặc định AutoStrict21 khi gọi nội bộ C#, Controller mặc định AutoAvailable)
+            var mode = dto.RewardAssignmentMode ?? VocabularySetRewardAssignmentMode.AutoStrict21;
             var themePetTypes = ThemeToPetTypesMap.GetValueOrDefault(vocabularySet.Theme);
-
             var petDistribution = new Dictionary<PetRarity, (int Count, double DropRate)>
             {
                 { PetRarity.Common,     (10, 0.40) },
@@ -106,17 +106,49 @@ namespace WordSoul.Application.Services
                 { PetRarity.Legendary,  (1,  0.01) }
             };
 
-            foreach (var (rarity, (count, dropRate)) in petDistribution)
-            {
-                var pets = await _uow.Pet.GetRandomPetsByRarityAsync(rarity, count, themePetTypes, cancellationToken);
-                if (pets.Count < count)
-                    throw new InvalidOperationException($"Not enough {rarity} pets. Need {count}, found {pets.Count}.");
+            string? rewardSummary = null;
 
-                vocabularySet.SetRewardPets.AddRange(pets.Select(p => new SetRewardPet
+            if (mode == VocabularySetRewardAssignmentMode.Manual)
+            {
+                foreach (var entry in dto.RewardPets.DistinctBy(x => x.PetId))
                 {
-                    PetId = p.Id,
-                    DropRate = dropRate
-                }));
+                    var pet = await _uow.Pet.GetPetByIdAsync(entry.PetId, cancellationToken)
+                        ?? throw new KeyNotFoundException($"Reward pet ID {entry.PetId} not found.");
+                    if (!pet.IsActive)
+                        throw new ArgumentException($"Reward pet ID {entry.PetId} is inactive.");
+                    if (entry.DropRate is <= 0 or > 1)
+                        throw new ArgumentException($"DropRate for pet ID {entry.PetId} must be in (0, 1].");
+
+                    vocabularySet.SetRewardPets.Add(new SetRewardPet
+                    {
+                        PetId = pet.Id,
+                        DropRate = entry.DropRate
+                    });
+                }
+
+                rewardSummary = $"Manual reward pool: {vocabularySet.SetRewardPets.Count} pet(s) configured.";
+            }
+            else
+            {
+                var summaryParts = new List<string>();
+                foreach (var (rarity, (count, dropRate)) in petDistribution)
+                {
+                    var pets = await _uow.Pet.GetRandomPetsByRarityAsync(rarity, count, themePetTypes, cancellationToken);
+                    if (mode == VocabularySetRewardAssignmentMode.AutoStrict21 && pets.Count < count)
+                        throw new InvalidOperationException($"Not enough {rarity} pets. Need {count}, found {pets.Count}.");
+
+                    if (pets.Count < count)
+                        summaryParts.Add($"{rarity}: {pets.Count}/{count}");
+
+                    vocabularySet.SetRewardPets.AddRange(pets.Select(p => new SetRewardPet
+                    {
+                        PetId = p.Id,
+                        DropRate = dropRate
+                    }));
+                }
+
+                if (summaryParts.Count > 0)
+                    rewardSummary = $"Assigned {vocabularySet.SetRewardPets.Count}/21 reward pets ({string.Join(", ", summaryParts)}).";
             }
 
             vocabularySet.RewardConfiguration = new SetRewardConfiguration
@@ -149,7 +181,10 @@ namespace WordSoul.Application.Services
 
             _logger.LogInformation("Vocabulary set created: ID {SetId} by User {UserId}", vocabularySet.Id, userId);
 
-            return MapToDto(vocabularySet, userId);
+            var createdDto = MapToDto(vocabularySet, userId);
+            if (!string.IsNullOrEmpty(rewardSummary))
+                createdDto.RewardPoolSummary = rewardSummary;
+            return createdDto;
         }
 
         // ============================================================================
@@ -669,7 +704,9 @@ namespace WordSoul.Application.Services
                 DifficultyLevel = dto.DifficultyLevel,
                 IsActive = dto.IsActive,
                 IsPublic = dto.IsPublic,
-                VocabularyIds = allVocabIds
+                VocabularyIds = allVocabIds,
+                RewardAssignmentMode = dto.RewardAssignmentMode,
+                RewardPets = dto.RewardPets
             };
 
             var vocabularySetDto = await CreateVocabularySetAsync(createSetDto, imageUrl, userId, cancellationToken);
@@ -738,6 +775,23 @@ namespace WordSoul.Application.Services
                 title, theme, difficulty, createdAfter, isOwned, userId, pageNumber, pageSize, cancellationToken);
 
             return sets.Select(s => MapToDto(s, userId)).ToList();
+        }
+
+        public async Task<IEnumerable<VocabularySetDto>> GetAllVocabularySetsForAdminAsync(
+            string? title = null,
+            VocabularySetTheme? theme = null,
+            VocabularyDifficultyLevel? difficulty = null,
+            DateTime? createdAfter = null,
+            bool? isPublic = null,
+            bool? isActive = null,
+            int pageNumber = 1,
+            int pageSize = 20,
+            CancellationToken cancellationToken = default)
+        {
+            var sets = await _uow.VocabularySet.GetAllVocabularySetsForAdminAsync(
+                title, theme, difficulty, createdAfter, isPublic, isActive, pageNumber, pageSize, cancellationToken);
+
+            return sets.Select(s => MapToDto(s)).ToList();
         }
 
         /// <summary>
@@ -1038,7 +1092,11 @@ namespace WordSoul.Application.Services
             IsOwned = currentUserId.HasValue &&
                      set.UserVocabularySets.Any(uvs => uvs.UserId == currentUserId.Value && uvs.IsActive),
             VocabularyIds = set.SetVocabularies.OrderBy(sv => sv.Order).Select(sv => sv.VocabularyId).ToList(),
-            //TotalVocabularies = set.SetVocabularies.Count
+            RewardPoolStatus = set.SetRewardPets.Count == 0
+                ? "Empty"
+                : set.SetRewardPets.Count < 21
+                    ? "Partial"
+                    : "Complete"
         };
 
 
@@ -1052,16 +1110,24 @@ namespace WordSoul.Application.Services
         /// Tạo từ vựng mới với audio TTS và thêm ngay vào bộ. Candidate ảnh ngoài không được
         /// tự gắn trước managed ingestion và rights review. Chỉ owner mới được gọi.
         /// </summary>
+        public Task<AdminVocabularyDto> AddNewVocabularyToSetAsync(
+            int setId,
+            VocabularyPreviewDto dto,
+            int userId,
+            CancellationToken cancellationToken = default) =>
+            AddNewVocabularyToSetAsync(setId, dto, userId, bypassOwnerCheck: false, cancellationToken);
+
         public async Task<AdminVocabularyDto> AddNewVocabularyToSetAsync(
             int setId,
             VocabularyPreviewDto dto,
             int userId,
+            bool bypassOwnerCheck,
             CancellationToken cancellationToken = default)
         {
             var set = await _uow.VocabularySet.GetVocabularySetByIdAsync(setId, cancellationToken)
                 ?? throw new KeyNotFoundException("Bộ từ vựng không tồn tại.");
 
-            if (set.CreatedById != userId)
+            if (!bypassOwnerCheck && set.CreatedById != userId)
                 throw new UnauthorizedAccessException("Bạn không có quyền chỉnh sửa bộ từ vựng này.");
 
             if (string.IsNullOrWhiteSpace(dto.Word))

@@ -1,9 +1,12 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
 using WordSoul.Application.Common;
 using WordSoul.Application.DTOs.Admin;
+using WordSoul.Application.DTOs.Common;
 using WordSoul.Application.DTOs.User;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Services;
+using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
 using WordSoul.Domain.Policies;
 
@@ -349,6 +352,148 @@ namespace WordSoul.Application.Services
 
             return result;
         }
+
+        // ============================================================================
+        // ADMIN CREATE / BULK CREATE
+        // ============================================================================
+
+        public async Task<UserDto> CreateUserByAdminAsync(
+            AdminCreateUserDto dto,
+            bool callerIsSuperAdmin,
+            CancellationToken cancellationToken = default)
+        {
+            var error = await ValidateAdminCreateUserAsync(
+                dto, callerIsSuperAdmin, new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+                new HashSet<string>(StringComparer.OrdinalIgnoreCase), 0, cancellationToken);
+            if (error is not null)
+            {
+                if (error.ErrorCode == "FORBIDDEN_ROLE")
+                    throw new UnauthorizedAccessException(error.Message);
+                throw new ArgumentException(error.Message);
+            }
+
+            var entity = BuildUserEntity(dto);
+            var created = await _uow.Auth.RegisterUserAsync(entity, cancellationToken);
+            await _uow.SaveChangesAsync(cancellationToken);
+
+            await _activityLogService.CreateActivityLogAsync(
+                created.Id, "AdminUserCreated", $"User {created.Username} ({created.Role}) provisioned by admin.", cancellationToken);
+
+            return MapToUserDto(created);
+        }
+
+        public async Task<BulkOperationResultDto<UserDto>> CreateUsersBulkAsync(
+            BulkCreateUsersRequestDto request,
+            bool callerIsSuperAdmin,
+            CancellationToken cancellationToken = default)
+        {
+            var result = new BulkOperationResultDto<UserDto>
+            {
+                DryRun = request.DryRun,
+                TotalSubmitted = request.Users.Count
+            };
+
+            var seenUsernames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var seenEmails = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var validEntities = new List<User>();
+
+            for (var index = 0; index < request.Users.Count; index++)
+            {
+                var item = request.Users[index];
+                var error = await ValidateAdminCreateUserAsync(
+                    item, callerIsSuperAdmin, seenUsernames, seenEmails, index, cancellationToken);
+                if (error is not null)
+                {
+                    result.Errors.Add(error);
+                    continue;
+                }
+
+                seenUsernames.Add(item.Username.Trim());
+                seenEmails.Add(item.Email.Trim());
+                validEntities.Add(BuildUserEntity(item));
+            }
+
+            result.FailedCount = result.Errors.Count;
+
+            if (request.DryRun || result.Errors.Count > 0 || validEntities.Count == 0)
+            {
+                if (request.DryRun && result.Errors.Count == 0)
+                {
+                    result.CreatedItems = validEntities.Select(MapToUserDto).ToList();
+                    result.SucceededCount = validEntities.Count;
+                }
+                return result;
+            }
+
+            foreach (var entity in validEntities)
+            {
+                await _uow.Auth.RegisterUserAsync(entity, cancellationToken);
+            }
+            await _uow.SaveChangesAsync(cancellationToken);
+
+            result.CreatedItems = validEntities.Select(MapToUserDto).ToList();
+            result.SucceededCount = validEntities.Count;
+            return result;
+        }
+
+        private async Task<BulkOperationRowErrorDto?> ValidateAdminCreateUserAsync(
+            AdminCreateUserDto dto,
+            bool callerIsSuperAdmin,
+            ISet<string> seenUsernames,
+            ISet<string> seenEmails,
+            int rowIndex,
+            CancellationToken ct)
+        {
+            var username = dto.Username?.Trim() ?? string.Empty;
+            var email = dto.Email?.Trim() ?? string.Empty;
+
+            if (string.IsNullOrWhiteSpace(username) || username.Length < 3)
+                return new BulkOperationRowErrorDto { RowIndex = rowIndex, Key = username, ErrorCode = "INVALID_USERNAME", Message = "Username must be at least 3 characters." };
+
+            if (string.IsNullOrWhiteSpace(email) || !email.Contains('@'))
+                return new BulkOperationRowErrorDto { RowIndex = rowIndex, Key = username, ErrorCode = "INVALID_EMAIL", Message = "A valid email address is required." };
+
+            if (string.IsNullOrWhiteSpace(dto.Password) || dto.Password.Length < 6)
+                return new BulkOperationRowErrorDto { RowIndex = rowIndex, Key = username, ErrorCode = "INVALID_PASSWORD", Message = "Password must be at least 6 characters." };
+
+            if (!callerIsSuperAdmin && dto.Role != UserRole.User)
+                return new BulkOperationRowErrorDto { RowIndex = rowIndex, Key = username, ErrorCode = "FORBIDDEN_ROLE", Message = "Only SuperAdmin can provision Admin or SuperAdmin accounts." };
+
+            if (seenUsernames.Contains(username) || await _uow.Auth.UserExistsAsync(username, ct))
+                return new BulkOperationRowErrorDto { RowIndex = rowIndex, Key = username, ErrorCode = "DUPLICATE_USERNAME", Message = $"Username '{username}' already exists." };
+
+            if (seenEmails.Contains(email) || await _uow.Auth.EmailExistsAsync(email, ct))
+                return new BulkOperationRowErrorDto { RowIndex = rowIndex, Key = email, ErrorCode = "DUPLICATE_EMAIL", Message = $"Email '{email}' already exists." };
+
+            return null;
+        }
+
+        private static User BuildUserEntity(AdminCreateUserDto dto)
+        {
+            var user = new User
+            {
+                Username = dto.Username.Trim(),
+                Email = dto.Email.Trim(),
+                Role = dto.Role,
+                IsActive = dto.IsActive,
+                XP = Math.Max(0, dto.XP),
+                AP = Math.Max(0, dto.AP),
+                HintBalance = Math.Max(0, dto.HintBalance),
+                CreatedAt = DateTime.UtcNow
+            };
+            user.PasswordHash = new PasswordHasher<User>().HashPassword(user, dto.Password);
+            return user;
+        }
+
+        private static UserDto MapToUserDto(User u) => new()
+        {
+            Id = u.Id,
+            Username = u.Username ?? string.Empty,
+            Email = u.Email ?? string.Empty,
+            Role = u.Role.ToString(),
+            CreatedAt = u.CreatedAt,
+            IsActive = u.IsActive
+        };
 
         // ============================================================================
         // PRIVATE HELPERS

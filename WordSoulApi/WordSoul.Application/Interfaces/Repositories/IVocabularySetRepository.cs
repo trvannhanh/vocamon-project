@@ -38,6 +38,17 @@ namespace WordSoul.Application.Interfaces.Repositories
             int pageSize,
             CancellationToken cancellationToken = default);
 
+        Task<List<VocabularySet>> GetAllVocabularySetsForAdminAsync(
+            string? title,
+            VocabularySetTheme? theme,
+            VocabularyDifficultyLevel? difficulty,
+            DateTime? createdAfter,
+            bool? isPublic,
+            bool? isActive,
+            int pageNumber,
+            int pageSize,
+            CancellationToken cancellationToken = default);
+
         // ----------------------------- UPDATE -----------------------------
         /// <summary>
         /// Cập nhật thông tin bộ từ vựng (tiêu đề, mô tả, độ khó, trạng thái...).

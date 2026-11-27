@@ -22,6 +22,7 @@ Tập hợp các quyết định kiến trúc cốt lõi có hiệu lực lâu d
 | **ADR-009** | Hỗ trợ song song hai Database Provider (SQL Server & PostgreSQL) | **Đã áp dụng** | 2026-11-18 | Infrastructure, Persistence, Api |
 | **ADR-010** | Tách riêng Migration Assembly cho PostgreSQL (`WordSoul.Infrastructure.PostgreSql`) và Chiến lược Case-Insensitive với `citext` | **Đã áp dụng** | 2026-11-18 | Infrastructure, PostgreSQL Migration |
 | **ADR-011** | Di chuyển dữ liệu bằng C# ETL COPY Binary, chuẩn hóa Múi giờ và Đối soát Toàn diện SQL Server → PostgreSQL | **Đã áp dụng** | 2026-11-19 | Data Migration, Tooling, Operations |
+| **ADR-013** | Clean-Deploy Idempotent Bootstrap, Tách Chế độ Thưởng Bộ Từ vựng (`AutoAvailable`/`Manual`) & Bulk API Đa Database | **Đã áp dụng** | 2026-11-27 | `WordSoul.Api`, `Application`, `Infrastructure`, `wordsoul-admin` |
 
 ---
 
@@ -221,3 +222,20 @@ Tập hợp các quyết định kiến trúc cốt lõi có hiệu lực lâu d
   - Toàn bộ 1,159 bài test (998 unit tests + 161 integration tests) pass 100% trên cả SQLite và PostgreSQL container (161/161 tests pass trên PostgreSQL trong 15 giây).
   - Không có bất kỳ regression nào từ commit gốc trước Giai đoạn 1 (`7ec960f`).
   - Hệ thống sẵn sàng triển khai cloud miễn phí 100% theo tài liệu hướng dẫn chi tiết tại `docs/DEPLOY_FREE.md`.
+
+---
+
+### ADR-013: Clean-Deploy Idempotent Bootstrap, Tách Chế độ Thưởng Bộ Từ vựng & Bulk API Đa Database
+
+- **Bối cảnh**:
+  - Khi deploy hệ thống lên một database hoàn toàn trống (PostgreSQL hoặc SQL Server mới), migration ban đầu thiếu tài khoản `SuperAdmin` và `CombatRulesetVersion` (khiến không thể đăng nhập admin hay khởi tạo trận đấu PvE/PvP trên PostgreSQL vì PostgreSQL migration không chạy SQL seed ruleset).
+  - Việc tạo `VocabularySet` trước đây ép cứng đúng 21 `SetRewardPets` chia theo tỷ lệ 10 Common / 5 Uncommon / 3 Rare / 2 Epic / 1 Legendary, khiến admin không thể tạo bộ từ vựng trước khi có đủ 21 pet ở cả 5 độ hiếm; đồng thời `AuthService` mặc định tìm `StarterPetIds = {1, 4, 7}` gây lỗi hoặc bỏ trống trên DB mới nếu ID khác.
+  - `wordsoul-admin` thiếu nhiều hợp đồng API mới (`Lifecycle`, `LongTermAchievementDefinitionPolicy`, `Gym` create/delete/3 Boss Pets, `CombatRulesets`) và chưa hỗ trợ tạo/nhập hàng loạt cho bất kỳ thực thể game nào.
+- **Quyết định**:
+  1. **Startup Bootstrap Idempotent qua Biến môi trường (`CleanDeployBootstrapService`)**: Tự động tạo `CombatRulesetVersion v1.0.0` active khi bảng `CombatRulesetVersions` trống trên mọi DB provider, và tạo tài khoản `SuperAdmin` ban đầu nếu chưa có `SuperAdmin` nào và cấu hình `Bootstrap:SuperAdmin:*` được cung cấp đầy đủ (không hardcode mật khẩu trong repo). Cung cấp `GET /api/admin/setup-readiness` & `POST /api/admin/bootstrap`.
+  2. **Tách chế độ gán thưởng Pet cho Bộ từ vựng (`VocabularySetRewardAssignmentMode`)**: Giữ `AutoStrict21` làm mặc định nội bộ C# để bảo toàn hợp đồng các test cũ, bổ sung `AutoAvailable` (mặc định tại API controller cho trải nghiệm DB trống/thiếu pet, trả về `RewardPoolStatus` / `RewardPoolSummary`) và `Manual`. Đồng thời sửa `PetRepository.GetRandomPetsByRarityAsync` từ `.OrderBy(Guid.NewGuid())` sang shuffle in-memory chuẩn hóa đa DB.
+  3. **Fallback Starter Pet Động (`AuthService.ResolveStarterPetAsync`)**: Thứ tự ưu tiên: `requestedStarterPetId` active ➔ cấu hình `StarterPetIds` / `{1,4,7}` active ➔ Pet `Common` gốc active bất kỳ ➔ Pet active bất kỳ ➔ bỏ qua an toàn với log cảnh báo nếu DB hoàn toàn chưa có Pet.
+  4. **Bulk API Giao dịch + `DryRun` & Sửa lỗi đồng bộ Admin (`wordsoul-admin`)**: Cung cấp endpoint hàng loạt cho Pets (2-pass giải quyết chuỗi tiến hóa qua `TempKey`/`BaseFormKey`/`NextEvolutionKey`), Vocabularies (`Skip`/`Update`/`Fail` + gắn vào Set), Items, Quests, Achievements, Gyms (CRUD đủ + gắn 3 Boss Pets + DAG + Bulk), Users (kiểm soát RBAC Admin vs SuperAdmin) và Group Members, đi kèm Starter JSON Packs độc lập engine tại `Scripts/packs/*.json`.
+- **Hệ quả**:
+  - Có thể khởi dựng hệ thống từ DB 0 dòng lên trạng thái chơi học + đánh Gym hoàn chỉnh chỉ qua biến môi trường + `wordsoul-admin` (kiểm chứng bởi E2E test `CleanDeployZeroToPlayableTests`).
+  - Bộ test đạt `1201/1201` unit tests (`WordSoul.Tests`) và `156/156` integration tests (`WordSoul.IntegrationTests`, filter `Category!=PostgreSql`), `wordsoul-admin` (26/26 routes) và `wordsoul-app` build sạch.

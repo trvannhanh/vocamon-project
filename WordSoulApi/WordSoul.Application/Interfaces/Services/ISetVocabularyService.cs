@@ -46,6 +46,20 @@ namespace WordSoul.Application.Interfaces.Services
             int requestingUserId,
             CancellationToken cancellationToken = default);
 
+        Task<bool> AddExistingVocabularyToSetAsync(
+            int setId,
+            int vocabId,
+            int requestingUserId,
+            bool bypassOwnerCheck,
+            CancellationToken cancellationToken = default);
+
+        Task<BatchSetVocabulariesResultDto> BatchSetVocabulariesAsync(
+            int setId,
+            BatchSetVocabulariesDto dto,
+            int requestingUserId,
+            bool bypassOwnerCheck,
+            CancellationToken cancellationToken = default);
+
 
         // ============================================================================
         // READ

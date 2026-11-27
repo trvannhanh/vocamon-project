@@ -101,18 +101,26 @@ namespace WordSoul.Application.Services
         }
 
         /// <summary>
-        /// Thêm một từ vựng đã có sẵn (theo vocabId) vào bộ từ vựng. Chỉ owner được thực hiện.
+        /// Thêm một từ vựng đã có sẵn (theo vocabId) vào bộ từ vựng. Chỉ owner hoặc Admin được thực hiện.
         /// </summary>
+        public Task<bool> AddExistingVocabularyToSetAsync(
+            int setId,
+            int vocabId,
+            int requestingUserId,
+            CancellationToken cancellationToken = default) =>
+            AddExistingVocabularyToSetAsync(setId, vocabId, requestingUserId, bypassOwnerCheck: false, cancellationToken);
+
         public async Task<bool> AddExistingVocabularyToSetAsync(
             int setId,
             int vocabId,
             int requestingUserId,
+            bool bypassOwnerCheck,
             CancellationToken cancellationToken = default)
         {
             var set = await _uow.VocabularySet.GetVocabularySetByIdAsync(setId, cancellationToken)
                 ?? throw new KeyNotFoundException("Bộ từ vựng không tồn tại.");
 
-            if (set.CreatedById != requestingUserId)
+            if (!bypassOwnerCheck && set.CreatedById != requestingUserId)
                 throw new UnauthorizedAccessException("Bạn không có quyền chỉnh sửa bộ từ vựng này.");
 
             var vocab = await _uow.Vocabulary.GetVocabularyByIdAsync(vocabId, cancellationToken)
@@ -138,6 +146,101 @@ namespace WordSoul.Application.Services
 
             _logger.LogInformation("Existing vocab {VocabId} added to set {SetId} by user {UserId}", vocabId, setId, requestingUserId);
             return true;
+        }
+
+        public async Task<BatchSetVocabulariesResultDto> BatchSetVocabulariesAsync(
+            int setId,
+            BatchSetVocabulariesDto dto,
+            int requestingUserId,
+            bool bypassOwnerCheck,
+            CancellationToken cancellationToken = default)
+        {
+            var set = await _uow.VocabularySet.GetVocabularySetByIdAsync(setId, cancellationToken)
+                ?? throw new KeyNotFoundException("Bộ từ vựng không tồn tại.");
+
+            if (!bypassOwnerCheck && set.CreatedById != requestingUserId)
+                throw new UnauthorizedAccessException("Bạn không có quyền chỉnh sửa bộ từ vựng này.");
+
+            var uniqueIds = dto.VocabularyIds.Distinct().ToList();
+            var isRemove = string.Equals(dto.Action, "Remove", StringComparison.OrdinalIgnoreCase);
+            var result = new BatchSetVocabulariesResultDto
+            {
+                SetId = setId,
+                DryRun = dto.DryRun,
+                Action = isRemove ? "Remove" : "Add"
+            };
+
+            if (uniqueIds.Count == 0)
+                return result;
+
+            var currentIds = (await _uow.SetVocabulary.GetVocabularyIdsInSetAsync(setId, cancellationToken)).ToHashSet();
+
+            if (isRemove)
+            {
+                foreach (var vocabId in uniqueIds)
+                {
+                    if (!currentIds.Contains(vocabId))
+                    {
+                        result.SkippedCount++;
+                        continue;
+                    }
+
+                    if (!dto.DryRun)
+                    {
+                        var link = await _uow.SetVocabulary.GetSetVocabularyAsync(vocabId, setId, cancellationToken);
+                        if (link != null)
+                            await _uow.SetVocabulary.DeleteSetVocabularyAsync(link, cancellationToken);
+                    }
+                    result.AppliedCount++;
+                }
+
+                if (!dto.DryRun && result.AppliedCount > 0)
+                    await _uow.SaveChangesAsync(cancellationToken);
+
+                return result;
+            }
+
+            var vocabs = await _uow.Vocabulary.GetVocabulariesByIdsAsync(uniqueIds, cancellationToken);
+            var byId = vocabs.ToDictionary(v => v.Id);
+            var maxOrder = await _uow.SetVocabulary.GetVocabularyOrderMaxAsync(setId, cancellationToken);
+
+            foreach (var vocabId in uniqueIds)
+            {
+                if (!byId.TryGetValue(vocabId, out var vocab))
+                {
+                    result.NotFoundVocabularyIds.Add(vocabId);
+                    continue;
+                }
+
+                if (vocab.RetirementStatus != VocabularyRetirementStatus.Active)
+                {
+                    result.RetiredVocabularyIds.Add(vocabId);
+                    continue;
+                }
+
+                if (currentIds.Contains(vocabId))
+                {
+                    result.SkippedCount++;
+                    continue;
+                }
+
+                if (!dto.DryRun)
+                {
+                    await _uow.SetVocabulary.CreateSetVocabularyAsync(new SetVocabulary
+                    {
+                        VocabularySetId = setId,
+                        VocabularyId = vocabId,
+                        Order = ++maxOrder
+                    }, cancellationToken);
+                }
+                currentIds.Add(vocabId);
+                result.AppliedCount++;
+            }
+
+            if (!dto.DryRun && result.AppliedCount > 0)
+                await _uow.SaveChangesAsync(cancellationToken);
+
+            return result;
         }
 
         // ============================================================================

@@ -8,6 +8,14 @@ namespace WordSoul.Application.DTOs.Admin
         public int TotalLearningSessions { get; set; }
         public int NewUsersThisWeek { get; set; }
         public List<TopUserDto> TopXpUsers { get; set; } = [];
+        public List<MemoryStateStatDto> MemoryStateStats { get; set; } = [];
+        public Dictionary<string, int> RoleCounts { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    }
+
+    public class MemoryStateStatDto
+    {
+        public string State { get; set; } = string.Empty;
+        public int Count { get; set; }
     }
 
     public class TopUserDto

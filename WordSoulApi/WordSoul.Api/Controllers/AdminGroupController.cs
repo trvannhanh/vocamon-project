@@ -92,6 +92,24 @@ namespace WordSoul.Api.Controllers
             return Ok(new { Message = "Member added successfully." });
         }
 
+        // POST: api/admin/groups/{id}/members/bulk
+        [HttpPost("{id}/members/bulk")]
+        public async Task<IActionResult> AddMembersBulk(int id, [FromBody] BulkAddGroupMembersDto dto, CancellationToken ct = default)
+        {
+            if (dto == null || (dto.UserIds.Count == 0 && dto.Emails.Count == 0))
+                return BadRequest("At least one UserId or Email is required.");
+
+            try
+            {
+                var result = await _groupService.AddMembersBulkAsync(id, dto, ct);
+                return Ok(result);
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound($"Group with ID {id} not found.");
+            }
+        }
+
         // DELETE: api/admin/groups/{id}/members/{userId}
         [HttpDelete("{id}/members/{userId}")]
         public async Task<IActionResult> RemoveMember(int id, int userId, CancellationToken ct = default)

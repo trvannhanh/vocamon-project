@@ -1,3 +1,4 @@
+using WordSoul.Application.DTOs.Common;
 using WordSoul.Application.DTOs.Gym;
 
 namespace WordSoul.Application.Interfaces.Services
@@ -5,7 +6,7 @@ namespace WordSoul.Application.Interfaces.Services
     public interface IGymLeaderService
     {
         /// <summary>
-        /// Trả về danh sách tất cả 8 Gym Leader kèm trạng thái tiến trình của user.
+        /// Trả về danh sách tất cả Gym Leader kèm trạng thái tiến trình của user.
         /// </summary>
         Task<List<GymLeaderDto>> GetAllGymsForUserAsync(int userId, CancellationToken ct = default);
 
@@ -22,9 +23,14 @@ namespace WordSoul.Application.Interfaces.Services
         
         // Admin Methods
         Task<List<AdminGymLeaderDto>> AdminGetAllGymsAsync(CancellationToken ct = default);
+        Task<AdminGymLeaderDto> AdminCreateGymAsync(AdminCreateGymDto dto, CancellationToken ct = default);
         Task<AdminGymLeaderDto> AdminUpdateGymAsync(int id, GymUpdateDto dto, CancellationToken ct = default);
         Task<AdminGymLeaderDto> AdminUpdateRoomDependencyAsync(
             int id, RoomDependencyUpdateDto dto, CancellationToken ct = default);
-
+        Task<AdminGymLeaderDto> AdminSetGymPetsAsync(int id, UpdateGymPetsDto dto, CancellationToken ct = default);
+        Task<(bool Deleted, bool Deactivated)> AdminDeleteOrDeactivateGymAsync(int id, CancellationToken ct = default);
+        Task<BulkOperationResultDto<AdminGymLeaderDto>> AdminCreateGymsBulkAsync(
+            BulkCreateGymsRequestDto request,
+            CancellationToken ct = default);
     }
 }

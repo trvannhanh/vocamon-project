@@ -15,6 +15,10 @@ namespace WordSoul.Application.DTOs.Pet
         public int? BaseFormId { get; set; }
         public int? NextEvolutionId { get; set; }
         public int? RequiredLevel { get; set; }
+        public int? Order { get; set; }
+        public bool IsActive { get; set; } = true;
+        public string? ImageUrl { get; set; }
+        public string? ImageSource { get; set; }
         public string? ImageLicense { get; set; }
         public string? ImageAttribution { get; set; }
         public bool ImageRightsCleared { get; set; }

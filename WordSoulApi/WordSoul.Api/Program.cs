@@ -401,6 +401,9 @@ builder.Services.AddHostedService<MatchExpirationWorker>();
 // User Groups
 builder.Services.AddScoped<IUserGroupService, UserGroupService>();
 
+// Clean Deploy Bootstrap & Readiness
+builder.Services.AddScoped<ICleanDeployBootstrapService, CleanDeployBootstrapService>();
+
 // Admin Dashboard
 builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 
@@ -633,6 +636,9 @@ using (var scope = app.Services.CreateScope())
             }
             logger.LogInformation("Migration hoàn thành.");
         }
+
+        var bootstrap = scope.ServiceProvider.GetRequiredService<ICleanDeployBootstrapService>();
+        await bootstrap.BootstrapAsync();
     }
     catch (Exception ex)
     {

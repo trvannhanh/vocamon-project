@@ -8,6 +8,10 @@ namespace WordSoul.Application.Interfaces.Repositories
         Task<List<DailyQuest>> GetActiveQuestsAsync(
             CancellationToken cancellationToken = default);
 
+        Task<List<DailyQuest>> GetAllQuestsAsync(
+            bool? isActive = null,
+            CancellationToken cancellationToken = default);
+
         Task<DailyQuest?> GetByIdAsync(
             int questId,
             CancellationToken cancellationToken = default);

@@ -10,6 +10,7 @@ using WordSoul.Application.DTOs.User;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Services;
 using WordSoul.Domain.Entities;
+using WordSoul.Domain.Enums;
 
 namespace WordSoul.Application.Services
 {
@@ -217,10 +218,7 @@ namespace WordSoul.Application.Services
             await _achievementService.InitializeUserAchievementsAsync(user.Id, ct);
 
             // 2. Gán Starter Pet (chỉ gán nếu chưa sở hữu)
-            // Nếu không có StarterPetId → chọn ngẫu nhiên 1 trong 3: Bulbasaur(1), Charmander(4), Squirtle(7)
-            int finalStarterPetId = starterPetId ?? new[] { 1, 4, 7 }[new Random().Next(3)];
-
-            var starterPet = await _uow.Pet.GetPetByIdAsync(finalStarterPetId, ct);
+            var starterPet = await ResolveStarterPetAsync(starterPetId, ct);
             if (starterPet != null && starterPet.IsActive)
             {
                 var alreadyOwned = await _uow.UserOwnedPet.CheckPetOwnedByUserAsync(user.Id, starterPet.Id, ct);
@@ -244,11 +242,62 @@ namespace WordSoul.Application.Services
             }
             else
             {
-                _logger.LogWarning("StarterPetId {PetId} không tìm thấy hoặc không active — bỏ qua.", finalStarterPetId);
+                _logger.LogWarning("Không tìm thấy Starter Pet phù hợp (requested={RequestedPetId}) — bỏ qua gán starter pet.", starterPetId);
             }
 
             // 3. Khởi tạo Daily Quests mặc định cho ngày đầu tiên
             await _dailyQuestService.GenerateDailyQuestsForUserAsync(user.Id, ct);
+        }
+
+        private async Task<Pet?> ResolveStarterPetAsync(int? requestedStarterPetId, CancellationToken ct)
+        {
+            if (requestedStarterPetId.HasValue)
+            {
+                var requested = await _uow.Pet.GetPetByIdAsync(requestedStarterPetId.Value, ct);
+                if (requested is { IsActive: true })
+                    return requested;
+            }
+
+            // Thử đọc cấu hình StarterPetIds (ví dụ "1,4,7") hoặc ID mặc định cổ điển nếu đang có trong DB
+            var configuredIds = new List<int> { 1, 4, 7 };
+            if (_uow.SystemConfiguration != null)
+            {
+                var config = await _uow.SystemConfiguration.GetByKeyAsync("StarterPetIds", ct);
+                if (config != null && !string.IsNullOrWhiteSpace(config.Value))
+                {
+                    var parsed = config.Value
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                        .Select(s => int.TryParse(s, out var id) ? id : 0)
+                        .Where(id => id > 0)
+                        .ToList();
+                    if (parsed.Count > 0)
+                        configuredIds = parsed;
+                }
+            }
+
+            var activeConfigured = new List<Pet>();
+            foreach (var candidateId in configuredIds)
+            {
+                var pet = await _uow.Pet.GetPetByIdAsync(candidateId, ct);
+                if (pet is { IsActive: true })
+                    activeConfigured.Add(pet);
+            }
+            if (activeConfigured.Count > 0)
+                return activeConfigured[Random.Shared.Next(activeConfigured.Count)];
+
+            // Fallback an toàn cho clean deploy: chọn từ các Pet Common gốc (hoặc bất kỳ Pet active nào)
+            var catalog = await _uow.Pet.GetPetCatalogAsync(ct);
+            if (catalog == null || catalog.Count == 0)
+                return null;
+
+            var commonBaseForms = catalog
+                .Where(p => p.IsActive && p.BaseFormId == null && p.Rarity == PetRarity.Common)
+                .ToList();
+            if (commonBaseForms.Count > 0)
+                return commonBaseForms[Random.Shared.Next(commonBaseForms.Count)];
+
+            var anyActive = catalog.Where(p => p.IsActive).ToList();
+            return anyActive.Count > 0 ? anyActive[Random.Shared.Next(anyActive.Count)] : null;
         }
 
         /// <summary>

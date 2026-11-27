@@ -2,12 +2,17 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
-using WordSoul.Application.DTOs.Admin;
-using WordSoul.Application.Interfaces.Services;
+using Microsoft.EntityFrameworkCore;
+using StackExchange.Redis;
+using System.ComponentModel.DataAnnotations;
+using System.Diagnostics;
 using WordSoul.Api.Extensions;
 using WordSoul.Api.Hubs;
+using WordSoul.Application.DTOs.Admin;
+using WordSoul.Application.Interfaces.Services;
 using WordSoul.Domain.Entities;
-using System.ComponentModel.DataAnnotations;
+using WordSoul.Domain.Enums;
+using WordSoul.Infrastructure.Persistence;
 
 namespace WordSoul.Api.Controllers
 {
@@ -47,6 +52,27 @@ namespace WordSoul.Api.Controllers
             _emailService = emailService;
             _battleHub = battleHub;
             _logger = logger;
+        }
+
+        // GET: api/admin/setup-readiness
+        [HttpGet("setup-readiness")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
+        public async Task<IActionResult> GetSetupReadiness(
+            [FromServices] ICleanDeployBootstrapService bootstrapService,
+            CancellationToken ct = default)
+        {
+            var readiness = await bootstrapService.GetSetupReadinessAsync(ct);
+            return Ok(readiness);
+        }
+
+        // POST: api/admin/bootstrap
+        [HttpPost("bootstrap")]
+        public async Task<IActionResult> RunBootstrap(
+            [FromServices] ICleanDeployBootstrapService bootstrapService,
+            CancellationToken ct = default)
+        {
+            var report = await bootstrapService.BootstrapAsync(ct);
+            return Ok(report);
         }
 
         // GET: api/admin/dashboard
@@ -182,34 +208,160 @@ namespace WordSoul.Api.Controllers
 
         // GET: api/admin/health
         [HttpGet("health")]
-        public IActionResult GetSystemHealth()
+        public async Task<IActionResult> GetSystemHealth(
+            [FromServices] WordSoulDbContext db,
+            [FromServices] IConnectionMultiplexer? redis = null,
+            CancellationToken ct = default)
         {
-            // Simple health check for dashboard
+            bool dbConnected = false;
+            try
+            {
+                dbConnected = await db.Database.CanConnectAsync(ct);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Health check DB ping failed.");
+            }
+
+            bool redisConfigured = redis != null;
+            bool redisConnected = redis?.IsConnected ?? false;
+            int activeBattles = 0;
+
+            if (dbConnected)
+            {
+                activeBattles = await db.BattleSessions.CountAsync(
+                    b => b.Status == BattleStatus.InProgress
+                      || b.Status == BattleStatus.MatchInit
+                      || b.Status == BattleStatus.Paused,
+                    ct);
+            }
+
+            var processStartUtc = Process.GetCurrentProcess().StartTime.ToUniversalTime();
+            var uptime = DateTime.UtcNow - processStartUtc;
+            var uptimeSeconds = (long)Math.Max(0, uptime.TotalSeconds);
+            var uptimeDisplay = uptime.TotalDays >= 1
+                ? $"{(int)uptime.TotalDays}d {uptime.Hours}h {uptime.Minutes}m"
+                : $"{uptime.Hours}h {uptime.Minutes}m";
+
+            var overallStatus = !dbConnected
+                ? "Unhealthy"
+                : (redisConfigured && !redisConnected ? "Degraded" : "Healthy");
+
             return Ok(new
             {
-                Status = "Healthy",
-                Uptime = "Operational",
-                Database = "Connected",
+                Status = overallStatus,
+                Uptime = uptimeDisplay,
+                UptimeSeconds = uptimeSeconds,
+                Database = dbConnected ? "Connected" : "Disconnected",
+                Redis = !redisConfigured ? "NotConfigured" : (redisConnected ? "Connected" : "Disconnected"),
+                ActiveBattles = activeBattles,
                 Timestamp = DateTime.UtcNow
             });
         }
 
         // POST: api/admin/maintenance/redis-flush
         [HttpPost("maintenance/redis-flush")]
-        public IActionResult FlushRedis()
+        public async Task<IActionResult> FlushRedis(
+            [FromServices] IConnectionMultiplexer? redis = null)
         {
-            _logger.LogInformation("SuperAdmin requested Redis cache flush.");
-            // In real app, call StackExchange.Redis IDatabase.Execute("FLUSHALL")
-            return Ok(new { Message = "Redis cache flushed successfully." });
+            if (redis == null || !redis.IsConnected)
+            {
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+                {
+                    Message = "Redis is currently unavailable; cache flush skipped.",
+                    DeletedKeysCount = 0
+                });
+            }
+
+            var db = redis.GetDatabase();
+            var deletedCount = 0;
+
+            try
+            {
+                foreach (var endpoint in redis.GetEndPoints())
+                {
+                    var server = redis.GetServer(endpoint);
+                    if (!server.IsConnected) continue;
+
+                    var batch = new List<RedisKey>(100);
+                    await foreach (var key in server.KeysAsync(database: db.Database, pattern: "wordsoul:*"))
+                    {
+                        batch.Add(key);
+                        if (batch.Count >= 100)
+                        {
+                            deletedCount += (int)await db.KeyDeleteAsync(batch.ToArray());
+                            batch.Clear();
+                        }
+                    }
+
+                    if (batch.Count > 0)
+                    {
+                        deletedCount += (int)await db.KeyDeleteAsync(batch.ToArray());
+                    }
+                }
+
+                _logger.LogInformation("SuperAdmin flushed {Count} Redis keys matching wordsoul:*.", deletedCount);
+                return Ok(new
+                {
+                    Message = $"Redis cache flushed ({deletedCount} key(s) removed).",
+                    DeletedKeysCount = deletedCount
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Redis key scan/delete failed during maintenance flush.");
+                return StatusCode(StatusCodes.Status502BadGateway, new
+                {
+                    Message = $"Redis flush failed: {ex.Message}",
+                    DeletedKeysCount = deletedCount
+                });
+            }
         }
 
         // POST: api/admin/maintenance/db-cleanup
         [HttpPost("maintenance/db-cleanup")]
-        public IActionResult CleanupDatabase()
+        public async Task<IActionResult> CleanupDatabase(
+            [FromServices] WordSoulDbContext db,
+            CancellationToken ct = default)
         {
-            _logger.LogInformation("SuperAdmin requested DB cleanup (archiving old records).");
-            // Placeholder for logic to archive AnswerRecords > 1 year old
-            return Ok(new { Message = "Database cleanup routine started in background." });
+            var now = DateTime.UtcNow;
+            var cutoff = now.AddDays(-365);
+
+            var expiredUsers = await db.Users
+                .Where(u => u.RefreshToken != null && u.RefreshTokenExpiryTime != null && u.RefreshTokenExpiryTime < now)
+                .ToListAsync(ct);
+
+            foreach (var user in expiredUsers)
+            {
+                user.RefreshToken = null;
+                user.RefreshTokenExpiryTime = null;
+            }
+
+            var oldSystemLogs = await db.SystemLogs
+                .Where(l => l.Timestamp < cutoff)
+                .Take(1000)
+                .ToListAsync(ct);
+            db.SystemLogs.RemoveRange(oldSystemLogs);
+
+            var oldActivityLogs = await db.ActivityLogs
+                .Where(l => l.Timestamp < cutoff)
+                .Take(1000)
+                .ToListAsync(ct);
+            db.ActivityLogs.RemoveRange(oldActivityLogs);
+
+            await db.SaveChangesAsync(ct);
+
+            _logger.LogInformation(
+                "SuperAdmin DB cleanup finished: tokens={Tokens}, systemLogs={SystemLogs}, activityLogs={ActivityLogs}",
+                expiredUsers.Count, oldSystemLogs.Count, oldActivityLogs.Count);
+
+            return Ok(new
+            {
+                Message = $"Cleanup completed ({expiredUsers.Count} expired tokens cleared, {oldSystemLogs.Count} system logs and {oldActivityLogs.Count} activity logs removed).",
+                ClearedExpiredTokens = expiredUsers.Count,
+                DeletedSystemLogs = oldSystemLogs.Count,
+                DeletedActivityLogs = oldActivityLogs.Count
+            });
         }
 
         // GET: api/admin/logs

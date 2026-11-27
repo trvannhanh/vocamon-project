@@ -4,6 +4,12 @@ using WordSoul.Domain.Enums;
 
 namespace WordSoul.Application.DTOs.VocabularySet
 {
+    public sealed class ManualSetRewardPetInputDto
+    {
+        public int PetId { get; set; }
+        public double DropRate { get; set; } = 0.25;
+    }
+
     public class CreateVocabularySetDto
     {
         [Required(ErrorMessage = "Title is required")]
@@ -16,5 +22,7 @@ namespace WordSoul.Application.DTOs.VocabularySet
         public bool IsActive { get; set; } = true;
         public bool IsPublic { get; set; } = true; // Mới: Cho phép người dùng chọn public/private
         public List<int> VocabularyIds { get; set; } = [];
+        public VocabularySetRewardAssignmentMode? RewardAssignmentMode { get; set; }
+        public List<ManualSetRewardPetInputDto> RewardPets { get; set; } = [];
     }
 }

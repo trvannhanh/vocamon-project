@@ -49,4 +49,19 @@ namespace WordSoul.Application.DTOs.UserGroup
         [Required]
         public int UserId { get; set; }
     }
+
+    public class BulkAddGroupMembersDto
+    {
+        public List<int> UserIds { get; set; } = [];
+        public List<string> Emails { get; set; } = [];
+    }
+
+    public class BulkAddGroupMembersResultDto
+    {
+        public int GroupId { get; set; }
+        public int AddedCount { get; set; }
+        public int AlreadyMemberCount { get; set; }
+        public List<int> NotFoundUserIds { get; set; } = [];
+        public List<string> NotFoundEmails { get; set; } = [];
+    }
 }

@@ -1,4 +1,5 @@
 ﻿using WordSoul.Application.DTOs.Achievement;
+using WordSoul.Application.DTOs.Common;
 using WordSoul.Domain.Enums;
 using WordSoul.Application.Exceptions;
 
@@ -30,6 +31,10 @@ namespace WordSoul.Application.Interfaces.Services
         /// </exception>
         Task<AchievementDto> CreateAchievementAsync(
             CreateAchievementDto createAchievementDto,
+            CancellationToken ct = default);
+
+        Task<BulkOperationResultDto<AchievementDto>> CreateAchievementsBulkAsync(
+            BulkCreateAchievementsRequestDto request,
             CancellationToken ct = default);
 
         /// <summary>

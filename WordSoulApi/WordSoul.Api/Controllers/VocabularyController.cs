@@ -66,6 +66,22 @@ namespace WordSoul.Api.Controllers
             }
         }
 
+        // POST: api/vocabularies/bulk : Tạo/cập nhật hàng loạt từ vựng (JSON/CSV, hỗ trợ DryRun và AttachToSetId)
+        [Authorize(Roles = "Admin,SuperAdmin")]
+        [HttpPost("bulk")]
+        public async Task<IActionResult> CreateVocabulariesBulk(
+            [FromBody] BulkCreateVocabulariesRequestDto request,
+            CancellationToken cancellationToken = default)
+        {
+            if (request == null || request.Items.Count == 0)
+                return BadRequest("Vocabulary items list is required.");
+
+            var result = await _vocabularyService.CreateVocabulariesBulkAsync(request, cancellationToken);
+            if (!request.DryRun && result.FailedCount > 0)
+                return UnprocessableEntity(result);
+            return Ok(result);
+        }
+
         // POST: api/vocabulary-sets/{setId}/vocabularies : Thêm từ vựng vào bộ từ vựng
         [Authorize(Roles = "Admin,SuperAdmin")]
         [HttpPost("{setId}/vocabularies")]

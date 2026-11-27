@@ -145,6 +145,65 @@ namespace WordSoul.Application.Services
             return true;
         }
 
+        public async Task<BulkAddGroupMembersResultDto> AddMembersBulkAsync(
+            int groupId,
+            BulkAddGroupMembersDto dto,
+            CancellationToken ct = default)
+        {
+            var group = await _uow.UserGroup.GetByIdWithMembersAsync(groupId, ct)
+                ?? throw new KeyNotFoundException($"Group with ID {groupId} not found.");
+
+            var result = new BulkAddGroupMembersResultDto { GroupId = groupId };
+            var existingMemberIds = group.Members.Select(m => m.UserId).ToHashSet();
+            var candidateIds = new HashSet<int>();
+
+            foreach (var userId in dto.UserIds.Distinct())
+            {
+                var user = await _uow.User.GetUserByIdAsync(userId, ct);
+                if (user == null)
+                {
+                    result.NotFoundUserIds.Add(userId);
+                    continue;
+                }
+                candidateIds.Add(user.Id);
+            }
+
+            foreach (var rawEmail in dto.Emails.Where(e => !string.IsNullOrWhiteSpace(e)).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                var user = await _uow.Auth.GetUserByEmailAsync(rawEmail.Trim(), ct);
+                if (user == null)
+                {
+                    result.NotFoundEmails.Add(rawEmail.Trim());
+                    continue;
+                }
+                candidateIds.Add(user.Id);
+            }
+
+            var now = DateTime.UtcNow;
+            foreach (var userId in candidateIds)
+            {
+                if (existingMemberIds.Contains(userId))
+                {
+                    result.AlreadyMemberCount++;
+                    continue;
+                }
+
+                await _uow.UserGroup.AddMemberAsync(new UserGroupMember
+                {
+                    UserGroupId = groupId,
+                    UserId = userId,
+                    JoinedAt = now,
+                }, ct);
+                existingMemberIds.Add(userId);
+                result.AddedCount++;
+            }
+
+            if (result.AddedCount > 0)
+                await _uow.SaveChangesAsync(ct);
+
+            return result;
+        }
+
         public async Task<bool> RemoveMemberAsync(int groupId, int userId, CancellationToken ct = default)
         {
             var exists = await _uow.UserGroup.MemberExistsAsync(groupId, userId, ct);

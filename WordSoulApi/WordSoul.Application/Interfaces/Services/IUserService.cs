@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using WordSoul.Application.DTOs.Admin;
+using WordSoul.Application.DTOs.Common;
 using WordSoul.Application.DTOs.User;
 using WordSoul.Domain.Enums;
 
@@ -139,6 +140,23 @@ namespace WordSoul.Application.Interfaces.Services
         /// <returns>true nếu xóa thành công; false nếu user không tồn tại.</returns>
         Task<bool> DeleteUserAsync(
             int id,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Tạo mới tài khoản người dùng bởi Admin/SuperAdmin.
+        /// Chỉ SuperAdmin mới có quyền gán vai trò Admin hoặc SuperAdmin.
+        /// </summary>
+        Task<UserDto> CreateUserByAdminAsync(
+            AdminCreateUserDto dto,
+            bool callerIsSuperAdmin,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Tạo hàng loạt tài khoản người dùng bởi Admin/SuperAdmin (hỗ trợ DryRun).
+        /// </summary>
+        Task<BulkOperationResultDto<UserDto>> CreateUsersBulkAsync(
+            BulkCreateUsersRequestDto request,
+            bool callerIsSuperAdmin,
             CancellationToken cancellationToken = default);
     }
 }

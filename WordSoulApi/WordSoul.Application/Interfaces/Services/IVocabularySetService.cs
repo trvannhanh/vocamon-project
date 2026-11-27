@@ -50,6 +50,17 @@ namespace WordSoul.Application.Interfaces.Services
             int pageSize = 20,
             CancellationToken cancellationToken = default);
 
+        Task<IEnumerable<VocabularySetDto>> GetAllVocabularySetsForAdminAsync(
+            string? title = null,
+            VocabularySetTheme? theme = null,
+            VocabularyDifficultyLevel? difficulty = null,
+            DateTime? createdAfter = null,
+            bool? isPublic = null,
+            bool? isActive = null,
+            int pageNumber = 1,
+            int pageSize = 20,
+            CancellationToken cancellationToken = default);
+
         /// <summary>
         /// Lấy toàn bộ bộ từ vựng thỏa mãn điều kiện, gom nhóm theo Theme để trả về 1 lần (tối ưu frontend N+1 API).
         /// </summary>
@@ -66,6 +77,13 @@ namespace WordSoul.Application.Interfaces.Services
             int setId,
             VocabularyPreviewDto dto,
             int userId,
+            CancellationToken cancellationToken = default);
+
+        Task<AdminVocabularyDto> AddNewVocabularyToSetAsync(
+            int setId,
+            VocabularyPreviewDto dto,
+            int userId,
+            bool bypassOwnerCheck,
             CancellationToken cancellationToken = default);
 
         /// <summary>

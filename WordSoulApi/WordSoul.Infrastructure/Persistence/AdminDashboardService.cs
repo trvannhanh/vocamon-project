@@ -452,6 +452,31 @@ namespace WordSoul.Infrastructure.Persistence
                 })
                 .ToListAsync(ct);
 
+            var memoryStateStats = await _db.UserVocabularyProgresses
+                .GroupBy(p => p.MemoryState)
+                .Select(g => new MemoryStateStatDto
+                {
+                    State = string.IsNullOrEmpty(g.Key) ? "New" : g.Key,
+                    Count = g.Count(),
+                })
+                .ToListAsync(ct);
+
+            var roleGroups = await _db.Users
+                .GroupBy(u => u.Role)
+                .Select(g => new { Role = g.Key.ToString(), Count = g.Count() })
+                .ToListAsync(ct);
+
+            var roleCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["User"] = 0,
+                ["Admin"] = 0,
+                ["SuperAdmin"] = 0,
+            };
+            foreach (var rg in roleGroups)
+            {
+                roleCounts[rg.Role] = rg.Count;
+            }
+
             return new DashboardStatsDto
             {
                 TotalUsers = totalUsers,
@@ -460,6 +485,8 @@ namespace WordSoul.Infrastructure.Persistence
                 TotalLearningSessions = totalLearningSessions,
                 NewUsersThisWeek = newUsersThisWeek,
                 TopXpUsers = topXpUsers,
+                MemoryStateStats = memoryStateStats,
+                RoleCounts = roleCounts,
             };
         }
     }

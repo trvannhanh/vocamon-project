@@ -1,0 +1,34 @@
+[
+  {
+    "title": "Learn 5 New Words",
+    "description": "Study and complete 5 new vocabulary cards today.",
+    "questType": "Learn",
+    "targetValue": 5,
+    "rewardType": "XP",
+    "rewardValue": 50
+  },
+  {
+    "title": "Review 10 Words",
+    "description": "Finish 10 spaced-repetition review questions.",
+    "questType": "Review",
+    "targetValue": 10,
+    "rewardType": "AP",
+    "rewardValue": 20
+  },
+  {
+    "title": "Sharp Recall",
+    "description": "Achieve high accuracy across a session.",
+    "questType": "Accuracy",
+    "targetValue": 80,
+    "rewardType": "XP",
+    "rewardValue": 75
+  },
+  {
+    "title": "Pet Collector",
+    "description": "Catch a wild companion pet today.",
+    "questType": "Catch",
+    "targetValue": 1,
+    "rewardType": "AP",
+    "rewardValue": 30
+  }
+]

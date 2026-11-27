@@ -1,3 +1,4 @@
+using WordSoul.Application.DTOs.Common;
 using WordSoul.Application.DTOs.Vocabulary;
 using WordSoul.Domain.Enums;
 
@@ -19,6 +20,13 @@ namespace WordSoul.Application.Interfaces.Services
         Task<AdminVocabularyDto> CreateVocabularyAsync(
             CreateVocabularyDto dto,
             string? imageUrl,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Tạo/cập nhật hàng loạt từ vựng (JSON/CSV) có kiểm tra trùng lặp, hỗ trợ DryRun và gắn vào VocabularySet.
+        /// </summary>
+        Task<BulkOperationResultDto<AdminVocabularyDto>> CreateVocabulariesBulkAsync(
+            BulkCreateVocabulariesRequestDto request,
             CancellationToken cancellationToken = default);
 
         /// <summary>

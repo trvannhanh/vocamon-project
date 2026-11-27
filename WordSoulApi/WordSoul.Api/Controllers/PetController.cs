@@ -74,6 +74,22 @@ namespace WordSoul.Api.Controllers
             return Ok(createdPets);
         }
 
+        // POST: api/pets/bulk-import : Nhập JSON hàng loạt hỗ trợ giải đồ thị tiến hóa nội bộ & DryRun
+        [Authorize(Roles = "Admin,SuperAdmin")]
+        [HttpPost("bulk-import")]
+        public async Task<IActionResult> CreatePetsCatalogBulk(
+            [FromBody] BulkCreatePetsRequestDto request,
+            CancellationToken cancellationToken)
+        {
+            if (request == null || request.Pets.Count == 0)
+                return BadRequest("Danh sách pet rỗng.");
+
+            var result = await _petService.CreatePetsCatalogBulkAsync(request, cancellationToken);
+            if (!request.DryRun && result.FailedCount > 0)
+                return UnprocessableEntity(result);
+            return Ok(result);
+        }
+
         [Authorize(Roles = "User")]
         [HttpPost("duplicate-claims/{claimId:guid}/resolve")]
         public async Task<IActionResult> ResolveDuplicateClaim(
@@ -163,6 +179,23 @@ namespace WordSoul.Api.Controllers
                 pageSize,
                 cancellationToken);
 
+            return Ok(pets);
+        }
+
+        // GET: api/pets/admin : Lấy danh sách Pet đầy đủ cho Admin (kèm Order, IsActive, ImageRights)
+        [Authorize(Roles = "Admin,SuperAdmin")]
+        [HttpGet("admin")]
+        public async Task<IActionResult> AdminGetAllPets(
+            string? name = null,
+            PetRarity? rarity = null,
+            PetType? type = null,
+            bool? isActive = null,
+            int pageNumber = 1,
+            int pageSize = 200,
+            CancellationToken cancellationToken = default)
+        {
+            var pets = await _petService.AdminGetAllPetsAsync(
+                name, rarity, type, isActive, pageNumber, pageSize, cancellationToken);
             return Ok(pets);
         }
 

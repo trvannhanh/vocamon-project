@@ -23,6 +23,21 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
                 .ToListAsync(cancellationToken);
         }
 
+        public async Task<List<DailyQuest>> GetAllQuestsAsync(
+            bool? isActive = null,
+            CancellationToken cancellationToken = default)
+        {
+            var query = _context.DailyQuests.AsNoTracking().AsQueryable();
+            if (isActive.HasValue)
+            {
+                query = query.Where(q => q.IsActive == isActive.Value);
+            }
+
+            return await query
+                .OrderBy(q => q.Id)
+                .ToListAsync(cancellationToken);
+        }
+
         public async Task<DailyQuest?> GetByIdAsync(
             int questId,
             CancellationToken cancellationToken = default)
