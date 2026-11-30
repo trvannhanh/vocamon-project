@@ -1,5 +1,8 @@
 using System.Data;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using WordSoul.Application.Configuration;
+using WordSoul.Application.DTOs.Admin;
 using WordSoul.Application.DTOs.Assets;
 using WordSoul.Application.DTOs.Vocabulary;
 using WordSoul.Application.DTOs.VocabularySet;
@@ -19,6 +22,8 @@ namespace WordSoul.Application.Services
         private readonly ITtsSynthesisService _ttsSynthesisService;
         private readonly IVocabularyAiCacheService _aiCache;
         private readonly IAiContentModerationService _aiContentModerationService;
+        private readonly IUserUsageBudgetService? _userUsageBudgetService;
+        private readonly AiMetricsOptions? _aiMetricsOptions;
 
         public VocabularySetService(
             IUnitOfWork uow,
@@ -26,7 +31,9 @@ namespace WordSoul.Application.Services
             IAiVocabularyContentService aiVocabularyContentService,
             ITtsSynthesisService ttsSynthesisService,
             IVocabularyAiCacheService aiCache,
-            IAiContentModerationService aiContentModerationService)
+            IAiContentModerationService aiContentModerationService,
+            IUserUsageBudgetService? userUsageBudgetService = null,
+            IOptions<AiMetricsOptions>? aiMetricsOptions = null)
         {
             _uow = uow;
             _logger = logger;
@@ -34,6 +41,8 @@ namespace WordSoul.Application.Services
             _ttsSynthesisService = ttsSynthesisService;
             _aiCache = aiCache;
             _aiContentModerationService = aiContentModerationService;
+            _userUsageBudgetService = userUsageBudgetService;
+            _aiMetricsOptions = aiMetricsOptions?.Value;
         }
 
         // ============================================================================
@@ -350,8 +359,53 @@ namespace WordSoul.Application.Services
                             $"item-{index + 1:D3}", item.Word, item.PartOfSpeech)).ToList();
                     var requestById = requestItems.Zip(itemsNotCached)
                         .ToDictionary(pair => pair.First.RequestItemId, pair => pair.Second, StringComparer.Ordinal);
-                    var aiBatch = await _aiVocabularyContentService
-                        .GenerateVocabularyMetadataAsync(requestItems, cancellationToken);
+                    UserBudgetReservation? userBudgetReservation = null;
+                    if (_userUsageBudgetService is not null)
+                    {
+                        var profile = _aiVocabularyContentService.GenerationProfile;
+                        var estUnits = checked(requestItems.Count * 1000);
+                        var estMicroUsd = checked((long)estUnits * (_aiMetricsOptions?.MicroUsdPerToken ?? 3L));
+                        userBudgetReservation = await _userUsageBudgetService.ReserveAsync(
+                            userId,
+                            UserUsageCapability.AiVocabulary,
+                            operationId: $"vocab-preview-{Guid.NewGuid():N}",
+                            providerCode: profile.ProviderCode,
+                            modelVersion: profile.ModelVersion,
+                            estimatedUnits: estUnits,
+                            estimatedMicroUsd: estMicroUsd,
+                            cancellationToken);
+                    }
+
+                    AiVocabularyGenerationResultDto aiBatch;
+                    try
+                    {
+                        aiBatch = await _aiVocabularyContentService
+                            .GenerateVocabularyMetadataAsync(requestItems, cancellationToken);
+                    }
+                    catch
+                    {
+                        if (userBudgetReservation is not null && _userUsageBudgetService is not null)
+                            await _userUsageBudgetService.ReleaseAsync(userBudgetReservation.LedgerId, CancellationToken.None);
+                        throw;
+                    }
+
+                    if (userBudgetReservation is not null && _userUsageBudgetService is not null)
+                    {
+                        if (aiBatch.Status == AiVocabularyContentContract.Failed && aiBatch.GenerationCostTokens == 0)
+                        {
+                            await _userUsageBudgetService.ReleaseAsync(userBudgetReservation.LedgerId, CancellationToken.None);
+                        }
+                        else
+                        {
+                            var actualMicroUsd = checked((long)Math.Max(0, aiBatch.GenerationCostTokens) * (_aiMetricsOptions?.MicroUsdPerToken ?? 3L));
+                            await _userUsageBudgetService.CompleteAsync(
+                                userBudgetReservation.LedgerId,
+                                Math.Max(0, aiBatch.GenerationCostTokens),
+                                actualMicroUsd,
+                                cacheHit: false,
+                                CancellationToken.None);
+                        }
+                    }
                     var duplicateResultIds = aiBatch.Items
                         .GroupBy(item => item.RequestItemId, StringComparer.Ordinal)
                         .Where(group => group.Count() > 1)

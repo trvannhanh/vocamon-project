@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using WordSoul.Application.Configuration;
+using WordSoul.Application.DTOs.Admin;
 using WordSoul.Application.DTOs.Pronunciation;
 using WordSoul.Application.Exceptions;
 using WordSoul.Application.Interfaces;
@@ -23,12 +24,16 @@ public sealed class PronunciationPracticeService(
     IPronunciationOperationRegistry operationRegistry,
     IPronunciationOperationalMetrics operationalMetrics,
     ILogger<PronunciationPracticeService> logger,
-    ISpeechProviderGuard speechProviderGuard) : IPronunciationPracticeService
+    ISpeechProviderGuard speechProviderGuard,
+    IUserUsageBudgetService? userUsageBudgetService = null,
+    IOptions<SpeechDegradationOptions>? speechDegradationOptions = null) : IPronunciationPracticeService
 {
     private static readonly SemaphoreSlim[] UserLocks =
         Enumerable.Range(0, 256).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
     private readonly PronunciationOptions _options = options.Value;
     private readonly ISpeechProviderGuard _speechProviderGuard = speechProviderGuard;
+    private readonly IUserUsageBudgetService? _userUsageBudgetService = userUsageBudgetService;
+    private readonly SpeechDegradationOptions? _speechDegradationOptions = speechDegradationOptions?.Value;
 
     public async Task<PracticeWordsPagedResponseDto> GetWordsForPracticePageAsync(
         int userId,
@@ -345,6 +350,24 @@ public sealed class PronunciationPracticeService(
         }
 
         ValidateQuotaOptions();
+        var billableSeconds = Math.Max(1, (int)Math.Ceiling(durationMs / 1000d));
+        var estimatedUserMicroUsd = provider.RequiresEgressGuard
+            ? checked((long)billableSeconds * (_speechDegradationOptions?.PronunciationMicroUsdPerSecond ?? 1_000L))
+            : 0L;
+        UserBudgetReservation? userBudgetReservation = null;
+        if (_userUsageBudgetService is not null)
+        {
+            userBudgetReservation = await _userUsageBudgetService.ReserveAsync(
+                userId,
+                UserUsageCapability.Pronunciation,
+                operationId: $"pron-{audioAttemptId:N}",
+                providerCode: provider.Name,
+                modelVersion: provider.Version,
+                estimatedUnits: billableSeconds,
+                estimatedMicroUsd: estimatedUserMicroUsd,
+                ct);
+        }
+
         var now = DateTime.UtcNow;
         var windowStartUtc = now.Date;
         var windowEndUtc = windowStartUtc.AddDays(1);
@@ -357,15 +380,20 @@ public sealed class PronunciationPracticeService(
         var reservation = await uow.PronunciationAttempt.TryReserveQuotaAsync(attempt, windowStartUtc, windowEndUtc,
             activeReservationStartUtc, _options.DailyUserAttemptLimit, _options.DailyVocabularyAttemptLimit, ct);
         if (!reservation.Reserved)
+        {
+            if (userBudgetReservation is not null && _userUsageBudgetService is not null)
+                await _userUsageBudgetService.ReleaseAsync(userBudgetReservation.LedgerId, CancellationToken.None);
             throw new PronunciationQuotaExceededException(reservation.RetryAtUtc, reservation.ExceededScope!, reservation.Limit);
+        }
 
+        var providerInvoked = false;
         try
         {
             if (provider.RequiresEgressGuard)
             {
                 var admission = await _speechProviderGuard.TryAcquireAsync(
                     SpeechCapability.Pronunciation,
-                    Math.Max(1, (long)Math.Ceiling(durationMs / 1000d)),
+                    billableSeconds,
                     ct);
                 if (!admission.Allowed)
                     throw new SpeechProviderPausedException(admission.FailureCode!);
@@ -378,6 +406,7 @@ public sealed class PronunciationPracticeService(
             PronunciationAssessmentOutput result;
             try
             {
+                providerInvoked = true;
                 result = await provider.AssessAsync(audio, NormalizeContentType(contentType), referenceText,
                     targetAccent, timeout.Token);
             }
@@ -459,6 +488,8 @@ public sealed class PronunciationPracticeService(
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
+            if (userBudgetReservation is not null && _userUsageBudgetService is not null)
+                await _userUsageBudgetService.ReleaseAsync(userBudgetReservation.LedgerId, CancellationToken.None);
             await PersistCancelledAttemptAsync(attempt, operation, audioAttemptId);
             ThrowCancellation(operation);
         }
@@ -471,9 +502,20 @@ public sealed class PronunciationPracticeService(
             else
                 await uow.SaveChangesAsync(CancellationToken.None);
             RecordAttemptMetrics(attempt);
+            if (userBudgetReservation is not null && _userUsageBudgetService is not null)
+            {
+                if (providerInvoked)
+                    await _userUsageBudgetService.CompleteAsync(
+                        userBudgetReservation.LedgerId, billableSeconds, estimatedUserMicroUsd, cacheHit: false, CancellationToken.None);
+                else
+                    await _userUsageBudgetService.ReleaseAsync(
+                        userBudgetReservation.LedgerId, CancellationToken.None);
+            }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
+            if (userBudgetReservation is not null && _userUsageBudgetService is not null)
+                await _userUsageBudgetService.ReleaseAsync(userBudgetReservation.LedgerId, CancellationToken.None);
             await PersistCancelledAttemptAsync(attempt, operation, audioAttemptId);
             ThrowCancellation(operation);
         }

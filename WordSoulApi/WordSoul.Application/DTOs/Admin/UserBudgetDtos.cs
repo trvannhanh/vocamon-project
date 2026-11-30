@@ -47,3 +47,103 @@ public sealed class UpdateUserBudgetPolicyRequestDto
     public string? BlockedReason { get; init; }
     public DateTime? BlockedUntilUtc { get; init; }
 }
+
+public sealed record UserBudgetCapabilityAggregateDto(
+    UserUsageCapability Capability,
+    int RequestCount,
+    int CacheHitCount,
+    long TotalUnits,
+    long UsedMicroUsd,
+    int BlockedCount);
+
+public sealed record UserBudgetTierAggregateDto(
+    string TierCode,
+    int UserCount,
+    long UsedMicroUsd);
+
+public sealed record TopUserBudgetUsageDto(
+    int UserId,
+    string? Username,
+    string Email,
+    string TierCode,
+    long EffectiveMonthlyBudgetMicroUsd,
+    long MonthlyUsedMicroUsd,
+    decimal UtilizationPercent,
+    bool IsAiBlocked);
+
+public sealed record UserBudgetOverviewDto(
+    string PeriodMonth,
+    long SystemMonthlyBudgetMicroUsd,
+    long TotalUsersMonthlyUsedMicroUsd,
+    int TotalRequests,
+    int TotalCacheHits,
+    int TotalBlockedRequests,
+    int WarningUsersCount,
+    int BlockedUsersCount,
+    IReadOnlyList<UserBudgetCapabilityAggregateDto> ByCapability,
+    IReadOnlyList<UserBudgetTierAggregateDto> ByTier,
+    IReadOnlyList<TopUserBudgetUsageDto> TopUsers);
+
+public sealed record UserBudgetListItemDto(
+    int UserId,
+    string? Username,
+    string Email,
+    string Role,
+    string TierCode,
+    long EffectiveMonthlyBudgetMicroUsd,
+    long MonthlyUsedMicroUsd,
+    decimal UtilizationPercent,
+    int TotalRequests,
+    int BlockedCount,
+    bool IsAiBlocked,
+    DateTime? BlockedUntilUtc);
+
+public sealed record PagedUserBudgetListDto(
+    int TotalCount,
+    int Page,
+    int PageSize,
+    IReadOnlyList<UserBudgetListItemDto> Items);
+
+public sealed record UserUsageLedgerItemDto(
+    Guid Id,
+    string PeriodMonth,
+    DateTime UsageDateUtc,
+    UserUsageCapability Capability,
+    string OperationId,
+    string ProviderCode,
+    string ModelVersion,
+    int Units,
+    long ReservedMicroUsd,
+    long FinalMicroUsd,
+    bool CacheHit,
+    UserUsageEntryStatus Status,
+    DateTime CreatedAtUtc,
+    DateTime? CompletedAtUtc);
+
+public sealed record UserBudgetDetailDto(
+    UserBudgetSnapshotDto Snapshot,
+    string? Username,
+    string Email,
+    int TotalLedgerCount,
+    int Page,
+    int PageSize,
+    IReadOnlyList<UserUsageLedgerItemDto> LedgerEntries);
+
+public sealed class GrantUserBudgetBonusRequestDto
+{
+    public long BonusMicroUsd { get; init; }
+    public string? Reason { get; init; }
+}
+
+public sealed record UserBudgetTierConfigDto(
+    string TierCode,
+    long MonthlyBudgetMicroUsd,
+    int DailyAiCoachLimit,
+    int DailyPronunciationLimit,
+    int DailyAiVocabLimit,
+    int DailyAiMediaLimit);
+
+public sealed class UpdateUserBudgetTiersRequestDto
+{
+    public List<UserBudgetTierConfigDto> Tiers { get; init; } = [];
+}

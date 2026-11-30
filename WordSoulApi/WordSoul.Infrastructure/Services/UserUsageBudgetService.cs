@@ -76,10 +76,11 @@ public sealed class UserUsageBudgetService(
 
         await ReleaseExpiredForUserInternalAsync(userId, periodMonth, now, cancellationToken);
 
+        var tiers = await UserBudgetTierResolver.LoadTiersAsync(dbContext, _options, cancellationToken);
         var profile = await dbContext.UserBudgetProfiles
             .FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken);
         var tierCode = profile?.TierCode ?? "Free";
-        var tier = _options.ResolveTier(tierCode);
+        var tier = UserBudgetTierResolver.ResolveTier(tiers, tierCode);
         var summaries = await dbContext.UserMonthlyUsageSummaries
             .Where(s => s.UserId == userId && s.PeriodMonth == periodMonth)
             .ToListAsync(cancellationToken);
@@ -301,11 +302,12 @@ public sealed class UserUsageBudgetService(
             : periodMonth.Trim();
         var todayUtc = now.Date;
 
+        var tiers = await UserBudgetTierResolver.LoadTiersAsync(dbContext, _options, cancellationToken);
         var profile = await dbContext.UserBudgetProfiles
             .AsNoTracking()
             .FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken);
         var tierCode = profile?.TierCode ?? "Free";
-        var tier = _options.ResolveTier(tierCode);
+        var tier = UserBudgetTierResolver.ResolveTier(tiers, tierCode);
         var effectiveMonthlyBudget = profile?.MonthlyBudgetMicroUsdOverride ?? tier.MonthlyBudgetMicroUsd;
 
         var summaries = await dbContext.UserMonthlyUsageSummaries
@@ -376,7 +378,8 @@ public sealed class UserUsageBudgetService(
         CancellationToken cancellationToken = default)
     {
         if (userId <= 0) throw new ArgumentOutOfRangeException(nameof(userId));
-        if (string.IsNullOrWhiteSpace(request.TierCode) || !_options.Tiers.ContainsKey(request.TierCode.Trim()))
+        var tiers = await UserBudgetTierResolver.LoadTiersAsync(dbContext, _options, cancellationToken);
+        if (string.IsNullOrWhiteSpace(request.TierCode) || !tiers.ContainsKey(request.TierCode.Trim()))
             throw new ArgumentException($"Unknown tier code '{request.TierCode}'.", nameof(request));
         if (request.MonthlyBudgetMicroUsdOverride is < 0 ||
             request.DailyAiCoachLimitOverride is < 0 ||

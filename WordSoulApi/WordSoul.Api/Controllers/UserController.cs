@@ -23,10 +23,12 @@ namespace WordSoul.Api.Controllers
         private readonly IUserVocabularyProgressService _userVocabularyProgressService;
         private readonly IUploadAssetsService _uploadAssetsService;
         private readonly ISRSService? _srsService;
+        private readonly IUserUsageBudgetService? _userUsageBudgetService;
         public UserController(IUserService userService, IUserVocabularySetService userVocabularySetService, 
                                 IActivityLogService activityLogService, IPetService petService, 
                                 IUserOwnedPetService userOwnedPetService, IUserVocabularyProgressService userVocabularyProgressService,
-                                IUploadAssetsService uploadAssetsService, ISRSService? srsService = null)
+                                IUploadAssetsService uploadAssetsService, ISRSService? srsService = null,
+                                IUserUsageBudgetService? userUsageBudgetService = null)
         {
             _userService = userService;
             _userVocabularySetService = userVocabularySetService;
@@ -36,6 +38,7 @@ namespace WordSoul.Api.Controllers
             _userVocabularyProgressService = userVocabularyProgressService;
             _uploadAssetsService = uploadAssetsService;
             _srsService = srsService;
+            _userUsageBudgetService = userUsageBudgetService;
         }
 
         //------------------------------ POST -----------------------------------
@@ -317,6 +320,22 @@ namespace WordSoul.Api.Controllers
         {
             var result = await _userOwnedPetService.RemovePetFromUserAsync(userId, petId);
             return result ? NoContent() : NotFound("Gán pet không tồn tại.");
+        }
+
+        // GET: api/users/me/usage : Lấy hạn mức AI/Speech và mức tiêu thụ của người dùng hiện tại
+        [Authorize(Roles = "Admin,SuperAdmin,User")]
+        [HttpGet("me/usage")]
+        public async Task<IActionResult> GetMyUsage(
+            [FromQuery] string? periodMonth = null,
+            CancellationToken cancellationToken = default)
+        {
+            var userId = User.GetUserId();
+            if (userId == 0) return Unauthorized();
+            if (_userUsageBudgetService is null)
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, new { Message = "Usage service is unavailable." });
+
+            var snapshot = await _userUsageBudgetService.GetUserSnapshotAsync(userId, periodMonth, cancellationToken);
+            return Ok(snapshot);
         }
 
         [Authorize(Roles = "Admin,SuperAdmin,User")]

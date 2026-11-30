@@ -468,6 +468,7 @@ else
 // External AI & Media Services
 builder.Services.AddScoped<IAiUsageBudgetService, AiUsageBudgetService>();
 builder.Services.AddScoped<IUserUsageBudgetService, UserUsageBudgetService>();
+builder.Services.AddScoped<IUserBudgetAdminService, UserBudgetAdminService>();
 builder.Services.AddScoped<IAiMetricsService, AiMetricsService>();
 if (aiVocabularyLiveEnabled && providerReleaseGateSatisfied)
 {
