@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Upload, Typography } from 'antd';
 import { PlusOutlined, DeleteOutlined } from '@ant-design/icons';
 import type { UploadProps } from 'antd';
@@ -10,6 +10,8 @@ const { Text } = Typography;
 interface ImageUploaderProps {
   /** Current image URL — shown as preview in edit mode when no new file is selected */
   value?: string;
+  /** Optional external file (e.g. generated from AI modal) to preview immediately */
+  file?: File | null;
   onChange?: (file: File | null) => void;
   size?: number; // px, default 102
 }
@@ -17,9 +19,17 @@ interface ImageUploaderProps {
 const ACCEPT = 'image/jpeg,image/png,image/webp';
 const MAX_MB = 2;
 
-export default function ImageUploader({ value, onChange, size = 102 }: ImageUploaderProps) {
+export default function ImageUploader({ value, file, onChange, size = 102 }: ImageUploaderProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const externalPreviewUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+
+  useEffect(() => {
+    return () => {
+      if (externalPreviewUrl) URL.revokeObjectURL(externalPreviewUrl);
+    };
+  }, [externalPreviewUrl]);
 
   const handleChange: UploadProps['onChange'] = (info) => {
     const raw = info.file.originFileObj ?? (info.file as unknown as File);
@@ -51,7 +61,7 @@ export default function ImageUploader({ value, onChange, size = 102 }: ImageUplo
     onChange?.(null);
   };
 
-  const displayUrl = previewUrl ?? value ?? null;
+  const displayUrl = externalPreviewUrl ?? previewUrl ?? value ?? null;
 
   return (
     <div>

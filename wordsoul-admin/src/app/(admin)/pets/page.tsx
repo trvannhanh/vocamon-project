@@ -8,12 +8,13 @@ import {
 } from 'antd';
 import {
   SearchOutlined, EditOutlined, DeleteOutlined,
-  PlusOutlined, UploadOutlined, HeartOutlined,
+  PlusOutlined, UploadOutlined, HeartOutlined, ExperimentOutlined,
 } from '@ant-design/icons';
 import type { UploadFile } from 'antd';
 import axios from 'axios';
 import { authApi, endpoints } from '@/services/api';
 import BulkImportModal from '@/components/BulkImportModal';
+import AiImageGeneratorModal from '@/components/AiImageGeneratorModal';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 interface Pet {
@@ -75,9 +76,28 @@ export default function PetsPage() {
   // Modal
   const [modalOpen, setModalOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [aiImageOpen, setAiImageOpen] = useState(false);
   const [editingPet, setEditingPet] = useState<Pet | null>(null);
   const [form] = Form.useForm();
   const [fileList, setFileList] = useState<UploadFile[]>([]);
+
+  const buildPetAiPrompt = () => {
+    const v = form.getFieldsValue();
+    const name = v.name || 'fantasy creature';
+    const type = [v.type, v.secondaryType].filter(Boolean).join('/') || 'elemental';
+    const rarity = v.rarity ? `${v.rarity} rarity` : '';
+    const desc = v.description ? `, ${v.description}` : '';
+    const evoNote = v.baseFormId ? ', evolved stage form keeping core silhouette and colors from reference' : '';
+    return `${name}, ${type} type ${rarity} monster pet${desc}${evoNote}, 16-bit pixel art RPG sprite, crisp edges, centered full body, clean light background`.trim();
+  };
+
+  const getPetReferenceHint = () => {
+    const baseId = form.getFieldValue('baseFormId') as number | undefined;
+    const basePet = baseId ? pets.find(p => p.id === baseId) : undefined;
+    return basePet
+      ? `Evolves from ${basePet.name} (#${basePet.id}). Attach ${basePet.name}'s sprite to preserve character identity.`
+      : undefined;
+  };
 
   // ── Fetch ──────────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -527,20 +547,25 @@ export default function PetsPage() {
             type="info"
             showIcon
             style={{ marginBottom: 12, fontSize: 12 }}
-            title="Nếu không upload ảnh, hệ thống dùng ảnh mặc định /assets/pet-default.svg. Nếu upload ảnh hoặc nhập URL riêng, bắt buộc điền License, Attribution và xác nhận Rights Cleared."
+            title="If no image is uploaded, the system uses the default image /assets/pet-default.svg. If you upload an image or enter a custom URL, you must fill in License and Attribution and confirm Rights Cleared."
           />
 
           <Form.Item label="Upload Image">
-            <Upload
-              listType="picture"
-              fileList={fileList}
-              maxCount={1}
-              beforeUpload={() => false}
-              onChange={({ fileList: fl }) => setFileList(fl)}
-              accept="image/*"
-            >
-              <Button icon={<UploadOutlined />}>Upload Image</Button>
-            </Upload>
+            <Space wrap align="start">
+              <Upload
+                listType="picture"
+                fileList={fileList}
+                maxCount={1}
+                beforeUpload={() => false}
+                onChange={({ fileList: fl }) => setFileList(fl)}
+                accept="image/*"
+              >
+                <Button icon={<UploadOutlined />}>Upload Image</Button>
+              </Upload>
+              <Button icon={<ExperimentOutlined />} onClick={() => setAiImageOpen(true)}>
+                Generate with AI
+              </Button>
+            </Space>
           </Form.Item>
 
           {!editingPet && (
@@ -568,6 +593,30 @@ export default function PetsPage() {
           </Row>
         </Form>
       </Modal>
+
+      <AiImageGeneratorModal
+        open={aiImageOpen}
+        onClose={() => setAiImageOpen(false)}
+        defaultPrompt={buildPetAiPrompt()}
+        defaultAspectRatio="1:1"
+        referenceHint={getPetReferenceHint()}
+        onUseFile={(file, previewDataUrl) => {
+          setFileList([
+            {
+              uid: `ai-${Date.now()}`,
+              name: file.name,
+              status: 'done',
+              url: previewDataUrl,
+              originFileObj: file as UploadFile['originFileObj'],
+            },
+          ]);
+          form.setFieldsValue({
+            imageLicense: 'WORDSOUL_AI_NANO_BANANA_2_1',
+            imageAttribution: 'Google Gemini Nano Banana 2.1 (Admin Studio)',
+            imageRightsCleared: true,
+          });
+        }}
+      />
 
       <BulkImportModal
         open={bulkOpen}

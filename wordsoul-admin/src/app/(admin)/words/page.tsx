@@ -6,12 +6,13 @@ import {
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import {
-  PlusOutlined, EditOutlined, SearchOutlined, RollbackOutlined, ExclamationCircleOutlined, UploadOutlined,
+  PlusOutlined, EditOutlined, SearchOutlined, RollbackOutlined, ExclamationCircleOutlined, UploadOutlined, ExperimentOutlined,
 } from '@ant-design/icons';
 import axios from 'axios';
 import { authApi, endpoints } from '@/services/api';
 import ImageUploader from '../_components/ImageUploader';
 import BulkImportModal from '@/components/BulkImportModal';
+import AiImageGeneratorModal from '@/components/AiImageGeneratorModal';
 
 interface Vocabulary {
   id: number;
@@ -64,7 +65,16 @@ export default function WordsPage() {
   const [editing, setEditing] = useState<Vocabulary | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [aiImageOpen, setAiImageOpen] = useState(false);
   const [form] = Form.useForm();
+
+  const buildWordAiPrompt = () => {
+    const v = form.getFieldsValue();
+    const word = v.word || 'vocabulary concept';
+    const meaning = v.meaning ? ` (${v.meaning})` : '';
+    const desc = v.description ? `, ${v.description}` : '';
+    return `Clear educational illustration for English vocabulary word "${word}"${meaning}${desc}, friendly modern storybook vector style, unmistakable visual concept, no text`;
+  };
 
   // Lifecycle modal state
   const [lifecycleOpen, setLifecycleOpen] = useState(false);
@@ -388,10 +398,16 @@ export default function WordsPage() {
           }
         >
           <Form.Item label="Word Image" style={{ marginBottom: 12 }}>
-            <ImageUploader
-              value={modalMode === 'edit' ? editing?.imageUrl : undefined}
-              onChange={setSelectedFile}
-            />
+            <Space align="center" size={12}>
+              <ImageUploader
+                value={modalMode === 'edit' ? editing?.imageUrl : undefined}
+                file={selectedFile}
+                onChange={setSelectedFile}
+              />
+              <Button icon={<ExperimentOutlined />} onClick={() => setAiImageOpen(true)}>
+                Generate with AI
+              </Button>
+            </Space>
           </Form.Item>
           <Form.Item name="word" label="Word" rules={[{ required: true }]}>
             <Input />
@@ -488,6 +504,17 @@ export default function WordsPage() {
           )}
         </Form>
       </Modal>
+
+      <AiImageGeneratorModal
+        open={aiImageOpen}
+        onClose={() => setAiImageOpen(false)}
+        defaultPrompt={buildWordAiPrompt()}
+        defaultAspectRatio="16:9"
+        onUseFile={(file) => {
+          setSelectedFile(file);
+          form.setFieldsValue({ rightsCleared: true });
+        }}
+      />
 
       <BulkImportModal
         open={bulkOpen}

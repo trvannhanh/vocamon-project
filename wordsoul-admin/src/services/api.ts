@@ -66,6 +66,12 @@ export const endpoints = {
   aiContentReleaseLease: (id: string) => `/admin/ai-content/${id}/collaboration/release`,
   aiContentForceReleaseLease: (id: string) => `/admin/ai-content/${id}/collaboration/force-release`,
 
+  // AI Pro Studio (Gemini 4 Neon, Nano Banana 2.1, Lyria 3.5)
+  aiStudioGenerateImage: '/admin/ai-studio/images/generate',
+  aiStudioGenerateMusic: '/admin/ai-studio/music/generate',
+  aiStudioEvaluateSentence: '/admin/ai-studio/coach/evaluate-sentence',
+  aiStudioExplainConfusion: '/admin/ai-studio/coach/explain-confusion',
+
   // Quests & Achievements
   adminQuests: '/admin/quests-achievements/quests',
   adminQuestsBulk: '/admin/quests-achievements/quests/bulk',
