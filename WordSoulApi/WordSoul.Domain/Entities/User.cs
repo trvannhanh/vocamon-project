@@ -56,6 +56,7 @@ namespace WordSoul.Domain.Entities
         public List<UserAchievement> UserAchievements { get; set; } = [];
         public List<UserDailyQuest> UserDailyQuests { get; set; } = new();
         public List<UserGymProgress> UserGymProgresses { get; set; } = [];
+        public UserBudgetProfile? BudgetProfile { get; set; }
     }
 
 }

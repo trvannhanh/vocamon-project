@@ -15,6 +15,9 @@ public static class ErrorCodes
     public const string ExternalServiceFailed = "EXTERNAL_SERVICE_FAILED";
     public const string AiPreviewBatchSizeExceeded = "BATCH_SIZE_EXCEEDED";
     public const string AiMonthlyBudgetExceeded = "AI_MONTHLY_BUDGET_EXCEEDED";
+    public const string UserBudgetExceeded = "USER_BUDGET_EXCEEDED";
+    public const string UserDailyQuotaExceeded = "USER_DAILY_QUOTA_EXCEEDED";
+    public const string UserAiBlocked = "USER_AI_BLOCKED";
     public const string InvalidGameAction = "INVALID_GAME_ACTION";
     public const string MatchAlreadyFinalized = "MATCH_ALREADY_FINALIZED";
     public const string CombatRulesetUnavailable = "COMBAT_RULESET_UNAVAILABLE";

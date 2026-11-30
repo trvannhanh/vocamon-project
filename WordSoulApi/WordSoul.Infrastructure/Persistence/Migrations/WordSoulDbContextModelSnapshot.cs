@@ -4317,6 +4317,60 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.ToTable("UserAchievements");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.UserBudgetProfile", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("BlockedReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime?>("BlockedUntilUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DailyAiCoachLimitOverride")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DailyAiVocabLimitOverride")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DailyPronunciationLimitOverride")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsAiBlocked")
+                        .HasColumnType("bit");
+
+                    b.Property<long?>("MonthlyBudgetMicroUsdOverride")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("TierCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("UpdatedByAdminId")
+                        .HasColumnType("int");
+
+                    b.HasKey("UserId");
+
+                    b.HasIndex("TierCode", "IsAiBlocked");
+
+                    b.ToTable("UserBudgetProfiles", t =>
+                        {
+                            t.HasCheckConstraint("CK_UserBudgetProfiles_Overrides", "([MonthlyBudgetMicroUsdOverride] IS NULL OR [MonthlyBudgetMicroUsdOverride] >= 0) AND ([DailyAiCoachLimitOverride] IS NULL OR [DailyAiCoachLimitOverride] >= 0) AND ([DailyPronunciationLimitOverride] IS NULL OR [DailyPronunciationLimitOverride] >= 0) AND ([DailyAiVocabLimitOverride] IS NULL OR [DailyAiVocabLimitOverride] >= 0)");
+                        });
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.UserDailyQuest", b =>
                 {
                     b.Property<int>("Id")
@@ -4536,6 +4590,63 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.ToTable("UserItems");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.UserMonthlyUsageSummary", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("BlockedCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CacheHitCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Capability")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime>("LastUsedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PeriodMonth")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("nchar(7)")
+                        .IsFixedLength();
+
+                    b.Property<int>("RequestCount")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<long>("TotalUnits")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("UsedMicroUsd")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PeriodMonth", "UsedMicroUsd");
+
+                    b.HasIndex("UserId", "PeriodMonth", "Capability")
+                        .IsUnique();
+
+                    b.ToTable("UserMonthlyUsageSummaries", t =>
+                        {
+                            t.HasCheckConstraint("CK_UserMonthlyUsageSummaries_Counts", "[RequestCount] >= 0 AND [CacheHitCount] >= 0 AND [TotalUnits] >= 0 AND [UsedMicroUsd] >= 0 AND [BlockedCount] >= 0");
+                        });
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.UserOwnedPet", b =>
                 {
                     b.Property<int>("Id")
@@ -4665,6 +4776,82 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("UserStreakFreezeHistories");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.UserUsageLedgerEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("CacheHit")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Capability")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("FinalMicroUsd")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ModelVersion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("OperationId")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("PeriodMonth")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("nchar(7)")
+                        .IsFixedLength();
+
+                    b.Property<string>("ProviderCode")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<long>("ReservedMicroUsd")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("Units")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UsageDateUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status", "CreatedAtUtc");
+
+                    b.HasIndex("UserId", "Capability", "OperationId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "UsageDateUtc", "Capability");
+
+                    b.ToTable("UserUsageLedgerEntries", t =>
+                        {
+                            t.HasCheckConstraint("CK_UserUsageLedgerEntries_Values", "[Units] >= 0 AND [ReservedMicroUsd] >= 0 AND [FinalMicroUsd] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.UserVocabularyProgress", b =>
@@ -5887,6 +6074,17 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.UserBudgetProfile", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.User", "User")
+                        .WithOne("BudgetProfile")
+                        .HasForeignKey("WordSoul.Domain.Entities.UserBudgetProfile", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.UserDailyQuest", b =>
                 {
                     b.HasOne("WordSoul.Domain.Entities.DailyQuest", "DailyQuest")
@@ -5974,6 +6172,17 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.UserMonthlyUsageSummary", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.UserOwnedPet", b =>
                 {
                     b.HasOne("WordSoul.Domain.Entities.Pet", "Pet")
@@ -5994,6 +6203,17 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.UserStreakFreezeHistory", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.UserUsageLedgerEntry", b =>
                 {
                     b.HasOne("WordSoul.Domain.Entities.User", "User")
                         .WithMany()
@@ -6209,6 +6429,8 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("WordSoul.Domain.Entities.User", b =>
                 {
+                    b.Navigation("BudgetProfile");
+
                     b.Navigation("CreatedVocabularySets");
 
                     b.Navigation("LearningSessions");

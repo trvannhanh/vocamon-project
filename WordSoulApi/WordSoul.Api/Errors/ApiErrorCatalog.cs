@@ -100,6 +100,27 @@ public static class ApiErrorCatalog
         "AI Monthly Budget Exceeded",
         "AI generation is paused until the next monthly budget period.");
 
+    public static readonly ApiErrorDescriptor UserBudgetExceeded = new(
+        StatusCodes.Status429TooManyRequests,
+        ErrorCodes.UserBudgetExceeded,
+        $"{ProblemTypeBaseUri}/user-budget-exceeded",
+        "User Monthly Budget Exceeded",
+        "Your monthly AI and speech budget limit has been reached.");
+
+    public static readonly ApiErrorDescriptor UserDailyQuotaExceeded = new(
+        StatusCodes.Status429TooManyRequests,
+        ErrorCodes.UserDailyQuotaExceeded,
+        $"{ProblemTypeBaseUri}/user-daily-quota-exceeded",
+        "User Daily Quota Exceeded",
+        "Your daily usage quota for this feature has been reached.");
+
+    public static readonly ApiErrorDescriptor UserAiBlocked = new(
+        StatusCodes.Status403Forbidden,
+        ErrorCodes.UserAiBlocked,
+        $"{ProblemTypeBaseUri}/user-ai-blocked",
+        "AI Access Restricted",
+        "AI and speech features are temporarily restricted for this account.");
+
     public static readonly ApiErrorDescriptor InvalidGameAction = new(
         StatusCodes.Status400BadRequest,
         ErrorCodes.InvalidGameAction,
@@ -285,6 +306,9 @@ public static class ApiErrorCatalog
             [ExternalServiceFailed.Code] = ExternalServiceFailed,
             [AiPreviewBatchSizeExceeded.Code] = AiPreviewBatchSizeExceeded,
             [AiMonthlyBudgetExceeded.Code] = AiMonthlyBudgetExceeded,
+            [UserBudgetExceeded.Code] = UserBudgetExceeded,
+            [UserDailyQuotaExceeded.Code] = UserDailyQuotaExceeded,
+            [UserAiBlocked.Code] = UserAiBlocked,
             [InvalidGameAction.Code] = InvalidGameAction
             ,[VoiceConsentRequired.Code] = VoiceConsentRequired
             ,[IdempotencyConflict.Code] = IdempotencyConflict

@@ -91,6 +91,9 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<AiContentGovernanceAuditLog> AiContentGovernanceAuditLogs { get; set; }
         public DbSet<AiContentRejectionBlock> AiContentRejectionBlocks { get; set; }
         public DbSet<AiProviderUsageRecord> AiProviderUsageRecords { get; set; }
+        public DbSet<UserBudgetProfile> UserBudgetProfiles { get; set; }
+        public DbSet<UserMonthlyUsageSummary> UserMonthlyUsageSummaries { get; set; }
+        public DbSet<UserUsageLedgerEntry> UserUsageLedgerEntries { get; set; }
         public DbSet<AiContentRebaseCommitRecord> AiContentRebaseCommitRecords { get; set; }
         public DbSet<ContentDecisionAppeal> ContentDecisionAppeals { get; set; }
         public DbSet<ContentDecisionAppealEvent> ContentDecisionAppealEvents { get; set; }
@@ -312,6 +315,75 @@ namespace WordSoul.Infrastructure.Persistence
                         SqlDialectHelper.AdaptSql("[RequestedItemCount] > 0 AND [ReservedTokens] >= 0 AND [ActualTokens] >= 0", isNpgsql));
                     table.HasCheckConstraint("CK_AiProviderUsageRecords_Cost",
                         SqlDialectHelper.AdaptSql("[ReservedMicroUsd] >= 0 AND [FinalMicroUsd] >= 0", isNpgsql));
+                });
+            });
+
+            modelBuilder.Entity<UserBudgetProfile>(entity =>
+            {
+                entity.HasKey(profile => profile.UserId);
+                entity.Property(profile => profile.TierCode).HasMaxLength(32).IsRequired();
+                entity.Property(profile => profile.BlockedReason).HasMaxLength(300);
+                ConfigureConcurrencyToken<UserBudgetProfile>(modelBuilder, profile => profile.RowVersion);
+                entity.HasOne(profile => profile.User)
+                    .WithOne(user => user.BudgetProfile)
+                    .HasForeignKey<UserBudgetProfile>(profile => profile.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasIndex(profile => new { profile.TierCode, profile.IsAiBlocked });
+                entity.ToTable(table =>
+                {
+                    table.HasCheckConstraint("CK_UserBudgetProfiles_Overrides",
+                        SqlDialectHelper.AdaptSql(
+                            "([MonthlyBudgetMicroUsdOverride] IS NULL OR [MonthlyBudgetMicroUsdOverride] >= 0) AND " +
+                            "([DailyAiCoachLimitOverride] IS NULL OR [DailyAiCoachLimitOverride] >= 0) AND " +
+                            "([DailyPronunciationLimitOverride] IS NULL OR [DailyPronunciationLimitOverride] >= 0) AND " +
+                            "([DailyAiVocabLimitOverride] IS NULL OR [DailyAiVocabLimitOverride] >= 0)",
+                            isNpgsql));
+                });
+            });
+
+            modelBuilder.Entity<UserMonthlyUsageSummary>(entity =>
+            {
+                entity.HasKey(summary => summary.Id);
+                entity.Property(summary => summary.PeriodMonth).HasMaxLength(7).IsFixedLength().IsRequired();
+                entity.Property(summary => summary.Capability).HasConversion<string>().HasMaxLength(32).IsRequired();
+                ConfigureConcurrencyToken<UserMonthlyUsageSummary>(modelBuilder, summary => summary.RowVersion);
+                entity.HasOne(summary => summary.User)
+                    .WithMany()
+                    .HasForeignKey(summary => summary.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasIndex(summary => new { summary.UserId, summary.PeriodMonth, summary.Capability }).IsUnique();
+                entity.HasIndex(summary => new { summary.PeriodMonth, summary.UsedMicroUsd });
+                entity.ToTable(table =>
+                {
+                    table.HasCheckConstraint("CK_UserMonthlyUsageSummaries_Counts",
+                        SqlDialectHelper.AdaptSql(
+                            "[RequestCount] >= 0 AND [CacheHitCount] >= 0 AND [TotalUnits] >= 0 AND [UsedMicroUsd] >= 0 AND [BlockedCount] >= 0",
+                            isNpgsql));
+                });
+            });
+
+            modelBuilder.Entity<UserUsageLedgerEntry>(entity =>
+            {
+                entity.HasKey(entry => entry.Id);
+                entity.Property(entry => entry.PeriodMonth).HasMaxLength(7).IsFixedLength().IsRequired();
+                entity.Property(entry => entry.Capability).HasConversion<string>().HasMaxLength(32).IsRequired();
+                entity.Property(entry => entry.OperationId).HasMaxLength(120).IsRequired();
+                entity.Property(entry => entry.ProviderCode).HasMaxLength(40).IsRequired();
+                entity.Property(entry => entry.ModelVersion).HasMaxLength(100).IsRequired();
+                entity.Property(entry => entry.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
+                entity.HasOne(entry => entry.User)
+                    .WithMany()
+                    .HasForeignKey(entry => entry.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasIndex(entry => new { entry.UserId, entry.Capability, entry.OperationId }).IsUnique();
+                entity.HasIndex(entry => new { entry.UserId, entry.UsageDateUtc, entry.Capability });
+                entity.HasIndex(entry => new { entry.Status, entry.CreatedAtUtc });
+                entity.ToTable(table =>
+                {
+                    table.HasCheckConstraint("CK_UserUsageLedgerEntries_Values",
+                        SqlDialectHelper.AdaptSql(
+                            "[Units] >= 0 AND [ReservedMicroUsd] >= 0 AND [FinalMicroUsd] >= 0",
+                            isNpgsql));
                 });
             });
 
