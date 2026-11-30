@@ -11,7 +11,8 @@ public static class ExternalProviderResilienceExtensions
     /// </summary>
     public static IHttpClientBuilder AddWordSoulExternalProviderResilience(
         this IHttpClientBuilder builder,
-        string pipelineName)
+        string pipelineName,
+        TimeSpan? timeout = null)
     {
         builder.AddResilienceHandler(pipelineName, pipeline =>
         {
@@ -28,7 +29,7 @@ public static class ExternalProviderResilienceExtensions
                 MinimumThroughput = 4,
                 BreakDuration = TimeSpan.FromMinutes(5)
             });
-            pipeline.AddTimeout(TimeSpan.FromSeconds(3));
+            pipeline.AddTimeout(timeout ?? TimeSpan.FromSeconds(3));
         });
 
         return builder;

@@ -17,8 +17,22 @@ public interface IAiUsageBudgetService
         int requestedItemCount,
         CancellationToken cancellationToken = default);
 
+    Task<AiBudgetReservation> ReserveFixedCostAsync(
+        AiVocabularyGenerationProfile profile,
+        int requestedItemCount,
+        long estimatedMicroUsd,
+        int reservedTokens = 0,
+        CancellationToken cancellationToken = default);
+
     Task CompleteAsync(
         AiBudgetReservation reservation,
+        int actualTokens,
+        string status,
+        CancellationToken cancellationToken = default);
+
+    Task CompleteFixedCostAsync(
+        AiBudgetReservation reservation,
+        long actualMicroUsd,
         int actualTokens,
         string status,
         CancellationToken cancellationToken = default);

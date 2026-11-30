@@ -58,7 +58,7 @@ public sealed partial class GeminiAiService : IAiVocabularyContentService
         _apiKey = configuration["GeminiApi:ApiKey"] ?? string.Empty;
         if (string.IsNullOrWhiteSpace(_apiKey))
             throw new InvalidOperationException("GeminiApi:ApiKey is not configured.");
-        _model = configuration["GeminiApi:Model"] ?? "gemini-2.5-flash";
+        _model = configuration["GeminiApi:Model"] ?? "gemini-3.5-flash-lite";
         _batchSize = ReadPositiveInt(configuration["GeminiApi:BatchSize"], 10);
         _delayMs = ReadNonNegativeInt(configuration["GeminiApi:DelayBetweenBatchesMs"], 5000);
         _safetyThreshold = configuration["GeminiApi:SafetyThreshold"] ?? "BLOCK_LOW_AND_ABOVE";

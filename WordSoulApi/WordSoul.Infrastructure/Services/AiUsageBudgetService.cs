@@ -22,7 +22,7 @@ public sealed class AiUsageBudgetService(
     private readonly AiMetricsOptions _options = Validate(options.Value);
     private readonly IDbTransactionLockProvider _lockProvider = lockProvider ?? new DbTransactionLockProvider();
 
-    public async Task<AiBudgetReservation> ReserveAsync(
+    public Task<AiBudgetReservation> ReserveAsync(
         AiVocabularyGenerationProfile profile,
         int requestedItemCount,
         CancellationToken cancellationToken = default)
@@ -30,10 +30,37 @@ public sealed class AiUsageBudgetService(
         if (requestedItemCount <= 0)
             throw new ArgumentOutOfRangeException(nameof(requestedItemCount));
 
-        var now = timeProvider.UtcNow;
-        var periodMonth = now.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
         var reservedTokens = checked(requestedItemCount * _options.ReservedTokensPerItemUpperBound);
         var reservedCost = checked((long)reservedTokens * _options.MicroUsdPerToken);
+        return ReserveCoreAsync(profile, requestedItemCount, reservedTokens, reservedCost, cancellationToken);
+    }
+
+    public Task<AiBudgetReservation> ReserveFixedCostAsync(
+        AiVocabularyGenerationProfile profile,
+        int requestedItemCount,
+        long estimatedMicroUsd,
+        int reservedTokens = 0,
+        CancellationToken cancellationToken = default)
+    {
+        if (requestedItemCount <= 0)
+            throw new ArgumentOutOfRangeException(nameof(requestedItemCount));
+        if (estimatedMicroUsd <= 0)
+            throw new ArgumentOutOfRangeException(nameof(estimatedMicroUsd));
+        if (reservedTokens < 0)
+            throw new ArgumentOutOfRangeException(nameof(reservedTokens));
+
+        return ReserveCoreAsync(profile, requestedItemCount, reservedTokens, estimatedMicroUsd, cancellationToken);
+    }
+
+    private async Task<AiBudgetReservation> ReserveCoreAsync(
+        AiVocabularyGenerationProfile profile,
+        int requestedItemCount,
+        int reservedTokens,
+        long reservedCost,
+        CancellationToken cancellationToken)
+    {
+        var now = timeProvider.UtcNow;
+        var periodMonth = now.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
 
         await using var transaction = dbContext.Database.IsRelational()
             ? await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
@@ -75,11 +102,40 @@ public sealed class AiUsageBudgetService(
         return new AiBudgetReservation(record.Id, reservedCost, warningCrossed);
     }
 
-    public async Task CompleteAsync(
+    public Task CompleteAsync(
         AiBudgetReservation reservation,
         int actualTokens,
         string status,
         CancellationToken cancellationToken = default)
+    {
+        var normalizedTokens = Math.Max(0, actualTokens);
+        var actualCost = normalizedTokens == 0
+            ? reservation.ReservedMicroUsd
+            : checked((long)normalizedTokens * _options.MicroUsdPerToken);
+        return CompleteCoreAsync(reservation, actualCost, normalizedTokens, status, cancellationToken);
+    }
+
+    public Task CompleteFixedCostAsync(
+        AiBudgetReservation reservation,
+        long actualMicroUsd,
+        int actualTokens,
+        string status,
+        CancellationToken cancellationToken = default)
+    {
+        if (actualMicroUsd < 0)
+            throw new ArgumentOutOfRangeException(nameof(actualMicroUsd));
+
+        var normalizedTokens = Math.Max(0, actualTokens);
+        var resolvedCost = actualMicroUsd == 0 ? reservation.ReservedMicroUsd : actualMicroUsd;
+        return CompleteCoreAsync(reservation, resolvedCost, normalizedTokens, status, cancellationToken);
+    }
+
+    private async Task CompleteCoreAsync(
+        AiBudgetReservation reservation,
+        long resolvedMicroUsd,
+        int actualTokens,
+        string status,
+        CancellationToken cancellationToken)
     {
         var record = await GetReservedAsync(reservation.Id, cancellationToken);
         await using var transaction = dbContext.Database.IsRelational()
@@ -88,10 +144,8 @@ public sealed class AiUsageBudgetService(
         if (transaction is not null)
             await AcquireMonthlyBudgetLockAsync(record.PeriodMonth, transaction, cancellationToken);
 
-        record.ActualTokens = Math.Max(0, actualTokens);
-        record.FinalMicroUsd = record.ActualTokens == 0
-            ? record.ReservedMicroUsd
-            : checked((long)record.ActualTokens * _options.MicroUsdPerToken);
+        record.ActualTokens = actualTokens;
+        record.FinalMicroUsd = resolvedMicroUsd;
         record.Status = status;
         record.CompletedAtUtc = timeProvider.UtcNow;
         var warningAt = _options.MonthlyBudgetMicroUsd * _options.WarningThresholdPercent / 100;
@@ -173,6 +227,10 @@ public sealed class AiUsageBudgetService(
             options.WarningThresholdPercent is <= 0 or >= 100 ||
             options.ReservedTokensPerItemUpperBound < AiMetricsPolicy.MinimumReservedTokensPerItemUpperBound ||
             options.MicroUsdPerToken <= 0 ||
+            options.ReasoningMicroUsdPerToken <= 0 ||
+            options.ReasoningReservedTokensUpperBound <= 0 ||
+            options.ImageGenerationMicroUsd <= 0 ||
+            options.MusicGenerationMicroUsd <= 0 ||
             string.IsNullOrWhiteSpace(options.PricingVersion))
             throw new InvalidOperationException("AiMetrics configuration is invalid.");
         return options;

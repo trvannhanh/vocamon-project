@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 
 namespace WordSoul.Application.Interfaces.Services
 {
@@ -9,6 +9,12 @@ namespace WordSoul.Application.Interfaces.Services
         Task<ManagedImageUploadResult> UploadManagedImageAsync(
             IFormFile file,
             string folder,
+            CancellationToken cancellationToken = default);
+        Task<(string Url, string PublicId)> UploadGeneratedMediaAsync(
+            byte[] bytes,
+            string fileName,
+            string folder,
+            bool isAudio = false,
             CancellationToken cancellationToken = default);
         Task DeleteImageAsync(string publicId, CancellationToken cancellationToken = default);
     }

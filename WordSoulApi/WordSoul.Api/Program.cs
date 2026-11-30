@@ -52,6 +52,10 @@ var pronunciationLiveEnabled = builder.Configuration.GetValue<bool>(
     "Pronunciation:UseLiveProvider");
 var aiVocabularyLiveEnabled = builder.Configuration.GetValue<bool>(
     "Features:ExternalProviders:AiVocabularyLiveEnabled");
+var aiLanguageCoachLiveEnabled = builder.Configuration.GetValue<bool>(
+    "Features:ExternalProviders:AiLanguageCoachLiveEnabled");
+var aiMediaLiveEnabled = builder.Configuration.GetValue<bool>(
+    "Features:ExternalProviders:AiMediaLiveEnabled");
 var imageSearchLiveEnabled = builder.Configuration.GetValue<bool>(
     "Features:ExternalProviders:ImageSearchLiveEnabled");
 var ttsLiveEnabled = builder.Configuration.GetValue<bool>(
@@ -61,6 +65,10 @@ builder.Services.Configure<PronunciationOptions>(
     builder.Configuration.GetSection(PronunciationOptions.SectionName));
 builder.Services.Configure<SpeechDegradationOptions>(
     builder.Configuration.GetSection(SpeechDegradationOptions.SectionName));
+builder.Services.Configure<GeminiOptions>(
+    builder.Configuration.GetSection(GeminiOptions.SectionName));
+builder.Services.Configure<UserBudgetOptions>(
+    builder.Configuration.GetSection(UserBudgetOptions.SectionName));
 
 // Add services to the container.
 builder.Services.AddControllers()
@@ -459,6 +467,7 @@ else
 
 // External AI & Media Services
 builder.Services.AddScoped<IAiUsageBudgetService, AiUsageBudgetService>();
+builder.Services.AddScoped<IUserUsageBudgetService, UserUsageBudgetService>();
 builder.Services.AddScoped<IAiMetricsService, AiMetricsService>();
 if (aiVocabularyLiveEnabled && providerReleaseGateSatisfied)
 {
@@ -471,6 +480,49 @@ if (aiVocabularyLiveEnabled && providerReleaseGateSatisfied)
 }
 else
     builder.Services.AddSingleton<IAiVocabularyContentService, DisabledAiVocabularyContentService>();
+
+if (aiLanguageCoachLiveEnabled && providerReleaseGateSatisfied)
+{
+    builder.Services.AddHttpClient<GeminiLanguageCoachService>()
+        .AddWordSoulExternalProviderResilience("ai-language-coach-provider", TimeSpan.FromSeconds(30));
+    builder.Services.AddScoped<IAiLanguageCoachService>(serviceProvider =>
+    {
+        var budgeted = new AiBudgetedLanguageCoachService(
+            serviceProvider.GetRequiredService<GeminiLanguageCoachService>(),
+            serviceProvider.GetRequiredService<IAiUsageBudgetService>(),
+            serviceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<WordSoul.Application.Configuration.AiMetricsOptions>>());
+        return new CachedAiLanguageCoachService(
+            budgeted,
+            serviceProvider.GetRequiredService<Microsoft.Extensions.Caching.Distributed.IDistributedCache>(),
+            serviceProvider.GetRequiredService<ILogger<CachedAiLanguageCoachService>>());
+    });
+}
+else
+    builder.Services.AddSingleton<IAiLanguageCoachService, DisabledAiLanguageCoachService>();
+
+if (aiMediaLiveEnabled && providerReleaseGateSatisfied)
+{
+    builder.Services.AddHttpClient<GeminiImageGenerationService>()
+        .AddWordSoulExternalProviderResilience("ai-image-provider", TimeSpan.FromSeconds(60));
+    builder.Services.AddScoped<IAiImageGenerationService>(serviceProvider =>
+        new AiBudgetedImageGenerationService(
+            serviceProvider.GetRequiredService<GeminiImageGenerationService>(),
+            serviceProvider.GetRequiredService<IAiUsageBudgetService>(),
+            serviceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<WordSoul.Application.Configuration.AiMetricsOptions>>()));
+
+    builder.Services.AddHttpClient<GeminiMusicGenerationService>()
+        .AddWordSoulExternalProviderResilience("ai-music-provider", TimeSpan.FromSeconds(120));
+    builder.Services.AddScoped<IAiMusicGenerationService>(serviceProvider =>
+        new AiBudgetedMusicGenerationService(
+            serviceProvider.GetRequiredService<GeminiMusicGenerationService>(),
+            serviceProvider.GetRequiredService<IAiUsageBudgetService>(),
+            serviceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<WordSoul.Application.Configuration.AiMetricsOptions>>()));
+}
+else
+{
+    builder.Services.AddSingleton<IAiImageGenerationService, DisabledAiImageGenerationService>();
+    builder.Services.AddSingleton<IAiMusicGenerationService, DisabledAiMusicGenerationService>();
+}
 builder.Services.AddScoped<IAiContentModerationService, AiContentModerationService>();
 builder.Services.AddScoped<IAiContentCollaborationService, AiContentCollaborationService>();
 builder.Services.AddScoped<IAiStagingGovernanceService, AiStagingGovernanceService>();

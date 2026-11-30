@@ -1,4 +1,4 @@
-﻿using CloudinaryDotNet;
+using CloudinaryDotNet;
 using CloudinaryDotNet.Actions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
@@ -102,6 +102,51 @@ namespace WordSoul.Application.Services
                     ErrorCodes.PetImageUploadFailed,
                     "The image provider could not complete the upload.");
             }
+        }
+
+        public async Task<(string Url, string PublicId)> UploadGeneratedMediaAsync(
+            byte[] bytes,
+            string fileName,
+            string folder,
+            bool isAudio = false,
+            CancellationToken cancellationToken = default)
+        {
+            if (bytes is null || bytes.Length == 0)
+                throw new ArgumentException("Generated media bytes cannot be empty.", nameof(bytes));
+
+            cancellationToken.ThrowIfCancellationRequested();
+            await using var stream = new MemoryStream(bytes, writable: false);
+            var safeName = string.IsNullOrWhiteSpace(fileName)
+                ? $"{Guid.NewGuid():N}{(isAudio ? ".mp3" : ".png")}"
+                : fileName;
+
+            UploadResult result = isAudio
+                ? await _cloudinary.UploadAsync(new VideoUploadParams
+                {
+                    File = new FileDescription(safeName, stream),
+                    Folder = folder,
+                    UseFilename = false,
+                    UniqueFilename = true,
+                    Overwrite = false
+                }, cancellationToken)
+                : await _cloudinary.UploadAsync(new ImageUploadParams
+                {
+                    File = new FileDescription(safeName, stream),
+                    Folder = folder,
+                    UseFilename = false,
+                    UniqueFilename = true,
+                    Overwrite = false
+                }, cancellationToken);
+
+            if (result.StatusCode != System.Net.HttpStatusCode.OK || result.SecureUrl is null ||
+                string.IsNullOrWhiteSpace(result.PublicId))
+            {
+                _logger.LogError("Generated media upload failed with status {StatusCode}: {Error}",
+                    result.StatusCode, result.Error?.Message);
+                throw new InvalidOperationException($"Media provider rejected upload ({result.StatusCode}).");
+            }
+
+            return (result.SecureUrl.ToString(), result.PublicId);
         }
 
         public async Task DeleteImageAsync(string publicId, CancellationToken cancellationToken = default)

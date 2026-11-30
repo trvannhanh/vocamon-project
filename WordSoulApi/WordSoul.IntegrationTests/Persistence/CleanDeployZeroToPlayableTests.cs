@@ -332,6 +332,8 @@ public sealed class CleanDeployZeroToPlayableTests : IntegrationTestBase
             Task.FromResult<(string?, string?)>((null, null));
         public Task<ManagedImageUploadResult> UploadManagedImageAsync(Microsoft.AspNetCore.Http.IFormFile file, string folder, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
+        public Task<(string Url, string PublicId)> UploadGeneratedMediaAsync(byte[] bytes, string fileName, string folder, bool isAudio = false, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
         public Task DeleteImageAsync(string publicId, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
