@@ -196,14 +196,182 @@ Tạo lần lượt 2 resource **Static Web App** trong `rg-wordsoul-free` với
 
 ---
 
-## 4. Quy tắc Vận hành Sống còn để Chạy Azure `0đ` Ổn định
+## 4. Thắt chặt Policy `$0` & Cơ chế Dừng Ngay Khi Phát Sinh Phí (Đặc biệt cho Database)
+
+> [!CAUTION]
+> **Hiểu đúng nguyên lý tính tiền của Azure trước khi cấu hình:**
+> 1. Trên gói **Pay-As-You-Go (PAYG)**, **Cost Management Budget mặc định chỉ gửi email cảnh báo, KHÔNG tự tắt tài nguyên**.
+> 2. Để đảm bảo **không mất phí và dừng ngay khi chạm ngưỡng**, bạn cần phối hợp **3 lớp bảo vệ**: **(1) Hard-Stop ngay trong Azure SQL Engine (`AutoPause`)** + **(2) Azure Policy chặn tạo nhầm gói trả tiền** + **(3) Kill-Switch Runbook tự ngắt SQL Server & App Service**.
+
+### Lớp 1: Hard-Stop Tức Thời cho Azure SQL Database (Chốt chặn số 1)
+
+Cơ chế chặn tức thời theo thời gian thực duy nhất ở cấp Database là chế độ **`AutoPause`** của **Azure SQL Database Free Offer**:
+
+1. **Cách hoạt động (`$0` tuyệt đối)**:
+   - Khi DB chạm bất kỳ ngưỡng nào trong 3 ngưỡng: **`100,000 vCore-seconds/tháng`**, **`32 GB data`**, hoặc **`32 GB backup storage`**, Azure tự động **tạm dừng và khóa hoàn toàn DB tới đầu tháng sau** — mọi kết nối bị từ chối, **không phát sinh bất kỳ đồng nào**.
+2. **Hai bẫy hay gây mất tiền với Azure SQL cần khóa chặt ngay từ lúc tạo**:
+   - **Bẫy chọn nhầm `BillOverUsage` (Bất khả đảo ngược)**: Nếu lúc tạo bạn chọn *Continue using the database for additional charges* (`BillOverUsage`), Azure sẽ giữ DB chạy tiếp và trừ tiền Pay-As-You-Go khi hết hạn mức — và **không cho phép chuyển ngược về `AutoPause`** sau khi đã tạo. Giải pháp an toàn nhất là tạo DB bằng **Azure CLI / Bicep (API `2023-08-01`)** dưới đây để khóa cứng thuộc tính `useFreeLimit: true` và `freeLimitExhaustionBehavior: "AutoPause"`:
+     ```bash
+     az sql db create \
+       --resource-group rg-wordsoul-free \
+       --server <ten-sql-server> \
+       --name wordsoul-db-free \
+       --edition GeneralPurpose \
+       --family Gen5 \
+       --capacity 2 \
+       --compute-model Serverless \
+       --auto-pause-delay 15 \
+       --min-capacity 0.5 \
+       --use-free-limit true \
+       --free-limit-exhaustion-behavior AutoPause
+     ```
+   - **Bẫy `32 GB Backup Storage` & `RA-GRS`**: Ở chế độ Free Offer `AutoPause`, backup mặc định là **LRS** (Point-in-Time Restore 7 ngày, không LTR). Tuy nhiên, nếu spam ghi/xóa lượng lớn bản ghi hoặc chạy `ALTER INDEX REBUILD` liên tục làm transaction logs + differential backup vượt `32 GB`, DB cũng sẽ chạm ngưỡng Free Offer (với `AutoPause` DB sẽ tự khóa tới hết tháng thay vì trừ tiền). **Tuyệt đối không bật Long-Term Retention (LTR) hay chuyển sang Geo-Redundant Backup (RA-GRS)**.
+3. **Kiểm tra trạng thái hiện tại trên Azure CLI** (phải thấy `"useFreeLimit": true` và `"freeLimitExhaustionBehavior": "AutoPause"`):
+   ```bash
+   az sql db show \
+     --resource-group rg-wordsoul-free \
+     --server <ten-sql-server> \
+     --name wordsoul-db-free \
+     --query "{sku:currentSku.name, tier:currentSku.tier, useFreeLimit:useFreeLimit, exhaustion:freeLimitExhaustionBehavior, backupStorageRedundancy:currentBackupStorageRedundancy}"
+   ```
+
+---
+
+### Lớp 2: Azure Policy Guardrails (Chặn Ngay Lúc Tạo/Sửa SKU Trả Phí)
+
+Gán bộ **Azure Policy (`effect: Deny`)** trực tiếp trên Resource Group `rg-wordsoul-free` để từ chối mọi thao tác tạo mới hoặc nâng cấp sang gói mất tiền:
+
+1. **Policy A — Chỉ cho phép App Service Plan `F1` và Static Web Apps `Free`**:
+   ```json
+   {
+     "if": {
+       "anyOf": [
+         {
+           "allOf": [
+             { "field": "type", "equals": "Microsoft.Web/serverfarms" },
+             { "field": "Microsoft.Web/serverfarms/sku.name", "notEquals": "F1" }
+           ]
+         },
+         {
+           "allOf": [
+             { "field": "type", "equals": "Microsoft.Web/staticSites" },
+             { "field": "Microsoft.Web/staticSites/sku.name", "notEquals": "Free" }
+           ]
+         },
+         {
+           "allOf": [
+             { "field": "type", "equals": "Microsoft.CognitiveServices/accounts" },
+             { "field": "Microsoft.CognitiveServices/accounts/sku.name", "notEquals": "F0" }
+           ]
+         }
+       ]
+     },
+     "then": { "effect": "deny" }
+   }
+   ```
+
+2. **Policy B — Cấm tạo các dịch vụ phụ dễ âm thầm đốt tiền & khóa SKU SQL tối đa 2 vCore Serverless**:
+   - Chặn tạo mới: **Azure Cache for Redis** (`Microsoft.Cache/Redis`), **Application Insights** (`Microsoft.Insights/components`), **Log Analytics** (`Microsoft.OperationalInsights/workspaces`), **SQL Elastic Pool** (`Microsoft.Sql/servers/elasticPools`), **Public IP / NAT Gateway**.
+   - Với `Microsoft.Sql/servers/databases` (trừ DB hệ thống `master`): chỉ cho phép `sku.name` thuộc `["GP_S_Gen5_1", "GP_S_Gen5_2"]` (không cho tạo `S0+`, `Premium`, `BusinessCritical` hay vCore lớn hơn 2).
+   ```json
+   {
+     "if": {
+       "anyOf": [
+         {
+           "field": "type",
+           "in": [
+             "Microsoft.Cache/Redis",
+             "Microsoft.Insights/components",
+             "Microsoft.OperationalInsights/workspaces",
+             "Microsoft.Sql/servers/elasticPools",
+             "Microsoft.Network/publicIPAddresses",
+             "Microsoft.Network/natGateways"
+           ]
+         },
+         {
+           "allOf": [
+             { "field": "type", "equals": "Microsoft.Sql/servers/databases" },
+             { "field": "name", "notEquals": "master" },
+             {
+               "field": "Microsoft.Sql/servers/databases/sku.name",
+               "notIn": ["GP_S_Gen5_1", "GP_S_Gen5_2"]
+             }
+           ]
+         }
+       ]
+     },
+     "then": { "effect": "deny" }
+   }
+   ```
+   > **Lưu ý kỹ thuật về Alias của SQL Free Offer**: Vì `GP_S_Gen5_2` là tên SKU dùng chung cho Serverless và các alias `freeLimitExhaustionBehavior` / `useFreeLimit` có thể chưa được mở đồng đều trên mọi provider API của Azure Policy, hãy kiểm tra nhanh trên subscription của bạn trước khi thêm rule:
+   > ```bash
+   > az provider show --namespace Microsoft.Sql --expand "resourceTypes/aliases" --query "resourceTypes[?resourceType=='servers/databases'].aliases[].name"
+   > ```
+   > Nếu tenant chưa có alias `freeLimitExhaustionBehavior`, hãy luôn tạo DB bằng lệnh `az sql db create` ở Lớp 1 và gắn thêm **Resource Lock (`ReadOnly` lên cấu hình hoặc hạn chế quyền IAM `SQL DB Contributor`)** để không ai bấm nâng cấp nhầm trên Portal.
+
+3. **Áp dụng nhanh Policy lên `rg-wordsoul-free` bằng Azure CLI**:
+   ```bash
+   # Lưu 2 đoạn JSON trên vào policy-free-skus.json và policy-block-paid.json
+   az policy definition create --name wordsoul-free-skus-only --rules policy-free-skus.json --mode All
+   az policy definition create --name wordsoul-block-paid-services --rules policy-block-paid.json --mode All
+
+   RG_ID=$(az group show --name rg-wordsoul-free --query id -o tsv)
+   az policy assignment create --name enforce-free-skus --policy wordsoul-free-skus-only --scope "$RG_ID"
+   az policy assignment create --name enforce-block-paid --policy wordsoul-block-paid-services --scope "$RG_ID"
+   ```
+
+---
+
+### Lớp 3: Kill-Switch Tự Động — Ngắt Ngay Database & App Service Khi Có Phí
+
+Kết hợp **Azure Cost Management Budget** + **Action Group** + **Azure Automation Account (Free 500 phút chạy/tháng)** để tự động **cô lập hoàn toàn SQL Server** và **tắt App Service** nếu bất kỳ chi phí nào xuất hiện:
+
+1. **Tạo Automation Account & Runbook khẩn cấp (`$0`)**:
+   - Tạo **Automation Account** (ví dụ `aa-wordsoul-killswitch` trong `rg-wordsoul-free`), bật **Identity ➔ System assigned = On**.
+   - Gán quyền **Contributor** cho Managed Identity này trên phạm vi Resource Group `rg-wordsoul-free`.
+   - Tạo **PowerShell Runbook (`7.2`)** với nội dung ngắt toàn bộ đường kết nối vào Database & tắt App Service:
+     ```powershell
+     param(
+         [string]$ResourceGroupName = "rg-wordsoul-free",
+         [string]$AppServiceName = "<ten-app-service-cua-ban>",
+         [string]$SqlServerName = "<ten-sql-server-cua-ban>"
+     )
+
+     Connect-AzAccount -Identity | Out-Null
+
+     # 1. Dừng App Service để ngắt toàn bộ HTTP & 10 BackgroundServices
+     Stop-AzWebApp -ResourceGroupName $ResourceGroupName -Name $AppServiceName -Force
+     Write-Output "Stopped App Service: $AppServiceName"
+
+     # 2. Cô lập ngay Azure SQL Server khỏi mọi mạng/dịch vụ Azure (ngưng tiêu thụ vCore)
+     Set-AzSqlServer -ResourceGroupName $ResourceGroupName -ServerName $SqlServerName -PublicNetworkAccess "Disabled"
+     Write-Output "Disabled PublicNetworkAccess on SQL Server: $SqlServerName"
+     ```
+2. **Gắn Budget `$0.10` / `$1.00` kích hoạt Runbook**:
+   - Vào **Azure Monitor ➔ Alerts ➔ Action groups ➔ Create**: đặt tên `ag-wordsoul-emergency-stop`, tab **Actions** chọn **Automation Runbook** trỏ tới Runbook vừa tạo.
+   - Vào **Cost Management + Billing ➔ Budgets ➔ Add** (Scope: `rg-wordsoul-free` hoặc Subscription):
+     - **Budget amount**: `$1.00` (reset Monthly).
+     - **Alert conditions**:
+       - `Actual` >= **`1%`** (`$0.01` — kích hoạt ngay khi có bất kỳ phát sinh thực tế nào > 1 cent) ➔ chọn Action Group `ag-wordsoul-emergency-stop`.
+       - `Forecasted` >= **`100%`** (`$1.00`) ➔ chọn Action Group `ag-wordsoul-emergency-stop` + email cá nhân.
+3. **Hiểu đúng giới hạn của Kill-Switch dựa trên Budget**:
+   - Telemetry tính cước của Azure Cost Management cập nhật chậm hơn thời gian thực khoảng **vài giờ (tới ~8–24h)**. Do đó **Lớp 1 (`AutoPause` ở SQL Free Offer + tài khoản Free Account chưa Upgrade / Azure for Students) và Lớp 2 (`Azure Policy`) mới là lớp khóa tức thời 0ms**, còn Lớp 3 là **công tắc tổng dự phòng** khóa sạch hệ thống ngay khi billing ghi nhận vượt ngưỡng `>$0.01`.
+
+### Lớp 4: Khóa Cấu hình App Service để Tránh Phát Sinh Phí Ẩn
+
+- **KHÔNG bật Application Insights** khi tạo Web App (tab Monitoring ➔ **Enable Application Insights = `No`**): nếu bật, `RequestResponseLoggingMiddleware` và SQL telemetry của `WordSoulApi` có thể đẩy dữ liệu vào Log Analytics vượt `5 GB/tháng` và bắt đầu tính tiền theo GB.
+- Giữ `Logs` nội bộ ở mức vừa phải (`logs/log-.txt` không vượt quota `1 GB` ổ cứng App Service F1).
+
+---
+
+## 5. Quy tắc Vận hành Sống còn để Chạy Azure `0đ` Ổn định
 
 Đây là các điểm kỹ thuật **đặc thù của mã nguồn WordSoul** khi chạy trên **App Service F1 + Azure SQL Free Offer**:
 
 1. **TUYỆT ĐỐI KHÔNG dùng UptimeRobot / Cron-Job ping `/health` 24/7:**
    - Trong [Program.cs](../WordSoul.Api/Program.cs#L337-L416), `WordSoul.Api` chạy **10 `BackgroundService`** nội bộ (bao gồm `SetMutationWorker` chạy mỗi `1 giây`, `MatchmakingWorker` mỗi `5 giây`, `LearningSessionCompletionWorker` mỗi `30 giây`, `MatchExpirationWorker` mỗi `1 phút`...).
    - **Nếu bạn đặt ping `/health` mỗi 10 phút để giữ App Service F1 không ngủ:**
-     1. App Service F1 không bao giờ ngủ ➔ các worker tiếp tục truy vấn SQL Server liên tục 24/7 ➔ **Azure SQL Free Offer không bao giờ chạm ngưỡng Auto-Pause (15 phút)**. Với tối thiểu `0.5 vCore`, DB tiêu thụ `1,800 vCore-seconds/giờ` = `43,200 vCore-seconds/ngày`, **đốt sạch hạn mức 100,000 vCore-seconds chỉ sau ~2.3 ngày** và bị tạm dừng đến hết tháng!
+     1. App Service F1 không bao giờ ngủ ➔ các worker tiếp tục truy vấn SQL Server liên tục 24/7 ➔ **Azure SQL Free Offer không bao giờ chạm ngưỡng Auto-Pause (15 phút)**. Với tối thiểu `0.5 vCore`, DB tiêu thụ `1,800 vCore-seconds/giờ` = `43,200 vCore-seconds/ngày`, **đốt sạch hạn mức 100,000 vCore-seconds chỉ sau ~2.3 ngày** và DB tự khóa đến hết tháng (nếu dùng `AutoPause`) hoặc mất tiền (nếu lỡ chọn `BillOverUsage`).
      2. Chạy worker liên tục cũng có nguy cơ chạm trần **60 CPU-minutes/ngày** của App Service F1.
    - **Cách vận hành đúng**: để App Service F1 tự ngủ tự nhiên khi không có người học (~20 phút idle), kéo theo toàn bộ worker dừng và Azure SQL tự động Auto-Pause sau 15 phút. Với nhu cầu cá nhân / demo / lớp học (học vài tiếng mỗi ngày), `100,000 vCore-seconds` (~`55.5 giờ` DB hoạt động thực tế/tháng) hoàn toàn dư dùng cả tháng với chi phí **$0**.
 
@@ -216,11 +384,12 @@ Tạo lần lượt 2 resource **Static Web App** trong `rg-wordsoul-free` với
 
 ---
 
-## 5. Checklist Triển khai cho Bạn
+## 6. Checklist Triển khai & Bảo vệ `$0` cho Bạn
 
-- [ ] Tạo **Azure Resource Group** (`rg-wordsoul-free`, region `Southeast Asia`) và thiết lập **Budget Alert `$1`** *(nếu dùng Free Account/PayG)*.
-- [ ] Tạo **Azure SQL Server + Azure SQL Database (Apply Free Offer)** với `Behavior when limit reached = Auto-pause`, bật Firewall `Allow Azure services = Yes`, lấy chuỗi ADO.NET kèm `Connection Timeout=60`.
-- [ ] Tạo **Azure App Service (Plan F1, `.NET 10`, `Southeast Asia`)**, bật `Session Affinity = On`, điền đủ App Settings và tải Publish Profile.
+- [ ] Tạo **Azure Resource Group** (`rg-wordsoul-free`, region `Southeast Asia`) và gán **Azure Policy A + B** ngay trước khi tạo tài nguyên để chặn nhầm SKU trả phí.
+- [ ] Tạo **Azure SQL Server + Azure SQL Database Free Offer** (khuyên dùng lệnh `az sql db create ... --use-free-limit true --free-limit-exhaustion-behavior AutoPause`) và kiểm chứng lại bằng `az sql db show`.
+- [ ] Tạo **Azure App Service (Plan F1, `.NET 10`, `Southeast Asia`)**, **tắt Application Insights**, bật `Session Affinity = On`, điền đủ App Settings (`Connection Timeout=60`) và tải Publish Profile.
+- [ ] Tạo **Automation Account + Runbook Kill-Switch** và gắn vào **Budget `$1.00`** (`Actual >= 1%` tức `$0.01`) qua **Action Group**.
 - [ ] Tạo **2 Azure Static Web Apps (Plan Free)** cho `wordsoul-app` & `wordsoul-admin`; cập nhật `VITE_API_URL`, `NEXT_PUBLIC_API_URL`, `app-name` và 4 GitHub Secrets tương ứng.
 - [ ] Cập nhật `AllowedOrigins` + `AppSettings__WebAppUrl` trên App Service bằng đúng URL `https://*.azurestaticapps.net` sau khi deploy SWA.
 - [ ] Gọi `GET /health` xác nhận `"status": "healthy"`, đăng nhập `wordsoul-admin` chạy **Import Starter Pack**, rồi tắt `Bootstrap__SuperAdmin__Enabled`.
