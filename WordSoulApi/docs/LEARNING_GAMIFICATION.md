@@ -2,7 +2,7 @@
 
 Tài liệu kỹ thuật đặc tả toàn bộ cơ chế thưởng, buff, tỷ lệ bắt Pet, tiến trình kinh tế và phản hồi UX trong quá trình học và ôn tập (**Pillar 3** — liên thông `M03`, `M06`, `M07`, `M08`), đối chiếu trực tiếp mã nguồn Backend và `wordsoul-app`.
 
-> Tài liệu này đi cùng [LEARNING_QUESTION_FLOW.md](./LEARNING_QUESTION_FLOW.md) (luồng câu hỏi v1–v5) và [SRS_MEMORY_LIFECYCLE.md](./SRS_MEMORY_LIFECYCLE.md) (vòng đời ghi nhớ SM-2).
+> Tài liệu này đi cùng [LEARNING_QUESTION_FLOW.md](./LEARNING_QUESTION_FLOW.md) (luồng câu hỏi v1–v6) và [SRS_MEMORY_LIFECYCLE.md](./SRS_MEMORY_LIFECYCLE.md) (vòng đời ghi nhớ SM-2 & FSRS Shadow).
 
 ---
 
@@ -213,11 +213,12 @@ Tại `CompleteSessionCoreAsync`:
    - Nối `resolvePetDuplicateClaim` (`POST /api/pets/duplicate-claims/{claimId}/resolve`) và giao diện chọn trực tiếp `STAR_PROGRESS / KEEP_VARIANT / GROWTH_MATERIAL` trong [`PetScreen.tsx`](../../wordsoul-app/src/features/learningSession/components/PetScreen.tsx) kèm `crypto.randomUUID()` chống gửi trùng.
    - Mở rộng Outbox (`IsNewPetCaught`, `IsVocabularySetNewlyCompleted`, `AchievementDispatchedAtUtc`), bổ sung hỗ trợ `_uow.HasActiveTransaction` cho [`UserAchievementService.UpdateAchievementProgressAsync`](../WordSoul.Application/Services/UserAchievementService.cs), kết nối `LearningSessionCompletionDeliveryService` (`CatchedPets`, `CompletedSet` ở pha độc lập ngoài transaction Quest) và `SRSService.UpdateAfterReviewAsync` (`MasterWords` khi lần đầu đạt `Mastered`).
 
-### Giai đoạn 2: Chiều sâu Tâm lý học Dài hạn (Post-launch)
+### Giai đoạn 2: Chiều sâu Tâm lý học Dài hạn (Đã hoàn thành ✅ — `LRN-119`)
 
-1. **Giảm xóc khi Pet Hiếm Bỏ chạy (*Effort Compensation* / Pity Catch)**:
-   - Khi người học hoàn thành phiên `Learning` nhưng roll bắt Pet thất bại, tái sử dụng hạ tầng `PetGrowthMaterialBalance` sẵn có để cấp một lượng nhỏ `GrowthMaterial` (hoặc tích lũy điểm *Pity Catch* `+10%` cho lần gặp kế tiếp của Pet đó), loại bỏ cảm giác tay trắng sau nỗ lực.
-2. **Cơ chế *Streak Freeze* (Đóng băng Chuỗi)**:
-   - Cho phép dùng tài nguyên trong game hoặc phần thưởng Daily Quest mua tối đa `1–2` lá chắn tự động bảo vệ chuỗi khi lỡ 1 ngày bận. Các product case study về Duolingo ghi nhận *Streak Freeze* giúp giảm tỷ lệ rời bỏ (*churn*) khoảng **21%** ở nhóm người học có nguy cơ đứt chuỗi.
-3. **Dịch chuyển sang Động lực Nội sinh (*Mastery Feedback*)**:
-   - Đưa các chỉ số làm chủ thực chất — như `AverageEstimatedRetrievability` ([SRS_MEMORY_LIFECYCLE.md](./SRS_MEMORY_LIFECYCLE.md)), huy hiệu làm chủ bộ từ vựng và danh hiệu phát âm chuẩn — lên vị trí trung tâm Dashboard để duy trì động lực học dài hạn ngay cả sau khi người dùng đã sưu tầm phần lớn Pet.
+1. **Giảm xóc khi Pet Bỏ chạy (*Effort Compensation* & *Per-Pet Pity Catch*)**:
+   - [`PetEffortCompensationPolicy`](../WordSoul.Application/Policies/PetEffortCompensationPolicy.cs) (`m06-effort-pity-1.0`) + [`UserOwnedPetService.GrantEffortCompensationAsync`](../WordSoul.Application/Services/UserOwnedPetService.cs): khi phiên `Learning` kết thúc với `NOT_GRANTED`, tự động thưởng `GrowthMaterial` theo độ hiếm (`Common=5`, `Uncommon=8`, `Rare=12`, `Epic=15`, `Legendary=20`), hạch toán vào `PetGrowthMaterialLedgerEntry` (cộng chung trần `1000/ngày` với Duplicate Claim) và tính `+10%` mỗi lần trượt liên tiếp theo `(UserId, PetId)` (trần `+50%` trên `LearningSession.PityCatchBonus`), hiển thị trực tiếp trên [`PetScreen.tsx`](../../wordsoul-app/src/features/learningSession/components/PetScreen.tsx).
+2. **Cơ chế *Streak Freeze* (Đóng băng Chuỗi `UTC+7`)**:
+   - Bổ sung `User.StreakFreezeCount` (tối đa `MaxStreakFreezes = 2`), bảng `UserStreakFreezeHistories` (`(UserId, FrozenVietnamDate)` unique) và cấu hình `StreakFreezeCostGrowthMaterial = 30`.
+   - `UserService.GetUserByIdAsync` tự động tiêu thụ `1` lá chắn nếu lỡ duy nhất ngày hôm qua (`UTC+7`) để bảo toàn `StreakDays` (`WasStreakProtectedYesterday`), và `POST /api/users/me/streak-freeze/purchase` cho phép đổi `30 GrowthMaterial` lấy `1` lá chắn ngay trên [`ProfilePage.tsx`](../../wordsoul-app/src/features/userProfile/ProfilePage.tsx).
+3. **Dịch chuyển sang Động lực Nội sinh (*Mastery Feedback*) & Hàng đợi Ôn tập**:
+   - Đưa `averageEstimatedRetrievability` (`FSRS R(t)`) lên vị trí nổi bật trong [`SrsStatsDashboard.tsx`](../../wordsoul-app/src/shared/components/UserDashboard/SrsStatsDashboard.tsx), đồng thời nối `GET /api/users/me/due-vocabularies` (`VocabularyDueDto` kèm `Meaning`, `MemoryState`) vào [`ReviewBox.tsx`](../../wordsoul-app/src/shared/components/UserDashboard/ReviewBox.tsx) để người học xem trước danh sách từ ưu tiên sắp quên và bắt đầu ôn ngay.

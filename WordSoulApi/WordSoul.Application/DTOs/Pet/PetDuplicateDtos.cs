@@ -26,3 +26,9 @@ public sealed record PetDuplicateResolutionResult(
     int? StarLevelAfter,
     string PolicyVersion,
     DateTime ResolvedAtUtc);
+
+public sealed record EffortCompensationResultDto(
+    int MaterialEarned,
+    int CurrentMaterialBalance,
+    double NextPityCatchBonus,
+    bool CappedByDailyLimit);

@@ -38,6 +38,7 @@ public sealed class ReviewOutcomeProcessor(
             userId,
             sessionVocabulary.VocabularyId,
             snapshot.Grade,
+            snapshot.AnswerRecord.QuestionType,
             ct);
 
         var history = new VocabularyReviewHistory

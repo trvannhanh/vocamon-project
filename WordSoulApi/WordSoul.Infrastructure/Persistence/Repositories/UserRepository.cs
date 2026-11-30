@@ -82,6 +82,24 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
                 .FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
         }
 
+        public async Task<User?> GetTrackedUserByIdAsync(int id, CancellationToken cancellationToken = default)
+        {
+            return await _context.Users
+                .FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
+        }
+
+        public Task<List<UserStreakFreezeHistory>> GetStreakFreezeHistoriesAsync(
+            int userId, CancellationToken cancellationToken = default) =>
+            _context.UserStreakFreezeHistories
+                .AsNoTracking()
+                .Where(h => h.UserId == userId)
+                .OrderByDescending(h => h.FrozenVietnamDate)
+                .ToListAsync(cancellationToken);
+
+        public async Task AddStreakFreezeHistoryAsync(
+            UserStreakFreezeHistory history, CancellationToken cancellationToken = default) =>
+            await _context.UserStreakFreezeHistories.AddAsync(history, cancellationToken);
+
         // Lấy người dùng theo ID kèm các quan hệ
         public async Task<User?> GetUserWithRelationsAsync(int userId, CancellationToken cancellationToken = default)
         {

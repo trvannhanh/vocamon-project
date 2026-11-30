@@ -192,6 +192,9 @@ export interface CompleteLearningSessionResponseDto {
   petDuplicateClaimId?: string | null;
   petDuplicatePolicyVersion?: string | null;
   petDuplicateActions?: string[];
+  growthMaterialEarned?: number;
+  currentGrowthMaterialBalance?: number;
+  nextPityCatchBonus?: number;
   message: string;
 }
 

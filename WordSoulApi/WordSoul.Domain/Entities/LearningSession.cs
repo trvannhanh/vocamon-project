@@ -21,6 +21,7 @@ namespace WordSoul.Domain.Entities
         public int? BuffPetId { get; set; }
         public Pet? Pet { get; set; } // Navigation property to Pet
         public double? CatchRate { get; set; }
+        public double PityCatchBonus { get; set; } = 0;
         public string? PetRewardPolicyVersion { get; set; }
         public int? PetRewardConfigVersion { get; set; }
         public string? PetRewardConfigDigest { get; set; }

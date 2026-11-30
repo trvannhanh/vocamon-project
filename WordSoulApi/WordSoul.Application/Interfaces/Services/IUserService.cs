@@ -158,5 +158,9 @@ namespace WordSoul.Application.Interfaces.Services
             BulkCreateUsersRequestDto request,
             bool callerIsSuperAdmin,
             CancellationToken cancellationToken = default);
+
+        Task<PurchaseStreakFreezeResultDto> PurchaseStreakFreezeAsync(
+            int userId,
+            CancellationToken cancellationToken = default);
     }
 }

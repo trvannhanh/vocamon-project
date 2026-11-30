@@ -22,15 +22,18 @@ namespace WordSoul.Application.Services
         private readonly IUnitOfWork _uow;
         private readonly IActivityLogService _activityLogService;
         private readonly ILogger<UserOwnedPetService> _logger;
+        private readonly PetEffortCompensationPolicy _compensationPolicy;
 
         public UserOwnedPetService(
             IUnitOfWork uow,
             IActivityLogService activityLogService,
-            ILogger<UserOwnedPetService> logger)
+            ILogger<UserOwnedPetService> logger,
+            PetEffortCompensationPolicy? compensationPolicy = null)
         {
             _uow = uow;
             _activityLogService = activityLogService;
             _logger = logger;
+            _compensationPolicy = compensationPolicy ?? new PetEffortCompensationPolicy();
         }
 
         // ============================================================================
@@ -291,10 +294,12 @@ namespace WordSoul.Application.Services
             else
             {
                 var dayStart = DateTime.UtcNow.Date;
-                var issuedToday = await _uow.UserOwnedPet.GetDailyGrowthMaterialIssuedAsync(
+                var duplicateIssuedToday = await _uow.UserOwnedPet.GetDailyGrowthMaterialIssuedAsync(
+                    userId, dayStart, cancellationToken);
+                var ledgerIssuedToday = await _uow.UserOwnedPet.GetDailyPositiveGrowthMaterialLedgerAsync(
                     userId, dayStart, cancellationToken);
                 amount = claim.GrowthMaterialAmount;
-                if (issuedToday + amount > 1000)
+                if (duplicateIssuedToday + ledgerIssuedToday + amount > PetEffortCompensationPolicy.DailyGrowthMaterialCap)
                     throw new PetAcquisitionIdempotencyException("Daily growth material limit reached.");
                 var balance = await _uow.UserOwnedPet.GetGrowthMaterialBalanceAsync(userId, cancellationToken);
                 if (balance is null)
@@ -1068,6 +1073,91 @@ namespace WordSoul.Application.Services
         /// <summary>
         /// Gỡ pet khỏi người dùng (dùng cho admin hoặc hệ thống).
         /// </summary>
+        public async Task<double> GetPityCatchBonusAsync(
+            int userId,
+            int petId,
+            CancellationToken cancellationToken = default)
+        {
+            if (userId <= 0 || petId <= 0)
+                return 0.0;
+
+            var missedCount = await _uow.UserOwnedPet.GetConsecutiveFailedCatchCountAsync(
+                userId, petId, cancellationToken);
+            return _compensationPolicy.CalculatePityBonus(missedCount);
+        }
+
+        public async Task<EffortCompensationResultDto> GrantEffortCompensationAsync(
+            int userId,
+            int petId,
+            PetRarity rarity,
+            string sourceModule,
+            string referenceEventId,
+            CancellationToken cancellationToken = default)
+        {
+            if (userId <= 0 || petId <= 0 || string.IsNullOrWhiteSpace(sourceModule) || string.IsNullOrWhiteSpace(referenceEventId))
+                throw new ArgumentException("Valid user, pet, source module, and reference event id are required.");
+
+            var normalizedModule = sourceModule.Trim().ToUpperInvariant();
+            var normalizedRef = referenceEventId.Trim();
+
+            var replay = await _uow.UserOwnedPet.GetGrowthMaterialLedgerAsync(
+                normalizedModule, normalizedRef, cancellationToken);
+            var existingBalance = await _uow.UserOwnedPet.GetGrowthMaterialBalanceAsync(userId, cancellationToken);
+            var currentQty = existingBalance?.Quantity ?? 0;
+            var nextPity = await GetPityCatchBonusAsync(userId, petId, cancellationToken);
+
+            if (replay is not null)
+            {
+                return new EffortCompensationResultDto(
+                    replay.DeltaAmount,
+                    currentQty,
+                    nextPity,
+                    CappedByDailyLimit: replay.DeltaAmount == 0);
+            }
+
+            var utcNow = DateTime.UtcNow;
+            var dayStart = utcNow.Date;
+            var duplicateIssuedToday = await _uow.UserOwnedPet.GetDailyGrowthMaterialIssuedAsync(
+                userId, dayStart, cancellationToken);
+            var ledgerIssuedToday = await _uow.UserOwnedPet.GetDailyPositiveGrowthMaterialLedgerAsync(
+                userId, dayStart, cancellationToken);
+
+            var remainingCap = Math.Max(0, PetEffortCompensationPolicy.DailyGrowthMaterialCap - (duplicateIssuedToday + ledgerIssuedToday));
+            var baseReward = _compensationPolicy.GetCompensationMaterialAmount(rarity);
+            var grantedAmount = Math.Min(baseReward, remainingCap);
+            var capped = grantedAmount < baseReward;
+
+            if (grantedAmount > 0)
+            {
+                if (existingBalance is null)
+                {
+                    existingBalance = new PetGrowthMaterialBalance { UserId = userId, Quantity = 0, UpdatedAtUtc = utcNow };
+                    await _uow.UserOwnedPet.AddGrowthMaterialBalanceAsync(existingBalance, cancellationToken);
+                }
+
+                var before = existingBalance.Quantity;
+                existingBalance.Quantity += grantedAmount;
+                existingBalance.UpdatedAtUtc = utcNow;
+                currentQty = existingBalance.Quantity;
+
+                await _uow.UserOwnedPet.AddGrowthMaterialLedgerAsync(new PetGrowthMaterialLedgerEntry
+                {
+                    UserId = userId,
+                    SourceModule = normalizedModule,
+                    ReferenceEventId = normalizedRef,
+                    ReasonCode = "EFFORT_COMPENSATION",
+                    DeltaAmount = grantedAmount,
+                    BalanceBefore = before,
+                    BalanceAfter = currentQty,
+                    CreatedAtUtc = utcNow
+                }, cancellationToken);
+
+                await _uow.SaveChangesAsync(cancellationToken);
+            }
+
+            return new EffortCompensationResultDto(grantedAmount, currentQty, nextPity, capped);
+        }
+
         public async Task<bool> RemovePetFromUserAsync(
             int userId,
             int petId,

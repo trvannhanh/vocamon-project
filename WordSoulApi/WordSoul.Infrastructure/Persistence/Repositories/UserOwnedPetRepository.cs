@@ -77,6 +77,46 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
             PetGrowthMaterialBalance balance, CancellationToken cancellationToken = default) =>
             await _context.PetGrowthMaterialBalances.AddAsync(balance, cancellationToken);
 
+        public Task<PetGrowthMaterialLedgerEntry?> GetGrowthMaterialLedgerAsync(
+            string sourceModule, string referenceEventId, CancellationToken cancellationToken = default) =>
+            _context.PetGrowthMaterialLedgerEntries
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    x => x.SourceModule == sourceModule && x.ReferenceEventId == referenceEventId,
+                    cancellationToken);
+
+        public async Task AddGrowthMaterialLedgerAsync(
+            PetGrowthMaterialLedgerEntry entry, CancellationToken cancellationToken = default) =>
+            await _context.PetGrowthMaterialLedgerEntries.AddAsync(entry, cancellationToken);
+
+        public async Task<int> GetDailyPositiveGrowthMaterialLedgerAsync(
+            int userId, DateTime dayStartUtc, CancellationToken cancellationToken = default) =>
+            await _context.PetGrowthMaterialLedgerEntries
+                .Where(x => x.UserId == userId && x.DeltaAmount > 0 && x.CreatedAtUtc >= dayStartUtc)
+                .SumAsync(x => (int?)x.DeltaAmount, cancellationToken) ?? 0;
+
+        public async Task<int> GetConsecutiveFailedCatchCountAsync(
+            int userId, int petId, CancellationToken cancellationToken = default)
+        {
+            var recentOutcomes = await _context.PetAcquisitionOperations
+                .AsNoTracking()
+                .Where(x => x.UserId == userId && x.PetId == petId)
+                .OrderByDescending(x => x.CreatedAtUtc)
+                .Select(x => x.OutcomeCode)
+                .Take(10)
+                .ToListAsync(cancellationToken);
+
+            var count = 0;
+            foreach (var outcome in recentOutcomes)
+            {
+                if (!string.Equals(outcome, "NOT_GRANTED", StringComparison.Ordinal))
+                    break;
+                count++;
+            }
+
+            return count;
+        }
+
         public Task<PetExperienceLedgerEntry?> GetExperienceLedgerAsync(
             string sourceModule, string referenceEventId, CancellationToken cancellationToken = default) =>
             _context.PetExperienceLedgerEntries.AsNoTracking().FirstOrDefaultAsync(

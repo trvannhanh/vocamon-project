@@ -33,6 +33,11 @@ export interface UserDto {
   hintBalance?: number;
   streakDays: number;
   isStreakAtRiskToday?: boolean;
+  streakFreezeCount?: number;
+  maxStreakFreezes?: number;
+  growthMaterialBalance?: number;
+  streakFreezeCostGrowthMaterial?: number;
+  wasStreakProtectedYesterday?: boolean;
   avatarUrl?: string;
   petCount?: number;
   petActiveId?: number;
@@ -64,8 +69,28 @@ export interface UserProgressDto {
   recommendedSets?: RecommendedSetDto[];
   memoryStateStats: SrsMemoryStateStatDto[];
   retentionRate: number;
+  averageEstimatedRetrievability?: number;
   averageRecallSpeed: number;
   weeklyActivities: DailyActivityDto[];
+}
+
+export interface VocabularyDueDto {
+  vocabularyId: number;
+  word?: string | null;
+  meaning?: string | null;
+  memoryState?: string | null;
+  nextReviewDate: string;
+  repetition: number;
+  retentionScore: number;
+  estimatedRetrievability?: number | null;
+  daysOverdue: number;
+}
+
+export interface PurchaseStreakFreezeResultDto {
+  streakFreezeCount: number;
+  maxStreakFreezes: number;
+  growthMaterialBalance: number;
+  costGrowthMaterial: number;
 }
 
 export interface StruggleWordDto {

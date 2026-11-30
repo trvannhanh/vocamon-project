@@ -23,6 +23,7 @@ namespace WordSoul.Domain.Entities
         public int XP { get; set; } = 0; // Experience Points
         public int AP { get; set; } = 0; // Achivement Points
         public int HintBalance { get; set; } = 5; // Default 5 hints
+        public int StreakFreezeCount { get; set; } = 0; // Pre-launch Gamification Stage 2 streak freeze charges (max 2)
         public UserRole Role { get; set; } = UserRole.User; // Default role is User
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime LastActiveAt { get; set; } = DateTime.UtcNow;

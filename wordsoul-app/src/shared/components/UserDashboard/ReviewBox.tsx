@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../../hooks/Auth/useAuth';
 import { fetchPetDetailById } from '../../../services/pet';
+import { getMyDueVocabularies } from '../../../services/user';
 import type { PetDetailDto } from '../../../types/PetDto';
-import type { UserProgressDto } from '../../../types/UserDto';
+import type { UserProgressDto, VocabularyDueDto } from '../../../types/UserDto';
 import { SoulButton } from '../soul-ui/SoulButton';
 import { SoulCard } from '../soul-ui/SoulCard';
 import { SoulBadge } from '../soul-ui/SoulBadge';
@@ -22,6 +23,27 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
   const [pet, setPet] = useState<PetDetailDto | null>(null);
   const [petLoading, setPetLoading] = useState<boolean>(false);
   const [imgSrc, setImgSrc] = useState<string>('');
+  const [queueOpen, setQueueOpen] = useState<boolean>(false);
+  const [dueQueue, setDueQueue] = useState<VocabularyDueDto[] | null>(null);
+  const [queueLoading, setQueueLoading] = useState<boolean>(false);
+
+  const handleToggleQueue = async () => {
+    if (queueOpen) {
+      setQueueOpen(false);
+      return;
+    }
+    setQueueOpen(true);
+    if (dueQueue !== null || queueLoading) return;
+    setQueueLoading(true);
+    try {
+      const items = await getMyDueVocabularies(10);
+      setDueQueue(items);
+    } catch {
+      setDueQueue([]);
+    } finally {
+      setQueueLoading(false);
+    }
+  };
 
   useEffect(() => {
     const loadActivePet = async () => {
@@ -143,7 +165,7 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
               </p>
             </div>
 
-            <div className="flex justify-center">
+            <div className="flex flex-wrap items-center justify-center gap-2">
               <SoulButton
                 variant="amber"
                 size="lg"
@@ -153,7 +175,77 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
               >
                 {pet ? t('dashboard:hero.review_feed_btn') : t('dashboard:hero.review_btn')}
               </SoulButton>
+              <SoulButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => void handleToggleQueue()}
+              >
+                {queueOpen
+                  ? t('dashboard:hero.queue_preview_hide')
+                  : t('dashboard:hero.queue_preview_show', { count: Math.min(progress?.reviewWordCount ?? 0, 10) })}
+              </SoulButton>
             </div>
+
+            {queueOpen && (
+              <div
+                className="text-left p-2.5 border text-xs space-y-1.5 max-h-52 overflow-y-auto"
+                style={{
+                  borderColor: 'var(--ws-border-soft)',
+                  backgroundColor: 'var(--ws-paper-alt)',
+                }}
+              >
+                {queueLoading ? (
+                  <p className="font-sans" style={{ color: 'var(--ws-ink-muted)' }}>
+                    {t('dashboard:hero.queue_loading')}
+                  </p>
+                ) : !dueQueue || dueQueue.length === 0 ? (
+                  <p className="font-sans" style={{ color: 'var(--ws-ink-muted)' }}>
+                    {t('dashboard:hero.queue_empty')}
+                  </p>
+                ) : (
+                  dueQueue.map((item) => {
+                    const retrievabilityPct = Math.round((item.estimatedRetrievability ?? 0) * 100);
+                    return (
+                      <div
+                        key={item.vocabularyId}
+                        className="flex items-center justify-between gap-2 py-1 border-b last:border-b-0"
+                        style={{ borderColor: 'var(--ws-border-soft)' }}
+                      >
+                        <div className="min-w-0">
+                          <span className="font-pixel font-bold text-[var(--ws-ink)]">{item.word}</span>
+                          {item.meaning && (
+                            <span className="ml-1.5 font-sans text-[var(--ws-ink-muted)] truncate">
+                              · {item.meaning}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0 font-mono text-[11px]">
+                          <span
+                            style={{
+                              color:
+                                retrievabilityPct >= 80
+                                  ? 'var(--ws-emerald)'
+                                  : retrievabilityPct >= 55
+                                    ? 'var(--ws-amber)'
+                                    : 'var(--ws-crimson)',
+                            }}
+                          >
+                            {t('dashboard:hero.queue_freshness', { percent: retrievabilityPct })}
+                          </span>
+                          <span style={{ color: 'var(--ws-ink-muted)' }}>
+                            ·{' '}
+                            {item.daysOverdue > 0
+                              ? t('dashboard:hero.queue_overdue_days', { days: item.daysOverdue })
+                              : t('dashboard:hero.queue_due_now')}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
           </div>
         ) : (
           <div className="space-y-3">

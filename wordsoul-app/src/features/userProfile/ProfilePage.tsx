@@ -3,13 +3,14 @@ import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { extractApiError } from '../../shared/errors';
+import { toast } from '../../shared/toast';
 import StatCard from '../../shared/components/UserProfile/StatCard';
 import SrsStatsDashboard from '../../shared/components/UserDashboard/SrsStatsDashboard';
 import ThemeRadarChart from '../../shared/components/UserDashboard/ThemeRadarChart';
 import AchievementGrid from '../../shared/components/Achievement/AchievementGrid';
 import { AppendixPageFrame } from '../../shared/components/book-shell';
 import { useAuth } from '../../hooks/Auth/useAuth';
-import { getUserProgress, updateUserProfile, uploadUserAvatar } from '../../services/user';
+import { getUserProgress, purchaseStreakFreeze, updateUserProfile, uploadUserAvatar } from '../../services/user';
 import type { UserProgressDto, UserDto } from '../../types/UserDto';
 
 type ProfileTab = 'info' | 'stats' | 'achievements';
@@ -33,6 +34,7 @@ const ProfilePage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ProfileTab>('info');
   const [progress, setProgress] = useState<UserProgressDto | null>(null);
   const [loadingProgress, setLoadingProgress] = useState<boolean>(false);
+  const [buyingFreeze, setBuyingFreeze] = useState<boolean>(false);
 
   // Edit profile states
   const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
@@ -297,6 +299,86 @@ const ProfilePage: React.FC = () => {
                       {t('profile_page.streak_at_risk_notice', { count: user.streakDays })}
                     </p>
                   )}
+                  {user.wasStreakProtectedYesterday && (
+                    <p
+                      className="mt-2 text-xs font-noto px-2.5 py-1.5 rounded border"
+                      style={{
+                        borderColor: 'var(--ws-soul)',
+                        backgroundColor: 'var(--ws-paper)',
+                        color: 'var(--ws-soul)',
+                      }}
+                    >
+                      {t('profile_page.streak_freeze_protected_notice')}
+                    </p>
+                  )}
+                  <div
+                    className="mt-3 pt-2.5 border-t flex flex-col gap-2 text-xs"
+                    style={{ borderColor: 'var(--ws-border-soft)' }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold" style={{ color: 'var(--ws-ink-muted)' }}>
+                        {t('profile_page.streak_freeze_title')}
+                      </span>
+                      <span className="font-mono font-bold" style={{ color: 'var(--ws-soul)' }}>
+                        {t('profile_page.streak_freeze_count', {
+                          count: user.streakFreezeCount ?? 0,
+                          max: user.maxStreakFreezes ?? 2,
+                        })}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="font-mono" style={{ color: 'var(--ws-ink-muted)' }}>
+                        {t('profile_page.growth_material_balance', {
+                          amount: user.growthMaterialBalance ?? 0,
+                        })}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={
+                          buyingFreeze ||
+                          (user.streakFreezeCount ?? 0) >= (user.maxStreakFreezes ?? 2) ||
+                          (user.growthMaterialBalance ?? 0) < (user.streakFreezeCostGrowthMaterial ?? 30)
+                        }
+                        onClick={async () => {
+                          if (!user || buyingFreeze) return;
+                          setBuyingFreeze(true);
+                          try {
+                            const res = await purchaseStreakFreeze();
+                            setUser({
+                              ...user,
+                              streakFreezeCount: res.streakFreezeCount,
+                              maxStreakFreezes: res.maxStreakFreezes,
+                              growthMaterialBalance: res.growthMaterialBalance,
+                            });
+                            toast.success(
+                              t('profile_page.streak_freeze_purchased', {
+                                count: res.streakFreezeCount,
+                                max: res.maxStreakFreezes,
+                              })
+                            );
+                          } catch (err: unknown) {
+                            toast.error(extractApiError(err).message);
+                          } finally {
+                            setBuyingFreeze(false);
+                          }
+                        }}
+                        className="px-2.5 py-1 border font-pixel text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                        style={{
+                          borderColor: 'var(--ws-border)',
+                          backgroundColor: 'var(--ws-paper)',
+                          color: 'var(--ws-ink)',
+                        }}
+                      >
+                        {buyingFreeze
+                          ? t('profile_page.streak_freeze_buying')
+                          : (user.streakFreezeCount ?? 0) >= (user.maxStreakFreezes ?? 2)
+                            ? t('profile_page.streak_freeze_maxed')
+                            : t('profile_page.streak_freeze_buy_btn', {
+                                cost: user.streakFreezeCostGrowthMaterial ?? 30,
+                              })}
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
 

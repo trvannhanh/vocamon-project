@@ -354,6 +354,39 @@ const PetScreen: React.FC<PetScreenProps> = ({
                   </div>
                 )}
 
+              {/* Effort Compensation & Pity Catch notice when Pet fled */}
+              {mode === "learning" &&
+                "growthMaterialEarned" in sessionData &&
+                (sessionData.growthMaterialEarned ?? 0) > 0 && (
+                  <motion.div
+                    className="ledger-box w-full p-3.5 rounded border mb-5 text-left space-y-1"
+                    style={{
+                      borderColor: "var(--ws-brass)",
+                      backgroundColor: "var(--ws-paper-alt)",
+                    }}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.35 }}
+                  >
+                    <p className="font-pixel text-xs font-bold" style={{ color: "var(--ws-brass)" }}>
+                      {t("pet_screen.effort_compensation_title")}
+                    </p>
+                    <p className="font-noto text-xs font-medium" style={{ color: "var(--ws-ink)" }}>
+                      {t("pet_screen.effort_compensation_material", {
+                        amount: sessionData.growthMaterialEarned ?? 0,
+                        balance: sessionData.currentGrowthMaterialBalance ?? 0,
+                      })}
+                    </p>
+                    {(sessionData.nextPityCatchBonus ?? 0) > 0 && (
+                      <p className="font-noto text-xs" style={{ color: "var(--ws-emerald)" }}>
+                        {t("pet_screen.effort_compensation_pity", {
+                          pityPercent: Math.round((sessionData.nextPityCatchBonus ?? 0) * 100),
+                        })}
+                      </p>
+                    )}
+                  </motion.div>
+                )}
+
               {/* Rewards */}
               <div className="space-y-1 mb-5">
                 <motion.p

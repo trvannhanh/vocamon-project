@@ -6,6 +6,7 @@ using WordSoul.Application.DTOs.Common;
 using WordSoul.Application.DTOs.User;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Services;
+using WordSoul.Application.Policies;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
 using WordSoul.Domain.Policies;
@@ -18,17 +19,20 @@ namespace WordSoul.Application.Services
         private readonly IActivityLogService _activityLogService;
         private readonly ILogger<UserService> _logger;
         private readonly ITimeProvider? _timeProvider;
+        private readonly ISystemConfigurationService? _sysConfig;
 
         public UserService(
             IUnitOfWork uow,
             IActivityLogService activityLogService,
             ILogger<UserService> logger,
-            ITimeProvider? timeProvider = null)
+            ITimeProvider? timeProvider = null,
+            ISystemConfigurationService? sysConfig = null)
         {
             _uow = uow;
             _activityLogService = activityLogService;
             _logger = logger;
             _timeProvider = timeProvider;
+            _sysConfig = sysConfig;
         }
 
         // ============================================================================
@@ -75,10 +79,49 @@ namespace WordSoul.Application.Services
             var user = await _uow.User.GetUserWithRelationsAsync(userId, cancellationToken)
                 ?? throw new KeyNotFoundException($"User with ID {userId} not found.");
 
+            var utcNow = _timeProvider?.UtcNow ?? DateTime.UtcNow;
             var sessionDates = await _uow.User.GetLearningSessionDatesAsync(userId, cancellationToken);
+            var freezeHistories = (await _uow.User.GetStreakFreezeHistoriesAsync(userId, cancellationToken)) ?? [];
+            var frozenDates = freezeHistories.Select(f => f.FrozenVietnamDate.Date).ToHashSet();
+
+            var todayVn = VietnamTimeHelper.GetVietnamToday(utcNow);
+            var yesterdayVn = todayVn.AddDays(-1);
+            var dayBeforeYesterdayVn = todayVn.AddDays(-2);
+            var studyDatesVn = sessionDates.Select(VietnamTimeHelper.ToVietnamDate).ToHashSet();
+
+            var wasProtectedYesterday = frozenDates.Contains(yesterdayVn);
+            if (!wasProtectedYesterday
+                && user.StreakFreezeCount > 0
+                && !studyDatesVn.Contains(todayVn)
+                && !studyDatesVn.Contains(yesterdayVn)
+                && (studyDatesVn.Contains(dayBeforeYesterdayVn) || frozenDates.Contains(dayBeforeYesterdayVn)))
+            {
+                await _uow.User.AddStreakFreezeHistoryAsync(new UserStreakFreezeHistory
+                {
+                    UserId = user.Id,
+                    FrozenVietnamDate = yesterdayVn,
+                    CostGrowthMaterial = 0,
+                    Source = "AUTO_ON_MISSED_DAY",
+                    CreatedAtUtc = utcNow
+                }, cancellationToken);
+
+                user.StreakFreezeCount--;
+                await _uow.SaveChangesAsync(cancellationToken);
+
+                frozenDates.Add(yesterdayVn);
+                wasProtectedYesterday = true;
+            }
+
             var (streakDays, isStreakAtRiskToday) = ComputeStreakStatus(
                 sessionDates,
-                _timeProvider?.UtcNow ?? DateTime.UtcNow);
+                frozenDates,
+                utcNow);
+
+            var growthBalance = _uow.UserOwnedPet is null
+                ? 0
+                : (await _uow.UserOwnedPet.GetGrowthMaterialBalanceAsync(userId, cancellationToken))?.Quantity ?? 0;
+
+            var (freezeCost, maxFreezes) = await ResolveStreakFreezeConfigAsync(cancellationToken);
 
             var activePet = user.UserOwnedPets?.FirstOrDefault(p => p.IsActive);
             var activePetImageUrl = activePet?.Pet is { } activePetEntity
@@ -101,6 +144,11 @@ namespace WordSoul.Application.Services
                 Level = RoomUnlockPolicy.CalculatePlayerLevel(user.XP),
                 StreakDays = streakDays,
                 IsStreakAtRiskToday = isStreakAtRiskToday,
+                StreakFreezeCount = user.StreakFreezeCount,
+                MaxStreakFreezes = maxFreezes,
+                GrowthMaterialBalance = growthBalance,
+                StreakFreezeCostGrowthMaterial = freezeCost,
+                WasStreakProtectedYesterday = wasProtectedYesterday,
                 PetCount = user.UserOwnedPets?.Count ?? 0,
                 AvatarUrl = user.AvatarUrl ?? activePetImageUrl,
                 PetActiveId = activePet?.PetId,
@@ -495,6 +543,90 @@ namespace WordSoul.Application.Services
             IsActive = u.IsActive
         };
 
+        public async Task<PurchaseStreakFreezeResultDto> PurchaseStreakFreezeAsync(
+            int userId,
+            CancellationToken cancellationToken = default)
+        {
+            if (userId <= 0)
+                throw new ArgumentException("UserId must be greater than zero.", nameof(userId));
+
+            var (cost, maxFreezes) = await ResolveStreakFreezeConfigAsync(cancellationToken);
+            var user = await _uow.User.GetTrackedUserByIdAsync(userId, cancellationToken)
+                ?? throw new KeyNotFoundException($"User with ID {userId} not found.");
+
+            if (user.StreakFreezeCount >= maxFreezes)
+                throw new InvalidOperationException($"Maximum streak freeze capacity ({maxFreezes}) reached.");
+
+            var balance = await _uow.UserOwnedPet.GetGrowthMaterialBalanceAsync(userId, cancellationToken);
+            var currentBalance = balance?.Quantity ?? 0;
+            if (balance is null || currentBalance < cost)
+                throw new InvalidOperationException($"Insufficient growth material balance ({currentBalance}/{cost}).");
+
+            var utcNow = _timeProvider?.UtcNow ?? DateTime.UtcNow;
+            var tx = await _uow.BeginTransactionAsync(cancellationToken);
+            try
+            {
+                var before = balance.Quantity;
+                balance.Quantity -= cost;
+                balance.UpdatedAtUtc = utcNow;
+                user.StreakFreezeCount++;
+
+                await _uow.UserOwnedPet.AddGrowthMaterialLedgerAsync(new PetGrowthMaterialLedgerEntry
+                {
+                    UserId = userId,
+                    SourceModule = "M06",
+                    ReferenceEventId = $"streak-freeze:{userId}:{Guid.NewGuid():N}",
+                    ReasonCode = "STREAK_FREEZE_PURCHASE",
+                    DeltaAmount = -cost,
+                    BalanceBefore = before,
+                    BalanceAfter = balance.Quantity,
+                    CreatedAtUtc = utcNow
+                }, cancellationToken);
+
+                await _uow.SaveChangesAsync(cancellationToken);
+                if (tx is not null)
+                    await tx.CommitAsync(cancellationToken);
+            }
+            finally
+            {
+                if (tx is not null)
+                    await tx.DisposeAsync();
+            }
+
+            await _activityLogService.CreateActivityLogAsync(
+                userId,
+                "StreakFreezePurchased",
+                $"Exchanged {cost} Growth Material for 1 Streak Freeze ({user.StreakFreezeCount}/{maxFreezes}).",
+                cancellationToken);
+
+            return new PurchaseStreakFreezeResultDto(
+                user.StreakFreezeCount,
+                maxFreezes,
+                balance.Quantity,
+                cost);
+        }
+
+        private async Task<(int CostGrowthMaterial, int MaxFreezes)> ResolveStreakFreezeConfigAsync(
+            CancellationToken ct)
+        {
+            var rawCost = _sysConfig is null
+                ? PetEffortCompensationPolicy.DefaultStreakFreezeCostGrowthMaterial
+                : await _sysConfig.GetValueAsync(
+                    "StreakFreezeCostGrowthMaterial",
+                    PetEffortCompensationPolicy.DefaultStreakFreezeCostGrowthMaterial,
+                    ct);
+            var rawMax = _sysConfig is null
+                ? PetEffortCompensationPolicy.DefaultMaxStreakFreezes
+                : await _sysConfig.GetValueAsync(
+                    "MaxStreakFreezes",
+                    PetEffortCompensationPolicy.DefaultMaxStreakFreezes,
+                    ct);
+
+            var cost = rawCost > 0 ? rawCost : PetEffortCompensationPolicy.DefaultStreakFreezeCostGrowthMaterial;
+            var max = rawMax > 0 ? rawMax : PetEffortCompensationPolicy.DefaultMaxStreakFreezes;
+            return (cost, max);
+        }
+
         // ============================================================================
         // PRIVATE HELPERS
         // ============================================================================
@@ -505,26 +637,42 @@ namespace WordSoul.Application.Services
         /// </summary>
         internal static (int StreakDays, bool IsStreakAtRiskToday) ComputeStreakStatus(
             IReadOnlyList<DateTime> completionTimestampsUtc,
+            DateTime utcNow) =>
+            ComputeStreakStatus(completionTimestampsUtc, frozenVietnamDates: null, utcNow);
+
+        internal static (int StreakDays, bool IsStreakAtRiskToday) ComputeStreakStatus(
+            IReadOnlyList<DateTime> completionTimestampsUtc,
+            IReadOnlyCollection<DateTime>? frozenVietnamDates,
             DateTime utcNow)
         {
-            if (completionTimestampsUtc == null || completionTimestampsUtc.Count == 0)
+            var hasStudyDates = completionTimestampsUtc is { Count: > 0 };
+            var hasFrozenDates = frozenVietnamDates is { Count: > 0 };
+            if (!hasStudyDates && !hasFrozenDates)
                 return (0, false);
 
-            var uniqueDates = completionTimestampsUtc
-                .Select(VietnamTimeHelper.ToVietnamDate)
-                .ToHashSet();
+            var studyDates = hasStudyDates
+                ? completionTimestampsUtc!.Select(VietnamTimeHelper.ToVietnamDate).ToHashSet()
+                : [];
+            var activeDates = new HashSet<DateTime>(studyDates);
+            if (hasFrozenDates)
+            {
+                foreach (var d in frozenVietnamDates!)
+                {
+                    activeDates.Add(d.Date);
+                }
+            }
 
             var today = VietnamTimeHelper.GetVietnamToday(utcNow);
             var yesterday = today.AddDays(-1);
-            var hasToday = uniqueDates.Contains(today);
+            var hasToday = studyDates.Contains(today);
 
-            if (!hasToday && !uniqueDates.Contains(yesterday))
+            if (!hasToday && !activeDates.Contains(yesterday))
                 return (0, false);
 
             int streak = 0;
             var current = hasToday ? today : yesterday;
 
-            while (uniqueDates.Contains(current))
+            while (activeDates.Contains(current))
             {
                 streak++;
                 current = current.AddDays(-1);

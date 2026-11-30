@@ -36,6 +36,8 @@ namespace WordSoul.Infrastructure.Persistence
         public DbSet<PetDuplicateLedgerEntry> PetDuplicateLedgerEntries { get; set; }
         public DbSet<OwnedPetVariant> OwnedPetVariants { get; set; }
         public DbSet<PetGrowthMaterialBalance> PetGrowthMaterialBalances { get; set; }
+        public DbSet<PetGrowthMaterialLedgerEntry> PetGrowthMaterialLedgerEntries { get; set; }
+        public DbSet<UserStreakFreezeHistory> UserStreakFreezeHistories { get; set; }
         public DbSet<PetExperienceLedgerEntry> PetExperienceLedgerEntries { get; set; }
         public DbSet<PetEvolutionOperation> PetEvolutionOperations { get; set; }
         public DbSet<PetActiveSelectionOperation> PetActiveSelectionOperations { get; set; }
@@ -576,6 +578,22 @@ namespace WordSoul.Infrastructure.Persistence
                 .Property(x => x.UserId).ValueGeneratedNever();
             modelBuilder.Entity<PetGrowthMaterialBalance>()
                 .HasOne<User>().WithOne().HasForeignKey<PetGrowthMaterialBalance>(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<PetGrowthMaterialLedgerEntry>()
+                .HasIndex(x => new { x.SourceModule, x.ReferenceEventId })
+                .IsUnique();
+            modelBuilder.Entity<PetGrowthMaterialLedgerEntry>()
+                .HasIndex(x => new { x.UserId, x.CreatedAtUtc });
+            modelBuilder.Entity<PetGrowthMaterialLedgerEntry>()
+                .HasOne<User>().WithMany().HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<UserStreakFreezeHistory>()
+                .HasIndex(x => new { x.UserId, x.FrozenVietnamDate })
+                .IsUnique();
+            modelBuilder.Entity<UserStreakFreezeHistory>()
+                .HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<UserOwnedPet>()
@@ -1370,6 +1388,8 @@ namespace WordSoul.Infrastructure.Persistence
                 new SystemConfiguration { Key = "XpRewardNewSession", Value = "70", DataType = "Integer", Category = "GAME_BALANCE", Description = "XP rewarded for completing a learning session with new words", MinValue = 0, MaxValue = 10000, LastUpdatedBy = "System", LastUpdatedAt = seedTime },
                 new SystemConfiguration { Key = "XpRewardReviewSession", Value = "100", DataType = "Integer", Category = "GAME_BALANCE", Description = "XP rewarded for completing a review session", MinValue = 0, MaxValue = 10000, LastUpdatedBy = "System", LastUpdatedAt = seedTime },
                 new SystemConfiguration { Key = "ReviewBaseAP", Value = "3", DataType = "Integer", Category = "GAME_BALANCE", Description = "Base AP rewarded for completing a review session", MinValue = 0, MaxValue = 1000, LastUpdatedBy = "System", LastUpdatedAt = seedTime },
+                new SystemConfiguration { Key = "StreakFreezeCostGrowthMaterial", Value = "30", DataType = "Integer", Category = "GAME_BALANCE", Description = "Growth Material required to equip one Streak Freeze charge", MinValue = 5, MaxValue = 500, LastUpdatedBy = "System", LastUpdatedAt = seedTime },
+                new SystemConfiguration { Key = "MaxStreakFreezes", Value = "2", DataType = "Integer", Category = "GAME_BALANCE", Description = "Maximum Streak Freeze charges held per user", MinValue = 1, MaxValue = 5, LastUpdatedBy = "System", LastUpdatedAt = seedTime },
                 // General Settings
                 new SystemConfiguration { Key = "AllowRegistration",     Value = "true",  DataType = "Boolean", Category = "GENERAL",      Description = "Allow new users to register on the platform",                                 LastUpdatedBy = "System", LastUpdatedAt = seedTime },
                 new SystemConfiguration { Key = "MaintenanceMode",       Value = "false", DataType = "Boolean", Category = "GENERAL",      Description = "Show maintenance notice to regular users (does not affect admins)",           LastUpdatedBy = "System", LastUpdatedAt = seedTime },

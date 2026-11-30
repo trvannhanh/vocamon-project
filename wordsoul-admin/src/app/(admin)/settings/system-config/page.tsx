@@ -227,8 +227,8 @@ export default function SystemConfigPage() {
         )}
         <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 8, padding: '20px 24px', marginBottom: 16 }}>
           <ConfigSection
-            title="SRS Algorithm (SM-2)"
-            description="Controls spaced repetition scheduling for all vocabulary reviews."
+            title="SRS Algorithm (SM-2 & FSRS Shadow)"
+            description="Controls spaced repetition scheduling (SM-2) and FSRS-5 shadow retention settings."
             configs={srsConfigs}
           />
         </div>

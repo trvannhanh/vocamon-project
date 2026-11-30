@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using WordSoul.Application.DTOs.SRS;
+using WordSoul.Domain.Enums;
 
 namespace WordSoul.Application.Interfaces.Services
 {
@@ -17,6 +18,17 @@ namespace WordSoul.Application.Interfaces.Services
             int vocabularyId,
             int grade,
             CancellationToken ct = default);
+
+        /// <summary>
+        /// Channel-aware overload for review flows where InitialRecall modality matters (e.g. ReviewV6 Speaking guard).
+        /// </summary>
+        Task<SRSUpdateResult> UpdateAfterReviewAsync(
+            int userId,
+            int vocabularyId,
+            int grade,
+            QuestionType? recallQuestionType,
+            CancellationToken ct = default) =>
+            UpdateAfterReviewAsync(userId, vocabularyId, grade, ct);
 
         /// <summary>
         /// Get vocabularies due for review

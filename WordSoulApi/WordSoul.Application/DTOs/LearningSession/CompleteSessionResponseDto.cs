@@ -31,6 +31,9 @@
         public Guid? PetDuplicateClaimId { get; set; }
         public string? PetDuplicatePolicyVersion { get; set; }
         public IReadOnlyList<string> PetDuplicateActions { get; set; } = [];
+        public int GrowthMaterialEarned { get; set; }
+        public int CurrentGrowthMaterialBalance { get; set; }
+        public double NextPityCatchBonus { get; set; }
     }
 
 

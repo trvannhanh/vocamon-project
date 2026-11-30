@@ -65,17 +65,17 @@ flowchart TD
 
 Hệ thống phân biệt hai nhánh ghi nhận kết quả trong phiên `Review` ([LearningSessionService.cs](../WordSoul.Application/Services/LearningSessionService.cs)):
 
-### 3.1. Nhánh Versioned (`FlowVersion = 2` — Mặc định `Review` hiện tại)
+### 3.1. Nhánh Versioned (`FlowVersion = 2` legacy & `FlowVersion = 6` — Mặc định `Review` hiện tại)
 
 Thông qua [`InitialRecallRecorder.cs`](../WordSoul.Application/Learning/InitialRecall/InitialRecallRecorder.cs) và [`ReviewOutcomeProcessor.cs`](../WordSoul.Application/Learning/ReviewOutcome/ReviewOutcomeProcessor.cs):
 
 1. Chỉ capture **đúng 1 lần** khi thỏa tất cả điều kiện:
    - `session.Type == SessionType.Review`
-   - `session.FlowVersion == QuestionFlowVersions.Current` (`2`)
+   - `session.FlowVersion` thuộc nhánh versioned (`QuestionFlowVersions.ReviewV6 = 6` hoặc `QuestionFlowVersions.Current = 2`)
    - `flowStep.Phase == QuestionPhase.InitialRecall` và `answerRecord.StageIndexBefore == 0`
    - `!sessionVocab.IsInitialRecallCaptured`
    *(Tại Stage 0 `Review`, `isNearMissRetry` luôn là `false` để bảo toàn Academic Truth.)*
-2. Chấm điểm `Grade` theo [`InitialRecallGradingPolicy.cs`](../WordSoul.Application/Learning/InitialRecall/InitialRecallGradingPolicy.cs) (`Version = 2`):
+2. Chấm điểm `Grade` theo [`InitialRecallGradingPolicy.cs`](../WordSoul.Application/Learning/InitialRecall/InitialRecallGradingPolicy.cs) (`Version = 3`, hỗ trợ thêm `SpeakingScoreSnapshot` >= 85 ➔ `5`, >= 75 ➔ `4`, pass ➔ `3`, `NearMiss` ➔ `2`):
 
 | Kết quả | Điều kiện tốc độ, gợi ý & `AnswerOutcome` | `Grade` (`0..5`) | `ReviewGradeReason` |
 |---|---|---|---|
@@ -194,7 +194,7 @@ Trong [`RoomUnlockPolicy.cs`](../WordSoul.Domain/Policies/RoomUnlockPolicy.cs#L4
 2. **Các điểm còn mở cho Giai đoạn 2–3**:
    - *Dữ liệu `MasteredAt` khi Relapse & Nhãn `"Learning"` kép*: Khi từ `"Mastered"` rớt về `"Relearning"`, `MasteredAt` vẫn giữ mốc đạt `Mastered` đầu tiên; nhãn `"Learning"` vẫn dùng cho cả vừa xong phiên học mới (`Repetition = 0`) lẫn `Repetition = 1..2`.
    - *Mốc `LastReviewedAt` chuyên biệt*: Hiện dùng `VocabularyReviewHistory` gần nhất hoặc suy từ `NextReviewTime - Interval` / `LastUpdated`; khi lên FSRS (Giai đoạn 2) nên bổ sung cột `LastReviewedAt` cùng `Difficulty`, `Stability`, `Retrievability`.
-   - *Tách biệt `M04` ↔ `M05` & Achievement TODO*: [`PronunciationMemoryImpactPolicy`](../WordSoul.Application/Services/PronunciationMemoryImpactPolicy.cs) (`m04-pronunciation-memory-impact-v1`) chủ đích giữ `PROFILE_ONLY` (`MemoryMutationAllowed = false`) cùng [`PronunciationSkillMessageConsumer`](../WordSoul.Application/Services/PronunciationSkillMessageConsumer.cs) để chuẩn bị cho Giai đoạn 3; `SRSService` vẫn còn `TODO` tự động mở Achievement khi đạt `Mastered`.
+   - *Tách biệt `M04` ↔ `M05` & Achievement `MasterWords`*: [`PronunciationMemoryImpactPolicy`](../WordSoul.Application/Services/PronunciationMemoryImpactPolicy.cs) (`m04-pronunciation-memory-impact-v1`) giữ `PROFILE_ONLY` cho luyện phát âm tự do cùng [`PronunciationSkillMessageConsumer`](../WordSoul.Application/Services/PronunciationSkillMessageConsumer.cs), đồng thời `LRN-117` đã nối `IUserAchievementService` mở Achievement `MasterWords` khi đạt `Mastered` và `LRN-119` đã bật lớp bảo vệ kênh phát âm trong `Review` (`SrsSpeakingChannelGuardPolicy`).
 
 ---
 
@@ -251,7 +251,7 @@ $$S_f' = \min\Bigl(S,\; w_{11} \cdot D^{-w_{12}} \cdot \bigl((S + 1)^{w_{13}} - 
 
 ### Giai đoạn 3: Hợp nhất SRS Đa phương thức (Dài hạn — Gắn với `FlowVersion >= 6`)
 
-- **Nâng cấp hợp đồng `M04` ↔ `M05`**: Đã có nền tảng sạch tại [`PronunciationMemoryImpactPolicy.cs`](../WordSoul.Application/Services/PronunciationMemoryImpactPolicy.cs) (`m04-pronunciation-memory-impact-v1`) và [`PronunciationSkillMessageConsumer.cs`](../WordSoul.Application/Services/PronunciationSkillMessageConsumer.cs). Khi triển khai *Dynamic Review Modality (`v6`)*, nâng cấp policy lên version mới cho phép ghi nhận đóng góp theo từng kênh (`Meaning`, `Listening`, `Speaking`).
+- **Nâng cấp hợp đồng `M04` ↔ `M05`**: Đã có nền tảng sạch tại [`PronunciationMemoryImpactPolicy.cs`](../WordSoul.Application/Services/PronunciationMemoryImpactPolicy.cs) (`m04-pronunciation-memory-impact-v1`) và [`PronunciationSkillMessageConsumer.cs`](../WordSoul.Application/Services/PronunciationSkillMessageConsumer.cs). Khi bật `ReviewV6` (`FlowVersion = 6`), đã bổ sung [`SrsSpeakingChannelGuardPolicy.cs`](../WordSoul.Application/Services/SRS/SrsSpeakingChannelGuardPolicy.cs) (`m04-speaking-channel-guard-v1`) làm quy tắc bảo thủ bước đầu và nối `GET /api/users/me/due-vocabularies` (`VocabularyDueDto` kèm `Meaning`, `MemoryState`, `EstimatedRetrievability`).
 - **Chiến lược khởi tạo (Pre-launch ➔ Post-launch)**:
-  - *Trước khi có đủ dữ liệu theo kênh*: Không tự đặt hệ số hồi quy HLR tùy ý; giữ 1 trục `Stability` chung (FSRS) cho từ vựng kèm **quy tắc khởi tạo bảo thủ theo kênh (*rule-based priors*)** (ví dụ thất bại ở `Speaking` chỉ rút ngắn lịch luyện nói hoặc điều chỉnh nhẹ bước nhảy, không kéo tụt toàn bộ lịch `Mastered` nghĩa).
+  - *Trước khi có đủ dữ liệu theo kênh (Đã triển khai — `LRN-119`)*: Giữ 1 trục `Stability` chung (FSRS) cho từ vựng kèm **quy tắc bảo vệ kênh (*rule-based priors*)**: thất bại ở Stage 0 `Speaking` trên từ `Mastered` giữ nguyên `MemoryState = "Mastered"` (`Repetition`/`Interval`), kéo `NextReviewTime` về `3–7` ngày, nới nhẹ EF `-0.05`, nhưng vẫn log trung thực `FsrsRating = 1` vào `VocabularyReviewHistory` và tự hạ 1 bậc câu hỏi vào lần ôn kế tiếp khi `LastGrade < 3`.
   - *Sau khi thu thập đủ log `VocabularyReviewHistory` gắn kèm `QuestionVariant`*: Dùng dữ liệu thực tế để hiệu chỉnh *Modality Weight* riêng cho `Meaning`, `Listening`, `Speaking` theo hướng HLR.

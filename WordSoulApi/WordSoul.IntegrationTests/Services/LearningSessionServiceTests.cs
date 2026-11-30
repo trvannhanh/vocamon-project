@@ -43,7 +43,8 @@ namespace WordSoul.IntegrationTests.Services
         private LearningSessionService CreateService(ISetRewardPetService? rewardService = null,
             bool durableActivity = false, ISystemConfigurationService? config = null,
             IPronunciationAssessmentProvider? pronunciationProvider = null,
-            IOptions<PronunciationOptions>? pronunciationOptions = null)
+            IOptions<PronunciationOptions>? pronunciationOptions = null,
+            IUserOwnedPetService? userOwnedPetService = null)
         {
 
             var srsService = new SRSService(
@@ -58,7 +59,7 @@ namespace WordSoul.IntegrationTests.Services
             return new LearningSessionService(
                 _unitOfWork,
                 NullLogger<LearningSessionService>.Instance,
-                new FakeUserOwnedPetService(),
+                userOwnedPetService ?? new FakeUserOwnedPetService(),
                 new FakeUserVocabularyProgressService(),
                 durableActivity
                     ? new ActivityLogService(_unitOfWork, new MemoryCache(new MemoryCacheOptions()), NullLogger<ActivityLogService>.Instance)
@@ -1778,6 +1779,124 @@ namespace WordSoul.IntegrationTests.Services
             history.FsrsRating.Should().Be(1);
             history.FsrsStabilityAfter.Should().BeGreaterThanOrEqualTo(0.01);
             history.FsrsStabilityAfter.Should().BeLessThan(25.0);
+
+            var updatedProgress = await _context.UserVocabularyProgresses
+                .AsNoTracking()
+                .SingleAsync(p => p.UserId == user.Id && p.VocabularyId == vocab.Id);
+            updatedProgress.MemoryState.Should().Be("Mastered");
+            updatedProgress.Repetition.Should().Be(5);
+            updatedProgress.Interval.Should().Be(30);
+            updatedProgress.EasinessFactor.Should().Be(2.55);
+            updatedProgress.NextReviewTime.Should().Be(_timeProvider.UtcNow.AddDays(7));
+        }
+
+        [Fact]
+        [Trait("Suite", "M03CrossFunctional")]
+        [Trait("Suite", "M04CrossFunctional")]
+        public async Task LearningCompletion_MissedCatch_GrantsEffortCompensationAndPity_AndStreakFreezePersists()
+        {
+            var user = await _dataBuilder.CreateUserAsync("gamification_stage2_user");
+            var vocab = await _dataBuilder.CreateVocabularyAsync("lantern", "den long");
+            vocab.ExampleSentence = "We lit a red lantern.";
+            var set = new VocabularySet { Title = "Stage 2 Set" };
+            var epicPet = new Pet
+            {
+                Name = "LanternSpirit",
+                Rarity = PetRarity.Epic,
+                ImageUrl = "/pets/lantern.png"
+            };
+            _context.AddRange(set, epicPet);
+            await _context.SaveChangesAsync();
+
+            _context.UserVocabularySets.Add(new UserVocabularySet { UserId = user.Id, VocabularySetId = set.Id });
+            _context.SetVocabularies.Add(new SetVocabulary { VocabularySetId = set.Id, VocabularyId = vocab.Id, Order = 1 });
+            await _context.SaveChangesAsync();
+
+            var realPetService = new UserOwnedPetService(
+                _unitOfWork,
+                new FakeActivityLogService(),
+                NullLogger<UserOwnedPetService>.Instance);
+            var service = CreateService(
+                rewardService: new FakeSetRewardPetService(epicPet),
+                durableActivity: true,
+                userOwnedPetService: realPetService);
+
+            var sessionDto = await service.CreateLearningSessionAsync(user.Id, set.Id);
+
+            // Force zero catch probability so catch always misses and triggers Effort Compensation + Pity
+            var sessionEntity = await _context.LearningSessions.SingleAsync(s => s.Id == sessionDto.Id);
+            sessionEntity.CatchRate = 0.0;
+            var sessionItem = await _context.SessionVocabularies.SingleAsync(sv => sv.LearningSessionId == sessionDto.Id);
+            sessionItem.IsCompleted = true;
+            await _context.SaveChangesAsync();
+            _context.ChangeTracker.Clear();
+
+            var completion = (CompleteLearningSessionResponseDto)await service.CompleteSessionAsync(user.Id, sessionDto.Id, SessionType.Learning);
+            completion.IsPetRewardGranted.Should().BeFalse();
+            completion.GrowthMaterialEarned.Should().Be(15);
+            completion.CurrentGrowthMaterialBalance.Should().Be(15);
+            completion.NextPityCatchBonus.Should().Be(0.10);
+
+            // Grant additional 15 compensation -> balance 30, then buy 1 Streak Freeze via UserService
+            var secondGrant = await realPetService.GrantEffortCompensationAsync(
+                user.Id, epicPet.Id, PetRarity.Epic, "M03", "manual-test-comp");
+            secondGrant.CurrentMaterialBalance.Should().Be(30);
+
+            var userService = new UserService(
+                _unitOfWork,
+                new FakeActivityLogService(),
+                NullLogger<UserService>.Instance,
+                _timeProvider);
+            var purchase = await userService.PurchaseStreakFreezeAsync(user.Id);
+            purchase.StreakFreezeCount.Should().Be(1);
+            purchase.GrowthMaterialBalance.Should().Be(0);
+
+            // Advance 2 days in UTC+7 -> single missed yesterday consumes the freeze automatically
+            _timeProvider.UtcNow = _timeProvider.UtcNow.AddDays(2);
+            var profile = await userService.GetUserByIdAsync(user.Id);
+            profile.WasStreakProtectedYesterday.Should().BeTrue();
+            profile.StreakFreezeCount.Should().Be(0);
+            profile.StreakDays.Should().Be(2);
+            (await _context.UserStreakFreezeHistories.CountAsync(h => h.UserId == user.Id)).Should().Be(1);
+
+            // Next learning session for same set starts with persisted PityCatchBonus >= 0.10
+            var vocab2 = await _dataBuilder.CreateVocabularyAsync("aurora", "cuc quang");
+            _context.SetVocabularies.Add(new SetVocabulary { VocabularySetId = set.Id, VocabularyId = vocab2.Id, Order = 2 });
+            await _context.SaveChangesAsync();
+
+            var nextSession = await service.CreateLearningSessionAsync(user.Id, set.Id);
+            var persistedNext = await _context.LearningSessions.AsNoTracking().SingleAsync(s => s.Id == nextSession.Id);
+            persistedNext.PityCatchBonus.Should().Be(0.10);
+
+            // Verify SRSService.GetDueVocabulariesAsync includes Meaning & MemoryState
+            var dueProgress = await _context.UserVocabularyProgresses.SingleOrDefaultAsync(p => p.UserId == user.Id && p.VocabularyId == vocab.Id);
+            if (dueProgress is null)
+            {
+                dueProgress = new UserVocabularyProgress
+                {
+                    UserId = user.Id,
+                    VocabularyId = vocab.Id,
+                    EasinessFactor = 2.5,
+                    Interval = 6,
+                    Repetition = 2,
+                    MemoryState = "Review",
+                    FirstLearnedAt = _timeProvider.UtcNow.AddDays(-10),
+                    LastReviewedAt = _timeProvider.UtcNow.AddDays(-6),
+                    NextReviewTime = _timeProvider.UtcNow.AddHours(-2)
+                };
+                _context.UserVocabularyProgresses.Add(dueProgress);
+                await _context.SaveChangesAsync();
+            }
+
+            var srsService = new SRSService(
+                _unitOfWork,
+                _srsAlgorithm,
+                NullLogger<SRSService>.Instance,
+                _timeProvider,
+                new FakeSrsAlgorithmSettingsProvider(),
+                fsrsAlgorithm: new FsrsAlgorithm());
+            var dueList = (await srsService.GetDueVocabulariesAsync(user.Id, limit: 5)).ToList();
+            dueList.Should().Contain(d => d.VocabularyId == vocab.Id && d.Meaning == "den long" && !string.IsNullOrEmpty(d.MemoryState));
         }
 
         private sealed class FixedScorePronunciationProvider(double score) : IPronunciationAssessmentProvider

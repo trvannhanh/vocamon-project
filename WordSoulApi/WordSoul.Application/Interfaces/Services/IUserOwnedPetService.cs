@@ -1,6 +1,7 @@
 ﻿using System.Threading;
 using System.Threading.Tasks;
 using WordSoul.Application.DTOs.Pet;
+using WordSoul.Domain.Enums;
 
 namespace WordSoul.Application.Interfaces.Services
 {
@@ -60,6 +61,21 @@ namespace WordSoul.Application.Interfaces.Services
             Guid claimId,
             ResolvePetDuplicateDto request,
             CancellationToken cancellationToken = default);
+
+        Task<double> GetPityCatchBonusAsync(
+            int userId,
+            int petId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(0.0);
+
+        Task<EffortCompensationResultDto> GrantEffortCompensationAsync(
+            int userId,
+            int petId,
+            PetRarity rarity,
+            string sourceModule,
+            string referenceEventId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new EffortCompensationResultDto(0, 0, 0.0, false));
 
         /// <summary>
         /// Tăng kinh nghiệm cho pet của người dùng và xử lý lên cấp; tiến hóa là luồng riêng.

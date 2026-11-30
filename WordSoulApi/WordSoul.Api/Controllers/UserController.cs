@@ -22,10 +22,11 @@ namespace WordSoul.Api.Controllers
         private readonly IUserOwnedPetService _userOwnedPetService;
         private readonly IUserVocabularyProgressService _userVocabularyProgressService;
         private readonly IUploadAssetsService _uploadAssetsService;
+        private readonly ISRSService? _srsService;
         public UserController(IUserService userService, IUserVocabularySetService userVocabularySetService, 
                                 IActivityLogService activityLogService, IPetService petService, 
                                 IUserOwnedPetService userOwnedPetService, IUserVocabularyProgressService userVocabularyProgressService,
-                                IUploadAssetsService uploadAssetsService)
+                                IUploadAssetsService uploadAssetsService, ISRSService? srsService = null)
         {
             _userService = userService;
             _userVocabularySetService = userVocabularySetService;
@@ -34,6 +35,7 @@ namespace WordSoul.Api.Controllers
             _userOwnedPetService = userOwnedPetService;
             _userVocabularyProgressService = userVocabularyProgressService;
             _uploadAssetsService = uploadAssetsService;
+            _srsService = srsService;
         }
 
         //------------------------------ POST -----------------------------------
@@ -101,6 +103,25 @@ namespace WordSoul.Api.Controllers
             return Ok(new { Message = "Sử dụng Hint thành công." });
         }
 
+        // POST: api/users/me/streak-freeze/purchase : Đổi Mảnh Nuôi Dưỡng lấy 1 Streak Freeze
+        [Authorize(Roles = "Admin,SuperAdmin,User")]
+        [HttpPost("me/streak-freeze/purchase")]
+        public async Task<IActionResult> PurchaseStreakFreeze(CancellationToken cancellationToken)
+        {
+            var userId = User.GetUserId();
+            if (userId == 0) return Unauthorized();
+
+            try
+            {
+                var result = await _userService.PurchaseStreakFreezeAsync(userId, cancellationToken);
+                return Ok(result);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+        }
+
         //------------------------------ GET -----------------------------------
 
         //GET: api/users : Lấy tất cả người dùng
@@ -144,6 +165,22 @@ namespace WordSoul.Api.Controllers
 
             var progress = await _userVocabularyProgressService.GetUserProgressAsync(userId);
             return Ok(progress);
+        }
+
+        // GET: api/users/me/due-vocabularies : Lấy xem trước hàng đợi từ đến hạn ôn tập
+        [Authorize(Roles = "Admin,SuperAdmin,User")]
+        [HttpGet("me/due-vocabularies")]
+        public async Task<IActionResult> GetMyDueVocabularies(
+            [FromQuery] int limit = 10,
+            CancellationToken cancellationToken = default)
+        {
+            var userId = User.GetUserId();
+            if (userId == 0) return Unauthorized();
+            if (_srsService is null) return Ok(Array.Empty<object>());
+
+            var clampedLimit = Math.Clamp(limit, 1, 50);
+            var due = await _srsService.GetDueVocabulariesAsync(userId, clampedLimit, cancellationToken);
+            return Ok(due);
         }
 
 

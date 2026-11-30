@@ -1692,6 +1692,9 @@ namespace WordSoul.Infrastructure.PostgreSql.Migrations
                     b.Property<double>("PetXpMultiplier")
                         .HasColumnType("double precision");
 
+                    b.Property<double>("PityCatchBonus")
+                        .HasColumnType("double precision");
+
                     b.Property<DateTime>("StartTime")
                         .HasColumnType("timestamp with time zone");
 
@@ -2569,6 +2572,52 @@ namespace WordSoul.Infrastructure.PostgreSql.Migrations
                     b.HasKey("UserId");
 
                     b.ToTable("PetGrowthMaterialBalances");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.PetGrowthMaterialLedgerEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("BalanceAfter")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("BalanceBefore")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DeltaAmount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ReasonCode")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("ReferenceEventId")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("SourceModule")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SourceModule", "ReferenceEventId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "CreatedAtUtc");
+
+                    b.ToTable("PetGrowthMaterialLedgerEntries");
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.PetImageAsset", b =>
@@ -3911,6 +3960,32 @@ namespace WordSoul.Infrastructure.PostgreSql.Migrations
                         },
                         new
                         {
+                            Key = "StreakFreezeCostGrowthMaterial",
+                            Category = "GAME_BALANCE",
+                            DataType = "Integer",
+                            Description = "Growth Material required to equip one Streak Freeze charge",
+                            IsLiveEditable = true,
+                            LastUpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            LastUpdatedBy = "System",
+                            MaxValue = 500.0,
+                            MinValue = 5.0,
+                            Value = "30"
+                        },
+                        new
+                        {
+                            Key = "MaxStreakFreezes",
+                            Category = "GAME_BALANCE",
+                            DataType = "Integer",
+                            Description = "Maximum Streak Freeze charges held per user",
+                            IsLiveEditable = true,
+                            LastUpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            LastUpdatedBy = "System",
+                            MaxValue = 5.0,
+                            MinValue = 1.0,
+                            Value = "2"
+                        },
+                        new
+                        {
                             Key = "AllowRegistration",
                             Category = "GENERAL",
                             DataType = "Boolean",
@@ -4203,6 +4278,9 @@ namespace WordSoul.Infrastructure.PostgreSql.Migrations
 
                     b.Property<DateTime?>("SpeakingMutedUntilUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("StreakFreezeCount")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Username")
                         .HasMaxLength(100)
@@ -4584,6 +4662,39 @@ namespace WordSoul.Infrastructure.PostgreSql.Migrations
                         {
                             t.HasCheckConstraint("CK_UserOwnedPets_AssetVersion", "\"AssetVersion\" >= 1");
                         });
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.UserStreakFreezeHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CostGrowthMaterial")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("FrozenVietnamDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "FrozenVietnamDate")
+                        .IsUnique();
+
+                    b.ToTable("UserStreakFreezeHistories");
                 });
 
             modelBuilder.Entity("WordSoul.Domain.Entities.UserVocabularyProgress", b =>
@@ -5637,6 +5748,15 @@ namespace WordSoul.Infrastructure.PostgreSql.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("WordSoul.Domain.Entities.PetGrowthMaterialLedgerEntry", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("WordSoul.Domain.Entities.PetImageAsset", b =>
                 {
                     b.HasOne("WordSoul.Domain.Entities.Pet", "Pet")
@@ -5902,6 +6022,17 @@ namespace WordSoul.Infrastructure.PostgreSql.Migrations
                         .IsRequired();
 
                     b.Navigation("Pet");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("WordSoul.Domain.Entities.UserStreakFreezeHistory", b =>
+                {
+                    b.HasOne("WordSoul.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("User");
                 });

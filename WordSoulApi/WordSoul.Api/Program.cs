@@ -21,6 +21,7 @@ using WordSoul.Application.Configuration;
 using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Repositories;
 using WordSoul.Application.Interfaces.Services;
+using WordSoul.Application.Policies;
 using WordSoul.Application.Learning.QuestionFlow;
 using WordSoul.Application.Learning.InitialRecall;
 using WordSoul.Application.Services;
@@ -328,6 +329,8 @@ builder.Services.AddSingleton<IPronunciationMemoryImpactPolicy, PronunciationMem
 builder.Services.AddSingleton<ReviewQueueHandoffPolicy>();
 builder.Services.AddSingleton<ReviewScheduleSignalPolicy>();
 builder.Services.AddSingleton<SrsPolicyRecoveryPolicy>();
+builder.Services.AddSingleton<SrsSpeakingChannelGuardPolicy>();
+builder.Services.AddSingleton<PetEffortCompensationPolicy>();
 builder.Services.AddScoped<IVocabularyReviewHistoryRepository, VocabularyReviewHistoryRepository>();
 
 //Background Service

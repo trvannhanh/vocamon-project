@@ -1,5 +1,13 @@
 
-import type { ActivityLogDto, LeaderBoardDto, UserDto, UserProgressDto, UserVocabularySetDto } from "../types/UserDto";
+import type {
+  ActivityLogDto,
+  LeaderBoardDto,
+  PurchaseStreakFreezeResultDto,
+  UserDto,
+  UserProgressDto,
+  UserVocabularySetDto,
+  VocabularyDueDto,
+} from "../types/UserDto";
 import api, { authApi, endpoints } from "./api";
 
 export const getUserProgress= async (): Promise<UserProgressDto> => {
@@ -67,6 +75,18 @@ export const getLeaderBoard = async (topXP?: boolean, topAP?:boolean, pageNumber
 
 export const consumeHint = async (): Promise<{ message: string }> => {
   const response = await authApi.post<{ message: string }>(endpoints.consumeHint);
+  return response.data;
+};
+
+export const getMyDueVocabularies = async (limit = 10): Promise<VocabularyDueDto[]> => {
+  const response = await authApi.get<VocabularyDueDto[]>(endpoints.myDueVocabularies, {
+    params: { limit },
+  });
+  return response.data;
+};
+
+export const purchaseStreakFreeze = async (): Promise<PurchaseStreakFreezeResultDto> => {
+  const response = await authApi.post<PurchaseStreakFreezeResultDto>(endpoints.purchaseStreakFreeze);
   return response.data;
 };
 

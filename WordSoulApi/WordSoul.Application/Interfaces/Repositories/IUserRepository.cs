@@ -28,6 +28,21 @@ namespace WordSoul.Application.Interfaces.Repositories
             CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// Lấy thông tin người dùng theo Id (tracked cho cập nhật trong transaction).
+        /// </summary>
+        Task<User?> GetTrackedUserByIdAsync(
+            int id,
+            CancellationToken cancellationToken = default);
+
+        Task<List<UserStreakFreezeHistory>> GetStreakFreezeHistoriesAsync(
+            int userId,
+            CancellationToken cancellationToken = default);
+
+        Task AddStreakFreezeHistoryAsync(
+            UserStreakFreezeHistory history,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Lấy thông tin người dùng kèm đầy đủ các quan hệ (pets, progress...).
         /// Sử dụng SplitQuery để tối ưu hiệu suất khi dữ liệu lớn.
         /// </summary>

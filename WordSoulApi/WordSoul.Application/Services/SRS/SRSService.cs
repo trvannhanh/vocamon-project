@@ -21,6 +21,7 @@ namespace WordSoul.Application.Services.SRS
         private readonly SrsPolicyRecoveryPolicy _recoveryPolicy;
         private readonly IUserAchievementService? _achievementService;
         private readonly FsrsAlgorithm _fsrsAlgorithm;
+        private readonly SrsSpeakingChannelGuardPolicy _channelGuardPolicy;
 
         public SRSService(
             IUnitOfWork uow,
@@ -30,7 +31,8 @@ namespace WordSoul.Application.Services.SRS
             ISrsAlgorithmSettingsProvider settingsProvider,
             SrsPolicyRecoveryPolicy? recoveryPolicy = null,
             IUserAchievementService? achievementService = null,
-            FsrsAlgorithm? fsrsAlgorithm = null)
+            FsrsAlgorithm? fsrsAlgorithm = null,
+            SrsSpeakingChannelGuardPolicy? channelGuardPolicy = null)
         {
             _uow = uow;
             _algorithm = algorithm;
@@ -40,12 +42,21 @@ namespace WordSoul.Application.Services.SRS
             _recoveryPolicy = recoveryPolicy ?? new SrsPolicyRecoveryPolicy();
             _achievementService = achievementService;
             _fsrsAlgorithm = fsrsAlgorithm ?? new FsrsAlgorithm();
+            _channelGuardPolicy = channelGuardPolicy ?? new SrsSpeakingChannelGuardPolicy();
         }
+
+        public Task<SRSUpdateResult> UpdateAfterReviewAsync(
+            int userId,
+            int vocabularyId,
+            int grade,
+            CancellationToken ct = default) =>
+            UpdateAfterReviewAsync(userId, vocabularyId, grade, recallQuestionType: null, ct);
 
         public async Task<SRSUpdateResult> UpdateAfterReviewAsync(
             int userId,
             int vocabularyId,
             int grade,
+            QuestionType? recallQuestionType,
             CancellationToken ct = default)
         {
             var progress = await _uow.UserVocabularyProgress
@@ -81,6 +92,13 @@ namespace WordSoul.Application.Services.SRS
                 now,
                 settings);
 
+            var speakingGuard = _channelGuardPolicy.Evaluate(
+                progress,
+                grade,
+                recallQuestionType,
+                now,
+                settings);
+
             FsrsShadowResult? fsrsShadow = null;
             if (settings.FsrsShadowEnabled)
             {
@@ -97,10 +115,26 @@ namespace WordSoul.Application.Services.SRS
                 progress.Retrievability = fsrsShadow.PredictedRetrievability;
             }
 
-            progress.EasinessFactor = srsResult.NewEaseFactor;
-            progress.Interval = srsResult.NewInterval;
-            progress.Repetition = srsResult.NewRepetition;
-            progress.NextReviewTime = srsResult.NextReviewDate;
+            var effectiveEf = speakingGuard.Applied
+                ? speakingGuard.EffectiveEaseFactor
+                : srsResult.NewEaseFactor;
+            var effectiveInterval = speakingGuard.Applied
+                ? speakingGuard.EffectiveIntervalDays
+                : srsResult.NewInterval;
+            var effectiveRepetition = speakingGuard.Applied
+                ? speakingGuard.EffectiveRepetition
+                : srsResult.NewRepetition;
+            var effectiveNextReview = speakingGuard.Applied
+                ? speakingGuard.NextReviewUtc
+                : srsResult.NextReviewDate;
+            var effectiveMemoryState = speakingGuard.Applied
+                ? speakingGuard.EffectiveMemoryState
+                : srsResult.MemoryState;
+
+            progress.EasinessFactor = effectiveEf;
+            progress.Interval = effectiveInterval;
+            progress.Repetition = effectiveRepetition;
+            progress.NextReviewTime = effectiveNextReview;
             progress.LastGrade = grade;
             progress.LastUpdated = now;
             progress.LastReviewedAt = now;
@@ -109,7 +143,7 @@ namespace WordSoul.Application.Services.SRS
             progress.RetentionScore = retentionScore;
 
             var isNewlyMastered = false;
-            if (srsResult.MemoryState == "Mastered" && progress.MasteredAt == null)
+            if (effectiveMemoryState == "Mastered" && progress.MasteredAt == null)
             {
                 progress.MasteredAt = now;
                 isNewlyMastered = true;
@@ -118,7 +152,17 @@ namespace WordSoul.Application.Services.SRS
                     userId, vocabularyId);
             }
 
-            progress.MemoryState = srsResult.MemoryState;
+            if (speakingGuard.Applied)
+            {
+                _logger.LogInformation(
+                    "Speaking channel guard ({PolicyVersion}) preserved Mastered state for User {UserId}, Vocab {VocabId}, NextReview={NextReview}",
+                    SrsSpeakingChannelGuardPolicy.PolicyVersion,
+                    userId,
+                    vocabularyId,
+                    effectiveNextReview);
+            }
+
+            progress.MemoryState = effectiveMemoryState;
 
             if (progress.FirstLearnedAt == null)
             {
@@ -140,12 +184,12 @@ namespace WordSoul.Application.Services.SRS
             {
                 Success = true,
                 PolicyVersion = settings.PolicyVersion,
-                NewEaseFactor = srsResult.NewEaseFactor,
-                NewInterval = srsResult.NewInterval,
-                NextReviewDate = srsResult.NextReviewDate,
-                MemoryState = srsResult.MemoryState,
+                NewEaseFactor = effectiveEf,
+                NewInterval = effectiveInterval,
+                NextReviewDate = effectiveNextReview,
+                MemoryState = effectiveMemoryState,
                 RetentionScore = retentionScore,
-                Message = GetEncouragingMessage(grade, srsResult.MemoryState),
+                Message = GetEncouragingMessage(grade, effectiveMemoryState),
                 OldEaseFactor = oldEF,
                 OldInterval = oldInterval,
                 OldRepetition = oldRep,
@@ -211,6 +255,8 @@ namespace WordSoul.Application.Services.SRS
                 {
                     VocabularyId = item.Progress.VocabularyId,
                     Word = item.Progress.Vocabulary?.Word,
+                    Meaning = item.Progress.Vocabulary?.Meaning,
+                    MemoryState = item.Progress.MemoryState,
                     NextReviewDate = item.Progress.NextReviewTime,
                     Repetition = item.Progress.Repetition,
                     RetentionScore = item.RetentionScore,

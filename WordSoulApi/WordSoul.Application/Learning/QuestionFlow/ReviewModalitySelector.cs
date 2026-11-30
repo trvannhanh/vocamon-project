@@ -22,18 +22,18 @@ public sealed class ReviewModalitySelector
         var repetition = progress?.Repetition ?? 0;
         var interval = progress?.Interval ?? 0;
         var hasAudio = !string.IsNullOrWhiteSpace(vocabulary.PronunciationUrl);
-        var hasContextSentence = !string.IsNullOrWhiteSpace(vocabulary.Description)
-            && !string.IsNullOrWhiteSpace(vocabulary.Word)
-            && vocabulary.Description.Contains(vocabulary.Word, StringComparison.OrdinalIgnoreCase);
+        var hasContextSentence = ContextSentenceResolver.ResolvePromptSource(vocabulary) is not null;
 
         var textFallback = hasContextSentence
             ? (QuestionType.FillInBlank, QuestionVariant.FillInContext)
             : (QuestionType.FillInBlank, QuestionVariant.WordFromMeaning);
 
-        // Mature / Mastered tier: prioritize Speaking, fallback to Listening, then FillInBlank
+        // Mature / Mastered tier: prioritize Speaking, but step down 1 tier if the previous recall lapsed
+        // to avoid repeatedly penalizing microphone/pronunciation difficulties.
         if (interval >= masteredIntervalDays && repetition >= 3)
         {
-            if (speakingAvailable)
+            var previousRecallFailed = progress is { LastGrade: < 3 } && progress.InitialRecallCount > 0;
+            if (speakingAvailable && !previousRecallFailed)
                 return (QuestionType.Speaking, QuestionVariant.SpeakWord);
             if (listeningAvailable && hasAudio)
                 return (QuestionType.Listening, QuestionVariant.ListenAndType);

@@ -28,6 +28,21 @@ namespace WordSoul.Application.Interfaces.Repositories
         Task<int> GetDailyGrowthMaterialIssuedAsync(int userId, DateTime dayStartUtc, CancellationToken cancellationToken = default);
         Task<PetGrowthMaterialBalance?> GetGrowthMaterialBalanceAsync(int userId, CancellationToken cancellationToken = default);
         Task AddGrowthMaterialBalanceAsync(PetGrowthMaterialBalance balance, CancellationToken cancellationToken = default);
+        Task<PetGrowthMaterialLedgerEntry?> GetGrowthMaterialLedgerAsync(
+            string sourceModule,
+            string referenceEventId,
+            CancellationToken cancellationToken = default);
+        Task AddGrowthMaterialLedgerAsync(
+            PetGrowthMaterialLedgerEntry entry,
+            CancellationToken cancellationToken = default);
+        Task<int> GetDailyPositiveGrowthMaterialLedgerAsync(
+            int userId,
+            DateTime dayStartUtc,
+            CancellationToken cancellationToken = default);
+        Task<int> GetConsecutiveFailedCatchCountAsync(
+            int userId,
+            int petId,
+            CancellationToken cancellationToken = default);
         Task<PetExperienceLedgerEntry?> GetExperienceLedgerAsync(
             string sourceModule,
             string referenceEventId,

@@ -22,6 +22,11 @@ namespace WordSoul.Application.DTOs.User
         public int HintBalance { get; set; }
         public int StreakDays { get; set; }
         public bool IsStreakAtRiskToday { get; set; }
+        public int StreakFreezeCount { get; set; }
+        public int MaxStreakFreezes { get; set; }
+        public int GrowthMaterialBalance { get; set; }
+        public int StreakFreezeCostGrowthMaterial { get; set; }
+        public bool WasStreakProtectedYesterday { get; set; }
         public int PetCount { get; set; }
         public int? PetActiveId { get; set; }
         public string? AvatarUrl { get; set; }
@@ -47,5 +52,9 @@ namespace WordSoul.Application.DTOs.User
         public string Token { get; set; } = string.Empty;
     }
 
-
+    public sealed record PurchaseStreakFreezeResultDto(
+        int StreakFreezeCount,
+        int MaxStreakFreezes,
+        int GrowthMaterialBalance,
+        int CostGrowthMaterial);
 }

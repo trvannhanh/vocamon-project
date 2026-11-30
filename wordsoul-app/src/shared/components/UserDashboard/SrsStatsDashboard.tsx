@@ -60,6 +60,8 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
   const memoryStateStats = progress.memoryStateStats || [];
   const weeklyActivities = progress.weeklyActivities || [];
   const retentionRate = progress.retentionRate ?? 0;
+  const averageEstimatedRetrievability =
+    progress.averageEstimatedRetrievability ?? retentionRate;
   const averageRecallSpeed = progress.averageRecallSpeed ?? 0;
 
   // Hỗ trợ hạ cấp mượt mà (Graceful Degradation): Nếu chưa thể lấy được dữ liệu SRS nâng cao
@@ -211,7 +213,41 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
         </div>
 
         {/* Cognitive Metric Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-1 gap-3">
+        <div className="grid grid-cols-1 gap-3">
+          {/* Memory Freshness (FSRS Estimated Retrievability) card */}
+          <div
+            className="p-3 border"
+            style={{
+              backgroundColor: 'var(--ws-paper-alt)',
+              borderColor: 'var(--ws-border-soft)',
+            }}
+          >
+            <span className="font-pixel text-xs font-bold block uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
+              {t('srs.freshness_label')}
+            </span>
+            <div className="flex items-baseline gap-2 mt-1">
+              <span
+                className="font-mono text-lg font-bold"
+                style={{
+                  color:
+                    averageEstimatedRetrievability >= 85
+                      ? 'var(--ws-emerald)'
+                      : averageEstimatedRetrievability >= 65
+                        ? 'var(--ws-amber)'
+                        : 'var(--ws-crimson)',
+                }}
+              >
+                {averageEstimatedRetrievability}%
+              </span>
+              <span className="font-mono text-xs" style={{ color: 'var(--ws-ink-muted)' }}>FSRS R(t)</span>
+            </div>
+            <p className="font-sans text-xs sm:text-sm mt-1 leading-snug" style={{ color: 'var(--ws-ink-muted)' }}>
+              {averageEstimatedRetrievability >= 80
+                ? t('srs.freshness_good')
+                : t('srs.freshness_need_review')}
+            </p>
+          </div>
+
           {/* Retention score card */}
           <div
             className="p-3 border"

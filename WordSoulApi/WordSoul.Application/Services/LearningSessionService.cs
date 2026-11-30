@@ -156,11 +156,15 @@ namespace WordSoul.Application.Services
                 throw new InvalidOperationException("No pets available in this set");
             }
 
-            var petCatchRate = GetPetCatchRate(rewardSelection.Pet.Rarity);
+            var baseCatchRate = GetPetCatchRate(rewardSelection.Pet.Rarity);
+            var pityCatchBonus = await _userOwnedPetService.GetPityCatchBonusAsync(
+                userId, rewardSelection.Pet.Id, ct);
+            var petCatchRate = Math.Min(1.0, baseCatchRate + pityCatchBonus);
 
             return await CreateSessionAsync(
                 userId, setId, SessionType.Learning, vocabularies,
-                rewardSelection.Pet.Id, petCatchRate, rewardSelection, ct);
+                rewardSelection.Pet.Id, petCatchRate, rewardSelection, ct,
+                pityCatchBonus: pityCatchBonus);
         }
 
         /// <summary>
@@ -586,7 +590,8 @@ namespace WordSoul.Application.Services
             double? catchRate, // Tỷ lệ bắt pet (nếu có)
             PetRewardSelection? rewardSelection,
             CancellationToken ct,
-            IReadOnlyDictionary<int, (QuestionType QuestionType, QuestionVariant Variant)>? initialReviewModalities = null)
+            IReadOnlyDictionary<int, (QuestionType QuestionType, QuestionVariant Variant)>? initialReviewModalities = null,
+            double pityCatchBonus = 0)
         {
             var petBuff = await _petBuffService.GetActivePetBuffAsync(userId, ct);
             var contextCreatedAtUtc = _timeProvider.UtcNow;
@@ -642,6 +647,7 @@ namespace WordSoul.Application.Services
                 PetId = petId,
                 BuffPetId = petBuff?.PetId,
                 CatchRate = catchRate,
+                PityCatchBonus = pityCatchBonus,
                 PetRewardPolicyVersion = rewardSelection?.PolicyVersion,
                 PetRewardConfigVersion = rewardSelection?.ConfigVersion,
                 PetRewardConfigDigest = rewardSelection?.ConfigDigest,
@@ -1070,11 +1076,13 @@ namespace WordSoul.Application.Services
             }
             else if (type == QuestionType.FillInBlank)
             {
-                if (!(flowVersion >= QuestionFlowVersions.ReviewV6 && variant == QuestionVariant.WordFromMeaning) &&
-                    !string.IsNullOrWhiteSpace(vocab.Description) &&
-                    vocab.Description.Contains(word, StringComparison.OrdinalIgnoreCase))
+                if (!(flowVersion >= QuestionFlowVersions.ReviewV6 && variant == QuestionVariant.WordFromMeaning))
                 {
-                    questionPrompt = BuildContextSentence(vocab.Description, word);
+                    var contextSource = ContextSentenceResolver.ResolvePromptSource(vocab);
+                    if (contextSource is not null)
+                    {
+                        questionPrompt = BuildContextSentence(contextSource, word);
+                    }
                 }
             }
 
@@ -1681,16 +1689,19 @@ namespace WordSoul.Application.Services
             }
 
             // Pet reward logic
+            EffortCompensationResultDto? effortCompensation = null;
             if (rewardsAllowed && sessionType == SessionType.Learning && session.PetId.HasValue && session.CatchRate.HasValue)
             {
                 if (!session.VocabularySetId.HasValue) throw new InvalidOperationException("VocabularySetId is required for learning session");
 
+                var effectiveCatchRate = Math.Clamp(
+                    session.CatchRate.Value - session.PetCatchBonus + (double)runtimeCatchBonus,
+                    0.0,
+                    1.0);
                 petGrantResult = await _userOwnedPetService.GrantPetAsync(
                     userId,
                     session.PetId.Value,
-                    Math.Max(
-                        0,
-                        session.CatchRate.Value - session.PetCatchBonus + (double)runtimeCatchBonus),
+                    effectiveCatchRate,
                     "M03",
                     $"learning-session:{session.Id}",
                     ct);
@@ -1709,6 +1720,17 @@ namespace WordSoul.Application.Services
                         : PetService.DefaultPetImageUrl;
                     petRarity = pet.Rarity.ToString();
                     petType = pet.Type.ToString();
+
+                    if (petGrantResult.OutcomeCode == "NOT_GRANTED")
+                    {
+                        effortCompensation = await _userOwnedPetService.GrantEffortCompensationAsync(
+                            userId,
+                            pet.Id,
+                            pet.Rarity,
+                            "M03",
+                            $"learning-session:{session.Id}:effort",
+                            ct);
+                    }
                 }
             }
 
@@ -1759,6 +1781,9 @@ namespace WordSoul.Application.Services
                     PetDuplicateClaimId = petGrantResult?.DuplicateClaimId,
                     PetDuplicatePolicyVersion = petGrantResult?.DuplicatePolicyVersion,
                     PetDuplicateActions = petGrantResult?.DuplicateActions ?? [],
+                    GrowthMaterialEarned = effortCompensation?.MaterialEarned ?? 0,
+                    CurrentGrowthMaterialBalance = effortCompensation?.CurrentMaterialBalance ?? 0,
+                    NextPityCatchBonus = effortCompensation?.NextPityCatchBonus ?? 0,
                     UserPetId = petUpgraded.PetId,
                     UserPetExperience = petUpgraded.Experience,
                     UserPetLevel = petUpgraded.Level,

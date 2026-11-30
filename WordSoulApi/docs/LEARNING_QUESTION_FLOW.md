@@ -1,8 +1,8 @@
-# Luồng Câu hỏi Phiên học & Ôn tập (FlowVersion v1 – v5)
+# Luồng Câu hỏi Phiên học & Ôn tập (FlowVersion v1 – v6)
 
 Tài liệu kỹ thuật tổng hợp kiến trúc và hành vi runtime của **Question Flow Engine** trong phân hệ học từ vựng (`M03`), đối chiếu trực tiếp mã nguồn `WordSoul.Domain`, `WordSoul.Application`, `WordSoul.Api` và `wordsoul-app`.
 
-> **Lưu ý về phân biệt tài liệu**: Thư mục [specs/03-phien-hoc-va-kiem-tra/](./specs/03-phien-hoc-va-kiem-tra/README.md) lưu các bản đặc tả phân tích ban đầu (ví dụ mã khái niệm `FLOW_NEW_v1.0` trong `THIET-KE-PHIEN-BAN-HOA-LUONG-CAU-HOI.md`). Tài liệu này mô tả **hành vi thực thi thực tế** của `LearningSession.FlowVersion` từ `1` đến `5`.
+> **Lưu ý về phân biệt tài liệu**: Thư mục [specs/03-phien-hoc-va-kiem-tra/](./specs/03-phien-hoc-va-kiem-tra/README.md) lưu các bản đặc tả phân tích ban đầu (ví dụ mã khái niệm `FLOW_NEW_v1.0` trong `THIET-KE-PHIEN-BAN-HOA-LUONG-CAU-HOI.md`). Tài liệu này mô tả **hành vi thực thi thực tế** của `LearningSession.FlowVersion` từ `1` đến `6`.
 
 ---
 
@@ -361,8 +361,8 @@ Khi gọi `GET /api/learning-sessions/{sessionId}/questions` ([`QuestionInterlea
 2. **Checklist khi thêm `FlowVersion` mới (`>= 6`)**:
    - Khai báo hằng số mới trong `QuestionFlowVersions` và cập nhật `QuestionFlowVersions.IsVersioned(...)`.
    - Tạo policy mới triển khai `IQuestionFlowPolicy` (hoặc `IAdaptiveFlowPolicy`) và đăng ký trong `QuestionFlowResolver` / `Program.cs`.
-   - Kiểm tra điều kiện tại `InitialRecallRecorder.Capture(...)` nếu thay đổi `FlowVersion` áp dụng cho `SessionType.Review` (hiện đang kiểm tra `session.FlowVersion == QuestionFlowVersions.Current`).
-   - Cập nhật giá trị gán mặc định tại `CreateSessionAsync` (hiện `Learning -> 5`, `Review -> 2`).
+   - Kiểm tra điều kiện tại `InitialRecallRecorder.Capture(...)` nếu thay đổi `FlowVersion` áp dụng cho `SessionType.Review` (hiện chấp nhận `ReviewV6 = 6` và `Current = 2`, với `InitialRecallGradingPolicy` `Version = 3`).
+   - Cập nhật giá trị gán mặc định tại `CreateSessionAsync` (hiện `Learning -> 5`, `Review -> 6`).
 
 ---
 
@@ -383,8 +383,8 @@ Bảng tổng hợp các vấn đề tâm lý học nhận thức ở `v1–v4` 
 
 Các hạng mục cần thiết kế mở rộng schema / hợp đồng M04 trước khi triển khai:
 
-1. **Dynamic Review Modality (`FlowVersion = 6`, `ReviewV6`) — `[Đã triển khai ở LRN-115]`**:
-   - Đã hoàn thành [`ReviewModalitySelector.cs`](../WordSoul.Application/Learning/QuestionFlow/ReviewModalitySelector.cs), [`ReviewV6FlowPolicy.cs`](../WordSoul.Application/Learning/QuestionFlow/ReviewV6FlowPolicy.cs), pin `InitialQuestionType`/`InitialVariant` trên `SessionVocabulary`, mở rộng `InitialRecallGradingPolicy` (`Version = 3`) & `InitialRecallRecorder`, tắt `PronunciationUrl` / retry `NearMiss` ở Stage 0 `Speaking`, và đồng bộ badge Stage 0/2 trên `GameScreen.tsx`.
+1. **Dynamic Review Modality (`FlowVersion = 6`, `ReviewV6`) — `[Đã triển khai ở LRN-115, mở rộng bảo vệ an toàn ở LRN-119]`**:
+   - Đã hoàn thành [`ReviewModalitySelector.cs`](../WordSoul.Application/Learning/QuestionFlow/ReviewModalitySelector.cs), [`ReviewV6FlowPolicy.cs`](../WordSoul.Application/Learning/QuestionFlow/ReviewV6FlowPolicy.cs), [`ContextSentenceResolver.cs`](../WordSoul.Application/Learning/QuestionFlow/ContextSentenceResolver.cs) (ưu tiên `Description` và fallback `ExampleSentence` cho mọi `FillInContext` trong `Learning` lẫn `Review`), pin `InitialQuestionType`/`InitialVariant` trên `SessionVocabulary`, mở rộng `InitialRecallGradingPolicy` (`Version = 3`) & `InitialRecallRecorder`, tự hạ `1` bậc từ `Speaking` sang `Listening`/`FillInBlank` nếu từ `Mastered` vừa rớt Stage 0 (`LastGrade < 3`), tắt `PronunciationUrl` / retry `NearMiss` ở Stage 0 `Speaking`, và đồng bộ badge Stage 0/2 trên `GameScreen.tsx`.
 2. **Variable Context (Đa câu ví dụ luân phiên)**:
    - `Vocabulary` hiện mới lưu 1 `Description` và 1 `ExampleSentence` (`VocabularyVariant` dùng cho biến thể đáp án từ). Cần bổ sung bảng câu ví dụ nhiều ngữ cảnh (2–3 câu/từ) kèm audio TTS cache để chống ghi nhớ vẹt theo ngữ cảnh (*Context-Dependent Memory*).
 3. **Chuyển SM-2 sang FSRS (Free Spaced Repetition Scheduler) — `[Đã hoàn thành Pha 2A ở LRN-118]`**:
