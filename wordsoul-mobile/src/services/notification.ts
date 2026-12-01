@@ -9,11 +9,11 @@ export const fetchNotifications = async (): Promise<NotificationDto[]> => {
 };
 
 export const markAllRead = async (): Promise<void> => {
-  await authApi.put(endpoints.markReadAllNotification);
+  await authApi.patch(endpoints.markReadAllNotification);
 };
 
 export const markRead = async (notificationId: number): Promise<void> => {
-  await authApi.put(endpoints.markReadNotification(notificationId));
+  await authApi.patch(endpoints.markReadNotification(notificationId));
 };
 
 export const deleteNotification = async (

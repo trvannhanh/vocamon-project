@@ -6,7 +6,7 @@ using WordSoul.Application.Interfaces.Services;
 
 namespace WordSoul.Api.Controllers
 {
-    [Route("api/gym")]
+    [Route("api/gyms")]
     [ApiController]
     [Authorize(Roles = "User")]
     public class GymController : ControllerBase
@@ -26,7 +26,7 @@ namespace WordSoul.Api.Controllers
         // GYM INFO ENDPOINTS
         // ══════════════════════════════════════════════════
 
-        // GET: api/gym
+        // GET: api/gyms
         // Lấy danh sách 8 Gym Leader kèm trạng thái tiến trình của user hiện tại
         [HttpGet]
         public async Task<IActionResult> GetAllGyms(CancellationToken ct)
@@ -34,23 +34,11 @@ namespace WordSoul.Api.Controllers
             var userId = User.GetUserId();
             if (userId == 0) return Unauthorized();
 
-            try
-            {
-                var gyms = await _gymLeaderService.GetAllGymsForUserAsync(userId, ct);
-                return Ok(gyms);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(ex.Message);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error fetching gym list for user {UserId}", userId);
-                return StatusCode(500, "Internal server error");
-            }
+            var gyms = await _gymLeaderService.GetAllGymsForUserAsync(userId, ct);
+            return Ok(gyms);
         }
 
-        // GET: api/gym/{gymId}
+        // GET: api/gyms/{gymId}
         // Lấy chi tiết một Gym Leader (kèm điều kiện mở khóa và cooldown)
         [HttpGet("{gymId:int}")]
         public async Task<IActionResult> GetGymDetail(int gymId, CancellationToken ct)
@@ -58,17 +46,9 @@ namespace WordSoul.Api.Controllers
             var userId = User.GetUserId();
             if (userId == 0) return Unauthorized();
 
-            try
-            {
-                var gym = await _gymLeaderService.GetGymDetailAsync(userId, gymId, ct);
-                if (gym == null) return NotFound($"Gym {gymId} not found.");
-                return Ok(gym);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error fetching gym {GymId} for user {UserId}", gymId, userId);
-                return StatusCode(500, "Internal server error");
-            }
+            var gym = await _gymLeaderService.GetGymDetailAsync(userId, gymId, ct);
+            if (gym == null) return NotFound($"Gym {gymId} not found.");
+            return Ok(gym);
         }
 
     }

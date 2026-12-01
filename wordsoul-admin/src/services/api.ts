@@ -43,7 +43,7 @@ export const endpoints = {
   vocabularySetAttachWord: (setId: number, vocabId: number) => `/vocabulary-sets/${setId}/vocabularies/${vocabId}`,
   vocabularySetRemoveWord: (setId: number, vocabId: number) => `/vocabulary-sets/${setId}/vocabularies/${vocabId}`,
   vocabularySetBatchWords: (setId: number) => `/vocabulary-sets/${setId}/vocabularies/batch`,
-  vocabularySetAddWordInSet: (setId: number) => `/vocabularies/${setId}/vocabularies`,
+  vocabularySetAddWordInSet: (setId: number) => `/vocabulary-sets/${setId}/vocabularies`,
   vocabularySetRewardPets: (id: number) => `/vocabulary-sets/${id}/reward-pets`,
   vocabularySetRewardPet: (setId: number, petId: number) => `/vocabulary-sets/${setId}/reward-pets/${petId}`,
   aiPreview: '/vocabulary-sets/ai-preview',
@@ -106,7 +106,7 @@ export const endpoints = {
 
   // Settings — Logs
   adminLogs: '/admin/logs',
-  systemLogs: '/admin/systemlogs',
+  systemLogs: '/admin/system-logs',
 
   // Pets
   pets: '/pets',

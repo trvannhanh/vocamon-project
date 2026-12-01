@@ -56,7 +56,8 @@ public sealed class PronunciationSupportControllersTests
             Purpose = PronunciationSupportPurpose.Troubleshooting, DurationMinutes = 60
         }, CancellationToken.None);
 
-        Assert.IsType<OkObjectResult>(result.Result);
+        var created = Assert.IsType<CreatedResult>(result.Result);
+        Assert.IsType<PronunciationSupportAccessGrantDto>(created.Value);
         service.VerifyAll();
     }
 

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 using WordSoul.Application.DTOs.Item;
@@ -46,17 +46,12 @@ namespace WordSoul.Api.Controllers
         {
             if (createItemDto == null) return BadRequest("Item data is required.");
 
-            try
-            {
-                string? imageUrl = null;
-                if (createItemDto.ImageFile != null && createItemDto.ImageFile.Length > 0)
-                    (imageUrl, _) = await _uploadAssetsService.UploadImageAsync(createItemDto.ImageFile, "items");
+            string? imageUrl = null;
+            if (createItemDto.ImageFile != null && createItemDto.ImageFile.Length > 0)
+                (imageUrl, _) = await _uploadAssetsService.UploadImageAsync(createItemDto.ImageFile, "items");
 
-                var createdItem = await _itemService.CreateItemAsync(createItemDto, imageUrl, ct);
-                return Ok(createdItem);
-            }
-            catch (ArgumentException ex) { return BadRequest(ex.Message); }
-            catch (Exception ex) { return StatusCode(500, new { Message = "Error creating item.", Error = ex.Message }); }
+            var createdItem = await _itemService.CreateItemAsync(createItemDto, imageUrl, ct);
+            return CreatedAtAction(nameof(GetItem), new { id = createdItem.Id }, createdItem);
         }
 
         // POST: api/items/bulk

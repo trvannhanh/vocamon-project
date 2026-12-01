@@ -10,7 +10,7 @@ export const fetchNotifications = async (): Promise<NotificationDto[]> => {
 };
 
 export const markReadAllNotifications = async () => {
-  const response = await authApi.put(endpoints.markReadAllNotification);
+  const response = await authApi.patch(endpoints.markReadAllNotification);
   return response.data;
 };
 
@@ -20,7 +20,7 @@ export const deleteNotification = async (notificationId: number) => {
 };
 
 export const markReadNotifications = async (notificationId: number) => {
-  const response = await authApi.put(endpoints.markReadNotification(notificationId));
+  const response = await authApi.patch(endpoints.markReadNotification(notificationId));
   return response.data;
 };
 

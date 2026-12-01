@@ -13,7 +13,7 @@ describe('PvE REST transport boundary', () => {
 
         await startPveMatch(42);
 
-        expect(api.post).toHaveBeenCalledWith('/arena/42/start');
+        expect(api.post).toHaveBeenCalledWith('/arena/battles/42/start');
     });
 
     it('uses REST lifecycle endpoints for pause and resume', async () => {
@@ -22,8 +22,8 @@ describe('PvE REST transport boundary', () => {
         await pausePveMatch(42);
         await resumePveMatch(42);
 
-        expect(api.post).toHaveBeenNthCalledWith(1, '/arena/42/pause');
-        expect(api.post).toHaveBeenNthCalledWith(2, '/arena/42/resume');
+        expect(api.post).toHaveBeenNthCalledWith(1, '/arena/battles/42/pause');
+        expect(api.post).toHaveBeenNthCalledWith(2, '/arena/battles/42/resume');
     });
 
     it('submits a turn as one REST request and preserves server response', async () => {
@@ -39,7 +39,7 @@ describe('PvE REST transport boundary', () => {
 
         const result = await submitPveAnswer(payload);
 
-        expect(api.post).toHaveBeenCalledWith('/arena/answer', payload);
+        expect(api.post).toHaveBeenCalledWith('/arena/battles/answers', payload);
         expect(result).toBe(serverResult);
     });
 });

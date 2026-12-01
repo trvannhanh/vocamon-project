@@ -166,7 +166,7 @@ namespace WordSoul.Api.Controllers
             }
         }
 
-        [HttpPut("combat-rulesets/{version}/activate")]
+        [HttpPatch("combat-rulesets/{version}/activate")]
         public async Task<IActionResult> ActivateCombatRuleset(string version, CancellationToken ct)
         {
             try

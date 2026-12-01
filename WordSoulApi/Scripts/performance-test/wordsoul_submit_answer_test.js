@@ -106,7 +106,7 @@ export function setup() {
 
     // ── 2. Tạo LearningSession ────────────────────────────────
     const sessionRes = http.post(
-      `${BASE_URL}/api/learning-sessions/${VOCAB_SET_ID}`,
+      `${BASE_URL}/api/vocabulary-sets/${VOCAB_SET_ID}/learning-sessions`,
       null,
       {
         headers: {
@@ -117,7 +117,7 @@ export function setup() {
       }
     );
 
-    if (sessionRes.status !== 200) {
+    if (sessionRes.status !== 200 && sessionRes.status !== 201) {
       console.warn(`[setup] CreateSession FAIL ${username}: HTTP ${sessionRes.status} – ${sessionRes.body?.substring(0, 80)}`);
       vuData.push(null);
       sleep(0.1);

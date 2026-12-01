@@ -44,7 +44,7 @@ export default function SystemLogsPage() {
     setLoading(true);
     try {
       const params = new URLSearchParams({
-        pageIndex: page.toString(),
+        page: page.toString(),
         pageSize: pageSize.toString(),
       });
       if (methodFilter) params.append('method', methodFilter);

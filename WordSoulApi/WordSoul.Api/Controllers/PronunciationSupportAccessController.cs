@@ -19,8 +19,9 @@ public sealed class PronunciationSupportAccessController(IPronunciationHistoryAc
     {
         var userId = User.GetUserId();
         if (userId == 0) return Unauthorized();
-        return Ok(await service.GrantAsync(userId, request.VocabularyId, request.CaseReference,
-            request.Purpose, request.DurationMinutes, ct));
+        var created = await service.GrantAsync(userId, request.VocabularyId, request.CaseReference,
+            request.Purpose, request.DurationMinutes, ct);
+        return Created($"/api/pronunciation-attempts/support-access-grants/{created.GrantId}", created);
     }
 
     [HttpDelete("{grantId:guid}")]

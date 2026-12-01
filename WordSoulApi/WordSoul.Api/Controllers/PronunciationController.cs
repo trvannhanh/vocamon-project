@@ -15,7 +15,7 @@ namespace WordSoulApi.Controllers
 {
     [Route("api/pronunciation-attempts")]
     [ApiController]
-    [EnableCors("AllowLocalhost")]
+    [EnableCors("AllowFrontend")]
     [Authorize(Roles = "User")]
     public class PronunciationController : ControllerBase
     {

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WordSoul.Api.Extensions;
 using WordSoul.Application.DTOs.DailyQuest;
@@ -114,67 +114,35 @@ namespace WordSoul.Api.Controllers
 
         // GET: api/daily-quests
         // Lấy tất cả quest template đang active (Admin)
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         [HttpGet]
         public async Task<ActionResult<List<DailyQuestDto>>> GetActiveQuests(
             CancellationToken ct)
         {
-            try
-            {
-                var quests = await _dailyQuestService.GetActiveQuestsAsync(ct);
-                return Ok(quests);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting active quests");
-                return StatusCode(500, "Internal server error");
-            }
+            var quests = await _dailyQuestService.GetActiveQuestsAsync(ct);
+            return Ok(quests);
         }
 
         // POST: api/daily-quests
         // Tạo quest template mới (Admin)
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         [HttpPost]
         public async Task<ActionResult<DailyQuestDto>> CreateQuest(
             [FromBody] CreateDailyQuestDto createDto,
             CancellationToken ct)
         {
-            try
-            {
-                var quest = await _dailyQuestService.CreateQuestAsync(createDto, ct);
-                return CreatedAtAction(nameof(GetActiveQuests), quest);
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(ex.Message);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error creating daily quest");
-                return StatusCode(500, "Internal server error");
-            }
+            var quest = await _dailyQuestService.CreateQuestAsync(createDto, ct);
+            return CreatedAtAction(nameof(GetActiveQuests), new { id = quest.Id }, quest);
         }
 
         // PATCH: api/daily-quests/{questId}/toggle-active
         // Bật/tắt quest template (Admin)
-        [Authorize(Roles = "Admin")]
-        [HttpPatch("{questId}/toggle-active")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
+        [HttpPatch("{questId:int}/toggle-active")]
         public async Task<IActionResult> ToggleQuestActive(int questId, CancellationToken ct)
         {
-            try
-            {
-                await _dailyQuestService.ToggleQuestActiveAsync(questId, ct);
-                return NoContent();
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(ex.Message);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error toggling quest {QuestId}", questId);
-                return StatusCode(500, "Internal server error");
-            }
+            await _dailyQuestService.ToggleQuestActiveAsync(questId, ct);
+            return NoContent();
         }
     }
 }

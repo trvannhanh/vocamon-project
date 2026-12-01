@@ -101,7 +101,7 @@ public sealed class ApiProblemDetailsTests
     public async Task Middleware_WritesStableConflictForFinalizedMatch()
     {
         var middleware = CreateMiddleware(Environments.Production);
-        var context = CreateHttpContext("/api/arena/answer");
+        var context = CreateHttpContext("/api/arena/battles/answers");
 
         await middleware.InvokeAsync(context, _ => Task.FromException(
             new MatchAlreadyFinalizedException(42, "VICTORY")));

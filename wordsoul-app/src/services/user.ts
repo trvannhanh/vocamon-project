@@ -35,7 +35,7 @@ export const updateUser = async (userId: number, userDto: UserDto): Promise<void
 };
 
 export const assignRoleToUser = async (userId: number, roleName: string): Promise<void> => {
-  await authApi.put(endpoints.userRole(userId), roleName);
+  await authApi.patch(endpoints.userRole(userId), roleName);
 };
 
 export const removeRoleFromUser = async (userId: number, roleName: string): Promise<void> => {
@@ -62,7 +62,7 @@ export const getUserVocabularySets = async (vocabularySetId: number): Promise<Us
 }
 
 export const registerVocabularySet = async (vocabularySetId: number): Promise<UserVocabularySetDto | null> => {
-    const response = await authApi.post<UserVocabularySetDto>(endpoints.vocabularySet(vocabularySetId));
+    const response = await authApi.post<UserVocabularySetDto>(endpoints.userVocabularySets(vocabularySetId));
     return response.data;
 };
 

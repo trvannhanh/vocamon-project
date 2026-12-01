@@ -24,7 +24,7 @@ export interface QueueJoinedDto {
 // ── Room Code flow ────────────────────────────────────────────────────────────
 
 export const createPvpSession = async (selectedPetIds: number[]): Promise<PvpRoomCreatedDto> => {
-    const res = await authApi.post<PvpRoomCreatedDto>('/pvp/create', { selectedPetIds });
+    const res = await authApi.post<PvpRoomCreatedDto>('/pvp/rooms', { selectedPetIds });
     return res.data;
 };
 
@@ -32,7 +32,7 @@ export const joinPvpSession = async (
     roomCode: string,
     selectedPetIds: number[]
 ): Promise<{ sessionId: number }> => {
-    const res = await authApi.post<{ sessionId: number }>('/pvp/join', { roomCode, selectedPetIds });
+    const res = await authApi.post<{ sessionId: number }>('/pvp/rooms/join', { roomCode, selectedPetIds });
     return res.data;
 };
 
@@ -42,7 +42,7 @@ export const joinMatchmakingQueue = async (
     selectedPetIds: number[],
     connectionId: string
 ): Promise<QueueJoinedDto> => {
-    const res = await authApi.post<QueueJoinedDto>('/pvp/queue/join', {
+    const res = await authApi.post<QueueJoinedDto>('/pvp/matchmaking-queue', {
         selectedPetIds,
         connectionId,
     });
@@ -50,13 +50,13 @@ export const joinMatchmakingQueue = async (
 };
 
 export const leaveMatchmakingQueue = async (queueId: string): Promise<void> => {
-    await authApi.delete(`/pvp/queue/leave?queueId=${queueId}`);
+    await authApi.delete(`/pvp/matchmaking-queue/${encodeURIComponent(queueId)}`);
 };
 
 // ── Rating ────────────────────────────────────────────────────────────────────
 
 export const getMyPvpRating = async (): Promise<PvpRatingDto> => {
-    const res = await authApi.get<PvpRatingDto>('/pvp/rating');
+    const res = await authApi.get<PvpRatingDto>('/pvp/ratings/me');
     return res.data;
 };
 
@@ -183,7 +183,7 @@ export const getBattleHistory = async (
     pageSize: number = 20,
     gymLeaderId?: number
 ): Promise<BattleHistoryPageDto> => {
-    let url = `/arena/history?page=${page}&pageSize=${pageSize}`;
+    let url = `/arena/battles?page=${page}&pageSize=${pageSize}`;
     if (type) url += `&type=${type}`;
     if (gymLeaderId) url += `&gymLeaderId=${gymLeaderId}`;
     const res = await authApi.get<BattleHistoryPageDto>(url);
@@ -191,6 +191,6 @@ export const getBattleHistory = async (
 };
 
 export const getBattleHistoryDetail = async (sessionId: number): Promise<BattleHistoryDetailDto> => {
-    const res = await authApi.get<BattleHistoryDetailDto>(`/arena/history/${sessionId}`);
+    const res = await authApi.get<BattleHistoryDetailDto>(`/arena/battles/${sessionId}`);
     return res.data;
 };

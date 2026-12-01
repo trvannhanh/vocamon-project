@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WordSoul.Api.Extensions;
 using WordSoul.Application.DTOs.Notification;
@@ -29,17 +29,17 @@ namespace WordSoul.Api.Controllers
             return Ok(notifications);
         }
 
-        //------------------------------ PUT -----------------------------------
-        //PUT: api/notifications/{notifiationId}/read: Đánh dấu thông báo đã đọc cho thông báo chỉ định
-        [HttpPut("{id}/read")]
+        //------------------------------ PATCH -----------------------------------
+        //PATCH: api/notifications/{id}/read: Đánh dấu thông báo đã đọc cho thông báo chỉ định
+        [HttpPatch("{id:int}/read")]
         public async Task<IActionResult> MarkAsRead(int id)
         {
             await _notificationService.MarkAsReadNotificationAsync(id);
             return NoContent();
         }
 
-        //PUT: api/notifications/read-all: Đánh dấu thông báo đã đọc cho tất cả thông báo của người dùng
-        [HttpPut("read-all")]
+        //PATCH: api/notifications/read-all: Đánh dấu thông báo đã đọc cho tất cả thông báo của người dùng
+        [HttpPatch("read-all")]
         public async Task<IActionResult> MarkAllAsRead()
         {
             var userId = User.GetUserId();
@@ -48,8 +48,8 @@ namespace WordSoul.Api.Controllers
         }
 
         //------------------------------ DELETE -----------------------------------
-        //DELETE: api/notifications/{notificationId}: Xóa thông báo chỉ định của người dùng
-        [HttpDelete("{id}")]
+        //DELETE: api/notifications/{id}: Xóa thông báo chỉ định của người dùng
+        [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeleteNotification(int id)
         {
             var userId = User.GetUserId();

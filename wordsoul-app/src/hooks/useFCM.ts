@@ -19,7 +19,7 @@ export const useFCM = (isAuthenticated: boolean) => {
           if (token) {
             setFcmToken(token);
             // Send token to backend
-            await authApi.put('/users/me/fcm-token', { token });
+            await authApi.patch('/users/me/fcm-token', { token });
           }
         }
       } catch (error) {

@@ -29,13 +29,13 @@ export const endpoints = {
   currentUser: '/users/me',
   user: (userId: number) => `/users/${userId}`,
   userRole: (userId: number) => `/users/${userId}/role`,
-  userProgress: '/users/progress',
+  userProgress: '/users/me/progress',
   leaderBoard: '/users/leaderboard',
   AllUserActivities: '/users/activities',
   userActivities: (userId: number) => `/users/${userId}/activities`,
   consumeHint: '/users/me/hints/consume',
   userVocabularySets: (vocabularySetId: number) =>
-    `/users/vocabulary-sets/${vocabularySetId}`,
+    `/users/me/vocabulary-sets/${vocabularySetId}`,
   userOwnedPet: (userId: number, petId: number) =>
     `/users/${userId}/pets/${petId}`,
 
@@ -53,18 +53,18 @@ export const endpoints = {
     `/vocabulary-sets/${setId}/vocabularies/${vocabId}`,
   vocabularySetMyProgress: (id: number) =>
     `/vocabulary-sets/${id}/my-progress`,
-  vocabularySetUnregister: (id: number) => `/vocabulary-sets/${id}/user`,
+  vocabularySetUnregister: (id: number) => `/users/me/vocabulary-sets/${id}`,
 
   // Vocabulary
   vocabularies: '/vocabularies',
   vocabulary: (vocabularyId: number) => `/vocabularies/${vocabularyId}`,
-  searchVocabularies: '/vocabularies/search',
+  searchVocabularies: '/vocabularies/lookup',
   setVocabulary: (vocabularySetId: number) =>
-    `/vocabularies/${vocabularySetId}/vocabularies`,
+    `/vocabulary-sets/${vocabularySetId}/vocabularies`,
 
   // LearningSession
   reviewSession: '/learning-sessions',
-  learningSession: (vocabSetId: number) => `/learning-sessions/${vocabSetId}`,
+  learningSession: (vocabSetId: number) => `/vocabulary-sets/${vocabSetId}/learning-sessions`,
   quizQuestions: (sessionId: number) =>
     `/learning-sessions/${sessionId}/questions`,
   answerRecord: (sessionId: number) =>
@@ -80,7 +80,7 @@ export const endpoints = {
   pets: '/pets',
   pet: (petId: number) => `/pets/${petId}`,
   petDetail: (petId: number) => `/pets/${petId}/details`,
-  petActive: (petId: number) => `/pets/${petId}/active`,
+  petActive: (petId: number) => `/pets/owned/${petId}/active`,
   petBulk: '/pets/bulk',
   upgradePet: (petId: number) => `/pets/${petId}/upgrade`,
 
@@ -103,14 +103,14 @@ export const endpoints = {
     `/achievements/${achievementId}/claim`,
 
   // Gym Leader & Battle
-  gyms: '/gym',
-  gymDetail: (gymId: number) => `/gym/${gymId}`,
-  startGymBattle: (gymId: number) => `/gym/${gymId}/battle`,
+  gyms: '/gyms',
+  gymDetail: (gymId: number) => `/gyms/${gymId}`,
+  startGymBattle: (gymId: number) => `/gyms/${gymId}/battle`,
   gymBattleQuestion: (battleId: number) =>
-    `/gym/battles/${battleId}/question`,
-  gymBattleAnswer: (battleId: number) => `/gym/battles/${battleId}/answer`,
+    `/gyms/battles/${battleId}/question`,
+  gymBattleAnswer: (battleId: number) => `/gyms/battles/${battleId}/answer`,
   gymBattleComplete: (battleId: number) =>
-    `/gym/battles/${battleId}/complete`,
+    `/gyms/battles/${battleId}/complete`,
 
   // PvP
   pvpHub: '/pvpHub',

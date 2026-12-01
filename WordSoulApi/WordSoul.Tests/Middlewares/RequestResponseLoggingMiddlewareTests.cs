@@ -14,7 +14,7 @@ public sealed class RequestResponseLoggingMiddlewareTests
 {
     [Theory]
     [InlineData("/api/auth/login")]
-    [InlineData("/api/vocabularies/ai-preview")]
+    [InlineData("/api/vocabulary-sets/ai-preview")]
     [InlineData("/api/pronunciation/assess")]
     public async Task CapturesOnlyMetadataAndLeavesBodiesUntouched(string path)
     {

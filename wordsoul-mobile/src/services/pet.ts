@@ -24,7 +24,7 @@ export const fetchPetDetail = async (id: number): Promise<PetDetailDto> => {
 };
 
 export const setActivePet = async (petId: number): Promise<void> => {
-  await authApi.post(endpoints.petActive(petId));
+  await authApi.patch(endpoints.petActive(petId));
 };
 
 export const upgradePet = async (

@@ -6,9 +6,9 @@ using WordSoul.Domain.Entities;
 
 namespace WordSoul.Api.Controllers
 {
-    [Route("api/admin/[controller]")]
+    [Route("api/admin/system-logs")]
     [ApiController]
-    [Authorize(Roles = "Admin, SuperAdmin")]
+    [Authorize(Roles = "Admin,SuperAdmin")]
     public class SystemLogsController : ControllerBase
     {
         private readonly WordSoulDbContext _context;
@@ -20,7 +20,7 @@ namespace WordSoul.Api.Controllers
 
         [HttpGet]
         public async Task<IActionResult> GetSystemLogs(
-            [FromQuery] int pageIndex = 1,
+            [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20,
             [FromQuery] string? method = null,
             [FromQuery] int? statusCode = null)
@@ -41,7 +41,7 @@ namespace WordSoul.Api.Controllers
 
             var logs = await query
                 .OrderByDescending(l => l.Timestamp)
-                .Skip((pageIndex - 1) * pageSize)
+                .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .Select(l => new
                 {
@@ -60,13 +60,13 @@ namespace WordSoul.Api.Controllers
             {
                 Items = logs,
                 TotalItems = totalItems,
-                PageIndex = pageIndex,
+                PageIndex = page,
                 PageSize = pageSize,
                 TotalPages = (int)Math.Ceiling(totalItems / (double)pageSize)
             });
         }
 
-        [HttpGet("{id}")]
+        [HttpGet("{id:int}")]
         public async Task<IActionResult> GetSystemLogDetail(int id)
         {
             var log = await _context.SystemLogs.FindAsync(id);

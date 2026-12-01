@@ -104,7 +104,7 @@ export const deleteVocabularySet = async (id: number): Promise<void> => {
 };
 
 export const publishVocabularySet = async (id: number): Promise<VocabularySetDto> => {
-  const response = await authApi.put<VocabularySetDto>(endpoints.vocabularySetPublish(id));
+  const response = await authApi.patch<VocabularySetDto>(endpoints.vocabularySetPublish(id));
   return response.data;
 };
 
@@ -131,7 +131,7 @@ export const addExistingVocabToSet = async (setId: number, vocabId: number): Pro
 };
 
 export const addNewVocabToSet = async (setId: number, dto: VocabularyPreviewDto): Promise<void> => {
-  await authApi.post(`/vocabulary-sets/${setId}/vocabularies/new`, dto);
+  await authApi.post(`/vocabulary-sets/${setId}/vocabularies/custom`, dto);
 };
 
 export const removeVocabFromSet = async (setId: number, vocabId: number): Promise<void> => {

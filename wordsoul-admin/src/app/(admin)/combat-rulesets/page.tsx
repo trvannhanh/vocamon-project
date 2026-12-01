@@ -144,7 +144,7 @@ export default function CombatRulesetsPage() {
 
   const handleActivate = async (version: string) => {
     try {
-      await authApi.put(endpoints.activateCombatRuleset(version));
+      await authApi.patch(endpoints.activateCombatRuleset(version));
       message.success(`Activated combat ruleset ${version}`);
       await loadVersions();
     } catch (err: unknown) {

@@ -140,7 +140,7 @@ export default function UsersPage() {
   const handleToggleBan = async (u: User) => {
     const newStatus = !u.isActive;
     try {
-      await authApi.put(endpoints.userStatus(u.id), { isActive: newStatus });
+      await authApi.patch(endpoints.userStatus(u.id), { isActive: newStatus });
       message.success(newStatus ? `${u.username} has been unbanned` : `${u.username} has been banned`);
       fetchUsers(currentPage, pageSize, searchText, roleFilter);
     } catch {
@@ -169,7 +169,7 @@ export default function UsersPage() {
   const handleUpdateRole = async (values: { role: string }) => {
     if (!editingUser) return;
     try {
-      await authApi.put(`${endpoints.users}/${editingUser.id}/role`, { roleName: values.role });
+      await authApi.patch(`${endpoints.users}/${editingUser.id}/role`, { roleName: values.role });
       message.success('Role updated');
       setIsRoleModalVisible(false);
       fetchUsers(currentPage, pageSize, searchText, roleFilter);
@@ -201,7 +201,7 @@ export default function UsersPage() {
     let ok = 0;
     for (const u of targets) {
       try {
-        await authApi.put(endpoints.userStatus(u.id), { isActive });
+        await authApi.patch(endpoints.userStatus(u.id), { isActive });
         ok++;
       } catch { /* continue */ }
     }

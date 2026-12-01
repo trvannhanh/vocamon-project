@@ -15,7 +15,7 @@ namespace WordSoulApi.Controllers
 {
     [Route("api/learning-sessions")]
     [ApiController]
-    [EnableCors("AllowLocalhost")]
+    [EnableCors("AllowFrontend")]
     public class LearningSessionController : ControllerBase
     {
         private readonly ILearningSessionService _learningSessionService;
@@ -29,9 +29,9 @@ namespace WordSoulApi.Controllers
 
         //------------------------------ GET / PREVIEW -----------------------------------
 
-        // GET: api/learning-sessions/preview/{vocaSetId} : Xem trước danh sách từ vựng sẽ tạo thành phiên học mới
+        // GET: api/vocabulary-sets/{vocaSetId}/session-preview : Xem trước danh sách từ vựng sẽ tạo thành phiên học mới
         [Authorize(Roles = "User")]
-        [HttpGet("preview/{vocaSetId:int}")]
+        [HttpGet("/api/vocabulary-sets/{vocaSetId:int}/session-preview")]
         public Task<ActionResult<LearningSessionPreviewDto>> GetLearningSessionPreview(
             int vocaSetId,
             CancellationToken ct = default) =>
@@ -40,9 +40,9 @@ namespace WordSoulApi.Controllers
                 userId => _learningSessionService.GetLearningSessionPreviewAsync(userId, vocaSetId, ct),
                 "learning session preview");
 
-        // POST: api/learning-sessions/preview/{vocaSetId}/swap : Đổi 1 từ trong preview bằng 1 từ khác chưa học trong bộ
+        // POST: api/vocabulary-sets/{vocaSetId}/session-preview/swap : Đổi 1 từ trong preview bằng 1 từ khác chưa học trong bộ
         [Authorize(Roles = "User")]
-        [HttpPost("preview/{vocaSetId:int}/swap")]
+        [HttpPost("/api/vocabulary-sets/{vocaSetId:int}/session-preview/swap")]
         public Task<ActionResult<SwapPreviewVocabularyResponseDto>> SwapPreviewVocabulary(
             int vocaSetId,
             [FromBody] SwapPreviewVocabularyRequestDto request,
@@ -55,30 +55,37 @@ namespace WordSoulApi.Controllers
 
         //------------------------------ POST -----------------------------------
 
-        // POST: api/learning-sessions/{vocaSetId} : Tạo một phiên học mới cho người dùng hiện tại dựa trên bộ từ vựng đã chọn
+        // POST: api/vocabulary-sets/{vocaSetId}/learning-sessions : Tạo phiên học mới cho bộ từ vựng (mặc định hoặc chọn từ từ preview)
         [Authorize(Roles = "User")]
-        [HttpPost("{vocaSetId:int}")]
-        public Task<ActionResult<LearningSessionDto>> CreateLearningSession(
+        [HttpPost("/api/vocabulary-sets/{vocaSetId:int}/learning-sessions")]
+        public async Task<ActionResult<LearningSessionDto>> CreateLearningSession(
             int vocaSetId,
-            CancellationToken ct = default) =>
-            ExecuteForSetAsync(
+            CancellationToken ct = default)
+        {
+            CreateLearningSessionRequestDto? request = null;
+            if (HttpContext?.Request != null &&
+                HttpContext.Request.HasJsonContentType() &&
+                (HttpContext.Request.ContentLength is > 0 || HttpContext.Request.Headers.ContainsKey("Transfer-Encoding")))
+            {
+                try
+                {
+                    request = await HttpContext.Request.ReadFromJsonAsync<CreateLearningSessionRequestDto>(ct);
+                }
+                catch (System.Text.Json.JsonException)
+                {
+                    return BadRequest(new { message = "Invalid JSON payload." });
+                }
+            }
+
+            return await ExecuteCreateForSetAsync(
                 vocaSetId,
-                userId => _learningSessionService.CreateLearningSessionAsync(userId, vocaSetId, ct),
+                userId => request?.VocabularyIds is { Count: > 0 }
+                    ? _learningSessionService.CreateLearningSessionAsync(userId, vocaSetId, request, ct)
+                    : _learningSessionService.CreateLearningSessionAsync(userId, vocaSetId, ct),
                 "create learning session");
+        }
 
-        // POST: api/learning-sessions/{vocaSetId}/custom : Tạo phiên học mới theo danh sách VocabularyIds đã chọn từ màn hình preview
-        [Authorize(Roles = "User")]
-        [HttpPost("{vocaSetId:int}/custom")]
-        public Task<ActionResult<LearningSessionDto>> CreateCustomLearningSession(
-            int vocaSetId,
-            [FromBody] CreateLearningSessionRequestDto request,
-            CancellationToken ct = default) =>
-            ExecuteForSetAsync(
-                vocaSetId,
-                userId => _learningSessionService.CreateLearningSessionAsync(userId, vocaSetId, request, ct),
-                "create custom learning session");
-
-        // POST: api/learning-sessions/ : Tạo một phiên học ôn tập mới cho người dùng hiện tại 
+        // POST: api/learning-sessions : Tạo một phiên học ôn tập mới cho người dùng hiện tại 
         [Authorize(Roles = "User")]
         [HttpPost]
         public async Task<ActionResult<LearningSessionDto>> CreateReviewingSession()
@@ -89,17 +96,12 @@ namespace WordSoulApi.Controllers
             try
             {
                 var learningSessionDto = await _learningSessionService.CreateReviewingSessionAsync(userId);
-                return Ok(learningSessionDto);
+                return CreatedAtAction(nameof(GetLearningSession), new { sessionId = learningSessionDto.Id }, learningSessionDto);
             }
             catch (InvalidOperationException ex)
             {
                 _logger.LogWarning(ex, "No unreviewed vocabularies for user {UserId}", userId);
                 return NotFound(ex.Message);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error creating reviewing session for user {UserId}", userId);
-                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -113,36 +115,15 @@ namespace WordSoulApi.Controllers
             // Nếu userId không hợp lệ, trả về lỗi Unauthorized
             if (userId == 0) return Unauthorized();
 
-            // Kiểm tra request hợp lệ
             try
             {
                 var result = await _learningSessionService.SubmitAnswerAsync(userId, sessionId, request);
                 return Ok(result);
             }
-            catch (UnauthorizedAccessException ex)
-            {
-                _logger.LogWarning(ex, "Unauthorized access for user {UserId}, session {SessionId}", userId, sessionId);
-                return Forbid(ex.Message);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                _logger.LogWarning(ex, "Question not found for user {UserId}, session {SessionId}, vocabulary {VocabularyId}", userId, sessionId, request.VocabularyId);
-                return NotFound(ex.Message);
-            }
-            catch (ArgumentException ex)
-            {
-                _logger.LogWarning(ex, "Invalid request data for user {UserId}, session {SessionId}", userId, sessionId);
-                return BadRequest(ex.Message);
-            }
             catch (InvalidOperationException ex)
             {
                 _logger.LogWarning(ex, "Invalid answer state for user {UserId}, session {SessionId}", userId, sessionId);
-                return Conflict(ex.Message);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Internal server error for user {UserId}, session {SessionId}, vocabulary {VocabularyId}", userId, sessionId, request.VocabularyId);
-                return StatusCode(500, "Internal server error");
+                return Conflict(new { message = ex.Message });
             }
         }
 
@@ -188,26 +169,6 @@ namespace WordSoulApi.Controllers
 
                 return Ok(result);
             }
-            catch (UnauthorizedAccessException ex)
-            {
-                _logger.LogWarning(ex, "Unauthorized access for user {UserId}, session {SessionId}", userId, sessionId);
-                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
-            }
-            catch (KeyNotFoundException ex)
-            {
-                _logger.LogWarning(ex, "Question not found for user {UserId}, session {SessionId}, vocabulary {VocabularyId}", userId, sessionId, request.VocabularyId);
-                return NotFound(new { message = ex.Message });
-            }
-            catch (BadRequestException ex)
-            {
-                _logger.LogWarning(ex, "Invalid speaking audio for user {UserId}, session {SessionId}", userId, sessionId);
-                return BadRequest(new { code = ex.Code, message = ex.Message });
-            }
-            catch (ArgumentException ex)
-            {
-                _logger.LogWarning(ex, "Invalid speaking request for user {UserId}, session {SessionId}", userId, sessionId);
-                return BadRequest(new { message = ex.Message });
-            }
             catch (InvalidOperationException ex)
             {
                 _logger.LogWarning(ex, "Invalid speaking state for user {UserId}, session {SessionId}", userId, sessionId);
@@ -223,16 +184,11 @@ namespace WordSoulApi.Controllers
                 _logger.LogWarning(ex, "Speaking provider paused for user {UserId}, session {SessionId}", userId, sessionId);
                 return StatusCode(StatusCodes.Status503ServiceUnavailable, new { code = ex.FailureCode, message = ex.Message });
             }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error grading speaking answer for user {UserId}, session {SessionId}, vocabulary {VocabularyId}", userId, sessionId, request.VocabularyId);
-                return StatusCode(500, "Internal server error");
-            }
         }
 
         // POST: api/learning-sessions/{sessionId}/learning-completion : Hoàn thành phiên học (cập nhật trạng thái LearningSession, cấp phần thưởng)
         [Authorize(Roles = "User")]
-        [HttpPost("{sessionId}/learning-completion")]
+        [HttpPost("{sessionId:int}/learning-completion")]
         public async Task<ActionResult<CompleteLearningSessionResponseDto>> CompleteLearningSession(int sessionId)
         {
             var userId = User.GetUserId();
@@ -243,26 +199,16 @@ namespace WordSoulApi.Controllers
                 var response = await _learningSessionService.CompleteSessionAsync(userId, sessionId, SessionType.Learning);
                 return Ok(response);
             }
-            catch (UnauthorizedAccessException ex)
-            {
-                _logger.LogWarning(ex, "User {UserId} does not have access to session {SessionId}", userId, sessionId);
-                return Unauthorized(ex.Message);
-            }
             catch (InvalidOperationException ex)
             {
                 _logger.LogWarning(ex, "Error completing learning session for user {UserId}, session {SessionId}", userId, sessionId);
-                return BadRequest(ex.Message);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error completing learning session for user {UserId}, session {SessionId}", userId, sessionId);
-                return StatusCode(500, "Internal server error");
+                return BadRequest(new { message = ex.Message });
             }
         }
 
         // POST: api/learning-sessions/{sessionId}/review-completion : Hoàn thành phiên ôn tập (cập nhật trạng thái LearningSession, cấp phần thưởng)
         [Authorize(Roles = "User")]
-        [HttpPost("{sessionId}/review-completion")]
+        [HttpPost("{sessionId:int}/review-completion")]
         public async Task<ActionResult<CompleteReviewingSessionResponseDto>> CompleteReviewingSession(int sessionId)
         {
             var userId = User.GetUserId();
@@ -273,20 +219,10 @@ namespace WordSoulApi.Controllers
                 var response = await _learningSessionService.CompleteSessionAsync(userId, sessionId, SessionType.Review);
                 return Ok(response);
             }
-            catch (UnauthorizedAccessException ex)
-            {
-                _logger.LogWarning(ex, "User {UserId} does not have access to session {SessionId}", userId, sessionId);
-                return Unauthorized(ex.Message);
-            }
             catch (InvalidOperationException ex)
             {
                 _logger.LogWarning(ex, "Error completing reviewing session for user {UserId}, session {SessionId}", userId, sessionId);
-                return BadRequest(ex.Message);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error completing reviewing session for user {UserId}, session {SessionId}", userId, sessionId);
-                return StatusCode(500, "Internal server error");
+                return BadRequest(new { message = ex.Message });
             }
         }
 
@@ -302,64 +238,20 @@ namespace WordSoulApi.Controllers
             var userId = User.GetUserId();
             if (userId == 0) return Unauthorized();
 
-            try
-            {
-                var session = await _learningSessionService.GetLearningSessionByIdAsync(userId, sessionId, ct);
-                return Ok(session);
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                _logger.LogWarning(ex, "User {UserId} does not have access to session {SessionId}", userId, sessionId);
-                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
-            }
-            catch (KeyNotFoundException ex)
-            {
-                _logger.LogWarning(ex, "Session {SessionId} was not found", sessionId);
-                return NotFound(new { message = ex.Message });
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error retrieving session {SessionId}", sessionId);
-                return StatusCode(500, "Internal server error");
-            }
+            var session = await _learningSessionService.GetLearningSessionByIdAsync(userId, sessionId, ct);
+            return Ok(session);
         }
 
         // GET: api/learning-sessions/{sessionId}/questions : Lấy danh sách câu hỏi cho phiên học cụ thể
         [Authorize(Roles = "User")]
-        [HttpGet("{sessionId}/questions")]
+        [HttpGet("{sessionId:int}/questions")]
         public async Task<ActionResult<IEnumerable<QuizQuestionDto>>> GetSessionQuestions(int sessionId)
         {
             var userId = User.GetUserId();
             if (userId == 0) return Unauthorized();
 
-            try
-            {
-                var questions = await _learningSessionService.GetSessionQuestionsAsync(userId, sessionId);
-                return Ok(questions);
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                _logger.LogWarning(ex, "User {UserId} does not have access to session {SessionId}", userId, sessionId);
-                return Forbid(ex.Message);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                _logger.LogWarning(ex, "Session {SessionId} was not found", sessionId);
-                return NotFound(ex.Message);
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(ex.Message);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error retrieving questions for session {SessionId}", sessionId);
-                return StatusCode(500, "Internal server error");
-            }
+            var questions = await _learningSessionService.GetSessionQuestionsAsync(userId, sessionId);
+            return Ok(questions);
         }
 
         // POST: api/learning-sessions/{sessionId}/hints/consume : Tiêu thụ gợi ý trong phiên (ưu tiên PetHintShield trước HintBalance)
@@ -409,30 +301,10 @@ namespace WordSoulApi.Controllers
             {
                 return Ok(await action(userId));
             }
-            catch (UnauthorizedAccessException ex)
-            {
-                _logger.LogWarning(ex, "Unauthorized access for user {UserId}, session {SessionId}", userId, sessionId);
-                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
-            }
-            catch (KeyNotFoundException ex)
-            {
-                _logger.LogWarning(ex, "Session {SessionId} was not found", sessionId);
-                return NotFound(new { message = ex.Message });
-            }
-            catch (ArgumentException ex)
-            {
-                _logger.LogWarning(ex, "Invalid request for {ModeLabel} on user {UserId}, session {SessionId}", modeLabel, userId, sessionId);
-                return BadRequest(new { message = ex.Message });
-            }
             catch (InvalidOperationException ex)
             {
                 _logger.LogWarning(ex, "Cannot update {ModeLabel} on user {UserId}, session {SessionId}", modeLabel, userId, sessionId);
                 return Conflict(new { message = ex.Message });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error updating {ModeLabel} for user {UserId}, session {SessionId}", modeLabel, userId, sessionId);
-                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -450,11 +322,6 @@ namespace WordSoulApi.Controllers
             {
                 return Ok(await action(userId));
             }
-            catch (ArgumentException ex)
-            {
-                _logger.LogWarning(ex, "Invalid request during {Operation} for user {UserId} and set {SetId}", errorOperation, userId, vocaSetId);
-                return BadRequest(new { message = ex.Message });
-            }
             catch (InvalidOperationException ex)
             {
                 _logger.LogWarning(ex, "Operation {Operation} blocked for user {UserId} and set {SetId}", errorOperation, userId, vocaSetId);
@@ -462,10 +329,28 @@ namespace WordSoulApi.Controllers
                     return Conflict(new { message = ex.Message });
                 return NotFound(new { message = ex.Message });
             }
-            catch (Exception ex)
+        }
+
+        private async Task<ActionResult<LearningSessionDto>> ExecuteCreateForSetAsync(
+            int vocaSetId,
+            Func<int, Task<LearningSessionDto>> action,
+            string errorOperation)
+        {
+            var userId = User.GetUserId();
+            if (userId == 0) return Unauthorized();
+            if (vocaSetId <= 0) return BadRequest(new { message = "Invalid VocabularySet ID" });
+
+            try
             {
-                _logger.LogError(ex, "Error during {Operation} for user {UserId} and set {SetId}", errorOperation, userId, vocaSetId);
-                return StatusCode(500, "Internal server error");
+                var created = await action(userId);
+                return CreatedAtAction(nameof(GetLearningSession), new { sessionId = created.Id }, created);
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning(ex, "Operation {Operation} blocked for user {UserId} and set {SetId}", errorOperation, userId, vocaSetId);
+                if (ex.Message.Contains("recalled", StringComparison.OrdinalIgnoreCase))
+                    return Conflict(new { message = ex.Message });
+                return NotFound(new { message = ex.Message });
             }
         }
 

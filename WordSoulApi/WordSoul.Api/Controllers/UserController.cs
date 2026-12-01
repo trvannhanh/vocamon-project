@@ -82,7 +82,7 @@ namespace WordSoul.Api.Controllers
 
         // POST: api/users/{userId}/pets/{petId} : Gán pet cho user
         [Authorize(Roles = "Admin,SuperAdmin")]
-        [HttpPost("{userId}/pets/{petId}")]
+        [HttpPost("{userId:int}/pets/{petId:int}")]
         public async Task<IActionResult> AssignPetToUser(int userId, int petId, [FromBody] AssignPetDto assignDto)
         {
             assignDto.UserId = userId;
@@ -138,7 +138,7 @@ namespace WordSoul.Api.Controllers
 
         // GET: api/users/{id} : Lấy người dùng theo ID
         [Authorize(Roles = "Admin,SuperAdmin")]
-        [HttpGet("{id}")]
+        [HttpGet("{id:int}")]
         public async Task<IActionResult> GetUserById(int id)
         {
             var user = await _userService.GetUserByIdAsync(id);
@@ -159,8 +159,9 @@ namespace WordSoul.Api.Controllers
             return Ok(user);
         }
 
-        //GET: api/users/progress: Lấy thông tin tổng hợp của người dùng
-        [HttpGet("progress")]
+        // GET: api/users/me/progress : Lấy thông tin tổng hợp của người dùng hiện tại
+        [Authorize(Roles = "Admin,SuperAdmin,User")]
+        [HttpGet("me/progress")]
         public async Task<IActionResult> GetUserProgress()
         {
             var userId = User.GetUserId();
@@ -189,14 +190,14 @@ namespace WordSoul.Api.Controllers
 
         // GET: api/users/{userId}/activities : Lấy hoạt động của user
         [Authorize(Roles = "Admin,SuperAdmin")]
-        [HttpGet("{userId}/activities")]
+        [HttpGet("{userId:int}/activities")]
         public async Task<IActionResult> GetUserActivities(int userId, int pageNumber = 1, int pageSize = 10)
         {
             var activities = await _activityLogService.GetUserActivityLogsAsync(userId, pageNumber, pageSize);
             return Ok(activities);
         }
 
-        // GET: api/activities : Lấy tất cả hoạt động hệ thống
+        // GET: api/users/activities : Lấy tất cả hoạt động hệ thống
         [Authorize(Roles = "Admin,SuperAdmin")]
         [HttpGet("activities")]
         public async Task<IActionResult> GetAllActivities(string? action = null, DateTime? fromDate = null, int pageNumber = 1, int pageSize = 10)
@@ -206,6 +207,7 @@ namespace WordSoul.Api.Controllers
         }
 
         // GET: api/users/leaderboard : Lấy bảng xếp hạng người dùng
+        [AllowAnonymous]
         [HttpGet("leaderboard")]
         public async Task<IActionResult> GetLeaderBoard(bool? topXP, bool? topAP, int pageNumber = 1, int pageSize = 10)
         {
@@ -213,11 +215,11 @@ namespace WordSoul.Api.Controllers
             return Ok(leaderboard);
         }
 
-        //------------------------------ PUT -----------------------------------
+        //------------------------------ PUT / PATCH -----------------------------------
 
         // PUT: api/users/{id} : Cập nhật người dùng theo ID
         [Authorize(Roles = "Admin,SuperAdmin,User")]
-        [HttpPut("{id}")]
+        [HttpPut("{id:int}")]
         public async Task<IActionResult> UpdateUser(int id, UpdateUserDto userDto, CancellationToken cancellationToken = default)
         {
             if (userDto == null) return BadRequest("User data is required.");
@@ -231,16 +233,9 @@ namespace WordSoul.Api.Controllers
                 return Forbid();
             }
 
-            try
-            {
-                var updatedUser = await _userService.UpdateUserAsync(id, userDto, cancellationToken);
-                if (updatedUser == null) return NotFound();
-                return Ok(updatedUser);
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(new { Message = ex.Message });
-            }
+            var updatedUser = await _userService.UpdateUserAsync(id, userDto, cancellationToken);
+            if (updatedUser == null) return NotFound();
+            return Ok(updatedUser);
         }
 
         // POST: api/users/me/avatar : Tải lên avatar cho người dùng hiện tại
@@ -267,9 +262,9 @@ namespace WordSoul.Api.Controllers
             return Ok(updatedUser);
         }
 
-        // PUT: api/users/{userId}/role : Gán role cho user
+        // PATCH: api/users/{userId}/role : Gán role cho user
         [Authorize(Roles = "Admin,SuperAdmin")]
-        [HttpPut("{userId}/role")]
+        [HttpPatch("{userId:int}/role")]
         public async Task<IActionResult> AssignRoleToUser(int userId, [FromBody] AssignRoleDto assignDto)
         {
             var result = await _userService.AssignRoleToUserAsync(userId, assignDto.RoleName);
@@ -277,9 +272,9 @@ namespace WordSoul.Api.Controllers
             return Ok("Role assigned successfully.");
         }
 
-        // PUT: api/users/{userId}/status : Ban / Unban người dùng
+        // PATCH: api/users/{userId}/status : Ban / Unban người dùng
         [Authorize(Roles = "Admin,SuperAdmin")]
-        [HttpPut("{userId}/status")]
+        [HttpPatch("{userId:int}/status")]
         public async Task<IActionResult> UpdateUserStatus(int userId, [FromBody] UpdateUserStatusDto statusDto)
         {
             var result = await _userService.UpdateUserStatusAsync(userId, statusDto.IsActive);
@@ -287,9 +282,9 @@ namespace WordSoul.Api.Controllers
             return Ok(new { Message = statusDto.IsActive ? "User unbanned successfully." : "User banned successfully." });
         }
 
-        // PUT: api/users/me/fcm-token : Cập nhật FCM Token cho thiết bị
+        // PATCH: api/users/me/fcm-token : Cập nhật FCM Token cho thiết bị
         [Authorize(Roles = "Admin,SuperAdmin,User")]
-        [HttpPut("me/fcm-token")]
+        [HttpPatch("me/fcm-token")]
         public async Task<IActionResult> UpdateFcmToken([FromBody] FcmTokenDto dto)
         {
             var userId = User.GetUserId();
@@ -297,25 +292,24 @@ namespace WordSoul.Api.Controllers
 
             var result = await _userService.UpdateFcmTokenAsync(userId, dto.Token);
             if (!result) return NotFound();
-            return Ok();
+            return NoContent();
         }
 
         //------------------------------ DELETE -----------------------------------
 
         // DELETE: api/users/{id} : Xóa người dùng theo ID
         [Authorize(Roles = "Admin,SuperAdmin")]
-        [HttpDelete("{id}")]
+        [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeleteUser(int id)
         {
             var result = await _userService.DeleteUserAsync(id);
             if (!result) return NotFound();
             return NoContent();
-
         }
 
         // DELETE: api/users/{userId}/pets/{petId} : Xóa gán pet
         [Authorize(Roles = "Admin,SuperAdmin")]
-        [HttpDelete("{userId}/pets/{petId}")]
+        [HttpDelete("{userId:int}/pets/{petId:int}")]
         public async Task<IActionResult> RemovePetFromUser(int userId, int petId)
         {
             var result = await _userOwnedPetService.RemovePetFromUserAsync(userId, petId);
@@ -338,31 +332,54 @@ namespace WordSoul.Api.Controllers
             return Ok(snapshot);
         }
 
+        // GET: api/users/me/vocabulary-sets/{vocabularySetId} : Lấy thông tin đăng ký bộ từ vựng của user hiện tại
         [Authorize(Roles = "Admin,SuperAdmin,User")]
-        [HttpGet("vocabulary-sets/{vocabularySetId}")]
+        [HttpGet("me/vocabulary-sets/{vocabularySetId:int}")]
         public async Task<IActionResult> GetUserVocabularySetProgress(int vocabularySetId)
         {
+            var userId = User.GetUserId();
+            if (userId == 0) return Unauthorized();
+            var progress = await _userVocabularySetService.GetUserVocabularySetAsync(userId, vocabularySetId);
+            if (progress == null) return NotFound("No progress found for the specified vocabulary set.");
+            return Ok(progress);
+        }
+
+        // POST: api/users/me/vocabulary-sets/{vocabularySetId} : Đăng ký bộ từ vựng cho user hiện tại
+        [Authorize(Roles = "User")]
+        [HttpPost("me/vocabulary-sets/{vocabularySetId:int}")]
+        public async Task<IActionResult> EnrollVocabularySet(int vocabularySetId)
+        {
+            if (vocabularySetId <= 0) return BadRequest("Invalid VocabularySet ID");
+
+            var userId = User.GetUserId();
+            if (userId == 0) return Unauthorized();
+
             try
             {
-                var userId = User.GetUserId();
-                if (userId == 0) return Unauthorized();
-                var progress = await _userVocabularySetService.GetUserVocabularySetAsync(userId, vocabularySetId);
-                if (progress == null) return NotFound("No progress found for the specified vocabulary set.");
-                return Ok(progress);
+                await _userVocabularySetService.AddVocabularySetToUserAsync(userId, vocabularySetId);
+                return Created(
+                    $"/api/users/me/vocabulary-sets/{vocabularySetId}",
+                    new { message = "VocabularySet added successfully", userId, vocabularySetId });
             }
-            catch (ArgumentException ex)
+            catch (InvalidOperationException ex)
             {
-                return BadRequest(ex.Message);
+                return Conflict(ex.Message);
             }
-            catch (KeyNotFoundException ex)
-            {
-                return BadRequest(ex.Message);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { Message = "An error occurred while getting the user vocabulary set.", Error = ex.Message });
-            }
+        }
 
+        // DELETE: api/users/me/vocabulary-sets/{vocabularySetId} : Hủy đăng ký bộ từ vựng cho user hiện tại
+        [Authorize(Roles = "User")]
+        [HttpDelete("me/vocabulary-sets/{vocabularySetId:int}")]
+        public async Task<IActionResult> UnenrollVocabularySet(int vocabularySetId)
+        {
+            if (vocabularySetId <= 0) return BadRequest("Invalid VocabularySet ID");
+
+            var userId = User.GetUserId();
+            if (userId == 0) return Unauthorized();
+
+            var removed = await _userVocabularySetService.RemoveVocabularySetFromUserAsync(userId, vocabularySetId);
+            if (!removed) return NotFound("Bạn chưa đăng ký bộ từ vựng này.");
+            return NoContent();
         }
 
 

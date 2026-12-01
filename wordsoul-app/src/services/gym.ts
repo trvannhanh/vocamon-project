@@ -36,7 +36,7 @@ export const setupArenaBattle = async (
   gymLeaderId: number,
   selectedPetIds: number[]
 ): Promise<number> => {
-  const res = await authApi.post<{ sessionId: number }>('/arena/setup', {
+  const res = await authApi.post<{ sessionId: number }>('/arena/battles', {
     gymLeaderId,
     selectedPetIds,
   });

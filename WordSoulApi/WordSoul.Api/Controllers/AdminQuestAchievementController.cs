@@ -35,7 +35,7 @@ namespace WordSoul.Api.Controllers
         public async Task<IActionResult> CreateQuest([FromBody] CreateDailyQuestDto dto)
         {
             var result = await _questService.CreateQuestAsync(dto);
-            return Ok(result);
+            return CreatedAtAction(nameof(GetAllQuests), new { id = result.Id }, result);
         }
 
         [HttpPost("quests/bulk")]
@@ -78,7 +78,7 @@ namespace WordSoul.Api.Controllers
         public async Task<IActionResult> CreateAchievement([FromBody] CreateAchievementDto dto)
         {
             var result = await _achievementService.CreateAchievementAsync(dto);
-            return Ok(result);
+            return CreatedAtAction(nameof(GetAllAchievements), new { id = result.Id }, result);
         }
 
         [HttpPost("achievements/bulk")]

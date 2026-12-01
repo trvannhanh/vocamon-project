@@ -40,7 +40,7 @@ export const createLearningSession = async (
 ): Promise<LearningSessionDto> => {
   if (vocabularyIds && vocabularyIds.length > 0) {
     const response = await authApi.post<LearningSessionDto>(
-      endpoints.learningSessionCustom(id),
+      endpoints.learningSession(id),
       { vocabularyIds }
     );
     return response.data;

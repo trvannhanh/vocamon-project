@@ -9,11 +9,11 @@ namespace WordSoul.Api.Controllers
 {
     /// <summary>
     /// REST API for PvE solo matches; no realtime transport is required.
-    /// Client flow: POST /setup → POST /{sessionId}/start → POST /answer.
+    /// Client flow: POST /api/arena/battles → POST /api/arena/battles/{sessionId}/start → POST /api/arena/battles/answers.
     /// </summary>
     [Authorize]
     [ApiController]
-    [Route("api/arena")]
+    [Route("api/arena/battles")]
     public class ArenaBattleController : ControllerBase
     {
         private readonly IPveMatchService _pve;
@@ -38,7 +38,7 @@ namespace WordSoul.Api.Controllers
         /// Body: { gymLeaderId, selectedPetIds: [id1, id2, id3] }
         /// Response: { sessionId }
         /// </summary>
-        [HttpPost("setup")]
+        [HttpPost]
         public async Task<IActionResult> Setup(
             [FromBody] StartArenaBattleRequestDto dto,
             CancellationToken ct)
@@ -46,7 +46,7 @@ namespace WordSoul.Api.Controllers
             try
             {
                 var sessionId = await _pve.CreateSessionAsync(dto, GetUserId(), ct);
-                return Ok(new { sessionId });
+                return CreatedAtAction(nameof(GetHistoryDetail), new { sessionId }, new { sessionId });
             }
             catch (InvalidOperationException ex)
             {
@@ -67,7 +67,7 @@ namespace WordSoul.Api.Controllers
                 : Ok(result);
         }
 
-        [HttpPost("answer")]
+        [HttpPost("answers")]
         public async Task<IActionResult> SubmitAnswer([FromBody] SubmitRoundAnswerDto dto, CancellationToken ct)
         {
             try
@@ -111,7 +111,7 @@ namespace WordSoul.Api.Controllers
         /// <summary>
         /// Lấy lịch sử thi đấu của người dùng hiện tại (bao gồm Gym Battles và PvP Battles).
         /// </summary>
-        [HttpGet("history")]
+        [HttpGet]
         public async Task<IActionResult> GetHistory([FromQuery] BattleType? type, [FromQuery] int? gymLeaderId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
         {
             var userId = GetUserId();
@@ -122,7 +122,7 @@ namespace WordSoul.Api.Controllers
         /// <summary>
         /// Lấy chi tiết lịch sử một trận đấu.
         /// </summary>
-        [HttpGet("history/{sessionId:int}")]
+        [HttpGet("{sessionId:int}")]
         public async Task<IActionResult> GetHistoryDetail(int sessionId)
         {
             var userId = GetUserId();

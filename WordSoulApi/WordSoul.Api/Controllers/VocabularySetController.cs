@@ -206,120 +206,49 @@ namespace WordSoul.Api.Controllers
             }
         }
 
-        // POST: api/vocabulary-sets/{vocabId} : Thêm bộ từ vựng vào người dùng hiện tại
-        [Authorize(Roles = "User")]
-        [HttpPost("{vocabId}")]
-        public async Task<IActionResult> AddVocabularySet(int vocabId)
-        {
-            if (vocabId <= 0) return BadRequest("Invalid VocabularySet ID");
-
-            var userId = User.GetUserId();
-            if (userId == 0) return Unauthorized();
-
-            try
-            {
-                await _userVocabularySetService.AddVocabularySetToUserAsync(userId, vocabId);
-                _logger.LogInformation("Added VocabularySetTo User: {Id} by user {UserId}", vocabId, userId);
-                return Ok(new { message = "VocabularySet added successfully", userId, vocabId });
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Conflict(ex.Message);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error adding VocabularySet {VocabId} for User {UserId}", vocabId, userId);
-                return StatusCode(500, "Internal server error");
-            }
-        }
-
-        // DELETE: api/vocabulary-sets/{id}/user : Hủy đăng ký bộ từ vựng
-        [Authorize(Roles = "User")]
-        [HttpDelete("{id}/user")]
-        public async Task<IActionResult> UnregisterVocabularySet(int id)
-        {
-            if (id <= 0) return BadRequest("Invalid VocabularySet ID");
-
-            var userId = User.GetUserId();
-            if (userId == 0) return Unauthorized();
-
-            try
-            {
-                var removed = await _userVocabularySetService.RemoveVocabularySetFromUserAsync(userId, id);
-                if (!removed) return NotFound("Bạn chưa đăng ký bộ từ vựng này.");
-                _logger.LogInformation("User {UserId} unregistered VocabularySet {SetId}", userId, id);
-                return Ok(new { message = "Hủy đăng ký thành công." });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error unregistering VocabularySet {SetId} for User {UserId}", id, userId);
-                return StatusCode(500, "Internal server error");
-            }
-        }
-
         //------------------------------ GET -----------------------------------------
 
         // GET: api/vocabulary-sets/{id} : Lấy bộ từ vựng theo ID
-        [HttpGet("{id}")]
+        [AllowAnonymous]
+        [HttpGet("{id:int}")]
         public async Task<ActionResult<VocabularySetDetailDto>> GetVocabularySetById(int id)
         {
             if (id <= 0) return BadRequest("Invalid VocabularySet ID");
 
-            try
-            {
-                var vocabularySet = await _vocabularySetService.GetVocabularySetByIdAsync(id);
-                if (vocabularySet == null) return NotFound();
-                return Ok(vocabularySet);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error retrieving vocabulary set with ID: {Id}", id);
-                return StatusCode(500, "Internal server error");
-            }
+            var vocabularySet = await _vocabularySetService.GetVocabularySetByIdAsync(id);
+            if (vocabularySet == null) return NotFound();
+            return Ok(vocabularySet);
         }
 
         // GET: api/vocabulary-sets/{id}/details : Lấy bộ từ vựng theo ID kèm chi tiết các từ vựng bên trong với phân trang
-        [HttpGet("{id}/details")]
+        [AllowAnonymous]
+        [HttpGet("{id:int}/details")]
         public async Task<ActionResult<VocabularySetFullDetailDto>> GetVocabularySetFullDetails(int id, [FromQuery] int page = 1, [FromQuery] int pageSize = 10)
         {
             if (id <= 0) return BadRequest("Invalid VocabularySet ID");
             if (page < 1 || pageSize < 1) return BadRequest("Invalid pagination parameters");
 
-            try
-            {
-                var vocabularySet = await _setVocabularyService.GetVocabularySetFullDetailsAsync(id, page, pageSize);
-                if (vocabularySet == null) return NotFound();
-                return Ok(vocabularySet);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error retrieving full details for vocabulary set with ID: {Id}", id);
-                return StatusCode(500, "Internal server error");
-            }
+            var vocabularySet = await _setVocabularyService.GetVocabularySetFullDetailsAsync(id, page, pageSize);
+            if (vocabularySet == null) return NotFound();
+            return Ok(vocabularySet);
         }
 
         // GET: api/vocabulary-sets/grouped : Lấy tất cả bộ từ vựng gom nhóm theo chủ đề (giảm N+1 query frontend)
+        [AllowAnonymous]
         [HttpGet("grouped")]
         public async Task<IActionResult> GetGroupedVocabularySets([FromQuery] string? title, [FromQuery] int limitPerTheme = 6)
         {
-            try
-            {
-                int? userId = User.GetUserId(); // Có thể là 0 nếu chưa đăng nhập
-                if (userId == 0) userId = null;
+            int? userId = User.GetUserId(); // Có thể là 0 nếu chưa đăng nhập
+            if (userId == 0) userId = null;
 
-                var results = await _vocabularySetService.GetGroupedVocabularySetsAsync(
-                    title, userId, limitPerTheme);
+            var results = await _vocabularySetService.GetGroupedVocabularySetsAsync(
+                title, userId, limitPerTheme);
 
-                return Ok(results);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error retrieving grouped vocabulary sets");
-                return StatusCode(500, new { Message = "An error occurred while retrieving grouped vocabulary sets.", Error = ex.Message });
-            }
+            return Ok(results);
         }
 
         // GET: api/vocabulary-sets : Tìm kiếm bộ từ vựng với các tiêu chí khác nhau và phân trang
+        [AllowAnonymous]
         [HttpGet]
         public async Task<IActionResult> GetAllVocabularySets(
             string? title,
@@ -332,34 +261,26 @@ namespace WordSoul.Api.Controllers
             int pageNumber = 1,
             int pageSize = 10)
         {
-            try
+            int? userId = User.GetUserId(); // Lấy userId từ JWT, trả về 0 nếu chưa đăng nhập
+
+            // Nếu isOwned được yêu cầu nhưng chưa đăng nhập, trả lỗi
+            if (isOwned.HasValue && userId == 0)
             {
-                int? userId = User.GetUserId(); // Lấy userId từ JWT, trả về 0 nếu chưa đăng nhập
-
-                // Nếu isOwned được yêu cầu nhưng chưa đăng nhập, trả lỗi
-                if (isOwned.HasValue && userId == 0)
-                {
-                    return BadRequest("Cannot filter by ownership without logging in.");
-                }
-
-                bool isAdmin = User.IsInRole("Admin") || User.IsInRole("SuperAdmin");
-                if (isAdmin && !isOwned.HasValue)
-                {
-                    var adminResults = await _vocabularySetService.GetAllVocabularySetsForAdminAsync(
-                        title, theme, difficulty, createdAfter, isPublic, isActive, pageNumber, pageSize, HttpContext.RequestAborted);
-                    return Ok(adminResults);
-                }
-
-                var results = await _vocabularySetService.GetAllVocabularySetsAsync(
-                    title, theme, difficulty, createdAfter, isOwned, userId, pageNumber, pageSize, HttpContext.RequestAborted);
-
-                return Ok(results);
+                return BadRequest("Cannot filter by ownership without logging in.");
             }
-            catch (Exception ex)
+
+            bool isAdmin = User.IsInRole("Admin") || User.IsInRole("SuperAdmin");
+            if (isAdmin && !isOwned.HasValue)
             {
-                _logger.LogError(ex, "Error retrieving vocabulary sets");
-                return StatusCode(500, new { Message = "An error occurred while retrieving vocabulary sets.", Error = ex.Message });
+                var adminResults = await _vocabularySetService.GetAllVocabularySetsForAdminAsync(
+                    title, theme, difficulty, createdAfter, isPublic, isActive, pageNumber, pageSize, HttpContext.RequestAborted);
+                return Ok(adminResults);
             }
+
+            var results = await _vocabularySetService.GetAllVocabularySetsAsync(
+                title, theme, difficulty, createdAfter, isOwned, userId, pageNumber, pageSize, HttpContext.RequestAborted);
+
+            return Ok(results);
         }
 
 
@@ -371,49 +292,34 @@ namespace WordSoul.Api.Controllers
         // Admin/SuperAdmin: không kiểm tra owner
         // User: chỉ cập nhật bộ của chính mình (validate owner trong service)
         [Authorize(Roles = "Admin,SuperAdmin,User")]
-        [HttpPut("{id}")]
+        [HttpPut("{id:int}")]
         public async Task<IActionResult> UpdateVocabularySet(int id, [FromForm] UpdateVocabularySetDto updateDto)
         {
             if (updateDto == null) return BadRequest("Vocabulary set data is required.");
 
-            try
-            {
-                // Admin/SuperAdmin không kiểm tra owner (null), User phải là owner
-                int? requestingUserId = User.IsInRole("Admin") || User.IsInRole("SuperAdmin")
-                    ? null
-                    : User.GetUserId();
+            // Admin/SuperAdmin không kiểm tra owner (null), User phải là owner
+            int? requestingUserId = User.IsInRole("Admin") || User.IsInRole("SuperAdmin")
+                ? null
+                : User.GetUserId();
 
-                string? imageUrl = null;
-                if (updateDto.ImageFile != null && updateDto.ImageFile.Length > 0)
-                {
-                    if (updateDto.ImageFile.Length > 10 * 1024 * 1024)
-                        return BadRequest("Image file size exceeds 10MB.");
-                    if (!updateDto.ImageFile.ContentType.StartsWith("image/"))
-                        return BadRequest("Only image files are allowed.");
-                    (imageUrl, _) = await _uploadAssetsService.UploadImageAsync(updateDto.ImageFile, "vocabulary_sets");
-                }
+            string? imageUrl = null;
+            if (updateDto.ImageFile != null && updateDto.ImageFile.Length > 0)
+            {
+                if (updateDto.ImageFile.Length > 10 * 1024 * 1024)
+                    return BadRequest("Image file size exceeds 10MB.");
+                if (!updateDto.ImageFile.ContentType.StartsWith("image/"))
+                    return BadRequest("Only image files are allowed.");
+                (imageUrl, _) = await _uploadAssetsService.UploadImageAsync(updateDto.ImageFile, "vocabulary_sets");
+            }
 
-                var updatedVocabularySet = await _vocabularySetService.UpdateVocabularySetAsync(id, updateDto, requestingUserId, imageUrl);
-                if (updatedVocabularySet == null) return NotFound();
-                return Ok(updatedVocabularySet);
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                return Forbid();
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(ex.Message);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(ex.Message);
-            }
+            var updatedVocabularySet = await _vocabularySetService.UpdateVocabularySetAsync(id, updateDto, requestingUserId, imageUrl);
+            if (updatedVocabularySet == null) return NotFound();
+            return Ok(updatedVocabularySet);
         }
 
-        // PUT: api/vocabulary-sets/{id}/publish : Chuyển bộ private -> public
+        // PATCH: api/vocabulary-sets/{id}/publish : Chuyển bộ private -> public
         [Authorize(Roles = "User")]
-        [HttpPut("{id}/publish")]
+        [HttpPatch("{id:int}/publish")]
         public async Task<IActionResult> PublishVocabularySet(int id)
         {
             var userId = User.GetUserId();
@@ -424,23 +330,15 @@ namespace WordSoul.Api.Controllers
                 var result = await _vocabularySetService.PublishVocabularySetAsync(id, userId);
                 return Ok(result);
             }
-            catch (UnauthorizedAccessException)
-            {
-                return Forbid();
-            }
             catch (InvalidOperationException ex)
             {
                 return Conflict(ex.Message);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(ex.Message);
             }
         }
 
         // PUT: api/vocabulary-sets/{id}/vocabularies/{vocabId} : Override nghĩa/ví dụ/phát âm từ trong bộ
         [Authorize(Roles = "User")]
-        [HttpPut("{id}/vocabularies/{vocabId}")]
+        [HttpPut("{id:int}/vocabularies/{vocabId:int}")]
         public async Task<IActionResult> UpdateVocabularyInSet(
             int id, int vocabId,
             [FromBody] UpdateVocabularyInSetDto dto)
@@ -450,20 +348,9 @@ namespace WordSoul.Api.Controllers
             var userId = User.GetUserId();
             if (userId == 0) return Unauthorized();
 
-            try
-            {
-                var result = await _setVocabularyService.UpdateVocabularyInSetAsync(id, vocabId, dto, userId);
-                if (result == null) return NotFound("Vocabulary not found in this set.");
-                return Ok(result);
-            }
-            catch (UnauthorizedAccessException)
-            {
-                return Forbid();
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(ex.Message);
-            }
+            var result = await _setVocabularyService.UpdateVocabularyInSetAsync(id, vocabId, dto, userId);
+            if (result == null) return NotFound("Vocabulary not found in this set.");
+            return Ok(result);
         }
 
         //------------------------------ DELETE -----------------------------------------
@@ -472,56 +359,68 @@ namespace WordSoul.Api.Controllers
         // Admin/SuperAdmin: không kiểm tra owner
         // User: chỉ xóa bộ từ vựng của chính mình
         [Authorize(Roles = "Admin,SuperAdmin,User")]
-        [HttpDelete("{id}")]
+        [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeleteVocabularySet(int id)
         {
-            try
-            {
-                int? requestingUserId = User.IsInRole("Admin") || User.IsInRole("SuperAdmin")
-                    ? null
-                    : User.GetUserId();
+            int? requestingUserId = User.IsInRole("Admin") || User.IsInRole("SuperAdmin")
+                ? null
+                : User.GetUserId();
 
-                var result = await _vocabularySetService.DeleteVocabularySetAsync(id, requestingUserId);
-                if (!result) return NotFound();
-                return NoContent();
-            }
-            catch (UnauthorizedAccessException)
-            {
-                return Forbid();
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(ex.Message);
-            }
+            var result = await _vocabularySetService.DeleteVocabularySetAsync(id, requestingUserId);
+            if (!result) return NotFound();
+            return NoContent();
         }
 
         //------------------------------ GET (Progress) -----------------------------------------
 
         // GET: api/vocabulary-sets/{id}/my-progress : Thống kê tiến trình học của user hiện tại
         [Authorize(Roles = "User")]
-        [HttpGet("{id}/my-progress")]
+        [HttpGet("{id:int}/my-progress")]
         public async Task<IActionResult> GetMyProgress(int id)
         {
             var userId = User.GetUserId();
             if (userId == 0) return Unauthorized();
 
-            try
-            {
-                var result = await _setVocabularyService.GetVocabularySetProgressAsync(id, userId);
-                if (result == null)
-                    return NotFound("No progress found for this vocabulary set.");
-                return Ok(result);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error retrieving progress for set {SetId}, user {UserId}", id, userId);
-                return StatusCode(500, "An error occurred while retrieving progress.");
-            }
+            var result = await _setVocabularyService.GetVocabularySetProgressAsync(id, userId);
+            if (result == null)
+                return NotFound("No progress found for this vocabulary set.");
+            return Ok(result);
         }
 
-        // POST: api/vocabulary-sets/{setId}/vocabularies/new : Tạo từ vựng mới + thêm vào bộ (owner hoặc admin)
+        // GET: api/vocabulary-sets/{setId}/vocabularies : Lấy danh sách từ vựng trong bộ từ vựng
         [Authorize(Roles = "Admin,SuperAdmin,User")]
-        [HttpPost("{setId}/vocabularies/new")]
+        [HttpGet("{setId:int}/vocabularies")]
+        public async Task<IActionResult> GetVocabulariesInSet(int setId, int pageNumber = 1, int pageSize = 10)
+        {
+            if (pageNumber < 1 || pageSize < 1) return BadRequest("Invalid pagination parameters.");
+
+            var result = await _setVocabularyService.GetVocabulariesInSetAsync(setId, pageNumber, pageSize);
+            return Ok(result);
+        }
+
+        // POST: api/vocabulary-sets/{setId}/vocabularies : Tạo từ vựng mới (multipart/form-data) và gắn vào bộ (Admin)
+        [Authorize(Roles = "Admin,SuperAdmin")]
+        [HttpPost("{setId:int}/vocabularies")]
+        public async Task<IActionResult> AddVocabularyToSet(int setId, [FromForm] CreateVocabularyInSetDto vocabularyDto)
+        {
+            if (vocabularyDto == null)
+                return BadRequest("Vocabulary data is required.");
+
+            string? imageUrl = null;
+            if (vocabularyDto.ImageFile != null && vocabularyDto.ImageFile.Length > 0)
+            {
+                (imageUrl, _) = await _uploadAssetsService.UploadImageAsync(vocabularyDto.ImageFile, "vocabularies");
+            }
+
+            var createdVocabulary = await _setVocabularyService.AddVocabularyToSetAsync(setId, vocabularyDto, imageUrl);
+            if (createdVocabulary == null) return NotFound("Vocabulary set not found.");
+
+            return CreatedAtAction(nameof(GetVocabulariesInSet), new { setId }, createdVocabulary);
+        }
+
+        // POST: api/vocabulary-sets/{setId}/vocabularies/custom : Tạo từ vựng mới (JSON preview) + thêm vào bộ (owner hoặc admin)
+        [Authorize(Roles = "Admin,SuperAdmin,User")]
+        [HttpPost("{setId:int}/vocabularies/custom")]
         public async Task<IActionResult> AddNewVocabularyToSet(int setId, [FromBody] VocabularyPreviewDto dto)
         {
             if (dto == null || string.IsNullOrWhiteSpace(dto.Word))
@@ -530,25 +429,14 @@ namespace WordSoul.Api.Controllers
             var userId = User.GetUserId();
             if (userId == 0) return Unauthorized();
 
-            try
-            {
-                bool bypassOwnerCheck = User.IsInRole("Admin") || User.IsInRole("SuperAdmin");
-                var result = await _vocabularySetService.AddNewVocabularyToSetAsync(setId, dto, userId, bypassOwnerCheck, HttpContext.RequestAborted);
-                return CreatedAtAction(nameof(GetVocabularySetById), new { id = setId }, result);
-            }
-            catch (UnauthorizedAccessException) { return Forbid(); }
-            catch (KeyNotFoundException ex) { return NotFound(ex.Message); }
-            catch (ArgumentException ex) { return BadRequest(ex.Message); }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error adding new vocab to set {SetId}", setId);
-                return StatusCode(500, ex.Message);
-            }
+            bool bypassOwnerCheck = User.IsInRole("Admin") || User.IsInRole("SuperAdmin");
+            var result = await _vocabularySetService.AddNewVocabularyToSetAsync(setId, dto, userId, bypassOwnerCheck, HttpContext.RequestAborted);
+            return CreatedAtAction(nameof(GetVocabularySetById), new { id = setId }, result);
         }
 
         // PATCH: api/vocabulary-sets/{setId}/vocabularies/{vocabId}/core : Cập nhật core fields của từ vựng (owner only, custom vocab only)
         [Authorize(Roles = "Admin,SuperAdmin,User")]
-        [HttpPatch("{setId}/vocabularies/{vocabId}/core")]
+        [HttpPatch("{setId:int}/vocabularies/{vocabId:int}/core")]
         public async Task<IActionResult> UpdateVocabularyCore(int setId, int vocabId, [FromForm] UpdateVocabularyCoreDto dto, IFormFile? imageFile)
         {
             if (dto == null) return BadRequest("Dữ liệu không hợp lệ.");
@@ -556,31 +444,19 @@ namespace WordSoul.Api.Controllers
             var userId = User.GetUserId();
             if (userId == 0) return Unauthorized();
 
-            try
+            if (imageFile != null && imageFile.Length > 0)
             {
-                // Upload ảnh lên Cloudinary nếu có
-                if (imageFile != null && imageFile.Length > 0)
-                {
-                    var (uploadedUrl, _) = await _uploadAssetsService.UploadImageAsync(imageFile, "vocabularies");
-                    dto.ImageUrl = uploadedUrl;
-                }
+                var (uploadedUrl, _) = await _uploadAssetsService.UploadImageAsync(imageFile, "vocabularies");
+                dto.ImageUrl = uploadedUrl;
+            }
 
-                var result = await _vocabularySetService.UpdateVocabularyCoreAsync(setId, vocabId, dto, userId);
-                return Ok(result);
-            }
-            catch (UnauthorizedAccessException) { return Forbid(); }
-            catch (KeyNotFoundException ex) { return NotFound(ex.Message); }
-            catch (ArgumentException ex) { return BadRequest(ex.Message); }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error updating vocab core {VocabId} in set {SetId}", vocabId, setId);
-                return StatusCode(500, ex.Message);
-            }
+            var result = await _vocabularySetService.UpdateVocabularyCoreAsync(setId, vocabId, dto, userId);
+            return Ok(result);
         }
 
         // POST: api/vocabulary-sets/{setId}/vocabularies/{vocabId} : Thêm từ vựng đã có vào bộ (owner hoặc admin)
         [Authorize(Roles = "Admin,SuperAdmin,User")]
-        [HttpPost("{setId}/vocabularies/{vocabId}")]
+        [HttpPost("{setId:int}/vocabularies/{vocabId:int}")]
         public async Task<IActionResult> AddExistingVocabularyToSet(int setId, int vocabId)
         {
             var userId = User.GetUserId();
@@ -592,20 +468,13 @@ namespace WordSoul.Api.Controllers
                 await _setVocabularyService.AddExistingVocabularyToSetAsync(setId, vocabId, userId, bypassOwnerCheck, HttpContext.RequestAborted);
                 return Ok(new { message = "Thêm từ vựng thành công." });
             }
-            catch (UnauthorizedAccessException) { return Forbid(); }
-            catch (KeyNotFoundException ex) { return NotFound(ex.Message); }
             catch (InvalidOperationException ex) { return UnprocessableEntity(new { Code = ex.Message }); }
             catch (ArgumentException ex) { return Conflict(ex.Message); }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error adding vocab {VocabId} to set {SetId}", vocabId, setId);
-                return StatusCode(500, "Internal server error");
-            }
         }
 
         // POST: api/vocabulary-sets/{setId}/vocabularies/batch : Gán hoặc gỡ hàng loạt từ vựng khỏi bộ
         [Authorize(Roles = "Admin,SuperAdmin,User")]
-        [HttpPost("{setId}/vocabularies/batch")]
+        [HttpPost("{setId:int}/vocabularies/batch")]
         public async Task<IActionResult> BatchSetVocabularies(
             int setId,
             [FromBody] BatchSetVocabulariesDto dto,
@@ -617,40 +486,27 @@ namespace WordSoul.Api.Controllers
             var userId = User.GetUserId();
             if (userId == 0) return Unauthorized();
 
-            try
-            {
-                bool bypassOwnerCheck = User.IsInRole("Admin") || User.IsInRole("SuperAdmin");
-                var result = await _setVocabularyService.BatchSetVocabulariesAsync(setId, dto, userId, bypassOwnerCheck, ct);
-                return Ok(result);
-            }
-            catch (UnauthorizedAccessException) { return Forbid(); }
-            catch (KeyNotFoundException ex) { return NotFound(ex.Message); }
+            bool bypassOwnerCheck = User.IsInRole("Admin") || User.IsInRole("SuperAdmin");
+            var result = await _setVocabularyService.BatchSetVocabulariesAsync(setId, dto, userId, bypassOwnerCheck, ct);
+            return Ok(result);
         }
 
         // DELETE: api/vocabulary-sets/{setId}/vocabularies/{vocabId} : Gỡ từ vựng khỏi bộ (owner hoặc admin)
         [Authorize(Roles = "Admin,SuperAdmin,User")]
-        [HttpDelete("{setId}/vocabularies/{vocabId}")]
+        [HttpDelete("{setId:int}/vocabularies/{vocabId:int}")]
         public async Task<IActionResult> RemoveVocabularyFromSet(int setId, int vocabId)
         {
             var userId = User.GetUserId();
             if (userId == 0) return Unauthorized();
 
-            try
-            {
-                bool bypassOwnerCheck = User.IsInRole("Admin") || User.IsInRole("SuperAdmin");
-                var set = await _vocabularySetService.GetVocabularySetByIdAsync(setId);
-                if (set == null) return NotFound("Bộ từ vựng không tồn tại.");
-                if (!bypassOwnerCheck && set.CreatedById != userId) return Forbid();
+            bool bypassOwnerCheck = User.IsInRole("Admin") || User.IsInRole("SuperAdmin");
+            var set = await _vocabularySetService.GetVocabularySetByIdAsync(setId);
+            if (set == null) return NotFound("Bộ từ vựng không tồn tại.");
+            if (!bypassOwnerCheck && set.CreatedById != userId) return Forbid();
 
-                var removed = await _setVocabularyService.RemoveVocabularyFromSetAsync(setId, vocabId);
-                if (!removed) return NotFound("Từ vựng không có trong bộ này.");
-                return Ok(new { message = "Gỡ từ vựng thành công." });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error removing vocab {VocabId} from set {SetId}", vocabId, setId);
-                return StatusCode(500, "Internal server error");
-            }
+            var removed = await _setVocabularyService.RemoveVocabularyFromSetAsync(setId, vocabId);
+            if (!removed) return NotFound("Từ vựng không có trong bộ này.");
+            return NoContent();
         }
 
         

@@ -72,7 +72,7 @@ export const activePet = async (
   userOwnedPetId: number,
   selectionOperationId: string,
 ): Promise<PetActiveSelectionResultDto> => {
-  const response = await authApi.put<PetActiveSelectionResultDto>(
+  const response = await authApi.patch<PetActiveSelectionResultDto>(
     endpoints.petActive(userOwnedPetId),
     { selectionOperationId },
   );
@@ -89,7 +89,7 @@ export const setPetFavorite = async (
   isFavorite: boolean,
   expectedRevision: number,
 ): Promise<PetCollectionDto> => {
-  const response = await authApi.put<PetCollectionDto>(
+  const response = await authApi.patch<PetCollectionDto>(
     endpoints.petFavorite(userOwnedPetId),
     { isFavorite, expectedRevision },
   );
@@ -100,7 +100,7 @@ export const reorderPetCollection = async (
   orderedUserOwnedPetIds: number[],
   expectedRevision: number,
 ): Promise<PetCollectionDto> => {
-  const response = await authApi.put<PetCollectionDto>(
+  const response = await authApi.patch<PetCollectionDto>(
     endpoints.petCollectionOrder,
     { orderedUserOwnedPetIds, expectedRevision },
   );

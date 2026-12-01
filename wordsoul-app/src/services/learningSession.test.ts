@@ -64,7 +64,7 @@ describe('learningSession preview & creation service', () => {
     expect(result).toEqual(sessionDto);
   });
 
-  it('createLearningSession calls /custom endpoint when vocabularyIds are provided', async () => {
+  it('createLearningSession calls POST /vocabulary-sets/:setId/learning-sessions when vocabularyIds are provided', async () => {
     const sessionDto = { id: 78, vocabularyIds: [1, 6, 3, 4, 5], isCompleted: false };
     const postSpy = vi
       .spyOn(authApi, 'post')
@@ -72,7 +72,7 @@ describe('learningSession preview & creation service', () => {
 
     const result = await createLearningSession(12, [1, 6, 3, 4, 5]);
 
-    expect(postSpy).toHaveBeenCalledWith(endpoints.learningSessionCustom(12), {
+    expect(postSpy).toHaveBeenCalledWith(endpoints.learningSession(12), {
       vocabularyIds: [1, 6, 3, 4, 5],
     });
     expect(result).toEqual(sessionDto);

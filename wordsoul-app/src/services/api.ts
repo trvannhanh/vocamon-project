@@ -24,7 +24,7 @@ export const endpoints = {
   currentUser: '/users/me', // Thông tin cá nhân User
   user: (userId: number) => `/users/${userId}`, // User chỉ định
   userRole: (userId: number) => `/users/${userId}/role`, // Role của user chỉ định
-  userProgress: '/users/progress', // Thông tin tiến độ của User
+  userProgress: '/users/me/progress', // Thông tin tiến độ của User
   leaderBoard: '/users/leaderboard', // Bảng xếp hạng
   AllUserActivities: '/users/activities', // Tất cả activity của user
   userActivities: (userId: number) => `/users/${userId}/activities`, // Activity của user chỉ định
@@ -32,7 +32,7 @@ export const endpoints = {
   purchaseStreakFreeze: '/users/me/streak-freeze/purchase', // Đổi Mảnh Nuôi Dưỡng lấy Streak Freeze
   myDueVocabularies: '/users/me/due-vocabularies', // Xem trước hàng đợi ôn tập sắp quên
   uploadAvatar: '/users/me/avatar', // Tải lên ảnh đại diện
-  userVocabularySets: (vocabularySetId: number) => `/users/vocabulary-sets/${vocabularySetId}`, // Danh sách bộ từ vựng của user
+  userVocabularySets: (vocabularySetId: number) => `/users/me/vocabulary-sets/${vocabularySetId}`, // Đăng ký/tiến độ bộ từ vựng của user
   userOwnedPet: (userId: number, petId: number) => `/users/${userId}/pets/${petId}`, // Pet của user chỉ định
 
   // VocabularySet
@@ -45,21 +45,21 @@ export const endpoints = {
   vocabularySetPublish: (id: number) => `/vocabulary-sets/${id}/publish`, // Publish bộ private → public
   vocabularySetVocabOverride: (setId: number, vocabId: number) => `/vocabulary-sets/${setId}/vocabularies/${vocabId}`, // Override từ trong bộ
   vocabularySetMyProgress: (id: number) => `/vocabulary-sets/${id}/my-progress`, // Tiến trình học của user
-  vocabularySetUnregister: (id: number) => `/vocabulary-sets/${id}/user`, // Hủy đăng ký bộ từ vựng
+  vocabularySetUnregister: (id: number) => `/users/me/vocabulary-sets/${id}`, // Hủy đăng ký bộ từ vựng
 
   // Vocabulary
   vocabularies: '/vocabularies', // Tất cả từ vựng
   vocabulary: (vocabularyId: number) => `/vocabularies/${vocabularyId}`, // Từ vựng chỉ định
-  searchVocabularies: '/vocabularies/search', // Tìm kiếm từ vựng
-  setVocabulary: (vocabularySetId: number) => `/vocabularies/${vocabularySetId}/vocabularies`, // Từ vựng trong bộ chỉ định
-  deleteSetVocabulary: (vocabularySetId: number, vocabularyId: number) => `/vocabularies/${vocabularySetId}/vocabularies/${vocabularyId}`, // Xóa từ vựng trong bộ
+  searchVocabularies: '/vocabularies/lookup', // Tra cứu từ vựng theo danh sách từ
+  setVocabulary: (vocabularySetId: number) => `/vocabulary-sets/${vocabularySetId}/vocabularies`, // Từ vựng trong bộ chỉ định
+  deleteSetVocabulary: (vocabularySetId: number, vocabularyId: number) => `/vocabulary-sets/${vocabularySetId}/vocabularies/${vocabularyId}`, // Xóa từ vựng trong bộ
 
   // LearningSession
   reviewSession: '/learning-sessions', // Phiên ôn tập
-  learningSessionPreview: (vocabSetId: number) => `/learning-sessions/preview/${vocabSetId}`, // Xem trước từ vựng trước khi tạo phiên
-  learningSessionPreviewSwap: (vocabSetId: number) => `/learning-sessions/preview/${vocabSetId}/swap`, // Đổi 1 từ trong preview
-  learningSession: (vocabSetId: number) => `/learning-sessions/${vocabSetId}`, // Phiên học cho bộ từ vựng
-  learningSessionCustom: (vocabSetId: number) => `/learning-sessions/${vocabSetId}/custom`, // Tạo phiên học với danh sách từ chọn từ preview
+  learningSessionPreview: (vocabSetId: number) => `/vocabulary-sets/${vocabSetId}/session-preview`, // Xem trước từ vựng trước khi tạo phiên
+  learningSessionPreviewSwap: (vocabSetId: number) => `/vocabulary-sets/${vocabSetId}/session-preview/swap`, // Đổi 1 từ trong preview
+  learningSession: (vocabSetId: number) => `/vocabulary-sets/${vocabSetId}/learning-sessions`, // Phiên học cho bộ từ vựng
+  learningSessionCustom: (vocabSetId: number) => `/vocabulary-sets/${vocabSetId}/learning-sessions`, // Tạo phiên học với danh sách từ chọn từ preview
   learningSessionDetail: (sessionId: number) => `/learning-sessions/${sessionId}`, // Thông tin & tiến độ phiên học/ôn tập
   quizQuestions: (sessionId: number) => `/learning-sessions/${sessionId}/questions`, // Câu hỏi quiz trong phiên
   listeningMode: (sessionId: number) => `/learning-sessions/${sessionId}/listening-mode`, // Bật/tắt tạm câu hỏi nghe
@@ -99,10 +99,10 @@ export const endpoints = {
   claimAchievement: (achievementId: number) => `/achievements/${achievementId}/claim`, // Nhận phần thưởng thành tựu
 
   // Gym Leader & Battle
-  gyms: '/gym',                                                             // GET: danh sách 8 gym
-  gymDetail: (gymId: number) => `/gym/${gymId}`,                            // GET: chi tiết 1 gym
-  startGymBattle: (gymId: number) => `/gym/${gymId}/battle/start`,          // POST: bắt đầu battle
-  submitBattle: (sessionId: number) => `/gym/battle/${sessionId}/submit`,   // POST: submit kết quả
+  gyms: '/gyms',                                                            // GET: danh sách 8 gym
+  gymDetail: (gymId: number) => `/gyms/${gymId}`,                           // GET: chi tiết 1 gym
+  startGymBattle: (gymId: number) => `/gyms/${gymId}/battle/start`,         // POST: bắt đầu battle
+  submitBattle: (sessionId: number) => `/gyms/battle/${sessionId}/submit`,  // POST: submit kết quả
 
   // Pronunciation Practice
   pronunciationWords: '/pronunciation-attempts/practice-vocabularies',                      // GET: danh sách từ đã học để luyện phát âm

@@ -33,35 +33,13 @@ namespace WordSoul.Api.Controllers
         [HttpPost]
         public async Task<IActionResult> CreatePet([FromForm] CreatePetDto petDto)
         {
-
             if (petDto == null)
             {
                 return BadRequest("Pet data is required.");
             }
 
-            try
-            {
-                // Gọi service để tạo Pet
-                var createdPet = await _petService.CreatePetAsync(petDto);
-
-                return CreatedAtAction(nameof(GetPetById), new { id = createdPet.Id }, createdPet);
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(ex.Message);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return BadRequest(ex.Message);
-            }
-            catch (WordSoulException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { Message = "An error occurred while creating the pet.", Error = ex.Message });
-            }
+            var createdPet = await _petService.CreatePetAsync(petDto);
+            return CreatedAtAction(nameof(GetPetById), new { id = createdPet.Id }, createdPet);
         }
 
         // POST: api/pets/bulk : Tạo nhiều pet
@@ -107,23 +85,15 @@ namespace WordSoul.Api.Controllers
 
         // Compatibility endpoint: award a one-off pet XP amount; it does not evolve the pet.
         [Authorize(Roles = "User")]
-        [HttpPost("{petId}/upgrade")]
+        [HttpPost("{petId:int}/upgrade")]
         public async Task<IActionResult> UpgradePet(int petId)
         {
             var userId = User.GetUserId();
             if (userId == 0) return Unauthorized();
 
-            try
-            {
-                var result = await _userOwnedPetService.UpgradePetForUserAsync(userId, petId);
-                if (result == null) return BadRequest("Upgrade failed. Check if the pet is owned or max level reached.");
-                return Ok(result);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { Message = "An error occurred while upgrading the pet.", Error = ex.Message });
-            }
-
+            var result = await _userOwnedPetService.UpgradePetForUserAsync(userId, petId);
+            if (result == null) return BadRequest("Upgrade failed. Check if the pet is owned or max level reached.");
+            return Ok(result);
         }
 
         [Authorize(Roles = "User")]
@@ -257,34 +227,14 @@ namespace WordSoul.Api.Controllers
 
         //PUT: api/pets/{id} : Cập nhật pet theo ID
         [Authorize(Roles = "Admin,SuperAdmin")]
-        [HttpPut("{id}")]
+        [HttpPut("{id:int}")]
         public async Task<IActionResult> UpdatePet(int id, [FromForm] UpdatePetDto petDto)
         {
             if (petDto == null) return BadRequest("Pet data is required.");
 
-            try
-            {
-                // Gọi service để cập nhật Pet
-                var updatedPet = await _petService.UpdatePetAsync(id, petDto);
-                if (updatedPet == null) return NotFound();
-                return Ok(updatedPet);
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(ex.Message);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return BadRequest(ex.Message);
-            }
-            catch (WordSoulException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { Message = "An error occurred while creating the pet.", Error = ex.Message });
-            }
+            var updatedPet = await _petService.UpdatePetAsync(id, petDto);
+            if (updatedPet == null) return NotFound();
+            return Ok(updatedPet);
         }
 
         // PUT: api/pets/bulk : Cập nhật nhiều pet
@@ -297,9 +247,9 @@ namespace WordSoul.Api.Controllers
             return Ok(updatedPets);
         }
 
-        // PUT: api/pets/owned/{id}/active: select an owned pet with retry-safe operation identity
+        // PATCH: api/pets/owned/{id}/active: select an owned pet with retry-safe operation identity
         [Authorize(Roles = "User")]
-        [HttpPut("owned/{id}/active")]
+        [HttpPatch("owned/{id:int}/active")]
         public async Task<IActionResult> SelectActivePet(
             int id,
             [FromBody] SelectActivePetRequestDto request,
@@ -314,7 +264,7 @@ namespace WordSoul.Api.Controllers
         }
 
         [Authorize(Roles = "User")]
-        [HttpPut("owned/{id:int}/favorite")]
+        [HttpPatch("owned/{id:int}/favorite")]
         public async Task<IActionResult> SetFavorite(
             int id,
             [FromBody] SetPetFavoriteRequestDto request,
@@ -327,7 +277,7 @@ namespace WordSoul.Api.Controllers
         }
 
         [Authorize(Roles = "User")]
-        [HttpPut("collection/order")]
+        [HttpPatch("collection/order")]
         public async Task<IActionResult> ReorderCollection(
             [FromBody] ReorderPetCollectionRequestDto request,
             CancellationToken cancellationToken = default)

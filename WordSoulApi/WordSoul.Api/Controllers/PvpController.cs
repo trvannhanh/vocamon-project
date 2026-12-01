@@ -18,8 +18,8 @@ namespace WordSoul.Api.Controllers
 {
     /// <summary>
     /// REST API cho PvP Battle.
-    /// Flow Room Code: POST /create → chia sẻ roomCode → Opponent POST /join → cả 2 kết nối /battleHub → PlayerReadyPvP.
-    /// Flow Matchmaking: POST /queue/join → server ghép cặp → MatchFound (SignalR) → PlayerReadyPvP.
+    /// Flow Room Code: POST /rooms → chia sẻ roomCode → Opponent POST /rooms/join → cả 2 kết nối /battleHub → PlayerReadyPvP.
+    /// Flow Matchmaking: POST /matchmaking-queue → server ghép cặp → MatchFound (SignalR) → PlayerReadyPvP.
     /// </summary>
     [Authorize]
     [ApiController]
@@ -75,13 +75,13 @@ namespace WordSoul.Api.Controllers
         // ═══════════════════════════════════════════════════
 
         /// <summary>Tạo phòng PvP. Trả về { sessionId, roomCode }.</summary>
-        [HttpPost("create")]
+        [HttpPost("rooms")]
         public async Task<IActionResult> Create([FromBody] CreatePvpSessionDto dto)
         {
             try
             {
                 var result = await _pvp.CreatePvpSessionAsync(dto, GetUserId());
-                return Ok(result);
+                return Created($"/api/pvp/rooms/{result.SessionId}", result);
             }
             catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
         }
@@ -90,7 +90,7 @@ namespace WordSoul.Api.Controllers
         /// Người chơi B vào phòng bằng roomCode + chọn 3 pet.
         /// Sau khi join thành công, server notify P1 qua SignalR "OpponentJoined".
         /// </summary>
-        [HttpPost("join")]
+        [HttpPost("rooms/join")]
         public async Task<IActionResult> Join([FromBody] JoinPvpSessionDto dto)
         {
             try
@@ -131,7 +131,7 @@ namespace WordSoul.Api.Controllers
         /// Client cần kết nối BattleHub trước rồi gửi ConnectionId trong body.
         /// Server sẽ push "MatchFound" qua SignalR khi ghép được cặp.
         /// </summary>
-        [HttpPost("queue/join")]
+        [HttpPost("matchmaking-queue")]
         [EnableRateLimiting(RateLimitingExtensions.MatchmakingJoin)] // 10 req/min per userId — prevent queue spam
         public async Task<IActionResult> JoinQueue([FromBody] JoinQueueDto dto)
         {
@@ -165,19 +165,19 @@ namespace WordSoul.Api.Controllers
 
             _logger.LogInformation("User {U} (ELO {R}) joined matchmaking queue. QueueId={Q}", userId, pvpRating, queueId);
 
-            return Ok(new QueueJoinedDto { QueueId = queueId, Status = "queued" });
+            return Created($"/api/pvp/matchmaking-queue/{queueId}", new QueueJoinedDto { QueueId = queueId, Status = "queued" });
         }
 
         /// <summary>Rút khỏi hàng chờ matchmaking.</summary>
-        [HttpDelete("queue/leave")]
-        public IActionResult LeaveQueue([FromQuery] string queueId)
+        [HttpDelete("matchmaking-queue/{queueId}")]
+        public IActionResult LeaveQueue(string queueId)
         {
             var removed = _queue.Dequeue(queueId);
             if (!removed)
                 return NotFound(new { error = "Không tìm thấy trong hàng chờ." });
 
             _logger.LogInformation("User {U} left matchmaking queue. QueueId={Q}", GetUserId(), queueId);
-            return Ok(new { status = "left" });
+            return NoContent();
         }
 
         // ═══════════════════════════════════════════════════
@@ -185,7 +185,7 @@ namespace WordSoul.Api.Controllers
         // ═══════════════════════════════════════════════════
 
         /// <summary>Lấy thông tin ELO/Rating của user hiện tại.</summary>
-        [HttpGet("rating")]
+        [HttpGet("ratings/me")]
         public async Task<IActionResult> GetRating()
         {
             var rating = await _pvp.GetPvpRatingAsync(GetUserId());
@@ -194,7 +194,7 @@ namespace WordSoul.Api.Controllers
         }
 
         /// <summary>Lấy thông tin ELO/Rating của user theo ID.</summary>
-        [HttpGet("rating/{userId:int}")]
+        [HttpGet("ratings/{userId:int}")]
         public async Task<IActionResult> GetRatingById(int userId)
         {
             var rating = await _pvp.GetPvpRatingAsync(userId);
