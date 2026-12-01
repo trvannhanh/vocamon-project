@@ -28,6 +28,7 @@ import {
   FireOutlined,
   RobotOutlined,
   ExperimentOutlined,
+  DollarOutlined,
 } from '@ant-design/icons';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -56,6 +57,7 @@ const NAV_GROUPS: NavGroup[] = [
     section: 'User Management',
     items: [
       { key: '/users', icon: <UserOutlined />,   label: 'All Users' },
+      { key: '/user-budgets', icon: <DollarOutlined />, label: 'User Budgets' },
       { key: '/roles', icon: <SafetyOutlined />, label: 'Roles' },
       { key: '/groups', icon: <TeamOutlined />, label: 'User Groups' },
     ],
@@ -101,6 +103,7 @@ const NAV_GROUPS: NavGroup[] = [
 const PAGE_TITLES: Record<string, string> = {
   '/dashboard':    'Dashboard',
   '/users':        'User Management',
+  '/user-budgets': 'User Budgets & Usage',
   '/roles':         'Role Management',
   '/groups':        'User Groups',
   '/vocabularies': 'Vocabulary Library',

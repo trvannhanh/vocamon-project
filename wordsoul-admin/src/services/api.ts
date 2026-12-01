@@ -72,6 +72,14 @@ export const endpoints = {
   aiStudioEvaluateSentence: '/admin/ai-studio/coach/evaluate-sentence',
   aiStudioExplainConfusion: '/admin/ai-studio/coach/explain-confusion',
 
+  // User Budget & Usage Governance
+  userBudgetsOverview: '/admin/user-budgets/overview',
+  userBudgetsUsers: '/admin/user-budgets/users',
+  userBudgetDetail: (userId: number) => `/admin/user-budgets/users/${userId}`,
+  userBudgetPolicy: (userId: number) => `/admin/user-budgets/users/${userId}/policy`,
+  userBudgetGrantBonus: (userId: number) => `/admin/user-budgets/users/${userId}/grant-bonus`,
+  userBudgetTiers: '/admin/user-budgets/tiers',
+
   // Quests & Achievements
   adminQuests: '/admin/quests-achievements/quests',
   adminQuestsBulk: '/admin/quests-achievements/quests/bulk',

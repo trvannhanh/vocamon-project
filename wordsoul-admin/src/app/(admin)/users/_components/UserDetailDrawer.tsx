@@ -10,9 +10,10 @@ import type { ColumnsType } from 'antd/es/table';
 import {
   UserOutlined, TrophyOutlined, ThunderboltOutlined,
   StarOutlined, HistoryOutlined, HeartOutlined, EditOutlined, BookOutlined,
-  CheckCircleOutlined, CloseCircleOutlined, ReadOutlined,
+  CheckCircleOutlined, CloseCircleOutlined, ReadOutlined, DollarOutlined,
 } from '@ant-design/icons';
 import { authApi, endpoints } from '@/services/api';
+import UserBudgetUsagePanel from '@/components/UserBudgetUsagePanel';
 import dayjs from 'dayjs';
 
 interface UserDetail {
@@ -201,7 +202,7 @@ export default function UserDetailDrawer({
       styles={{
         body: { padding: 0, background: 'var(--bg-base)' },
         header: { display: 'none' },
-        wrapper: { width: 440, boxShadow: '-4px 0 24px rgba(0,0,0,0.08)' },
+        wrapper: { width: 500, boxShadow: '-4px 0 24px rgba(0,0,0,0.08)' },
       }}
     >
       {loadingDetail ? (
@@ -651,6 +652,16 @@ export default function UserDetailDrawer({
                     )}
                   </div>
                 ),
+              },
+              {
+                key: 'budget',
+                label: (
+                  <span style={{ fontSize: 12 }}>
+                    <DollarOutlined style={{ marginRight: 4 }} />
+                    Budget
+                  </span>
+                ),
+                children: activeTab === 'budget' ? <UserBudgetUsagePanel userId={detail.id} compact /> : null,
               },
             ]}
           />
