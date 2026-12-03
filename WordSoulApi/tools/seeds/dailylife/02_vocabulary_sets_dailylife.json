@@ -1,0 +1,94 @@
+[
+  {
+    "setOrder": 1,
+    "title": "Nhịp Sáng & Tại Nhà",
+    "englishSubtitle": "Morning & Home Routine",
+    "theme": "DailyLife",
+    "difficultyLevel": "Easy",
+    "cefrFocus": "A1",
+    "description": "Những vật dụng và hành động quen thuộc từ lúc thức dậy đến khi rời khỏi cửa.",
+    "isActive": true,
+    "isPublic": true,
+    "rewardAssignmentMode": "Manual",
+    "wordsFile": "03_words_set1_morning_home.json",
+    "recommendedRewardPets": [
+      { "petName": "Mote", "dropRate": 0.35 },
+      { "petName": "Ticklet", "dropRate": 0.35 },
+      { "petName": "Teasprout", "dropRate": 0.08 },
+      { "petName": "Loomis", "dropRate": 0.08 },
+      { "petName": "Pendulyn", "dropRate": 0.08 },
+      { "petName": "Kettlekin", "dropRate": 0.03 },
+      { "petName": "Vellumox", "dropRate": 0.03 }
+    ],
+    "biomeBackgroundNote": "Morning sunlight over Hearthlane cobblestones, open cottage window with warm kettle steam, 16:9."
+  },
+  {
+    "setOrder": 2,
+    "title": "Phố Xá & Di Chuyển Gần",
+    "englishSubtitle": "Around the Neighborhood",
+    "theme": "DailyLife",
+    "difficultyLevel": "Easy",
+    "cefrFocus": "A1",
+    "description": "Gọi tên địa điểm, biển chỉ đường và giao dịch nhỏ quanh khu phố hằng ngày.",
+    "isActive": true,
+    "isPublic": true,
+    "rewardAssignmentMode": "Manual",
+    "wordsFile": "03_words_set2_neighborhood.json",
+    "recommendedRewardPets": [
+      { "petName": "Mote", "dropRate": 0.35 },
+      { "petName": "Ticklet", "dropRate": 0.35 },
+      { "petName": "Teasprout", "dropRate": 0.08 },
+      { "petName": "Loomis", "dropRate": 0.08 },
+      { "petName": "Pendulyn", "dropRate": 0.08 },
+      { "petName": "Kettlekin", "dropRate": 0.03 },
+      { "petName": "Vellumox", "dropRate": 0.03 }
+    ],
+    "biomeBackgroundNote": "Cozy neighborhood bakery and crosswalk lane with warm brass street lamps and wooden signposts, 16:9."
+  },
+  {
+    "setOrder": 3,
+    "title": "Gặp Gỡ & Trò Chuyện Nhỏ",
+    "englishSubtitle": "Everyday Conversations",
+    "theme": "DailyLife",
+    "difficultyLevel": "Easy",
+    "cefrFocus": "A1-A2",
+    "description": "Các động từ và tính từ thiết yếu để hỏi thăm, hẹn gặp và diễn đạt cảm xúc tự nhiên.",
+    "isActive": true,
+    "isPublic": true,
+    "rewardAssignmentMode": "Manual",
+    "wordsFile": "03_words_set3_conversations.json",
+    "recommendedRewardPets": [
+      { "petName": "Mote", "dropRate": 0.35 },
+      { "petName": "Ticklet", "dropRate": 0.35 },
+      { "petName": "Teasprout", "dropRate": 0.08 },
+      { "petName": "Loomis", "dropRate": 0.08 },
+      { "petName": "Pendulyn", "dropRate": 0.08 },
+      { "petName": "Kettlekin", "dropRate": 0.03 },
+      { "petName": "Vellumox", "dropRate": 0.03 }
+    ],
+    "biomeBackgroundNote": "Sunlit corner cafe terrace in Hearthlane with wooden tables, warm tea cups, and gentle afternoon shade, 16:9."
+  },
+  {
+    "setOrder": 4,
+    "title": "Sắp Xếp Thời Gian & Việc Nhà",
+    "englishSubtitle": "Errands & Timekeeping",
+    "theme": "DailyLife",
+    "difficultyLevel": "Medium",
+    "cefrFocus": "A2",
+    "description": "Từ vựng về quản lý lịch trình, sửa chữa lặt vặt và chăm sóc không gian sống.",
+    "isActive": true,
+    "isPublic": true,
+    "rewardAssignmentMode": "Manual",
+    "wordsFile": "03_words_set4_errands_time.json",
+    "recommendedRewardPets": [
+      { "petName": "Mote", "dropRate": 0.35 },
+      { "petName": "Ticklet", "dropRate": 0.35 },
+      { "petName": "Teasprout", "dropRate": 0.08 },
+      { "petName": "Loomis", "dropRate": 0.08 },
+      { "petName": "Pendulyn", "dropRate": 0.08 },
+      { "petName": "Kettlekin", "dropRate": 0.03 },
+      { "petName": "Vellumox", "dropRate": 0.03 }
+    ],
+    "biomeBackgroundNote": "Warm study nook and clockmaker workshop overlooking Hearthlane rooftops at golden hour, 16:9."
+  }
+]

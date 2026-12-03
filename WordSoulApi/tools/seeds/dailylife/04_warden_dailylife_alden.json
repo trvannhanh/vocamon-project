@@ -1,0 +1,49 @@
+[
+  {
+    "gymOrder": 1,
+    "name": "Alden",
+    "title": "Thủ Hộ Phố Nhịp Sống",
+    "description": "Người đầu tiên ký khế ước với các Soulkin tại Phố Nhịp Sống. Ông tin rằng vốn từ vững nhất bắt đầu từ những điều giản dị diễn ra mỗi ngày.",
+    "badgeName": "Ấn Ký Nhịp Sống",
+    "avatarUrl": null,
+    "badgeImageUrl": null,
+    "theme": "DailyLife",
+    "requiredCefrLevel": "A1",
+    "xpThreshold": 0,
+    "vocabThreshold": 30,
+    "requiredLevel": 1,
+    "requiredSrsMasteredWords": 0,
+    "prerequisiteGymLeaderId": null,
+    "isActive": true,
+    "requiredMemoryState": "Learning",
+    "xpReward": 200,
+    "questionCount": 15,
+    "cooldownHours": 12,
+    "pets": [
+      {
+        "slotIndex": 0,
+        "petName": "Pendulyn",
+        "nickname": "Nhịp Sáng",
+        "level": 10,
+        "botAccuracy": 0.65,
+        "botAvgResponseMs": 5000
+      },
+      {
+        "slotIndex": 1,
+        "petName": "Kettlekin",
+        "nickname": "Ấm Đồng",
+        "level": 12,
+        "botAccuracy": 0.70,
+        "botAvgResponseMs": 4500
+      },
+      {
+        "slotIndex": 2,
+        "petName": "Hearthowl",
+        "nickname": "Cú Lò Sưởi",
+        "level": 15,
+        "botAccuracy": 0.75,
+        "botAvgResponseMs": 4000
+      }
+    ]
+  }
+]
