@@ -42,6 +42,10 @@ export interface SwapPreviewVocabularyResponseDto {
 
 export interface LearningSessionDto {
   id: number;
+  vocabularySetId?: number | null;
+  vocabularySetTitle?: string | null;
+  vocabularySetTheme?: string | null;
+  backgroundImageUrl?: string | null;
   vocabularyIds: number[];
   isCompleted: boolean;
   petId?: number;

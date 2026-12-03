@@ -105,6 +105,10 @@ Tách biệt hoàn toàn khỏi 18 hệ Pokémon. Khi tạo bộ từ vựng (`V
   3. Tinh chỉnh tay nhẹ (pixel cleanup) riêng cho các con chủ lực / Guide / Thủ Hộ Vùng, sau đó upload Cloudinary & ghi nhận nguồn gốc (`ImageSource`, `ImageRightsCleared = true`).
 - **Biến thể (`OwnedPetVariant`):** Sinh tự động bằng kỹ thuật **Palette Swap** (hoán đổi nhóm màu chính/phụ bằng script) từ sprite gốc, không vẽ lại từ đầu.
 - **Bản đồ Thế giới Song song (`WorldMap`):** Vẽ **1 bản đồ lục địa Pixel Art trung tâm** chia sẵn ranh giới các Biome theo `VocabularySetTheme`, phủ lớp vùng click tương tác bằng SVG/Canvas overlay.
+- **Ảnh nền Biome cho Bộ từ vựng & Phiên học (`VocabularySet.ImageUrl` ➔ `LearningSessionDto.BackgroundImageUrl`):**
+  - Tỷ lệ chuẩn **`16:9` landscape** (phong cách 16-bit Pixel Art cảnh quan Biome, không nhân vật, không chữ, vùng giữa thoáng để không cạnh tranh với thẻ từ).
+  - Sinh trực tiếp bằng nút **Generate Biome Background (AI)** trong `wordsoul-admin/vocabularies` (tự động bơm bối cảnh vùng từ `BIOME_VISUAL_PROFILES` + tên/mô tả bộ từ).
+  - **Cơ chế hiển thị 2 tầng trong `LearningSession` (`biomeBackdrop.ts`):** Tầng 1 dùng ảnh nền riêng của `VocabularySet` kèm lớp scrim làm dịu để bảo toàn độ tương phản chữ; Tầng 2 tự fallback về bảng màu khí quyển đặc trưng của Biome (`VocabularySetTheme`) khi bộ từ chưa có ảnh hoặc ảnh lỗi mạng.
 - **Ảnh minh họa Từ vựng (`LearningAsset`):** **Chỉ sinh ảnh cho các từ cụ thể dễ hình dung** (danh từ/động từ/tính từ có hình ảnh rõ; bỏ qua từ quá trừu tượng để giảm ~50% khối lượng duyệt). Sinh theo 1 style thống nhất và duyệt hàng loạt trong `wordsoul-admin` giống luồng `ai-content`.
 
 ### 2.4. Quy ước Đặt tên File (Naming Convention)
@@ -115,6 +119,7 @@ Tách biệt hoàn toàn khỏi 18 hệ Pokémon. Khi tạo bộ từ vựng (`V
 | Soulkin Sprite | `soulkin_{slug}_s{stage}_{variant}.png` | `soulkin_inkowl_s1_base.png` |
 | Chân dung Thủ Hộ Vùng | `warden_{theme}_portrait.png` | `warden_dailylife_portrait.png` |
 | Ấn Ký / Huy hiệu Vùng | `seal_{theme}.png` | `seal_dailylife.png` |
+| Ảnh nền Biome / Bộ từ (16:9) | `biome_{theme}_bg.webp` *(hoặc `set_{id}_bg.webp`)* | `biome_dailylife_bg.webp` |
 | Ảnh minh họa từ vựng | `vocab_{id}_{slug}.webp` | `vocab_1042_lantern.webp` |
 | Bản đồ Lục địa | `worldmap_continent_v{version}.png` | `worldmap_continent_v1.png` |
 

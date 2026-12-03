@@ -3,6 +3,10 @@ namespace WordSoul.Application.DTOs.LearningSession
     public class LearningSessionDto
     {
         public int Id { get; set; }
+        public int? VocabularySetId { get; set; }
+        public string? VocabularySetTitle { get; set; }
+        public string? VocabularySetTheme { get; set; }
+        public string? BackgroundImageUrl { get; set; }
         public List<int> VocabularyIds { get; set; } = [];
         public bool IsCompleted { get; set; }
         public int? PetId { get; set; }

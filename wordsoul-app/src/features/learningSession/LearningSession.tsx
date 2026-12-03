@@ -18,11 +18,13 @@ import { useAuth } from "../../hooks/Auth/useAuth";
 import { fetchPetById } from "../../services/pet";
 import { PixelSpeakerIcon } from "../../shared/components/pixel-icons/PixelIcons";
 import { SoulButton } from "../../shared/components/soul-ui/SoulButton";
+import { resolveBiomeBackdrop } from "../../shared/utils/biomeBackdrop";
 
 const MILESTONE_PERCENTAGES = [25, 50, 75] as const;
 
 const LearningSession: React.FC = () => {
-  const { t } = useTranslation("learning");
+  const { t, i18n } = useTranslation("learning");
+  const isEn = i18n.language?.startsWith("en");
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const mode = searchParams.get("mode") as "learning" | "review";
@@ -70,6 +72,9 @@ const LearningSession: React.FC = () => {
     petHintShieldConsumed,
     petReducePenalty,
     petEffectValidUntilUtc,
+    vocabularySetTitle,
+    vocabularySetTheme,
+    backgroundImageUrl,
     markHintShieldConsumed,
   } = useQuizSession(sessionId, mode, initialSessionState);
 
@@ -98,7 +103,16 @@ const LearningSession: React.FC = () => {
   } | null>(null);
 
   const [buffPet, setBuffPet] = useState<PetDto | null>(null);
+  const [failedBgUrl, setFailedBgUrl] = useState<string | null>(null);
   const reviewLayoutRef = useRef<ReviewLayoutHandle | null>(null);
+
+  const biomeBackdrop = mode === "learning"
+    ? resolveBiomeBackdrop(vocabularySetTheme, backgroundImageUrl)
+    : null;
+  const activeBgImageUrl =
+    biomeBackdrop?.imageUrl && biomeBackdrop.imageUrl !== failedBgUrl
+      ? biomeBackdrop.imageUrl
+      : null;
 
   // Cleanup speech synthesis and timeouts on unmount
   useEffect(() => {
@@ -317,6 +331,31 @@ const LearningSession: React.FC = () => {
 
   return (
     <div className="h-[100dvh] w-full desk-bg flex flex-col items-center justify-center p-2 sm:p-4 relative overflow-hidden">
+      {/* ── 2-Tier Biome Background Layer (Learning mode) ── */}
+      {biomeBackdrop && (
+        <div className="absolute inset-0 pointer-events-none select-none overflow-hidden" aria-hidden="true">
+          <div
+            className="absolute inset-0"
+            style={{ background: biomeBackdrop.fallbackGradient }}
+          />
+          {activeBgImageUrl && (
+            <img
+              src={activeBgImageUrl}
+              alt=""
+              onError={() => setFailedBgUrl(activeBgImageUrl)}
+              className="absolute inset-0 w-full h-full object-cover opacity-55"
+            />
+          )}
+          {/* Atmospheric readability scrim so Grimoire Slate stays crisp */}
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(circle at 50% 45%, rgba(16, 18, 28, 0.22) 0%, rgba(12, 14, 22, 0.56) 100%)",
+            }}
+          />
+        </div>
+      )}
 
       {/* ── Buff Badge ── */}
       {(buffName || buffPet) && (
@@ -334,10 +373,10 @@ const LearningSession: React.FC = () => {
       )}
 
       {/* ── Main Grimoire Slate Container ── */}
-      <div className="double-ink w-full max-w-[1680px] h-full flex flex-col overflow-hidden relative">
+      <div className="double-ink w-full max-w-[1680px] h-full flex flex-col overflow-hidden relative z-10">
         {/* Top Session Utility Strip */}
         <div
-          className="flex items-center justify-between px-3 sm:px-4 py-2 border-b-2"
+          className="flex items-center justify-between px-3 sm:px-4 py-2 border-b-2 gap-2"
           style={{
             backgroundColor: "var(--ws-paper-back)",
             borderColor: "var(--ws-border-soft)",
@@ -346,17 +385,32 @@ const LearningSession: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="desk-tool px-3 py-1 font-pixel text-sm font-bold cursor-pointer"
+            className="desk-tool px-3 py-1 font-pixel text-sm font-bold cursor-pointer shrink-0"
           >
             {t("session.exit")}
           </button>
           <span
-            className="font-pixel text-sm uppercase tracking-widest font-bold"
+            className="font-pixel text-sm uppercase tracking-widest font-bold truncate"
             style={{ color: "var(--ws-ink-muted)" }}
           >
-            {mode === "learning" ? t("session.mode_learning") : t("session.mode_review")}
+            {mode === "learning"
+              ? (vocabularySetTitle || t("session.mode_learning"))
+              : t("session.mode_review")}
           </span>
-          <span className="w-20 hidden sm:inline-block" aria-hidden="true" />
+          {biomeBackdrop ? (
+            <span
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 border-2 font-pixel text-xs font-bold shrink-0"
+              style={{
+                backgroundColor: "var(--ws-paper)",
+                borderColor: biomeBackdrop.accentColor,
+                color: biomeBackdrop.accentColor,
+              }}
+            >
+              {isEn ? biomeBackdrop.regionEn : biomeBackdrop.regionVi}
+            </span>
+          ) : (
+            <span className="w-20 hidden sm:inline-block" aria-hidden="true" />
+          )}
         </div>
 
         {/* Progress bar — always shown */}

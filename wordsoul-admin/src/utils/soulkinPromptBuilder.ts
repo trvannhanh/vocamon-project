@@ -330,3 +330,42 @@ export function buildSoulkinImagePrompt(input: SoulkinPromptInput): SoulkinPromp
     nativeBiomes,
   };
 }
+
+export interface BiomeBackgroundPromptInput {
+  theme?: string;
+  title?: string;
+  description?: string;
+  difficultyLevel?: string;
+  timeOfDay?: 'daylight' | 'twilight';
+}
+
+/**
+ * Generates a 16:9 atmospheric Biome scenery prompt for VocabularySet.ImageUrl,
+ * used both as set cover and as the LearningSession backdrop (with readability scrim).
+ */
+export function buildBiomeBackgroundPrompt(input: BiomeBackgroundPromptInput): string {
+  const resolvedTheme = input.theme && BIOME_VISUAL_PROFILES[input.theme] ? input.theme : 'DailyLife';
+  const profile = BIOME_VISUAL_PROFILES[resolvedTheme];
+  const lighting =
+    input.timeOfDay === 'twilight'
+      ? 'soft twilight lantern glow and warm dusk sky, Midnight Grimoire atmosphere'
+      : 'soft golden morning sunlight filtering across the scene, warm Daylight Parchment atmosphere';
+  const difficultyTone =
+    input.difficultyLevel === 'Hard'
+      ? 'majestic deeper horizon with slightly richer architectural depth'
+      : input.difficultyLevel === 'Medium'
+        ? 'balanced layered mid-ground with inviting scholarly depth'
+        : 'open, calm, welcoming foreground with gentle depth';
+
+  const parts = [
+    `16-bit pixel art scenic landscape background of "${profile.regionNameEn}" (${resolvedTheme} biome in WordSoul parallel realm)`,
+    `Environment atmosphere: ${profile.atmosphere}`,
+    `Subtle environmental landmarks and props: ${profile.localProps}`,
+    input.title?.trim() ? `Set theme nuance ("${input.title.trim()}")${input.description?.trim() ? `: ${input.description.trim()}` : ''}` : '',
+    `Lighting & mood: ${lighting}; ${difficultyTone}`,
+    'Composition lock: wide 16:9 establishing vista with calm uncluttered center area suitable as a study session backdrop behind UI cards, cohesive warm Endesga-32 inspired palette, crisp pixel art scenery, zero characters, zero creatures, zero text, zero UI borders',
+  ].filter(Boolean);
+
+  return parts.join('. ');
+}
+

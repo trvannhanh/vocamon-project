@@ -49,6 +49,10 @@ interface SessionRuntimeMeta {
   petHintShieldConsumed?: boolean;
   petReducePenalty?: boolean;
   petEffectValidUntilUtc?: string | null;
+  vocabularySetId?: number | null;
+  vocabularySetTitle?: string | null;
+  vocabularySetTheme?: string | null;
+  backgroundImageUrl?: string | null;
 }
 
 export const useQuizSession = (
@@ -77,6 +81,10 @@ export const useQuizSession = (
     petHintShieldConsumed: initialSessionState?.petHintShieldConsumed,
     petReducePenalty: initialSessionState?.petReducePenalty,
     petEffectValidUntilUtc: initialSessionState?.petEffectValidUntilUtc,
+    vocabularySetId: initialSessionState?.vocabularySetId,
+    vocabularySetTitle: initialSessionState?.vocabularySetTitle,
+    vocabularySetTheme: initialSessionState?.vocabularySetTheme,
+    backgroundImageUrl: initialSessionState?.backgroundImageUrl,
   }));
   const [sessionHydrated, setSessionHydrated] = useState(
     () =>
@@ -140,6 +148,10 @@ export const useQuizSession = (
           petReducePenalty: detail.petReducePenalty ?? prev.petReducePenalty,
           petEffectValidUntilUtc:
             detail.petEffectValidUntilUtc ?? prev.petEffectValidUntilUtc,
+          vocabularySetId: detail.vocabularySetId ?? prev.vocabularySetId,
+          vocabularySetTitle: detail.vocabularySetTitle ?? prev.vocabularySetTitle,
+          vocabularySetTheme: detail.vocabularySetTheme ?? prev.vocabularySetTheme,
+          backgroundImageUrl: detail.backgroundImageUrl ?? prev.backgroundImageUrl,
         }));
       } catch (e) {
         console.warn("Could not hydrate learning session metadata", e);
@@ -587,6 +599,10 @@ export const useQuizSession = (
     petHintShieldConsumed: sessionMeta.petHintShieldConsumed,
     petReducePenalty: sessionMeta.petReducePenalty,
     petEffectValidUntilUtc: sessionMeta.petEffectValidUntilUtc,
+    vocabularySetId: sessionMeta.vocabularySetId,
+    vocabularySetTitle: sessionMeta.vocabularySetTitle,
+    vocabularySetTheme: sessionMeta.vocabularySetTheme,
+    backgroundImageUrl: sessionMeta.backgroundImageUrl,
     markHintShieldConsumed,
   };
 };

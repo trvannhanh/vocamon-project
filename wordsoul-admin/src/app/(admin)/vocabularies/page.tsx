@@ -7,13 +7,15 @@ import {
 } from 'antd';
 import {
   PlusOutlined, EyeOutlined, DeleteOutlined, EditOutlined,
-  RobotOutlined, SearchOutlined,
+  RobotOutlined, SearchOutlined, ExperimentOutlined,
 } from '@ant-design/icons';
 import { authApi, endpoints } from '@/services/api';
 import dayjs from 'dayjs';
 import { useRouter } from 'next/navigation';
 import AiGenerationModal from '@/components/AiGenerationModal';
+import AiImageGeneratorModal from '@/components/AiImageGeneratorModal';
 import ImageUploader from '../_components/ImageUploader';
+import { BIOME_VISUAL_PROFILES, buildBiomeBackgroundPrompt } from '@/utils/soulkinPromptBuilder';
 
 interface VocabularySet {
   id: number;
@@ -95,6 +97,23 @@ export default function VocabularySetsPage() {
   const [editingSet, setEditingSet] = useState<VocabularySet | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [aiBgOpen, setAiBgOpen] = useState(false);
+
+  const buildSetBiomePrompt = () => {
+    const v = modalForm.getFieldsValue();
+    return buildBiomeBackgroundPrompt({
+      theme: v.theme,
+      title: v.title,
+      description: v.description,
+      difficultyLevel: v.difficultyLevel,
+    });
+  };
+
+  const getSetBiomeHint = () => {
+    const theme = (modalForm.getFieldValue('theme') as string | undefined) ?? 'DailyLife';
+    const profile = BIOME_VISUAL_PROFILES[theme] ?? BIOME_VISUAL_PROFILES.DailyLife;
+    return `Biome ${theme} (${profile.regionNameVi} / ${profile.regionNameEn}) · Khuyến nghị 16:9 dùng làm nền phiên học LearningSession.`;
+  };
 
   const fetchSets = useCallback(async (page: number, size: number) => {
     setLoading(true);
@@ -434,11 +453,21 @@ export default function VocabularySetsPage() {
                 }
           }
         >
-          <Form.Item label="Cover Image" style={{ marginBottom: 12 }}>
-            <ImageUploader
-              value={modalMode === 'edit' ? editingSet?.imageUrl : undefined}
-              onChange={setSelectedFile}
-            />
+          <Form.Item
+            label="Biome Background / Cover Image (16:9)"
+            extra="Dùng làm ảnh bìa bộ từ và hình nền không gian phiên học LearningSession theo Biome tương ứng."
+            style={{ marginBottom: 12 }}
+          >
+            <Space align="start" wrap>
+              <ImageUploader
+                value={modalMode === 'edit' ? editingSet?.imageUrl : undefined}
+                file={selectedFile}
+                onChange={setSelectedFile}
+              />
+              <Button icon={<ExperimentOutlined />} onClick={() => setAiBgOpen(true)}>
+                Generate Biome Background (AI)
+              </Button>
+            </Space>
           </Form.Item>
 
           <Form.Item
@@ -499,6 +528,17 @@ export default function VocabularySetsPage() {
           </Row>
         </Form>
       </Modal>
+
+      <AiImageGeneratorModal
+        open={aiBgOpen}
+        onClose={() => setAiBgOpen(false)}
+        defaultPrompt={aiBgOpen && modalOpen ? buildSetBiomePrompt() : undefined}
+        defaultAspectRatio="16:9"
+        referenceHint={aiBgOpen && modalOpen ? getSetBiomeHint() : undefined}
+        onUseFile={(file) => {
+          setSelectedFile(file);
+        }}
+      />
     </div>
   );
 }

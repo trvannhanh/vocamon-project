@@ -241,8 +241,8 @@ export function evaluateVocabularySetReadiness(set: VocabularySetAssetRecord): R
         : { status: 'ready', detail: `Đạt chuẩn (${descLen} ký tự)` };
 
   const visual: PillarCheck = set.imageUrl?.trim()
-    ? { status: 'ready', detail: 'Đã có ảnh bìa bộ từ' }
-    : { status: 'warn', detail: 'Chưa có ảnh bìa bộ từ (khuyến nghị bổ sung)' };
+    ? { status: 'ready', detail: 'Đã có ảnh nền Biome / Cover (16:9) cho phiên học' }
+    : { status: 'warn', detail: 'Chưa có ảnh nền Biome (16:9) — phiên học sẽ dùng nền khí quyển mặc định của Biome' };
 
   const audio: PillarCheck =
     wordCount > 0

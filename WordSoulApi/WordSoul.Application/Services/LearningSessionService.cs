@@ -513,15 +513,34 @@ namespace WordSoul.Application.Services
                 progressPercent);
         }
 
+        private async Task<VocabularySet?> ResolveSessionVocabularySetAsync(
+            LearningSession session,
+            CancellationToken ct)
+        {
+            if (session.VocabularySet != null)
+                return session.VocabularySet;
+
+            if (!session.VocabularySetId.HasValue || _uow.VocabularySet == null)
+                return null;
+
+            return await _uow.VocabularySet.GetVocabularySetByIdAsync(session.VocabularySetId.Value, ct);
+        }
+
         private LearningSessionDto BuildSessionDto(
             LearningSession session,
             IReadOnlyCollection<SessionVocabulary> sessionVocabs,
-            int currentCorrectAnswered)
+            int currentCorrectAnswered,
+            VocabularySet? vocabularySet = null)
         {
+            var resolvedSet = vocabularySet ?? session.VocabularySet;
             var progress = ComputeSessionProgress(session, sessionVocabs);
             return new LearningSessionDto
             {
                 Id = session.Id,
+                VocabularySetId = session.VocabularySetId,
+                VocabularySetTitle = resolvedSet?.Title,
+                VocabularySetTheme = resolvedSet?.Theme.ToString(),
+                BackgroundImageUrl = string.IsNullOrWhiteSpace(resolvedSet?.ImageUrl) ? null : resolvedSet.ImageUrl,
                 IsCompleted = session.IsCompleted,
                 VocabularyIds = sessionVocabs
                     .OrderBy(sv => sv.Order)
@@ -560,10 +579,12 @@ namespace WordSoul.Application.Services
             var correctAnswerNumber = await _uow.AnswerRecord
                 .GetCorrectAnswerRecordNumberFromSession(existingSession.Id, ct);
 
+            var vocabularySet = await ResolveSessionVocabularySetAsync(existingSession, ct);
             return BuildSessionDto(
                 existingSession,
                 existingSession.SessionVocabularies,
-                correctAnswerNumber);
+                correctAnswerNumber,
+                vocabularySet);
         }
 
         private static PreviewVocabularyItemDto MapToPreviewVocabularyItemDto(Vocabulary vocab) => new()
@@ -681,7 +702,8 @@ namespace WordSoul.Application.Services
 
             await _activityLogService.TrackStartLearningSessionAsync(userId, savedSession.Id, ct);
 
-            return BuildSessionDto(savedSession, savedSession.SessionVocabularies, currentCorrectAnswered: 0);
+            var vocabularySet = await ResolveSessionVocabularySetAsync(savedSession, ct);
+            return BuildSessionDto(savedSession, savedSession.SessionVocabularies, currentCorrectAnswered: 0, vocabularySet);
         }
 
         //------------------------------------READ-------------------------------------------
@@ -707,7 +729,8 @@ namespace WordSoul.Application.Services
             var correctAnswerNumber = await _uow.AnswerRecord
                 .GetCorrectAnswerRecordNumberFromSession(sessionId, ct);
 
-            return BuildSessionDto(session, sessionVocabs, correctAnswerNumber);
+            var vocabularySet = await ResolveSessionVocabularySetAsync(session, ct);
+            return BuildSessionDto(session, sessionVocabs, correctAnswerNumber, vocabularySet);
         }
 
         /// <summary>
