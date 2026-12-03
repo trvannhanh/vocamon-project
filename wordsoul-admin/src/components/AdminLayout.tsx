@@ -29,6 +29,7 @@ import {
   RobotOutlined,
   ExperimentOutlined,
   DollarOutlined,
+  CheckSquareOutlined,
 } from '@ant-design/icons';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -65,6 +66,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     section: 'Content',
     items: [
+      { key: '/asset-readiness', icon: <CheckSquareOutlined />, label: 'Asset Readiness' },
       { key: '/vocabularies', icon: <BookOutlined />, label: 'Vocabulary Library' },
       { key: '/words',        icon: <FileTextOutlined />, label: 'Words' },
       { key: '/ai-content',   icon: <RobotOutlined />, label: 'AI Review' },
@@ -107,6 +109,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/roles':         'Role Management',
   '/groups':        'User Groups',
   '/vocabularies': 'Vocabulary Library',
+  '/asset-readiness': 'Asset Readiness Matrix',
   '/ai-content':   'AI Content Review',
   '/ai-studio':    'AI Pro Studio',
   '/quests':       'Quests & Achievements',
