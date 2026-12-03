@@ -686,10 +686,13 @@ namespace WordSoul.Infrastructure.Persistence
                 .HasForeignKey(x => x.PetId)
                 .OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<PetImageAsset>()
-                .HasIndex(x => new { x.PetId, x.Version })
+                .Property(x => x.Slot)
+                .HasDefaultValue(PetImageSlot.Base);
+            modelBuilder.Entity<PetImageAsset>()
+                .HasIndex(x => new { x.PetId, x.Slot, x.Version })
                 .IsUnique();
             modelBuilder.Entity<PetImageAsset>()
-                .HasIndex(x => x.PetId)
+                .HasIndex(x => new { x.PetId, x.Slot })
                 .IsUnique()
                 .HasFilter(SqlDialectHelper.AdaptSql("[Status] = 'ACTIVE'", isNpgsql));
 

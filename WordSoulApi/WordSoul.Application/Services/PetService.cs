@@ -442,22 +442,33 @@ namespace WordSoul.Application.Services
                 pageSize,
                 cancellationToken);
 
-            var result = pets.Select(x => new UserPetDto
+            var petRows = pets.ToList();
+            var activeAssetsByPet = await LoadActiveVisualAssetsByPetIdsAsync(
+                petRows.Select(x => x.Pet.Id),
+                cancellationToken);
+
+            var result = petRows.Select(x =>
             {
-                Id = x.Pet.Id,
-                Name = x.Pet.Name,
-                Description = x.Pet.Description ?? "",
-                ImageUrl = x.Pet.ImageRightsCleared
-                    ? x.Pet.ImageUrl ?? DefaultPetImageUrl
-                    : DefaultPetImageUrl,
-                Rarity = x.Pet.Rarity.ToString(),
-                Type = x.Pet.Type.ToString(),
-                SecondaryType = x.Pet.SecondaryType?.ToString(),
-                BaseFormId = x.Pet.BaseFormId,
-                NextEvolutionId = x.Pet.NextEvolutionId,
-                RequiredLevel = x.Pet.RequiredLevel,
-                Order = x.Pet.Order,
-                IsOwned = x.IsOwned
+                var visualAssets = BuildVisualAssetMap(x.Pet, activeAssetsByPet.GetValueOrDefault(x.Pet.Id), publicOnly: true);
+                return new UserPetDto
+                {
+                    Id = x.Pet.Id,
+                    Name = x.Pet.Name,
+                    Description = x.Pet.Description ?? "",
+                    ImageUrl = x.Pet.ImageRightsCleared
+                        ? x.Pet.ImageUrl ?? DefaultPetImageUrl
+                        : DefaultPetImageUrl,
+                    AvatarUrl = visualAssets.TryGetValue(nameof(PetImageSlot.Avatar), out var avatar) ? avatar.Url : null,
+                    VisualAssets = visualAssets,
+                    Rarity = x.Pet.Rarity.ToString(),
+                    Type = x.Pet.Type.ToString(),
+                    SecondaryType = x.Pet.SecondaryType?.ToString(),
+                    BaseFormId = x.Pet.BaseFormId,
+                    NextEvolutionId = x.Pet.NextEvolutionId,
+                    RequiredLevel = x.Pet.RequiredLevel,
+                    Order = x.Pet.Order,
+                    IsOwned = x.IsOwned
+                };
             });
 
             return result;
@@ -469,6 +480,8 @@ namespace WordSoul.Application.Services
             if (pet == null) return null;
 
             var owned = await _uow.UserOwnedPet.GetUserOwnedPetByUserAndPetIdAsync(userId, petId);
+            var activeAssets = (await _uow.Pet.GetActivePetImagesAsync(petId)) ?? [];
+            var visualAssets = BuildVisualAssetMap(pet, activeAssets, publicOnly: true);
 
             return new UserPetDetailDto
             {
@@ -479,6 +492,8 @@ namespace WordSoul.Application.Services
                 ImageUrl = pet.ImageRightsCleared
                     ? pet.ImageUrl ?? DefaultPetImageUrl
                     : DefaultPetImageUrl,
+                AvatarUrl = visualAssets.TryGetValue(nameof(PetImageSlot.Avatar), out var avatar) ? avatar.Url : null,
+                VisualAssets = visualAssets,
                 Rarity = pet.Rarity.ToString(),
                 Type = pet.Type.ToString(),
                 SecondaryType = pet.SecondaryType?.ToString(),
@@ -517,12 +532,19 @@ namespace WordSoul.Application.Services
             if (isActive.HasValue)
                 query = query.Where(p => p.IsActive == isActive.Value);
 
-            return query
+            var pageItems = query
                 .OrderBy(p => p.Order ?? int.MaxValue)
                 .ThenBy(p => p.Id)
                 .Skip((Math.Max(1, pageNumber) - 1) * Math.Max(1, pageSize))
                 .Take(Math.Max(1, pageSize))
-                .Select(p => ToAdminDto(p))
+                .ToList();
+
+            var activeAssetsByPet = await LoadActiveVisualAssetsByPetIdsAsync(
+                pageItems.Select(p => p.Id),
+                cancellationToken);
+
+            return pageItems
+                .Select(p => ToAdminDto(p, activeAssets: activeAssetsByPet.GetValueOrDefault(p.Id)))
                 .ToList();
         }
 
@@ -531,7 +553,8 @@ namespace WordSoul.Application.Services
             var pet = await _uow.Pet.GetPetByIdAsync(id);
             if (pet == null) return null;
 
-            return ToAdminDto(pet);
+            var activeAssets = (await _uow.Pet.GetActivePetImagesAsync(id)) ?? [];
+            return ToAdminDto(pet, activeAssets: activeAssets);
         }
 
         // ============================================================================
@@ -627,6 +650,234 @@ namespace WordSoul.Application.Services
             }
             return updatedList;
         }
+
+        // ============================================================================
+        // VISUAL ASSET SLOTS (Base, Avatar, IdleSprite)
+        // ============================================================================
+
+        public async Task<IReadOnlyDictionary<string, PetImageSlotAssetDto>> GetPetVisualAssetsAsync(
+            int petId,
+            CancellationToken cancellationToken = default)
+        {
+            var pet = await _uow.Pet.GetPetByIdAsync(petId, cancellationToken);
+            if (pet == null)
+                throw new KeyNotFoundException($"Pet with ID {petId} not found.");
+
+            var activeAssets = (await _uow.Pet.GetActivePetImagesAsync(petId, cancellationToken)) ?? [];
+            return BuildVisualAssetMap(pet, activeAssets, publicOnly: false);
+        }
+
+        public async Task<PetImageSlotAssetDto> UpsertPetImageSlotAsync(
+            int petId,
+            PetImageSlot slot,
+            UpsertPetImageSlotDto dto,
+            CancellationToken cancellationToken = default)
+        {
+            var pet = await _uow.Pet.GetPetByIdAsync(petId, cancellationToken);
+            if (pet == null)
+                throw new KeyNotFoundException($"Pet with ID {petId} not found.");
+
+            var hasFile = dto.ImageFile is { Length: > 0 };
+            var hasUrl = !string.IsNullOrWhiteSpace(dto.ImageUrl);
+            if (!hasFile && !hasUrl)
+                throw new ArgumentException("Either ImageFile or ImageUrl must be provided.");
+
+            ValidateImageRights(dto.ImageFile, dto.ImageUrl, dto.ImageLicense, dto.ImageAttribution, dto.ImageRightsCleared);
+
+            if (slot == PetImageSlot.IdleSprite)
+            {
+                if (dto.FrameCount is < 1 or > 32)
+                    throw new ArgumentException("FrameCount must be between 1 and 32.");
+                if (dto.Fps is < 0.5 or > 60)
+                    throw new ArgumentException("Fps must be between 0.5 and 60.");
+            }
+
+            ManagedImageUploadResult? uploaded = null;
+            var folder = slot switch
+            {
+                PetImageSlot.Avatar => "pets/avatars",
+                PetImageSlot.IdleSprite => "pets/sprites",
+                _ => "pets"
+            };
+
+            try
+            {
+                if (hasFile)
+                    uploaded = await _uploadAssetsService.UploadManagedImageAsync(dto.ImageFile!, folder, cancellationToken);
+
+                var now = DateTime.UtcNow;
+                var current = await _uow.Pet.GetCurrentPetImageBySlotAsync(petId, slot, cancellationToken);
+                var maxVersion = await _uow.Pet.GetMaxPetImageVersionAsync(petId, slot, cancellationToken);
+
+                if (current is not null)
+                {
+                    current.Status = "SUPERSEDED";
+                    current.SupersededAtUtc = now;
+                    maxVersion = Math.Max(maxVersion, current.Version);
+                }
+                else if (slot == PetImageSlot.Base && !string.IsNullOrWhiteSpace(pet.ImageUrl))
+                {
+                    var legacyVersion = Math.Max(1, Math.Max(pet.ImageAssetVersion, maxVersion));
+                    await _uow.Pet.AddPetImageAsync(new PetImageAsset
+                    {
+                        PetId = pet.Id,
+                        Slot = PetImageSlot.Base,
+                        Version = legacyVersion,
+                        Url = pet.ImageUrl,
+                        StoragePublicId = pet.ImagePublicId,
+                        Source = pet.ImageSource ?? "LEGACY_UNKNOWN",
+                        License = pet.ImageLicense ?? "UNKNOWN",
+                        Attribution = pet.ImageAttribution ?? "Unknown",
+                        RightsCleared = pet.ImageRightsCleared,
+                        Status = "SUPERSEDED",
+                        CreatedAtUtc = pet.ImageUpdatedAtUtc ?? pet.CreatedAt,
+                        SupersededAtUtc = now,
+                        Pet = pet
+                    }, cancellationToken);
+                    maxVersion = legacyVersion;
+                }
+
+                var nextVersion = maxVersion + 1;
+                var url = uploaded?.Url ?? dto.ImageUrl!.Trim();
+                var source = uploaded is not null
+                    ? "ADMIN_UPLOAD"
+                    : string.IsNullOrWhiteSpace(dto.ImageSource) ? "ADMIN_URL" : dto.ImageSource.Trim();
+                var license = string.IsNullOrWhiteSpace(dto.ImageLicense) ? "WORDSOUL_INTERNAL" : dto.ImageLicense.Trim();
+                var attribution = string.IsNullOrWhiteSpace(dto.ImageAttribution) ? "WordSoul" : dto.ImageAttribution.Trim();
+
+                var newAsset = new PetImageAsset
+                {
+                    PetId = pet.Id,
+                    Slot = slot,
+                    Version = nextVersion,
+                    Url = url,
+                    StoragePublicId = uploaded?.PublicId,
+                    Source = source,
+                    License = license,
+                    Attribution = attribution,
+                    RightsCleared = dto.ImageRightsCleared || string.Equals(url, DefaultPetImageUrl, StringComparison.OrdinalIgnoreCase),
+                    ContentType = uploaded?.ContentType,
+                    SizeBytes = uploaded?.SizeBytes,
+                    Sha256 = uploaded?.Sha256,
+                    FrameCount = slot == PetImageSlot.IdleSprite ? dto.FrameCount : null,
+                    FrameWidth = slot == PetImageSlot.IdleSprite ? dto.FrameWidth : null,
+                    FrameHeight = slot == PetImageSlot.IdleSprite ? dto.FrameHeight : null,
+                    Fps = slot == PetImageSlot.IdleSprite ? dto.Fps : null,
+                    Status = "ACTIVE",
+                    CreatedAtUtc = now,
+                    Pet = pet
+                };
+
+                await _uow.Pet.AddPetImageAsync(newAsset, cancellationToken);
+
+                if (slot == PetImageSlot.Base)
+                {
+                    pet.ImageAssetVersion = nextVersion;
+                    pet.ImageUrl = newAsset.Url;
+                    pet.ImagePublicId = newAsset.StoragePublicId;
+                    pet.ImageSource = newAsset.Source;
+                    pet.ImageLicense = newAsset.License;
+                    pet.ImageAttribution = newAsset.Attribution;
+                    pet.ImageRightsCleared = newAsset.RightsCleared;
+                    pet.ImageUpdatedAtUtc = now;
+                    await _uow.Pet.UpdatePetAsync(pet, cancellationToken);
+                }
+
+                await _uow.SaveChangesAsync(cancellationToken);
+                return ToSlotDto(newAsset);
+            }
+            catch
+            {
+                await CleanupUploadAsync(uploaded);
+                throw;
+            }
+        }
+
+        public async Task<bool> DeletePetImageSlotAsync(
+            int petId,
+            PetImageSlot slot,
+            CancellationToken cancellationToken = default)
+        {
+            if (slot == PetImageSlot.Base)
+                throw new ArgumentException("The Base visual slot cannot be deleted; upload a replacement instead.");
+
+            var pet = await _uow.Pet.GetPetByIdAsync(petId, cancellationToken);
+            if (pet == null)
+                throw new KeyNotFoundException($"Pet with ID {petId} not found.");
+
+            var current = await _uow.Pet.GetCurrentPetImageBySlotAsync(petId, slot, cancellationToken);
+            if (current is null)
+                return false;
+
+            current.Status = "SUPERSEDED";
+            current.SupersededAtUtc = DateTime.UtcNow;
+            await _uow.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+
+        private async Task<Dictionary<int, List<PetImageAsset>>> LoadActiveVisualAssetsByPetIdsAsync(
+            IEnumerable<int> petIds,
+            CancellationToken cancellationToken)
+        {
+            var list = (await _uow.Pet.GetActivePetImagesByPetIdsAsync(petIds, cancellationToken)) ?? [];
+            return list
+                .GroupBy(a => a.PetId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+        }
+
+        private static Dictionary<string, PetImageSlotAssetDto> BuildVisualAssetMap(
+            Pet pet,
+            IReadOnlyList<PetImageAsset>? activeAssets,
+            bool publicOnly)
+        {
+            var map = new Dictionary<string, PetImageSlotAssetDto>(StringComparer.Ordinal);
+            if (activeAssets is not null)
+            {
+                foreach (var asset in activeAssets)
+                {
+                    if (publicOnly && !asset.RightsCleared)
+                        continue;
+                    map[asset.Slot.ToString()] = ToSlotDto(asset);
+                }
+            }
+
+            if (!map.ContainsKey(nameof(PetImageSlot.Base)))
+            {
+                var baseUrl = (!publicOnly || pet.ImageRightsCleared)
+                    ? pet.ImageUrl ?? DefaultPetImageUrl
+                    : DefaultPetImageUrl;
+                map[nameof(PetImageSlot.Base)] = new PetImageSlotAssetDto
+                {
+                    Slot = nameof(PetImageSlot.Base),
+                    Url = baseUrl,
+                    Version = Math.Max(1, pet.ImageAssetVersion),
+                    Source = pet.ImageSource,
+                    License = pet.ImageLicense,
+                    Attribution = pet.ImageAttribution,
+                    RightsCleared = pet.ImageRightsCleared,
+                    UpdatedAtUtc = pet.ImageUpdatedAtUtc ?? pet.CreatedAt
+                };
+            }
+
+            return map;
+        }
+
+        private static PetImageSlotAssetDto ToSlotDto(PetImageAsset asset) => new()
+        {
+            Slot = asset.Slot.ToString(),
+            Url = asset.Url,
+            Version = asset.Version,
+            ContentType = asset.ContentType,
+            FrameCount = asset.FrameCount,
+            FrameWidth = asset.FrameWidth,
+            FrameHeight = asset.FrameHeight,
+            Fps = asset.Fps,
+            Source = asset.Source,
+            License = asset.License,
+            Attribution = asset.Attribution,
+            RightsCleared = asset.RightsCleared,
+            UpdatedAtUtc = asset.CreatedAtUtc
+        };
 
         // ============================================================================
         // DELETE
@@ -857,30 +1108,39 @@ namespace WordSoul.Application.Services
             }
         }
 
-        private static AdminPetDto ToAdminDto(Pet pet, IReadOnlyList<string>? impacts = null) => new()
+        private static AdminPetDto ToAdminDto(
+            Pet pet,
+            IReadOnlyList<string>? impacts = null,
+            IReadOnlyList<PetImageAsset>? activeAssets = null)
         {
-            Id = pet.Id,
-            Name = pet.Name,
-            Description = pet.Description ?? string.Empty,
-            ImageUrl = pet.ImageUrl ?? DefaultPetImageUrl,
-            Rarity = pet.Rarity.ToString(),
-            Type = pet.Type.ToString(),
-            SecondaryType = pet.SecondaryType?.ToString(),
-            BaseFormId = pet.BaseFormId,
-            NextEvolutionId = pet.NextEvolutionId,
-            RequiredLevel = pet.RequiredLevel,
-            Order = pet.Order,
-            CreatedAt = pet.CreatedAt,
-            IsActive = pet.IsActive,
-            CatalogPolicyVersion = PetCatalogIntegrityPolicy.Version,
-            CatalogImpacts = impacts ?? [],
-            ImageAssetVersion = pet.ImageAssetVersion,
-            ImageSource = pet.ImageSource,
-            ImageLicense = pet.ImageLicense,
-            ImageAttribution = pet.ImageAttribution,
-            ImageRightsCleared = pet.ImageRightsCleared,
-            ImageUpdatedAtUtc = pet.ImageUpdatedAtUtc
-        };
+            var visualAssets = BuildVisualAssetMap(pet, activeAssets, publicOnly: false);
+            return new()
+            {
+                Id = pet.Id,
+                Name = pet.Name,
+                Description = pet.Description ?? string.Empty,
+                ImageUrl = pet.ImageUrl ?? DefaultPetImageUrl,
+                AvatarUrl = visualAssets.TryGetValue(nameof(PetImageSlot.Avatar), out var avatar) ? avatar.Url : null,
+                VisualAssets = visualAssets,
+                Rarity = pet.Rarity.ToString(),
+                Type = pet.Type.ToString(),
+                SecondaryType = pet.SecondaryType?.ToString(),
+                BaseFormId = pet.BaseFormId,
+                NextEvolutionId = pet.NextEvolutionId,
+                RequiredLevel = pet.RequiredLevel,
+                Order = pet.Order,
+                CreatedAt = pet.CreatedAt,
+                IsActive = pet.IsActive,
+                CatalogPolicyVersion = PetCatalogIntegrityPolicy.Version,
+                CatalogImpacts = impacts ?? [],
+                ImageAssetVersion = pet.ImageAssetVersion,
+                ImageSource = pet.ImageSource,
+                ImageLicense = pet.ImageLicense,
+                ImageAttribution = pet.ImageAttribution,
+                ImageRightsCleared = pet.ImageRightsCleared,
+                ImageUpdatedAtUtc = pet.ImageUpdatedAtUtc
+            };
+        }
 
 
     }

@@ -35,6 +35,8 @@ export interface PetAssetRecord {
   name: string;
   description?: string;
   imageUrl?: string;
+  avatarUrl?: string;
+  visualAssets?: Record<string, { slot: string; url: string; rightsCleared?: boolean }>;
   rarity?: string;
   type?: string;
   secondaryType?: string;
@@ -183,13 +185,19 @@ export function evaluateSoulkinReadiness(pet: PetAssetRecord): ReadinessRow {
 
   const imageUrl = pet.imageUrl?.trim() ?? '';
   const isDefaultPlaceholder = imageUrl === '' || imageUrl.toLowerCase() === '/assets/pet-default.svg';
+  const hasAvatarSlot = Boolean(pet.visualAssets?.Avatar || pet.avatarUrl);
+  const hasIdleSlot = Boolean(pet.visualAssets?.IdleSprite);
+  const slotSummary = `Slots: Base ${!isDefaultPlaceholder ? '✓' : '—'} · Avatar ${hasAvatarSlot ? '✓' : '—'} · IdleSprite ${hasIdleSlot ? '✓' : '—'}`;
   const visual: PillarCheck = !imageUrl
-    ? { status: 'missing', detail: 'Missing sprite (needs 32/48/64px pixel sprite)' }
+    ? { status: 'missing', detail: `Missing sprite (needs 32/48/64px pixel sprite). ${slotSummary}` }
     : isDefaultPlaceholder
-      ? { status: 'warn', detail: 'Using default placeholder (/assets/pet-default.svg) — upload or generate a sprite' }
+      ? { status: 'warn', detail: `Using default placeholder (/assets/pet-default.svg) — upload or generate a sprite. ${slotSummary}` }
       : pet.imageRightsCleared === true
-        ? { status: 'ready', detail: `Sprite uploaded & rights cleared${pet.imageSource ? ` (${pet.imageSource})` : ''}` }
-        : { status: 'warn', detail: 'Sprite uploaded but ImageRightsCleared is false' };
+        ? {
+            status: 'ready',
+            detail: `Sprite uploaded & rights cleared${pet.imageSource ? ` (${pet.imageSource})` : ''} · ${slotSummary}`,
+          }
+        : { status: 'warn', detail: `Sprite uploaded but ImageRightsCleared is false · ${slotSummary}` };
 
   const audio: PillarCheck = {
     status: 'na',

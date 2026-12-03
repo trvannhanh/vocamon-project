@@ -8,6 +8,8 @@ namespace WordSoul.Application.DTOs.Pet
         public required string Name { get; set; }
         public required string Description { get; set; }
         public required string ImageUrl { get; set; }
+        public string? AvatarUrl { get; set; }
+        public Dictionary<string, PetImageSlotAssetDto> VisualAssets { get; set; } = new();
         public string? Rarity { get; set; }
         public string? Type { get; set; }
         public string? SecondaryType { get; set; }

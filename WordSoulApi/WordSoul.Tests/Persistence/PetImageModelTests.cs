@@ -8,7 +8,7 @@ namespace WordSoul.Tests.Persistence;
 public class PetImageModelTests
 {
     [Fact]
-    public void Model_EnforcesOneActiveImageAndUniqueVersionPerPet()
+    public void Model_EnforcesOneActiveImageAndUniqueVersionPerPetSlot()
     {
         var options = new DbContextOptionsBuilder<WordSoulDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
@@ -19,9 +19,9 @@ public class PetImageModelTests
         entity.Should().NotBeNull();
         var indexes = entity!.GetIndexes().ToList();
         indexes.Should().Contain(index => index.IsUnique &&
-            index.Properties.Select(p => p.Name).SequenceEqual(new[] { nameof(PetImageAsset.PetId), nameof(PetImageAsset.Version) }));
+            index.Properties.Select(p => p.Name).SequenceEqual(new[] { nameof(PetImageAsset.PetId), nameof(PetImageAsset.Slot), nameof(PetImageAsset.Version) }));
         indexes.Should().Contain(index => index.IsUnique &&
-            index.Properties.Select(p => p.Name).SequenceEqual(new[] { nameof(PetImageAsset.PetId) }) &&
+            index.Properties.Select(p => p.Name).SequenceEqual(new[] { nameof(PetImageAsset.PetId), nameof(PetImageAsset.Slot) }) &&
             index.GetFilter() == "[Status] = 'ACTIVE'");
     }
 }

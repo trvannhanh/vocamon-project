@@ -290,6 +290,51 @@ namespace WordSoul.Api.Controllers
 
         //------------------------------ DELETE -----------------------------------
 
+        // GET: api/pets/{id}/assets : Active visual asset slots (Base, Avatar, IdleSprite)
+        [Authorize(Roles = "Admin,SuperAdmin,User")]
+        [HttpGet("{id:int}/assets")]
+        public async Task<IActionResult> GetPetVisualAssets(int id, CancellationToken cancellationToken = default)
+        {
+            var assets = await _petService.GetPetVisualAssetsAsync(id, cancellationToken);
+            return Ok(assets);
+        }
+
+        // PUT: api/pets/{id}/assets/{slot} : Upload or rotate a specific Pet visual slot
+        [Authorize(Roles = "Admin,SuperAdmin")]
+        [HttpPut("{id:int}/assets/{slot}")]
+        public async Task<IActionResult> UpsertPetImageSlot(
+            int id,
+            PetImageSlot slot,
+            [FromForm] UpsertPetImageSlotDto dto,
+            CancellationToken cancellationToken = default)
+        {
+            if (dto == null) return BadRequest("Asset payload is required.");
+            try
+            {
+                var updated = await _petService.UpsertPetImageSlotAsync(id, slot, dto, cancellationToken);
+                return Ok(updated);
+            }
+            catch (KeyNotFoundException ex) { return NotFound(new { Message = ex.Message }); }
+            catch (ArgumentException ex) { return BadRequest(new { Message = ex.Message }); }
+        }
+
+        // DELETE: api/pets/{id}/assets/{slot} : Clear an optional Pet visual slot (Avatar, IdleSprite)
+        [Authorize(Roles = "Admin,SuperAdmin")]
+        [HttpDelete("{id:int}/assets/{slot}")]
+        public async Task<IActionResult> DeletePetImageSlot(
+            int id,
+            PetImageSlot slot,
+            CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                var removed = await _petService.DeletePetImageSlotAsync(id, slot, cancellationToken);
+                return removed ? NoContent() : NotFound();
+            }
+            catch (KeyNotFoundException ex) { return NotFound(new { Message = ex.Message }); }
+            catch (ArgumentException ex) { return BadRequest(new { Message = ex.Message }); }
+        }
+
         // DELETE: api/pets/{id} : Xóa pet theo ID
         [Authorize(Roles = "Admin,SuperAdmin")]
         [HttpDelete("{id}")]

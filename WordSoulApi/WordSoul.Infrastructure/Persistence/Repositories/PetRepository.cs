@@ -115,8 +115,50 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
         public Task<PetImageAsset?> GetCurrentPetImageAsync(
             int petId,
             CancellationToken cancellationToken = default) =>
+            GetCurrentPetImageBySlotAsync(petId, PetImageSlot.Base, cancellationToken);
+
+        public Task<PetImageAsset?> GetCurrentPetImageBySlotAsync(
+            int petId,
+            PetImageSlot slot,
+            CancellationToken cancellationToken = default) =>
             _context.PetImageAssets
-                .SingleOrDefaultAsync(x => x.PetId == petId && x.Status == "ACTIVE", cancellationToken);
+                .SingleOrDefaultAsync(x => x.PetId == petId && x.Slot == slot && x.Status == "ACTIVE", cancellationToken);
+
+        public async Task<int> GetMaxPetImageVersionAsync(
+            int petId,
+            PetImageSlot slot,
+            CancellationToken cancellationToken = default)
+        {
+            return await _context.PetImageAssets
+                .Where(x => x.PetId == petId && x.Slot == slot)
+                .Select(x => (int?)x.Version)
+                .MaxAsync(cancellationToken) ?? 0;
+        }
+
+        public async Task<IReadOnlyList<PetImageAsset>> GetActivePetImagesAsync(
+            int petId,
+            CancellationToken cancellationToken = default) =>
+            await _context.PetImageAssets
+                .AsNoTracking()
+                .Where(x => x.PetId == petId && x.Status == "ACTIVE")
+                .OrderBy(x => x.Slot)
+                .ToListAsync(cancellationToken);
+
+        public async Task<IReadOnlyList<PetImageAsset>> GetActivePetImagesByPetIdsAsync(
+            IEnumerable<int> petIds,
+            CancellationToken cancellationToken = default)
+        {
+            var ids = petIds.Distinct().ToList();
+            if (ids.Count == 0)
+                return [];
+
+            return await _context.PetImageAssets
+                .AsNoTracking()
+                .Where(x => ids.Contains(x.PetId) && x.Status == "ACTIVE")
+                .OrderBy(x => x.PetId)
+                .ThenBy(x => x.Slot)
+                .ToListAsync(cancellationToken);
+        }
 
         public async Task AddPetImageAsync(
             PetImageAsset image,

@@ -9,6 +9,7 @@ import { extractApiError } from '../../shared/errors';
 import { toast } from '../../shared/toast';
 import { useAuth } from '../../hooks/Auth/useAuth';
 import { translatePetRarity, translatePetType } from '../../shared/utils/i18nBridge';
+import SoulkinVisual from '../../shared/components/SoulkinVisual';
 
 export interface PetDetailPanelProps {
   petId?: number;
@@ -306,10 +307,15 @@ export const PetDetailPanel: React.FC<PetDetailPanelProps> = ({ petId, embedded 
                     : { duration: 2.4, repeat: Infinity, ease: 'easeInOut' }
               }
             >
-              <img
-                src={currentImage}
+              <SoulkinVisual
+                pet={{
+                  imageUrl: currentImage ?? pet.imageUrl,
+                  avatarUrl: pet.avatarUrl,
+                  visualAssets: pet.visualAssets,
+                }}
+                slot="idle"
                 alt={pet.name}
-                className="w-full h-full object-contain pixel-art drop-shadow-[0_6px_6px_rgba(0,0,0,0.3)]"
+                className="w-full h-full drop-shadow-[0_6px_6px_rgba(0,0,0,0.3)]"
               />
             </motion.div>
 

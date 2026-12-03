@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { PetDto } from '../../../types/PetDto';
 import { translatePetRarity } from '../../utils/i18nBridge';
 import { PixelLockIcon, PixelStarIcon } from '../pixel-icons/PixelIcons';
+import SoulkinVisual from '../SoulkinVisual';
 
 interface PetCardProps {
   pet: PetDto;
@@ -95,10 +96,11 @@ const PetCard: React.FC<PetCardProps> = ({ pet, onSelect, isSelected = false }) 
             />
           </>
         )}
-        <img
-          src={pet.imageUrl}
+        <SoulkinVisual
+          pet={pet}
+          slot={pet.isOwned ? 'avatar' : 'base'}
           alt={pet.isOwned ? pet.name : t('unknown_creature_alt')}
-          className={`relative z-10 w-16 h-16 object-contain pixel-art transition-transform duration-200 ${
+          className={`relative z-10 w-16 h-16 transition-transform duration-200 ${
             pet.isOwned ? 'hover:scale-110' : 'grayscale brightness-50 opacity-50'
           }`}
         />

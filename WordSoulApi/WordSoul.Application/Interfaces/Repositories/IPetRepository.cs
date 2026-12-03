@@ -46,6 +46,24 @@ namespace WordSoul.Application.Interfaces.Repositories
             int petId,
             CancellationToken cancellationToken = default);
 
+        Task<PetImageAsset?> GetCurrentPetImageBySlotAsync(
+            int petId,
+            PetImageSlot slot,
+            CancellationToken cancellationToken = default);
+
+        Task<int> GetMaxPetImageVersionAsync(
+            int petId,
+            PetImageSlot slot,
+            CancellationToken cancellationToken = default);
+
+        Task<IReadOnlyList<PetImageAsset>> GetActivePetImagesAsync(
+            int petId,
+            CancellationToken cancellationToken = default);
+
+        Task<IReadOnlyList<PetImageAsset>> GetActivePetImagesByPetIdsAsync(
+            IEnumerable<int> petIds,
+            CancellationToken cancellationToken = default);
+
         Task AddPetImageAsync(
             PetImageAsset image,
             CancellationToken cancellationToken = default);

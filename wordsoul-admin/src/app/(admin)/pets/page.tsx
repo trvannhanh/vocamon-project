@@ -8,13 +8,14 @@ import {
 } from 'antd';
 import {
   SearchOutlined, EditOutlined, DeleteOutlined,
-  PlusOutlined, UploadOutlined, HeartOutlined, ExperimentOutlined,
+  PlusOutlined, UploadOutlined, HeartOutlined, ExperimentOutlined, PictureOutlined,
 } from '@ant-design/icons';
 import type { UploadFile } from 'antd';
 import axios from 'axios';
 import { authApi, endpoints } from '@/services/api';
 import BulkImportModal from '@/components/BulkImportModal';
 import AiImageGeneratorModal from '@/components/AiImageGeneratorModal';
+import PetVisualSlotsModal, { type PetVisualSlotAsset } from '@/components/PetVisualSlotsModal';
 import {
   BIOME_VISUAL_PROFILES,
   buildSoulkinImagePrompt,
@@ -27,6 +28,8 @@ interface Pet {
   name: string;
   description: string;
   imageUrl: string;
+  avatarUrl?: string;
+  visualAssets?: Record<string, PetVisualSlotAsset>;
   rarity: string;
   type: string;
   secondaryType?: string;
@@ -86,6 +89,7 @@ export default function PetsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [aiImageOpen, setAiImageOpen] = useState(false);
+  const [slotsTargetPet, setSlotsTargetPet] = useState<Pet | null>(null);
   const [editingPet, setEditingPet] = useState<Pet | null>(null);
   const [form] = Form.useForm();
   const [fileList, setFileList] = useState<UploadFile[]>([]);
@@ -394,11 +398,41 @@ export default function PetsPage() {
       },
     },
     {
+      title: 'Visual Slots',
+      key: 'visualSlots',
+      width: 155,
+      render: (_: unknown, pet: Pet) => {
+        const hasBase = Boolean(pet.imageUrl && pet.imageUrl !== '/assets/pet-default.svg');
+        const hasAvatar = Boolean(pet.visualAssets?.Avatar || pet.avatarUrl);
+        const hasIdle = Boolean(pet.visualAssets?.IdleSprite);
+        return (
+          <Space size={4} wrap>
+            <Tag color={hasBase ? 'green' : 'default'} style={{ marginInlineEnd: 0, fontSize: 10 }}>
+              Base
+            </Tag>
+            <Tag color={hasAvatar ? 'blue' : 'default'} style={{ marginInlineEnd: 0, fontSize: 10 }}>
+              Avatar
+            </Tag>
+            <Tag color={hasIdle ? 'purple' : 'default'} style={{ marginInlineEnd: 0, fontSize: 10 }}>
+              Idle
+            </Tag>
+          </Space>
+        );
+      },
+    },
+    {
       title: 'Actions',
       key: 'actions',
-      width: 100,
+      width: 145,
       render: (_: unknown, pet: Pet) => (
         <Space size={4}>
+          <Button
+            type="text"
+            size="small"
+            icon={<PictureOutlined />}
+            title="Manage Visual Slots (Base / Avatar / Idle)"
+            onClick={() => setSlotsTargetPet(pet)}
+          />
           <Button
             type="text"
             size="small"
@@ -664,6 +698,18 @@ export default function PetsPage() {
                 <Button icon={<ExperimentOutlined />} onClick={() => setAiImageOpen(true)}>
                   Generate with AI (7-Layer DNA)
                 </Button>
+                {editingPet && (
+                  <Button
+                    icon={<PictureOutlined />}
+                    onClick={() => {
+                      const target = editingPet;
+                      setModalOpen(false);
+                      setSlotsTargetPet(target);
+                    }}
+                  >
+                    Manage Visual Slots (Avatar / Idle)
+                  </Button>
+                )}
               </Space>
             </Space>
           </Form.Item>
@@ -693,6 +739,18 @@ export default function PetsPage() {
           </Row>
         </Form>
       </Modal>
+
+      <PetVisualSlotsModal
+        open={Boolean(slotsTargetPet)}
+        pet={slotsTargetPet}
+        baseFormName={
+          slotsTargetPet?.baseFormId
+            ? pets.find(p => p.id === slotsTargetPet.baseFormId)?.name
+            : undefined
+        }
+        onClose={() => setSlotsTargetPet(null)}
+        onChanged={() => refresh()}
+      />
 
       <AiImageGeneratorModal
         open={aiImageOpen}

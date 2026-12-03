@@ -1,9 +1,23 @@
+export interface PetImageSlotAssetDto {
+  slot: string;
+  url: string;
+  version: number;
+  contentType?: string | null;
+  frameCount?: number | null;
+  frameWidth?: number | null;
+  frameHeight?: number | null;
+  fps?: number | null;
+  rightsCleared?: boolean;
+}
+
 export interface PetDto {
   isOwned: boolean;
   id: number;
   name: string;
   description: string;
   imageUrl: string;
+  avatarUrl?: string | null;
+  visualAssets?: Record<string, PetImageSlotAssetDto>;
   rarity: string;
   type: string;
   secondaryType?: string | null;
@@ -39,6 +53,8 @@ export interface PetDetailDto {
   name: string;
   description: string;
   imageUrl: string;
+  avatarUrl?: string | null;
+  visualAssets?: Record<string, PetImageSlotAssetDto>;
   rarity: string;
   type: string;
   secondaryType?: string | null;

@@ -300,6 +300,35 @@ export function buildSoulkinImagePrompt(input: SoulkinPromptInput): SoulkinPromp
   };
 }
 
+/**
+ * Generates a close-up headshot portrait prompt for the Pet's Avatar slot
+ * (used in HUD badges, dialogue corners, and compact collection rows).
+ */
+export function buildSoulkinAvatarPrompt(input: SoulkinPromptInput): string {
+  const name = input.name?.trim() || 'Original Soulkin';
+  const primaryType = input.type && AFFINITY_VISUAL_SPECS[input.type] ? input.type : 'Hearth';
+  const primarySpec = AFFINITY_VISUAL_SPECS[primaryType];
+  const secondarySpec =
+    input.secondaryType && input.secondaryType !== primaryType
+      ? AFFINITY_VISUAL_SPECS[input.secondaryType]
+      : undefined;
+
+  const bgDirection =
+    input.backgroundMode === 'parchment'
+      ? 'soft warm parchment cream background (#F4ECE1)'
+      : 'solid flat bright magenta background (#FF00FF) for clean chroma-key transparency';
+
+  const parts = [
+    `16-bit pixel art close-up headshot portrait icon of original fantasy Soulkin companion "${name}"`,
+    input.description?.trim() ? `Character identity: ${input.description.trim()}` : '',
+    `Material & palette cues: ${primarySpec.primaryMaterial} (${primarySpec.paletteHint})`,
+    secondarySpec ? `Subtle accent: ${secondarySpec.secondaryAccent}` : '',
+    `Composition lock: tight bust/face close-up framed cleanly for a 32x32 or 64x64 square avatar badge, expressive readable eyes, three-quarter angle facing slightly left, crisp hue-shifted dark colored pixel outlines (no pure black), ${bgDirection}, zero text, zero frame, 100% original design`,
+  ].filter(Boolean);
+
+  return parts.join('. ');
+}
+
 export interface BiomeBackgroundPromptInput {
   theme?: string;
   title?: string;

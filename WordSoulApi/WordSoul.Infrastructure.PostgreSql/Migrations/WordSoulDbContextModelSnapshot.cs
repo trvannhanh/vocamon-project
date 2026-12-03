@@ -2638,6 +2638,18 @@ namespace WordSoul.Infrastructure.PostgreSql.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<double?>("Fps")
+                        .HasColumnType("double precision");
+
+                    b.Property<int?>("FrameCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("FrameHeight")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("FrameWidth")
+                        .HasColumnType("integer");
+
                     b.Property<string>("License")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -2655,6 +2667,11 @@ namespace WordSoul.Infrastructure.PostgreSql.Migrations
 
                     b.Property<long?>("SizeBytes")
                         .HasColumnType("bigint");
+
+                    b.Property<int>("Slot")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
 
                     b.Property<string>("Source")
                         .IsRequired()
@@ -2683,11 +2700,11 @@ namespace WordSoul.Infrastructure.PostgreSql.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("PetId")
+                    b.HasIndex("PetId", "Slot")
                         .IsUnique()
                         .HasFilter("\"Status\" = 'ACTIVE'");
 
-                    b.HasIndex("PetId", "Version")
+                    b.HasIndex("PetId", "Slot", "Version")
                         .IsUnique();
 
                     b.ToTable("PetImageAssets");

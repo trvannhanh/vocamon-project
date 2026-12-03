@@ -113,6 +113,8 @@ export const endpoints = {
   adminPets: '/pets/admin',
   petsBulkImport: '/pets/bulk-import',
   petDetail: (id: number) => `/pets/${id}`,
+  petAssets: (id: number) => `/pets/${id}/assets`,
+  petAssetSlot: (id: number, slot: 'Base' | 'Avatar' | 'IdleSprite') => `/pets/${id}/assets/${slot}`,
 
   // User Balance Adjustment (SuperAdmin)
   userBalance: (id: number) => `/admin/users/${id}/balance`,

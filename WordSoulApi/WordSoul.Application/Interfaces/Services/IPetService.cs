@@ -84,5 +84,20 @@ namespace WordSoul.Application.Interfaces.Services
         /// Xoá nhiều Pet theo danh sách ID.
         /// </summary>
         Task<bool> DeletePetsBulkAsync(List<int> petIds);
+
+        Task<IReadOnlyDictionary<string, PetImageSlotAssetDto>> GetPetVisualAssetsAsync(
+            int petId,
+            CancellationToken cancellationToken = default);
+
+        Task<PetImageSlotAssetDto> UpsertPetImageSlotAsync(
+            int petId,
+            PetImageSlot slot,
+            UpsertPetImageSlotDto dto,
+            CancellationToken cancellationToken = default);
+
+        Task<bool> DeletePetImageSlotAsync(
+            int petId,
+            PetImageSlot slot,
+            CancellationToken cancellationToken = default);
     }
 }

@@ -2621,6 +2621,18 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<double?>("Fps")
+                        .HasColumnType("float");
+
+                    b.Property<int?>("FrameCount")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("FrameHeight")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("FrameWidth")
+                        .HasColumnType("int");
+
                     b.Property<string>("License")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -2638,6 +2650,11 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.Property<long?>("SizeBytes")
                         .HasColumnType("bigint");
+
+                    b.Property<int>("Slot")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.Property<string>("Source")
                         .IsRequired()
@@ -2666,11 +2683,11 @@ namespace WordSoul.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("PetId")
+                    b.HasIndex("PetId", "Slot")
                         .IsUnique()
                         .HasFilter("[Status] = 'ACTIVE'");
 
-                    b.HasIndex("PetId", "Version")
+                    b.HasIndex("PetId", "Slot", "Version")
                         .IsUnique();
 
                     b.ToTable("PetImageAssets");

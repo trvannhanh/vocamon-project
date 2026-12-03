@@ -14,7 +14,8 @@ public static class ImageUploadValidationPolicy
             [".png"] = "image/png",
             [".jpg"] = "image/jpeg",
             [".jpeg"] = "image/jpeg",
-            [".webp"] = "image/webp"
+            [".webp"] = "image/webp",
+            [".gif"] = "image/gif"
         };
 
     public static async Task<ValidatedImage> ValidateAsync(
@@ -49,6 +50,9 @@ public static class ImageUploadValidationPolicy
         "image/jpeg" => length >= 3 && bytes[0] == 0xff && bytes[1] == 0xd8 && bytes[2] == 0xff,
         "image/webp" => length >= 12 && bytes.AsSpan(0, 4).SequenceEqual("RIFF"u8) &&
                          bytes.AsSpan(8, 4).SequenceEqual("WEBP"u8),
+        "image/gif" => length >= 6 &&
+                        (bytes.AsSpan(0, 6).SequenceEqual("GIF87a"u8) ||
+                         bytes.AsSpan(0, 6).SequenceEqual("GIF89a"u8)),
         _ => false
     };
 
