@@ -273,7 +273,7 @@ function QuestAchievementModalBody({
             type="info"
             showIcon
             style={{ marginBottom: 12, fontSize: 12 }}
-            title="Tuân thủ LongTermAchievementDefinitionPolicy: ProgressUnit & SourceEventType được map tự động theo ConditionType; mã code dùng chữ IN HOA (A-Z, 0-9, _, :, -)."
+            title="Follows LongTermAchievementDefinitionPolicy: ProgressUnit and SourceEventType are mapped automatically from ConditionType; codes use UPPERCASE (A-Z, 0-9, _, :, -)."
           />
           <Row gutter={12}>
             <Col span={14}>
@@ -292,7 +292,7 @@ function QuestAchievementModalBody({
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item name="learningValue" label="Learning Value (mục tiêu học tập)" rules={[{ required: true, max: 300 }]}>
+          <Form.Item name="learningValue" label="Learning Value (learning objective)" rules={[{ required: true, max: 300 }]}>
             <Input placeholder="e.g. Master 50 core vocabulary senses across study sessions" />
           </Form.Item>
           <Form.Item name="description" label="Description"><Input.TextArea rows={2} /></Form.Item>
@@ -356,7 +356,7 @@ function QuestAchievementModalBody({
             </Col>
           </Row>
           {visibilityWatch === 'TeaserUntilUnlocked' && (
-            <Form.Item name="hiddenHint" label="Hidden Hint (bắt buộc cho Teaser)" rules={[{ required: true, max: 300 }]}>
+            <Form.Item name="hiddenHint" label="Hidden Hint (required for Teaser)" rules={[{ required: true, max: 300 }]}>
               <Input placeholder="Hint displayed before unlocking" />
             </Form.Item>
           )}

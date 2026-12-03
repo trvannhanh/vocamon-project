@@ -199,7 +199,7 @@ function AiImageGeneratorBody({
       </Form.Item>
 
       {errorMsg && (
-        <Alert type="error" showIcon message={errorMsg} style={{ marginBottom: 12 }} />
+        <Alert type="error" showIcon title={errorMsg} style={{ marginBottom: 12 }} />
       )}
 
       {generated && (

@@ -134,7 +134,7 @@ export default function NotificationsPage() {
               <Form.Item
                 name="actionUrl"
                 label="Action URL (Optional)"
-                extra="Đường dẫn sẽ mở ra khi người dùng click vào thông báo (VD: /learning/123)"
+                extra="Target route opened when the user clicks the notification (e.g. /learning/123)"
                 rules={[
                   { max: 200, message: 'Max 200 characters' },
                 ]}
@@ -300,7 +300,7 @@ export default function NotificationsPage() {
                 </div>
                 {actionUrl && (
                   <div style={{ fontSize: 11, color: 'var(--accent)', marginTop: 4, fontWeight: 500 }}>
-                    🔗 Mở đường dẫn: {actionUrl}
+                    🔗 Action URL: {actionUrl}
                   </div>
                 )}
               </div>

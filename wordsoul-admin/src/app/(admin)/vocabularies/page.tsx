@@ -112,7 +112,7 @@ export default function VocabularySetsPage() {
   const getSetBiomeHint = () => {
     const theme = (modalForm.getFieldValue('theme') as string | undefined) ?? 'DailyLife';
     const profile = BIOME_VISUAL_PROFILES[theme] ?? BIOME_VISUAL_PROFILES.DailyLife;
-    return `Biome ${theme} (${profile.regionNameVi} / ${profile.regionNameEn}) · Khuyến nghị 16:9 dùng làm nền phiên học LearningSession.`;
+    return `Biome ${theme} (${profile.regionNameEn}) · 16:9 recommended for the LearningSession atmosphere backdrop.`;
   };
 
   const fetchSets = useCallback(async (page: number, size: number) => {
@@ -455,7 +455,7 @@ export default function VocabularySetsPage() {
         >
           <Form.Item
             label="Biome Background / Cover Image (16:9)"
-            extra="Dùng làm ảnh bìa bộ từ và hình nền không gian phiên học LearningSession theo Biome tương ứng."
+            extra="Used as the set cover and the LearningSession biome backdrop."
             style={{ marginBottom: 12 }}
           >
             <Space align="start" wrap>

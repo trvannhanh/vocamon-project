@@ -8,12 +8,14 @@ import {
 } from 'antd';
 import {
   ArrowLeftOutlined, EditOutlined, DeleteOutlined,
-  PlusOutlined, UploadOutlined, AppstoreAddOutlined,
+  PlusOutlined, UploadOutlined, AppstoreAddOutlined, ExperimentOutlined,
 } from '@ant-design/icons';
 import { authApi, endpoints } from '@/services/api';
 import axios from 'axios';
 import dayjs from 'dayjs';
 import ImageUploader from '../../_components/ImageUploader';
+import AiImageGeneratorModal from '@/components/AiImageGeneratorModal';
+import { BIOME_VISUAL_PROFILES, buildBiomeBackgroundPrompt } from '@/utils/soulkinPromptBuilder';
 
 interface PetLookup {
   id: number;
@@ -100,6 +102,24 @@ export default function VocabularySetDetailPage() {
   const [vocabCatalog, setVocabCatalog] = useState<Vocabulary[]>([]);
   const [petCatalog, setPetCatalog] = useState<PetLookup[]>([]);
   const [editSetFile, setEditSetFile] = useState<File | null>(null);
+  const [aiBgOpen, setAiBgOpen] = useState(false);
+  const handledDeepLinkRef = useRef(false);
+
+  const buildSetBiomePrompt = () => {
+    const v = form.getFieldsValue();
+    return buildBiomeBackgroundPrompt({
+      theme: v.theme ?? data?.theme,
+      title: v.title ?? data?.title,
+      description: v.description ?? data?.description,
+      difficultyLevel: v.difficultyLevel ?? data?.difficultyLevel?.split(' ')[0],
+    });
+  };
+
+  const getSetBiomeHint = () => {
+    const theme = (form.getFieldValue('theme') as string | undefined) ?? data?.theme ?? 'DailyLife';
+    const profile = BIOME_VISUAL_PROFILES[theme] ?? BIOME_VISUAL_PROFILES.DailyLife;
+    return `Biome ${theme} (${profile.regionNameEn}) · 16:9 recommended for LearningSession atmosphere backdrop.`;
+  };
 
   // Reward pets
   const [rewardPets, setRewardPets] = useState<RewardPet[]>([]);
@@ -128,6 +148,14 @@ export default function VocabularySetDetailPage() {
     try {
       const response = await authApi.get(endpoints.vocabularySetDetail(Number(id)));
       setData(response.data);
+      if (!handledDeepLinkRef.current && typeof window !== 'undefined') {
+        const editParam = new URLSearchParams(window.location.search).get('edit');
+        if (editParam === '1' || editParam === 'true') {
+          handledDeepLinkRef.current = true;
+          setIsEditSetModalOpen(true);
+          window.history.replaceState(null, '', `/vocabularies/${id}`);
+        }
+      }
     } catch { message.error('Failed to fetch set details'); }
     finally { setLoading(false); }
   };
@@ -596,8 +624,17 @@ export default function VocabularySetDetailPage() {
               : undefined
           }
         >
-          <Form.Item label="Cover Image" style={{ marginBottom: 12 }}>
-            <ImageUploader value={data?.imageUrl} onChange={setEditSetFile} />
+          <Form.Item
+            label="Cover / Biome Background (16:9)"
+            extra="Used as the set cover and the LearningSession biome backdrop."
+            style={{ marginBottom: 12 }}
+          >
+            <Space align="center" size={12} wrap>
+              <ImageUploader value={data?.imageUrl} file={editSetFile} onChange={setEditSetFile} />
+              <Button icon={<ExperimentOutlined />} onClick={() => setAiBgOpen(true)}>
+                Generate Biome Background (16:9)
+              </Button>
+            </Space>
           </Form.Item>
           <Form.Item name="title" label="Title" rules={[{ required: true }]}><Input /></Form.Item>
           <Form.Item name="theme" label="Theme" rules={[{ required: true }]}>
@@ -811,6 +848,15 @@ export default function VocabularySetDetailPage() {
           />
         </div>
       </Modal>
+
+      <AiImageGeneratorModal
+        open={aiBgOpen}
+        onClose={() => setAiBgOpen(false)}
+        defaultPrompt={aiBgOpen && isEditSetModalOpen ? buildSetBiomePrompt() : undefined}
+        defaultAspectRatio="16:9"
+        referenceHint={aiBgOpen && isEditSetModalOpen ? getSetBiomeHint() : undefined}
+        onUseFile={(file) => setEditSetFile(file)}
+      />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   Table, Button, Input, Select, Modal, Form, App, Space, Tag, Switch, InputNumber, Alert, Descriptions,
 } from 'antd';
@@ -56,9 +56,14 @@ export default function WordsPage() {
   const [pageNumber, setPageNumber] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [total, setTotal] = useState(0);
-  const [search, setSearch] = useState('');
-  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState(() =>
+    typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('word') ?? '') : '',
+  );
+  const [searchInput, setSearchInput] = useState(() =>
+    typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('word') ?? '') : '',
+  );
   const [posFilter, setPosFilter] = useState<string | undefined>();
+  const handledDeepLinkRef = useRef(false);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'create' | 'edit'>('create');
@@ -98,12 +103,24 @@ export default function WordsPage() {
       if (posFilter) params.partOfSpeech = posFilter;
       const { data } = await authApi.get(endpoints.vocabularies, { params });
       // API may return array or paged result
-      if (Array.isArray(data)) {
-        setWords(data);
-        setTotal(data.length);
-      } else {
-        setWords(data.items ?? data);
-        setTotal(data.totalCount ?? (data.items ?? data).length);
+      const list: Vocabulary[] = Array.isArray(data) ? data : (data.items ?? data);
+      setWords(list);
+      setTotal(Array.isArray(data) ? data.length : (data.totalCount ?? list.length));
+
+      if (!handledDeepLinkRef.current && typeof window !== 'undefined') {
+        const editIdParam = new URLSearchParams(window.location.search).get('editId');
+        if (editIdParam) {
+          handledDeepLinkRef.current = true;
+          const targetId = Number(editIdParam);
+          const match = list.find(w => w.id === targetId);
+          if (match) {
+            setModalMode('edit');
+            setEditing(match);
+            setSelectedFile(null);
+            setModalOpen(true);
+          }
+          window.history.replaceState(null, '', '/words');
+        }
       }
     } catch {
       message.error('Failed to load words');
@@ -458,7 +475,7 @@ export default function WordsPage() {
           type="info"
           showIcon
           style={{ marginBottom: 12, fontSize: 12 }}
-          title="Xóa vật lý từ vựng đã bị ngưng để bảo toàn lịch sử học SRS. Dùng Deprecate, Merge hoặc Restore."
+          title="Hard deletion of words is disabled to preserve SRS learning history. Use Deprecate, Merge, or Restore instead."
         />
         {lifecycleImpact && (
           <Descriptions

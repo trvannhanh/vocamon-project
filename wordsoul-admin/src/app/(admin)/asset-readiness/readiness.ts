@@ -27,6 +27,7 @@ export interface ReadinessRow {
   overallReady: boolean;
   missingCount: number;
   editHref: string;
+  actionLabel?: string;
 }
 
 export interface PetAssetRecord {
@@ -160,10 +161,10 @@ export function evaluateSoulkinReadiness(pet: PetAssetRecord): ReadinessRow {
   const isActive = pet.isActive !== false;
 
   const dataIssues: string[] = [];
-  if (!pet.name?.trim()) dataIssues.push('Thiếu tên');
-  if (!pet.rarity) dataIssues.push('Thiếu độ hiếm');
-  if (!pet.type) dataIssues.push('Thiếu hệ PetType');
-  if (!isActive) dataIssues.push('Đang tắt (Inactive)');
+  if (!pet.name?.trim()) dataIssues.push('Missing name');
+  if (!pet.rarity) dataIssues.push('Missing rarity');
+  if (!pet.type) dataIssues.push('Missing PetType affinity');
+  if (!isActive) dataIssues.push('Inactive');
 
   const data: PillarCheck =
     dataIssues.length === 0
@@ -173,23 +174,26 @@ export function evaluateSoulkinReadiness(pet: PetAssetRecord): ReadinessRow {
   const descLen = pet.description?.trim().length ?? 0;
   const lore: PillarCheck =
     descLen === 0
-      ? { status: 'missing', detail: 'Chưa có mô tả hồ sơ Grimoire (15–25 từ)' }
+      ? { status: 'missing', detail: 'Missing Grimoire lore description (15-25 words recommended)' }
       : descLen < 15
-        ? { status: 'warn', detail: `Lore quá ngắn (${descLen} ký tự)` }
+        ? { status: 'warn', detail: `Lore too short (${descLen} chars)` }
         : descLen > 300
-          ? { status: 'warn', detail: `Vượt giới hạn 300 ký tự (${descLen})` }
-          : { status: 'ready', detail: `Đạt chuẩn (${descLen} ký tự)` };
+          ? { status: 'warn', detail: `Exceeds 300-char limit (${descLen} chars)` }
+          : { status: 'ready', detail: `Ready (${descLen} chars)` };
 
-  const hasImage = Boolean(pet.imageUrl?.trim());
-  const visual: PillarCheck = !hasImage
-    ? { status: 'missing', detail: 'Chưa có Sprite (cần 32/48/64px)' }
-    : pet.imageRightsCleared === true
-      ? { status: 'ready', detail: `Đã có Sprite & xác nhận bản quyền${pet.imageSource ? ` (${pet.imageSource})` : ''}` }
-      : { status: 'warn', detail: 'Đã có ảnh nhưng chưa đánh dấu ImageRightsCleared = true' };
+  const imageUrl = pet.imageUrl?.trim() ?? '';
+  const isDefaultPlaceholder = imageUrl === '' || imageUrl.toLowerCase() === '/assets/pet-default.svg';
+  const visual: PillarCheck = !imageUrl
+    ? { status: 'missing', detail: 'Missing sprite (needs 32/48/64px pixel sprite)' }
+    : isDefaultPlaceholder
+      ? { status: 'warn', detail: 'Using default placeholder (/assets/pet-default.svg) — upload or generate a sprite' }
+      : pet.imageRightsCleared === true
+        ? { status: 'ready', detail: `Sprite uploaded & rights cleared${pet.imageSource ? ` (${pet.imageSource})` : ''}` }
+        : { status: 'warn', detail: 'Sprite uploaded but ImageRightsCleared is false' };
 
   const audio: PillarCheck = {
     status: 'na',
-    detail: 'Dùng bộ 18 Core SFX chung (CONTENT_BIBLE §3.2)',
+    detail: 'Uses shared 18 Core SFX set (CONTENT_BIBLE §3.2)',
   };
 
   const pillars = [data, lore, visual, audio];
@@ -208,7 +212,8 @@ export function evaluateSoulkinReadiness(pet: PetAssetRecord): ReadinessRow {
     audio,
     overallReady: isOverallReady(pillars),
     missingCount: countMissing(pillars),
-    editHref: '/pets',
+    editHref: `/pets?editId=${pet.id}`,
+    actionLabel: 'Edit',
   };
 }
 
@@ -218,44 +223,46 @@ export function evaluateVocabularySetReadiness(set: VocabularySetAssetRecord): R
   const wordCount = set.totalVocabularies ?? set.vocabularyIds?.length ?? 0;
 
   const dataIssues: string[] = [];
-  if (!set.title?.trim()) dataIssues.push('Thiếu tiêu đề');
-  if (!set.theme) dataIssues.push('Thiếu Biome/Theme');
-  if (!set.difficultyLevel) dataIssues.push('Thiếu độ khó');
-  if (wordCount === 0) dataIssues.push('Chưa có từ vựng nào');
-  if (!isActive) dataIssues.push('Đang tắt (Inactive)');
+  if (!set.title?.trim()) dataIssues.push('Missing title');
+  if (!set.theme) dataIssues.push('Missing Biome/Theme');
+  if (!set.difficultyLevel) dataIssues.push('Missing difficulty level');
+  if (wordCount === 0) dataIssues.push('No vocabulary words attached');
+  if (!isActive) dataIssues.push('Inactive');
 
   const data: PillarCheck =
     dataIssues.length === 0
       ? {
           status: 'ready',
-          detail: `${wordCount} từ · ${set.difficultyLevel}${set.rewardPoolStatus ? ` · Pool: ${set.rewardPoolStatus}` : ''}`,
+          detail: `${wordCount} words · ${set.difficultyLevel}${set.rewardPoolStatus ? ` · Pool: ${set.rewardPoolStatus}` : ''}`,
         }
       : { status: wordCount === 0 ? 'missing' : 'warn', detail: dataIssues.join('; ') };
 
   const descLen = set.description?.trim().length ?? 0;
   const lore: PillarCheck =
     descLen === 0
-      ? { status: 'missing', detail: 'Chưa có mô tả ngữ cảnh cho bộ từ' }
+      ? { status: 'missing', detail: 'Missing context description for vocabulary set' }
       : descLen < 15
-        ? { status: 'warn', detail: `Mô tả ngắn (${descLen} ký tự)` }
-        : { status: 'ready', detail: `Đạt chuẩn (${descLen} ký tự)` };
+        ? { status: 'warn', detail: `Short description (${descLen} chars)` }
+        : { status: 'ready', detail: `Ready (${descLen} chars)` };
 
   const visual: PillarCheck = set.imageUrl?.trim()
-    ? { status: 'ready', detail: 'Đã có ảnh nền Biome / Cover (16:9) cho phiên học' }
-    : { status: 'warn', detail: 'Chưa có ảnh nền Biome (16:9) — phiên học sẽ dùng nền khí quyển mặc định của Biome' };
+    ? { status: 'ready', detail: 'Biome background / cover (16:9) configured for learning sessions' }
+    : { status: 'warn', detail: 'Missing Biome background (16:9) — sessions will fall back to atmospheric default' };
 
   const audio: PillarCheck =
     wordCount > 0
-      ? { status: 'na', detail: 'Kiểm tra chi tiết file TTS từng từ ở tab Words' }
-      : { status: 'missing', detail: 'Bộ từ rỗng — chưa có từ để sinh TTS' };
+      ? { status: 'na', detail: 'Inspect word-level TTS audio in the Words tab' }
+      : { status: 'missing', detail: 'Empty set — attach words to generate TTS audio' };
 
   const pillars = [data, lore, visual, audio];
+  const needsSetMetadataEdit = wordCount > 0 && (lore.status !== 'ready' || visual.status !== 'ready' || !isActive);
+
   return {
     key: `set-${set.id}`,
     id: set.id,
     entityKind: 'set',
     name: set.title || `Set #${set.id}`,
-    subtitle: `${wordCount} từ · ${set.difficultyLevel ?? '—'}`,
+    subtitle: `${wordCount} words · ${set.difficultyLevel ?? '—'}`,
     biome,
     biomes: [biome],
     isActive,
@@ -265,7 +272,8 @@ export function evaluateVocabularySetReadiness(set: VocabularySetAssetRecord): R
     audio,
     overallReady: isOverallReady(pillars),
     missingCount: countMissing(pillars),
-    editHref: '/vocabularies',
+    editHref: needsSetMetadataEdit ? `/vocabularies/${set.id}?edit=1` : `/vocabularies/${set.id}`,
+    actionLabel: wordCount === 0 ? 'Manage' : 'Edit',
   };
 }
 
@@ -274,46 +282,48 @@ export function evaluateWardenReadiness(gym: GymLeaderAssetRecord): ReadinessRow
   const petCount = gym.gymLeaderPets?.length ?? 0;
 
   const dataIssues: string[] = [];
-  if (!gym.theme) dataIssues.push('Thiếu Biome/Theme');
-  if (!gym.requiredCefrLevel) dataIssues.push('Thiếu mốc CEFR');
-  if (petCount < 3) dataIssues.push(`Mới gắn ${petCount}/3 Soulkin đội hình`);
-  if (!gym.vocabThreshold || gym.vocabThreshold <= 0) dataIssues.push('Chưa đặt ngưỡng số từ mở khảo hạch');
+  if (!gym.theme) dataIssues.push('Missing Biome/Theme');
+  if (!gym.requiredCefrLevel) dataIssues.push('Missing CEFR level');
+  if (petCount < 3) dataIssues.push(`Only ${petCount}/3 boss Soulkins assigned`);
+  if (!gym.vocabThreshold || gym.vocabThreshold <= 0) dataIssues.push('Missing vocabulary unlock threshold');
 
   const data: PillarCheck =
     dataIssues.length === 0
       ? {
           status: gym.isActive ? 'ready' : 'warn',
           detail: gym.isActive
-            ? `Order #${gym.gymOrder} · ${gym.requiredCefrLevel} · ${petCount} Soulkin · Ngưỡng ${gym.vocabThreshold} từ`
-            : `Đủ cấu hình nhưng đang ẩn (IsActive = false)`,
+            ? `Order #${gym.gymOrder} · ${gym.requiredCefrLevel} · ${petCount} Soulkins · Threshold ${gym.vocabThreshold} words`
+            : 'Fully configured but currently paused (IsActive = false)',
         }
       : { status: 'missing', detail: dataIssues.join('; ') };
 
   const loreIssues: string[] = [];
-  if (!gym.title?.trim()) loreIssues.push('Thiếu chức danh');
-  if (!gym.badgeName?.trim()) loreIssues.push('Thiếu tên Ấn Ký');
-  if ((gym.description?.trim().length ?? 0) < 20) loreIssues.push('Tiểu sử quá ngắn hoặc trống');
+  if (!gym.title?.trim()) loreIssues.push('Missing title');
+  if (!gym.badgeName?.trim()) loreIssues.push('Missing seal / badge name');
+  if ((gym.description?.trim().length ?? 0) < 20) loreIssues.push('Bio too short or empty');
 
   const lore: PillarCheck =
     loreIssues.length === 0
-      ? { status: 'ready', detail: `${gym.title} · Ấn Ký: ${gym.badgeName}` }
+      ? { status: 'ready', detail: `${gym.title} · Seal: ${gym.badgeName}` }
       : { status: 'missing', detail: loreIssues.join('; ') };
 
   const hasAvatar = Boolean(gym.avatarUrl?.trim());
   const hasBadge = Boolean(gym.badgeImageUrl?.trim());
   const visual: PillarCheck =
     hasAvatar && hasBadge
-      ? { status: 'ready', detail: 'Đủ chân dung (64×64) & ảnh Ấn Ký' }
+      ? { status: 'ready', detail: 'Portrait (64x64) & Seal icon configured' }
       : hasAvatar || hasBadge
-        ? { status: 'warn', detail: hasAvatar ? 'Thiếu ảnh Ấn Ký (seal_*.png)' : 'Thiếu chân dung Thủ Hộ Vùng (64×64)' }
-        : { status: 'missing', detail: 'Thiếu cả chân dung lẫn ảnh Ấn Ký' };
+        ? { status: 'warn', detail: hasAvatar ? 'Missing Seal icon (seal_*.png)' : 'Missing Warden portrait (64x64)' }
+        : { status: 'missing', detail: 'Missing both Warden portrait and Seal icon' };
 
   const audio: PillarCheck = {
     status: 'na',
-    detail: 'Dùng bgm_trial_arena & sfx_seal_unlock chung',
+    detail: 'Uses shared bgm_trial_arena & sfx_seal_unlock',
   };
 
   const pillars = [data, lore, visual, audio];
+  const onlyMissingBossPets = petCount < 3 && lore.status === 'ready' && visual.status === 'ready';
+
   return {
     key: `warden-${gym.id}`,
     id: gym.id,
@@ -329,7 +339,8 @@ export function evaluateWardenReadiness(gym: GymLeaderAssetRecord): ReadinessRow
     audio,
     overallReady: isOverallReady(pillars),
     missingCount: countMissing(pillars),
-    editHref: '/gyms',
+    editHref: onlyMissingBossPets ? `/gyms?editPetsId=${gym.id}` : `/gyms?editId=${gym.id}`,
+    actionLabel: onlyMissingBossPets ? '3 Pets' : 'Edit',
   };
 }
 
@@ -337,10 +348,10 @@ export function evaluateWordReadiness(word: VocabularyAssetRecord): ReadinessRow
   const isActive = (word.retirementStatus ?? 'Active') === 'Active';
 
   const dataIssues: string[] = [];
-  if (!word.word?.trim()) dataIssues.push('Thiếu từ tiếng Anh');
-  if (!word.meaning?.trim()) dataIssues.push('Thiếu nghĩa tiếng Việt');
-  if (!word.partOfSpeech) dataIssues.push('Thiếu từ loại');
-  if (!word.cefrLevel) dataIssues.push('Thiếu CEFR');
+  if (!word.word?.trim()) dataIssues.push('Missing English word');
+  if (!word.meaning?.trim()) dataIssues.push('Missing meaning');
+  if (!word.partOfSpeech) dataIssues.push('Missing part of speech');
+  if (!word.cefrLevel) dataIssues.push('Missing CEFR level');
 
   const data: PillarCheck =
     dataIssues.length === 0
@@ -351,19 +362,19 @@ export function evaluateWordReadiness(word: VocabularyAssetRecord): ReadinessRow
   const hasDesc = Boolean(word.description?.trim());
   const lore: PillarCheck =
     hasExample && hasDesc
-      ? { status: 'ready', detail: 'Đủ mô tả & câu ví dụ ngữ cảnh' }
+      ? { status: 'ready', detail: 'Description & context example sentence ready' }
       : hasExample || hasDesc
-        ? { status: 'warn', detail: hasExample ? 'Thiếu mô tả giải nghĩa' : 'Thiếu câu ví dụ' }
-        : { status: 'missing', detail: 'Thiếu cả mô tả lẫn câu ví dụ' };
+        ? { status: 'warn', detail: hasExample ? 'Missing usage description' : 'Missing example sentence' }
+        : { status: 'missing', detail: 'Missing both description and example sentence' };
 
   // Per CONTENT_BIBLE §2.3: images are only required for concrete visual words, optional for abstract words
   const visual: PillarCheck = word.imageUrl?.trim()
-    ? { status: 'ready', detail: 'Đã có ảnh minh họa LearningAsset' }
-    : { status: 'na', detail: 'Tùy chọn (chỉ bắt buộc với từ cụ thể theo Content Bible)' };
+    ? { status: 'ready', detail: 'LearningAsset illustration uploaded' }
+    : { status: 'na', detail: 'Optional (required only for concrete visual nouns per Content Bible)' };
 
   const audio: PillarCheck = word.pronunciationUrl?.trim()
-    ? { status: 'ready', detail: 'Đã cache file phát âm TTS (en-US)' }
-    : { status: 'missing', detail: 'Chưa có file phát âm PronunciationUrl' };
+    ? { status: 'ready', detail: 'Cached TTS pronunciation audio (en-US)' }
+    : { status: 'missing', detail: 'Missing PronunciationUrl audio' };
 
   const pillars = [data, lore, visual, audio];
   return {
@@ -381,7 +392,8 @@ export function evaluateWordReadiness(word: VocabularyAssetRecord): ReadinessRow
     audio,
     overallReady: isOverallReady(pillars),
     missingCount: countMissing(pillars),
-    editHref: '/words',
+    editHref: `/words?editId=${word.id}&word=${encodeURIComponent(word.word)}`,
+    actionLabel: 'Edit',
   };
 }
 

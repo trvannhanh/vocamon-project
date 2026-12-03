@@ -276,7 +276,7 @@ export default function AiGenerationModal({ open, onCancel, onSuccess }: AiGener
       {/* Step 0 — Word input */}
       {step === 0 && (
         <Form form={wordForm} layout="vertical" initialValues={{ useAi: true }}>
-          <Form.Item name="useAi" label="Use AI Provider (tắt để nhập thủ công không cần duyệt AI)" valuePropName="checked">
+          <Form.Item name="useAi" label="Use AI Provider (disable for manual authoring without AI review)" valuePropName="checked">
             <Switch />
           </Form.Item>
           <Form.Item
@@ -319,7 +319,7 @@ export default function AiGenerationModal({ open, onCancel, onSuccess }: AiGener
               type="warning"
               showIcon
               style={{ marginBottom: 12, fontSize: 12 }}
-              title="Các từ sinh bởi AI đang ở trạng thái PendingReview và cần 1 Admin khác duyệt ở trang AI Content Moderation trước khi xuất bản. Nếu bạn là Admin duy nhất hoặc muốn tự chỉnh sửa ngay, bấm 'To Manual' ở từng dòng."
+              title="AI-generated words start in PendingReview and require another Admin to approve them in AI Content Moderation before publishing. If you are the sole Admin or want to edit immediately, click 'To Manual' on each row."
             />
           )}
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 10 }}>

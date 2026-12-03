@@ -116,7 +116,7 @@ export default function AssetReadinessPage() {
       })
       .catch(() => {
         if (cancelled) return;
-        const msg = 'Không thể tải dữ liệu kiểm tra Asset Readiness từ API.';
+        const msg = 'Failed to load Asset Readiness data from the API.';
         setLoadError(msg);
         message.error(msg);
       })
@@ -190,7 +190,7 @@ export default function AssetReadinessPage() {
   const columns: ColumnsType<ReadinessRow> = useMemo(
     () => [
       {
-        title: 'Nội dung',
+        title: 'Content',
         dataIndex: 'name',
         key: 'name',
         width: 240,
@@ -253,20 +253,22 @@ export default function AssetReadinessPage() {
         render: (_v, row) => <PillarTag check={row.audio} />,
       },
       {
-        title: 'Trạng thái',
+        title: 'Status',
         key: 'overall',
         width: 130,
         render: (_v, row) =>
           row.overallReady ? (
-            <Tag color="green">Sẵn sàng</Tag>
+            <Tag color="green">Ready</Tag>
           ) : (
-            <Tag color="volcano">Thiếu {row.missingCount} mục</Tag>
+            <Tag color="volcano">
+              {row.missingCount} {row.missingCount === 1 ? 'issue' : 'issues'}
+            </Tag>
           ),
       },
       {
-        title: 'Thao tác',
+        title: 'Action',
         key: 'action',
-        width: 110,
+        width: 115,
         fixed: 'right',
         render: (_v, row) => (
           <Button
@@ -274,7 +276,7 @@ export default function AssetReadinessPage() {
             icon={<ExportOutlined />}
             onClick={() => router.push(row.editHref)}
           >
-            Sửa
+            {row.actionLabel ?? 'Edit'}
           </Button>
         ),
       },
@@ -290,7 +292,7 @@ export default function AssetReadinessPage() {
             Asset Readiness Matrix
           </Title>
           <Text type="secondary">
-            Theo dõi 4 tiêu chuẩn phát hành (Data · Lore · Visual · Audio) theo WordSoul Content Bible v1.0.
+            Track the 4 release pillars (Data · Lore · Visual · Audio) per WordSoul Content Bible v1.0.
           </Text>
         </Col>
         <Col>
@@ -299,10 +301,10 @@ export default function AssetReadinessPage() {
               type={selectedBiome === 'DailyLife' ? 'primary' : 'default'}
               onClick={() => setSelectedBiome(prev => (prev === 'DailyLife' ? 'ALL' : 'DailyLife'))}
             >
-              {selectedBiome === 'DailyLife' ? 'Đang lọc: DailyLife' : 'Chỉ xem Vertical Slice (DailyLife)'}
+              {selectedBiome === 'DailyLife' ? 'Filtered: DailyLife' : 'Vertical Slice Only (DailyLife)'}
             </Button>
             <Button icon={<ReloadOutlined />} loading={loading} onClick={handleRefresh}>
-              Làm mới
+              Refresh
             </Button>
           </Space>
         </Col>
@@ -313,10 +315,10 @@ export default function AssetReadinessPage() {
       {/* Vertical Slice 01 (DailyLife) Spotlight */}
       <Card
         size="small"
-        title="Vertical Slice 01 — Biome mẫu DailyLife (Phố Nhịp Sống)"
+        title="Vertical Slice 01 — DailyLife Biome (Hearthlane)"
         extra={
           <Text strong>
-            {dailyLifeMetrics.overall.readyCount}/{dailyLifeMetrics.overall.total} mục đạt chuẩn ({dailyLifeMetrics.overall.readyPercent}%)
+            {dailyLifeMetrics.overall.readyCount}/{dailyLifeMetrics.overall.total} items ready ({dailyLifeMetrics.overall.readyPercent}%)
           </Text>
         }
       >
@@ -329,21 +331,21 @@ export default function AssetReadinessPage() {
           </Col>
           <Col xs={8} md={5}>
             <Statistic
-              title="Soulkins (Mục tiêu 7–9)"
+              title="Soulkins (Target 7–9)"
               value={`${dailyLifeMetrics.soulkins.readyCount}/${dailyLifeMetrics.soulkins.total}`}
               styles={{ content: { fontSize: 18 } }}
             />
           </Col>
           <Col xs={8} md={5}>
             <Statistic
-              title="Bộ từ (Mục tiêu 3–5)"
+              title="Vocab Sets (Target 3–5)"
               value={`${dailyLifeMetrics.sets.readyCount}/${dailyLifeMetrics.sets.total}`}
               styles={{ content: { fontSize: 18 } }}
             />
           </Col>
           <Col xs={8} md={5}>
             <Statistic
-              title="Thủ Hộ Vùng (Mục tiêu 1)"
+              title="Realm Wardens (Target 1)"
               value={`${dailyLifeMetrics.wardens.readyCount}/${dailyLifeMetrics.wardens.total}`}
               styles={{ content: { fontSize: 18 } }}
             />
@@ -355,13 +357,13 @@ export default function AssetReadinessPage() {
       <Row gutter={[12, 12]}>
         <Col xs={12} md={6}>
           <Card size="small">
-            <Statistic title="Tỷ lệ sẵn sàng (Tab hiện tại)" value={activeSummary.readyPercent} suffix="%" />
+            <Statistic title="Readiness Rate (Active Tab)" value={activeSummary.readyPercent} suffix="%" />
           </Card>
         </Col>
         <Col xs={12} md={6}>
           <Card size="small">
             <Statistic
-              title="Lore đạt chuẩn"
+              title="Lore Ready"
               value={activeSummary.loreReadyCount}
               suffix={`/ ${activeSummary.total}`}
             />
@@ -370,7 +372,7 @@ export default function AssetReadinessPage() {
         <Col xs={12} md={6}>
           <Card size="small">
             <Statistic
-              title="Visual sạch bản quyền"
+              title="Visual Cleared"
               value={activeSummary.visualClearedCount}
               suffix={`/ ${activeSummary.total}`}
             />
@@ -379,7 +381,7 @@ export default function AssetReadinessPage() {
         <Col xs={12} md={6}>
           <Card size="small">
             <Statistic
-              title="Cần bổ sung"
+              title="Needs Attention"
               value={activeSummary.incompleteCount}
               styles={{ content: { color: activeSummary.incompleteCount > 0 ? '#cf1322' : '#389e0d' } }}
             />
@@ -392,7 +394,7 @@ export default function AssetReadinessPage() {
         <Space wrap style={{ marginBottom: 16 }}>
           <Input
             allowClear
-            placeholder="Tìm theo tên hoặc Biome..."
+            placeholder="Search by name or Biome..."
             prefix={<SearchOutlined />}
             value={search}
             onChange={e => setSearch(e.target.value)}
@@ -403,18 +405,18 @@ export default function AssetReadinessPage() {
             onChange={setSelectedBiome}
             style={{ width: 180 }}
             options={[
-              { value: 'ALL', label: 'Tất cả Biome' },
+              { value: 'ALL', label: 'All Biomes' },
               ...BIOME_OPTIONS.map(b => ({ value: b, label: b })),
             ]}
           />
           <Select
             value={statusFilter}
             onChange={setStatusFilter}
-            style={{ width: 170 }}
+            style={{ width: 180 }}
             options={[
-              { value: 'ALL', label: 'Mọi trạng thái' },
-              { value: 'INCOMPLETE', label: 'Chỉ mục còn thiếu' },
-              { value: 'READY', label: 'Chỉ mục đã sẵn sàng' },
+              { value: 'ALL', label: 'All Statuses' },
+              { value: 'INCOMPLETE', label: 'Incomplete Only' },
+              { value: 'READY', label: 'Ready Only' },
             ]}
           />
         </Space>
@@ -455,7 +457,7 @@ export default function AssetReadinessPage() {
             },
             {
               key: 'wardens',
-              label: `Thủ Hộ Vùng (${filteredWardens.length})`,
+              label: `Realm Wardens (${filteredWardens.length})`,
               children: (
                 <Table<ReadinessRow>
                   rowKey="key"

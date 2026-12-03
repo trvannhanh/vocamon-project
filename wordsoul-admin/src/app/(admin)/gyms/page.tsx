@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Alert, App, Button, Col, Form, Input, InputNumber, Modal, Popconfirm,
   Row, Select, Space, Switch, Table, Tag,
@@ -102,6 +102,7 @@ export default function GymsPage() {
 
   // Bulk modal
   const [bulkOpen, setBulkOpen] = useState(false);
+  const handledDeepLinkRef = useRef(false);
 
   const { message } = App.useApp();
 
@@ -112,8 +113,45 @@ export default function GymsPage() {
         authApi.get<AdminGymLeader[]>(endpoints.adminGyms),
         authApi.get<PetLookup[]>(endpoints.adminPets, { params: { pageSize: 500 } }),
       ]);
-      setGyms(Array.isArray(gymsRes.data) ? gymsRes.data : []);
+      const gymList = Array.isArray(gymsRes.data) ? gymsRes.data : [];
+      setGyms(gymList);
       setPets(Array.isArray(petsRes.data) ? petsRes.data : []);
+
+      if (!handledDeepLinkRef.current && typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search);
+        const editIdParam = params.get('editId');
+        const editPetsIdParam = params.get('editPetsId');
+        if (editIdParam || editPetsIdParam) {
+          handledDeepLinkRef.current = true;
+          if (editPetsIdParam) {
+            const target = gymList.find(g => g.id === Number(editPetsIdParam));
+            if (target) {
+              setPetsTargetGym(target);
+              const existing = target.gymLeaderPets ?? [];
+              const nextSlots: PetSlotForm[] = [0, 1, 2].map(idx => {
+                const match = existing.find((gp, i) => (gp.slotIndex ?? i) === idx) ?? existing[idx];
+                return {
+                  petId: match?.pet?.id,
+                  nickname: match?.nickname ?? '',
+                  level: match?.level ?? 10 + idx * 2,
+                  botAccuracy: match?.botAccuracy ?? 0.65 + idx * 0.05,
+                  botAvgResponseMs: match?.botAvgResponseMs ?? 5000 - idx * 500,
+                };
+              });
+              setSlots(nextSlots);
+              setActivateIfReady(true);
+              setPetsModalOpen(true);
+            }
+          } else if (editIdParam) {
+            const target = gymList.find(g => g.id === Number(editIdParam));
+            if (target) {
+              setEditingGym(target);
+              setModalOpen(true);
+            }
+          }
+          window.history.replaceState(null, '', '/gyms');
+        }
+      }
     } catch {
       message.error('Failed to fetch gyms');
     } finally {
@@ -163,6 +201,8 @@ export default function GymsPage() {
           title: values.title,
           description: values.description,
           badgeName: values.badgeName,
+          avatarUrl: (values.avatarUrl as string | undefined)?.trim() || null,
+          badgeImageUrl: (values.badgeImageUrl as string | undefined)?.trim() || null,
           theme: values.theme,
           requiredCefrLevel: values.requiredCefrLevel,
           xpThreshold: values.xpThreshold ?? 0,
@@ -191,6 +231,8 @@ export default function GymsPage() {
           name: values.name,
           title: values.title,
           badgeName: values.badgeName,
+          avatarUrl: (values.avatarUrl as string | undefined)?.trim() || null,
+          badgeImageUrl: (values.badgeImageUrl as string | undefined)?.trim() || null,
           theme: values.theme,
           requiredCefrLevel: values.requiredCefrLevel,
           gymOrder: values.gymOrder,
@@ -439,6 +481,8 @@ export default function GymsPage() {
                   name: editingGym.name,
                   title: editingGym.title,
                   badgeName: editingGym.badgeName,
+                  avatarUrl: editingGym.avatarUrl ?? '',
+                  badgeImageUrl: editingGym.badgeImageUrl ?? '',
                   theme: editingGym.theme ?? 'DailyLife',
                   requiredCefrLevel: editingGym.requiredCefrLevel ?? 'A1',
                   description: editingGym.description,
@@ -510,6 +554,19 @@ export default function GymsPage() {
           <Form.Item name="description" label="Description" rules={[{ required: true }]}>
             <Input.TextArea rows={2} />
           </Form.Item>
+
+          <Row gutter={12}>
+            <Col span={12}>
+              <Form.Item name="avatarUrl" label="Warden Portrait URL (64x64)">
+                <Input placeholder="https://... or /assets/wardens/warden_dailylife_portrait.png" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="badgeImageUrl" label="Seal / Badge Image URL (32x32)">
+                <Input placeholder="https://... or /assets/seals/seal_dailylife.png" />
+              </Form.Item>
+            </Col>
+          </Row>
 
           <Row gutter={12}>
             <Col span={6}><Form.Item name="xpThreshold" label="Required XP"><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>

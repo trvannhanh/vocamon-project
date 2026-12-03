@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Table, Input, Select, Button, Modal, Form,
   App, Popconfirm, Space, Avatar, Tag, Upload,
@@ -92,6 +92,7 @@ export default function PetsPage() {
   const [promptBiome, setPromptBiome] = useState<string | undefined>();
   const [promptThemeNote, setPromptThemeNote] = useState<string>('');
   const [promptBgMode, setPromptBgMode] = useState<'magenta' | 'parchment'>('magenta');
+  const handledDeepLinkRef = useRef(false);
 
   const watchedType = Form.useWatch('type', form) as string | undefined;
   const watchedSecondaryType = Form.useWatch('secondaryType', form) as string | undefined;
@@ -156,7 +157,27 @@ export default function PetsPage() {
         if (filterType !== undefined) params.type = PET_TYPES.indexOf(filterType);
 
         const res = await authApi.get<Pet[]>(endpoints.adminPets, { params });
-        if (!cancelled) setPets(res.data);
+        if (!cancelled) {
+          setPets(res.data);
+          if (!handledDeepLinkRef.current && typeof window !== 'undefined') {
+            const editIdParam = new URLSearchParams(window.location.search).get('editId');
+            if (editIdParam) {
+              handledDeepLinkRef.current = true;
+              const targetId = Number(editIdParam);
+              const match = res.data.find(p => p.id === targetId);
+              if (match) {
+                setEditingPet(match);
+                setFileList(
+                  match.imageUrl
+                    ? [{ uid: '-1', name: 'current', status: 'done', url: match.imageUrl }]
+                    : [],
+                );
+                setModalOpen(true);
+              }
+              window.history.replaceState(null, '', '/pets');
+            }
+          }
+        }
       } catch {
         if (!cancelled) message.error('Failed to load pets');
       } finally {
@@ -606,13 +627,13 @@ export default function PetsPage() {
                     style={{ width: '100%' }}
                     options={Object.entries(BIOME_VISUAL_PROFILES).map(([key, profile]) => ({
                       value: key,
-                      label: `${nativeBiomeSuggestions.includes(key) ? '★ ' : ''}${key} — ${profile.regionNameVi}`,
+                      label: `${nativeBiomeSuggestions.includes(key) ? '★ ' : ''}${key} — ${profile.regionNameEn}`,
                     }))}
                   />
                 </Col>
                 <Col span={9}>
                   <Input
-                    placeholder="Bối cảnh bộ từ (VD: ấm trà, đồng hồ sáng...)"
+                    placeholder="Vocabulary set context (e.g. teacup, morning clock...)"
                     value={promptThemeNote}
                     onChange={e => setPromptThemeNote(e.target.value)}
                   />
