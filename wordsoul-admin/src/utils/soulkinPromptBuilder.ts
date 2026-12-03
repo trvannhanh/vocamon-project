@@ -1,0 +1,332 @@
+/**
+ * 7-Layer Soulkin Visual DNA Prompt Builder
+ * Aligned with WordSoulApi/docs/CONTENT_BIBLE.md (§1.4 & §2) and ThemePetTypePolicy.cs.
+ *
+ * Synthesizes a consistent visual prompt from:
+ *   1. Identity & Description (Name + Lore)
+ *   2. Primary Affinity (Type) — core material & silhouette language
+ *   3. Secondary Affinity (SecondaryType) — subtle accent modifier
+ *   4. Rarity Tier — silhouette complexity, ornamentation, aura ceiling & grid floor
+ *   5. Evolution Stage — anatomical proportions & continuity from Base Form
+ *   6. Native Biome / VocabularySetTheme & Region Context — local props & atmosphere
+ *   7. Grimoire 16-bit Pixel Art Lock — angle, lighting, outlines, background, original IP
+ */
+
+import { getBiomesForPetTypes } from '@/app/(admin)/asset-readiness/readiness';
+
+export interface AffinityVisualSpec {
+  labelVi: string;
+  primaryMaterial: string;
+  secondaryAccent: string;
+  paletteHint: string;
+}
+
+export interface RarityVisualSpec {
+  silhouetteComplexity: string;
+  ornamentation: string;
+  recommendedGrid: '32x32' | '48x48' | '64x64';
+}
+
+export interface BiomeVisualProfile {
+  regionNameVi: string;
+  regionNameEn: string;
+  atmosphere: string;
+  localProps: string;
+}
+
+export const AFFINITY_VISUAL_SPECS: Record<string, AffinityVisualSpec> = {
+  Hearth: {
+    labelVi: 'Thường Nhật',
+    primaryMaterial: 'warm cozy ceramic, woven linen, soft fur or vellum-parchment textures, gentle lantern-amber warmth',
+    secondaryAccent: 'warm lantern glow flecks and hand-stitched cloth trim',
+    paletteHint: 'warm cream, amber honey, terracotta brown',
+  },
+  Flora: {
+    labelVi: 'Thảo Mộc',
+    primaryMaterial: 'living leaves, soft forest moss, botanical petals, and carved warm oak textures',
+    secondaryAccent: 'tiny sprouting leaf buds and herbal blossom markings',
+    paletteHint: 'emerald leaf, sage moss, warm bark brown',
+  },
+  Tide: {
+    labelVi: 'Dòng Chảy',
+    primaryMaterial: 'translucent water-droplet crest, smooth river-stone scales, seafoam ribbons, and pearlescent shell accents',
+    secondaryAccent: 'rippling aqua mist trails and pearlescent droplet beads',
+    paletteHint: 'cerulean tide, seafoam teal, pearl cream',
+  },
+  Ember: {
+    labelVi: 'Nhiệt Hỏa',
+    primaryMaterial: 'glowing hearth-coal core, heated copper plates, warm flame-tuft mane or tail',
+    secondaryAccent: 'subtle warm ember sparks and burnished copper markings',
+    paletteHint: 'terracotta crimson, burnt orange, golden ember',
+  },
+  Gale: {
+    labelVi: 'Phong Vân',
+    primaryMaterial: 'aerodynamic layered feathers, wispy cloud-tuft ruff, wind-swept cloth streamers',
+    secondaryAccent: 'floating breeze wisps and feather-light wing motifs',
+    paletteHint: 'sky blue, cloud ivory, soft slate',
+  },
+  Aether: {
+    labelVi: 'Tri Thức',
+    primaryMaterial: 'luminous ink-crystal prisms, floating ancient letter glyphs, scholarly brass lenses',
+    secondaryAccent: 'tiny orbiting ink-light runes and crystal refraction glints',
+    paletteHint: 'deep indigo, cyan ink-glow, antique parchment',
+  },
+  Forge: {
+    labelVi: 'Cơ Khí',
+    primaryMaterial: 'crafted antique brass gears, neat clockwork joints, riveted slate-steel casing, leather straps',
+    secondaryAccent: 'small brass clockwork filigree and precision rivets',
+    paletteHint: 'burnished brass, iron slate, oiled leather brown',
+  },
+  Pulse: {
+    labelVi: 'Nhịp Điệu',
+    primaryMaterial: 'expressive brush-stroke markings, resonant string or chime motifs, lively ribbon-like crest',
+    secondaryAccent: 'delicate musical chime accents and vibrant pigment splashes',
+    paletteHint: 'coral rose, plum violet, warm gold',
+  },
+  Umbra: {
+    labelVi: 'U Ảnh',
+    primaryMaterial: 'velvet ink-shadow wisps, mysterious carved porcelain mask or hood, pale moonlit trim',
+    secondaryAccent: 'trailing dark-ink smoke and silver crescent glints',
+    paletteHint: 'twilight plum, midnight ink, moonlit silver',
+  },
+  Chrono: {
+    labelVi: 'Cổ Ấn',
+    primaryMaterial: 'ancient hourglass sand-glass chambers, engraved sundial rings, weathered gold-leaf sigils',
+    secondaryAccent: 'floating golden hourglass dust and antique wax-seal rings',
+    paletteHint: 'antique gold, deep bronze, nocturnal navy',
+  },
+};
+
+export const RARITY_VISUAL_SPECS: Record<string, RarityVisualSpec> = {
+  Common: {
+    silhouetteComplexity: 'compact, humble, instantly readable simple silhouette with approachable cozy posture',
+    ornamentation: 'minimal accessories, zero magical aura or clutter',
+    recommendedGrid: '32x32',
+  },
+  Uncommon: {
+    silhouetteComplexity: 'clear expressive silhouette with one memorable distinguishing feature',
+    ornamentation: 'one small practical regional prop (tiny scarf, charm, brass clasp, or leaf tag), no heavy aura',
+    recommendedGrid: '32x32',
+  },
+  Rare: {
+    silhouetteComplexity: 'refined, proud, well-proportioned silhouette with layered design craft',
+    ornamentation: 'crafted brass or vellum crest details and a subtle signature glint',
+    recommendedGrid: '48x48',
+  },
+  Epic: {
+    silhouetteComplexity: 'intricate, commanding multi-layered silhouette with mythic storybook stature',
+    ornamentation: 'ornate Grimoire pact-sigil motifs and rich elemental craftsmanship',
+    recommendedGrid: '64x64',
+  },
+  Legendary: {
+    silhouetteComplexity: 'sovereign ancient centerpiece silhouette, dignified and timeless',
+    ornamentation: 'luminous Grimoire wax-seal rings, masterwork ceremonial relics, subtle sovereign glow without visual noise',
+    recommendedGrid: '64x64',
+  },
+};
+
+export const BIOME_VISUAL_PROFILES: Record<string, BiomeVisualProfile> = {
+  DailyLife: {
+    regionNameVi: 'Phố Nhịp Sống',
+    regionNameEn: 'Hearthlane',
+    atmosphere: 'sunlit cobblestone town, cozy domestic warmth, steady morning routines',
+    localProps: 'porcelain teacup, brass pocket clock, warm lamp wick, folded vellum note',
+  },
+  Nature: {
+    regionNameVi: 'Thung Lũng Thảo Mộc',
+    regionNameEn: 'Verdant Hollow',
+    atmosphere: 'sun-dappled ancient forest glade, fresh morning dew, calm wildlife',
+    localProps: 'acorn cap, mossy twig, dewdrop leaf, wildflower petal',
+  },
+  Food: {
+    regionNameVi: 'Bếp Lửa Hương Vị',
+    regionNameEn: 'Spicehearth Market',
+    atmosphere: 'warm bustling hearth-kitchen, aromatic spices, copper cookware',
+    localProps: 'copper kettle, spice pouch, cinnamon bark, warm hearth ember',
+  },
+  Weather: {
+    regionNameVi: 'Đỉnh Gió Mây',
+    regionNameEn: 'Cloudspire Ridge',
+    atmosphere: 'high breezy cliffs, shifting rainclouds, clear sunlit gusts',
+    localProps: 'weathervane fin, raindrop crystal, wind-ribbon scarf',
+  },
+  Technology: {
+    regionNameVi: 'Tháp Cơ Khí',
+    regionNameEn: 'Clockwork Spire',
+    atmosphere: 'inventive brass observatory, humming conduits, precision blueprints',
+    localProps: 'brass gear halo, glowing glass filament, caliper clasp',
+  },
+  Travel: {
+    regionNameVi: 'Cảng Viễn Du',
+    regionNameEn: 'Wayfarer Crossings',
+    atmosphere: 'open horizon trails, wooden compass posts, weathered satchels',
+    localProps: 'tiny brass compass, map scroll, traveler satchel strap',
+  },
+  Health: {
+    regionNameVi: 'Vườn Dưỡng Linh',
+    regionNameEn: 'Balmwood Sanctuary',
+    atmosphere: 'serene herbal apothecary garden, gentle restorative warmth',
+    localProps: 'herbal mortar, glass tonic vial, soothing chamomile blossom',
+  },
+  Sports: {
+    regionNameVi: 'Bãi Rèn Ý Chí',
+    regionNameEn: 'Vigor Grounds',
+    atmosphere: 'energetic sunlit training courtyard, rhythmic motion, determination',
+    localProps: 'woven headband, athletic bronze anklet, dynamic action stance',
+  },
+  Business: {
+    regionNameVi: 'Phố Thương Hội',
+    regionNameEn: 'Gilded Exchange',
+    atmosphere: 'orderly stone guildhall, ledger scales, disciplined craft',
+    localProps: 'miniature balance scale, wax-sealed ledger, polished brass monocle',
+  },
+  Science: {
+    regionNameVi: 'Đài Nghiên Cứu',
+    regionNameEn: 'Aether Observatory',
+    atmosphere: 'quiet astrolabe hall, glass prisms, curious analytical discovery',
+    localProps: 'miniature astrolabe ring, glass prism lens, ink-quill antenna',
+  },
+  Art: {
+    regionNameVi: 'Xưởng Sắc Màu',
+    regionNameEn: 'Pigment Atelier',
+    atmosphere: 'poetic sunlit studio, handcrafted textiles, expressive brushwork',
+    localProps: 'ink-dipped brush tail, stitched tapestry ribbon, palette charm',
+  },
+  Communication: {
+    regionNameVi: 'Bến Sóng Tin',
+    regionNameEn: 'Echo Harbor',
+    atmosphere: 'lively waterfront signal towers, carrier bells, flowing messages',
+    localProps: 'brass signal bell, wax-sealed envelope, rippling wave crest',
+  },
+  Mystery: {
+    regionNameVi: 'Đầm Sương Cổ',
+    regionNameEn: 'Veilmarsh Ruins',
+    atmosphere: 'quiet moonlit lantern ruins, floating mist, unspoken legends',
+    localProps: 'dim hooded lantern, veiled scroll fragment, pale mist wisp',
+  },
+  Dark: {
+    regionNameVi: 'Hẻm Bóng Trầm',
+    regionNameEn: 'Duskward Alley',
+    atmosphere: 'nocturnal stone arches, sharp watchful shadows, stern justice',
+    localProps: 'iron lantern cage, tattered ink cloak, watchful amber eyes',
+  },
+  Academic: {
+    regionNameVi: 'Thư Viện Tầng Cao',
+    regionNameEn: 'High Folio Archive',
+    atmosphere: 'towering quiet library stacks, crisp parchment, disciplined intellect',
+    localProps: 'bookmark ribbon, stacked miniature tomes, brass spectacles',
+  },
+  Challenge: {
+    regionNameVi: 'Đỉnh Khảo Hạch',
+    regionNameEn: 'Crucible Summit',
+    atmosphere: 'wind-carved trial peak, ancient stone monoliths, resilient mastery',
+    localProps: 'engraved trial crest, tempered armor plates, glowing wax seal',
+  },
+  TrapWords: {
+    regionNameVi: 'Mê Cung Ngữ Nghĩa',
+    regionNameEn: 'Riddlemire',
+    atmosphere: 'playful deceptive twilight maze, mirrored lanterns, clever wordplay',
+    localProps: 'two-faced porcelain mask, tangled ink ribbon, mischievous grin',
+  },
+  System: {
+    regionNameVi: 'Điện Luật Cổ',
+    regionNameEn: 'Sovereign Axis',
+    atmosphere: 'grand celestial hall of ancient linguistic laws and golden rings',
+    localProps: 'interlocking golden law rings, ancient seal tablet, regal crest',
+  },
+  Custom: {
+    regionNameVi: 'Trang Sổ Tự Do',
+    regionNameEn: 'Open Folio',
+    atmosphere: 'versatile scholarly field-journal companion ready for any topic',
+    localProps: 'blank parchment charm, quill feather, brass bookmark',
+  },
+};
+
+export interface SoulkinPromptInput {
+  name?: string;
+  description?: string;
+  type?: string;
+  secondaryType?: string;
+  rarity?: string;
+  baseFormId?: number;
+  baseFormName?: string;
+  nextEvolutionId?: number;
+  requiredLevel?: number;
+  primaryBiome?: string;
+  vocabSetContext?: string;
+  backgroundMode?: 'magenta' | 'parchment';
+}
+
+export interface SoulkinPromptResult {
+  prompt: string;
+  evolutionStage: 1 | 2 | 3;
+  recommendedGrid: '32x32' | '48x48' | '64x64';
+  resolvedBiome: string;
+  nativeBiomes: string[];
+}
+
+export function resolveEvolutionStage(input: Pick<SoulkinPromptInput, 'baseFormId' | 'nextEvolutionId' | 'requiredLevel'>): 1 | 2 | 3 {
+  if (!input.baseFormId) return 1;
+  if (input.nextEvolutionId) return 2;
+  if ((input.requiredLevel ?? 0) >= 20) return 3;
+  return 2;
+}
+
+export function buildSoulkinImagePrompt(input: SoulkinPromptInput): SoulkinPromptResult {
+  const name = input.name?.trim() || 'Unnamed Soulkin';
+  const primaryType = input.type && AFFINITY_VISUAL_SPECS[input.type] ? input.type : 'Hearth';
+  const secondaryType = input.secondaryType && AFFINITY_VISUAL_SPECS[input.secondaryType] && input.secondaryType !== primaryType
+    ? input.secondaryType
+    : undefined;
+  const rarity = input.rarity && RARITY_VISUAL_SPECS[input.rarity] ? input.rarity : 'Common';
+
+  const nativeBiomes = getBiomesForPetTypes(primaryType, secondaryType);
+  const resolvedBiome = input.primaryBiome && BIOME_VISUAL_PROFILES[input.primaryBiome]
+    ? input.primaryBiome
+    : (nativeBiomes[0] ?? 'DailyLife');
+
+  const evolutionStage = resolveEvolutionStage(input);
+  const primarySpec = AFFINITY_VISUAL_SPECS[primaryType];
+  const secondarySpec = secondaryType ? AFFINITY_VISUAL_SPECS[secondaryType] : undefined;
+  const raritySpec = RARITY_VISUAL_SPECS[rarity];
+  const biomeProfile = BIOME_VISUAL_PROFILES[resolvedBiome] ?? BIOME_VISUAL_PROFILES.DailyLife;
+
+  const gridFloor: '32x32' | '48x48' | '64x64' =
+    evolutionStage === 3 || rarity === 'Epic' || rarity === 'Legendary'
+      ? '64x64'
+      : evolutionStage === 2 || rarity === 'Rare'
+        ? '48x48'
+        : raritySpec.recommendedGrid;
+
+  const stageDirection =
+    evolutionStage === 1
+      ? 'Stage 1 base form: juvenile cute proportions, slightly larger expressive eyes, compact soft silhouette'
+      : evolutionStage === 2
+        ? `Stage 2 mid evolution${input.baseFormName ? ` (evolving from ${input.baseFormName})` : ''}: adolescent balanced proportions, sharper silhouette, emerging craft details while preserving base form identity and palette`
+        : `Stage 3 final evolution${input.baseFormName ? ` (final form of ${input.baseFormName} line)` : ''}: mature commanding posture, fully realized crest and craftsmanship while clearly echoing base form silhouette DNA`;
+
+  const bgDirection =
+    input.backgroundMode === 'parchment'
+      ? 'clean solid warm light cream background (#FBF7ED)'
+      : 'solid flat bright magenta background (#FF00FF) for automated pixel background removal';
+
+  const parts: string[] = [
+    `16-bit pixel art original fantasy creature sprite "${name}" (WordSoul Soulkin, ${gridFloor} target density)`,
+    input.description?.trim() ? `Concept & behavior: ${input.description.trim()}` : '',
+    `Primary affinity (${primaryType}): ${primarySpec.primaryMaterial}; palette tones: ${primarySpec.paletteHint}`,
+    secondarySpec ? `Secondary affinity accent (${secondaryType}): ${secondarySpec.secondaryAccent}` : '',
+    `Rarity tier (${rarity}): ${raritySpec.silhouetteComplexity}; ${raritySpec.ornamentation}`,
+    stageDirection,
+    `Native region (${biomeProfile.regionNameEn} / ${resolvedBiome}): inspired by ${biomeProfile.atmosphere}; subtle regional motif cues such as ${biomeProfile.localProps}`,
+    input.vocabSetContext?.trim() ? `Vocabulary theme nuance: ${input.vocabSetContext.trim()}` : '',
+    `Art direction lock: three-quarter front view facing slightly left, single centered full-body creature, warm parchment-friendly Endesga-style palette, top-left directional light, crisp hue-shifted dark colored pixel outlines (no pure black), ${bgDirection}, zero text, zero UI frame, zero ground shadow, 100% original non-Pokemon bestiary design`,
+  ].filter(Boolean);
+
+  return {
+    prompt: parts.join('. '),
+    evolutionStage,
+    recommendedGrid: gridFloor,
+    resolvedBiome,
+    nativeBiomes,
+  };
+}

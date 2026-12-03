@@ -118,6 +118,19 @@ Tách biệt hoàn toàn khỏi 18 hệ Pokémon. Khi tạo bộ từ vựng (`V
 | Ảnh minh họa từ vựng | `vocab_{id}_{slug}.webp` | `vocab_1042_lantern.webp` |
 | Bản đồ Lục địa | `worldmap_continent_v{version}.png` | `worldmap_continent_v1.png` |
 
+### 2.5. Công thức 7 Lớp DNA Thị giác của Soulkin (`soulkinPromptBuilder.ts`)
+Hình dáng một Soulkin **không sinh ngẫu nhiên từ 1 dòng tên**, mà được hợp thành cố định từ **7 lớp dữ liệu** ngay trên `wordsoul-admin/src/utils/soulkinPromptBuilder.ts` (gắn thẳng vào nút **Generate with AI** trong trang `Pets`):
+
+| Lớp | Trường nguồn | Ảnh hưởng trực tiếp lên hình dáng sinh vật |
+| :-: | :--- | :--- |
+| **1** | `Name` + `Description` | Hình tượng cốt lõi, tư thế & tập tính (VD: cú mực đậu gáy sách, quả lắc đồng). |
+| **2** | `Type` *(Hệ chính)* | **Vật liệu cơ thể & tông màu chủ đạo** (VD: `Hearth` = sứ/len/đèn ấm, `Forge` = bánh răng đồng/thép, `Aether` = tinh thể mực & ký tự cổ). |
+| **3** | `SecondaryType` *(Hệ phụ)* | **Chi tiết điểm nhấn phụ**, không lấn át cơ thể chính (VD: `+ Ember` ➔ đốm than hồng, `+ Chrono` ➔ vòng cát vàng nhỏ). |
+| **4** | `Rarity` | **Độ phức tạp silhouette, phụ kiện & trần hào quang** (`Common` tối giản không hào quang ➔ `Rare` có ấn ký đồng ➔ `Legendary` cổ đại uy nghiêm). |
+| **5** | `BaseFormId` / `NextEvolutionId` / `RequiredLevel` | **Tỷ lệ giải phẫu theo cấp tiến hóa** (`Stage 1` trẻ trung 32px ➔ `Stage 2` cân đối 48px ➔ `Stage 3` trưởng thành 64px, kế thừa DNA từ `BaseForm`). |
+| **6** | **Biome (`VocabularySetTheme`) + Bối cảnh Bộ từ** | **Đạo cụ & khí chất vùng đất** (tự gợi ý Biome bản địa từ `ThemePetTypePolicy`, VD: `DailyLife / Hearthlane` ➔ tách sứ, đồng hồ bỏ túi, vải lanh ấm). |
+| **7** | **Grimoire Art Lock** | Khóa góc nhìn 3/4 hướng trái nhẹ, sáng trên-trái, viền tối có sắc độ, nền `#FF00FF` cho `tools/pixel-pipeline/process_sprite.py`, 100% Original IP. |
+
 ---
 
 ## 3. Audio & Voice Bible (Phát âm · SFX · Nhạc nền)
