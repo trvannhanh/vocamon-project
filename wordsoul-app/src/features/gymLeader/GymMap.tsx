@@ -6,25 +6,28 @@ import { fetchGyms } from '../../services/gym';
 import type { GymLeaderDto } from '../../types/GymTypes';
 import { GymStatus } from '../../types/GymTypes';
 import { translatePetType } from '../../shared/utils/i18nBridge';
+import { BIOME_BACKDROPS } from '../../shared/utils/biomeBackdrop';
+import { getPrimaryAffinityForTheme } from '../../shared/utils/biomeAffinities';
+import { soundEngine } from '../../shared/audio/soundEngine';
 import {
   PixelCreatureIcon,
   PixelElementIcon,
   PixelGymBadgeIcon,
 } from '../../shared/components/pixel-icons/PixelIcons';
 
-// ── Biome Realm Warden palettes (Endesga 32 / Grimoire tokens) ──
-const GYM_THEMES: Record<number, { color: string; border: string; type: string }> = {
-  1: { color: '#b45309', border: '#733e39', type: 'Hearth' },
-  2: { color: '#3e8948', border: '#265c42', type: 'Flora' },
-  3: { color: '#d77643', border: '#be4a2f', type: 'Ember' },
-  4: { color: '#4d9be6', border: '#30346d', type: 'Gale' },
-  5: { color: '#5a6988', border: '#3a4466', type: 'Forge' },
-  6: { color: '#0e7490', border: '#124e89', type: 'Tide' },
-  7: { color: '#e43b44', border: '#a22633', type: 'Pulse' },
-  8: { color: '#68386c', border: '#3e2731', type: 'Aether' },
-  9: { color: '#3e2731', border: '#181425', type: 'Umbra' },
-  10: { color: '#feae34', border: '#b45309', type: 'Chrono' },
-};
+function resolveWardenThemeStyle(gymTheme?: string, isEn?: boolean): {
+  color: string;
+  affinity: string;
+  regionLabel: string;
+} {
+  const backdrop = gymTheme ? BIOME_BACKDROPS[gymTheme] : undefined;
+  const affinity = getPrimaryAffinityForTheme(gymTheme);
+  return {
+    color: backdrop?.accentColor ?? '#b45309',
+    affinity,
+    regionLabel: backdrop ? (isEn ? backdrop.regionEn : backdrop.regionVi) : (gymTheme ?? ''),
+  };
+}
 
 const STATUS_KEY: Record<GymStatus, 'map.btn_defeated' | 'map.btn_unlocked' | 'map.btn_locked'> = {
   [GymStatus.Defeated]: 'map.btn_defeated',
@@ -33,7 +36,8 @@ const STATUS_KEY: Record<GymStatus, 'map.btn_defeated' | 'map.btn_unlocked' | 'm
 };
 
 export default function GymMap() {
-  const { t } = useTranslation('gym');
+  const { t, i18n } = useTranslation('gym');
+  const isEn = i18n.language?.startsWith('en');
   const [gyms, setGyms] = useState<GymLeaderDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -121,10 +125,10 @@ export default function GymMap() {
         </div>
       </div>
 
-      {/* ── 2-column Gym Ledger Grid ── */}
+      {/* ── 2-column Realm Warden Ledger Grid (Supports all 18+ Biomes) ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {gyms.map(gym => {
-          const theme = GYM_THEMES[gym.gymOrder] ?? { color: '#b45309', border: '#757161', type: 'Normal' };
+          const theme = resolveWardenThemeStyle(gym.theme, isEn);
           const isUnlocked = gym.isActive && gym.status === GymStatus.Unlocked;
           const isDefeated = gym.isActive && gym.status === GymStatus.Defeated;
           const isLocked = !gym.isActive || gym.status === GymStatus.Locked;
@@ -140,14 +144,15 @@ export default function GymMap() {
               : isUnlocked
                 ? t('map.status_tag_unlocked')
                 : t('map.status_tag_locked');
-          const typeDisplay = theme.type === 'Champion'
-            ? t('map.champion_type')
-            : translatePetType(theme.type);
+          const typeDisplay = translatePetType(theme.affinity);
 
           return (
             <div
               key={gym.id}
-              onClick={() => navigate(`/gym/${gym.id}`)}
+              onClick={() => {
+                soundEngine.playSfx('sfx_ui_tap');
+                navigate(`/gym/${gym.id}`);
+              }}
               className={`relative ledger-box p-3 cursor-pointer transition-all duration-200 hover:-translate-y-0.5 ${
                 isLocked ? 'opacity-65' : ''
               }`}
@@ -160,18 +165,20 @@ export default function GymMap() {
                     : 'var(--ws-border-soft)',
               }}
             >
-              {/* Top row: Order + Type + Status */}
+              {/* Top row: Biome + Primary Affinity + Status */}
               <div className="flex items-center justify-between gap-2 mb-2.5">
                 <span
-                  className="font-pixel text-xs sm:text-sm px-2 py-0.5 border inline-flex items-center gap-1.5"
+                  className="font-pixel text-xs sm:text-sm px-2 py-0.5 border inline-flex items-center gap-1.5 min-w-0"
                   style={{
                     background: 'var(--ws-paper)',
                     borderColor: 'var(--ws-border-soft)',
                     color: 'var(--ws-ink)',
                   }}
                 >
-                  <PixelElementIcon type={theme.type} size={13} />
-                  <span>#{gym.gymOrder} · {typeDisplay}</span>
+                  <PixelElementIcon type={theme.affinity} size={13} />
+                  <span className="truncate">
+                    {theme.regionLabel || `#${gym.gymOrder}`} · {typeDisplay}
+                  </span>
                 </span>
                 <span
                   className="font-pixel text-xs sm:text-sm px-2 py-0.5 border"

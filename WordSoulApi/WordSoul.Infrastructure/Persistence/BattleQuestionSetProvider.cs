@@ -21,11 +21,14 @@ public sealed class BattleQuestionSetProvider(WordSoulDbContext db) : IBattleQue
         int requiredCount,
         CancellationToken ct = default)
     {
+        // Realm Warden trials cover all active published vocabulary in the Biome at or above RequiredCefrLevel,
+        // prioritizing the learner's own studied words in that Theme (exact CEFR first, then higher CEFR learned words).
         var inRoomScope = db.Vocabularies
             .AsNoTracking()
             .Where(vocabulary =>
                 vocabulary.PublicationStatus == VocabularyPublicationStatus.Published &&
-                vocabulary.CEFRLevel == difficulty &&
+                vocabulary.CEFRLevel.HasValue &&
+                vocabulary.CEFRLevel.Value >= difficulty &&
                 vocabulary.SetVocabularies.Any(link =>
                     link.VocabularySet!.IsActive &&
                     link.VocabularySet.IsPublic &&
@@ -34,7 +37,8 @@ public sealed class BattleQuestionSetProvider(WordSoulDbContext db) : IBattleQue
         var learned = await inRoomScope
             .Where(vocabulary => vocabulary.UserVocabularyProgresses.Any(progress =>
                 progress.UserId == userId && EligibleMemoryStates.Contains(progress.MemoryState)))
-            .OrderBy(vocabulary => vocabulary.Id)
+            .OrderBy(vocabulary => vocabulary.CEFRLevel == difficulty ? 0 : 1)
+            .ThenBy(vocabulary => vocabulary.Id)
             .Take(requiredCount)
             .ToListAsync(ct);
 
@@ -44,7 +48,8 @@ public sealed class BattleQuestionSetProvider(WordSoulDbContext db) : IBattleQue
             var selectedIds = selected.Select(vocabulary => vocabulary.Id).ToArray();
             var fallback = await inRoomScope
                 .Where(vocabulary => !selectedIds.Contains(vocabulary.Id))
-                .OrderBy(vocabulary => vocabulary.Id)
+                .OrderBy(vocabulary => vocabulary.CEFRLevel == difficulty ? 0 : 1)
+                .ThenBy(vocabulary => vocabulary.Id)
                 .Take(requiredCount - selected.Count)
                 .ToListAsync(ct);
             selected.AddRange(fallback);

@@ -1,5 +1,6 @@
 using WordSoul.Application.DTOs.Battle;
 using WordSoul.Application.Exceptions;
+using WordSoul.Domain.Enums;
 
 namespace WordSoul.Application.Policies;
 
@@ -9,6 +10,20 @@ public static class PveQuestionScopePolicy
     public const string Learned = "LEARNED_IN_ROOM_SCOPE";
     public const string UnlearnedFallback = "UNLEARNED_IN_ROOM_SCOPE";
     public const string FallbackPolicy = "LEARNED_FIRST_THEN_SAME_SCOPE_UNLEARNED_THEN_FAIL";
+
+    public static bool IsDifficultyEligible(string? itemDifficultyCode, string? minimumDifficultyCode)
+    {
+        if (string.IsNullOrWhiteSpace(itemDifficultyCode) || string.IsNullOrWhiteSpace(minimumDifficultyCode))
+            return false;
+
+        if (Enum.TryParse<CEFRLevel>(itemDifficultyCode, ignoreCase: true, out var itemLevel) &&
+            Enum.TryParse<CEFRLevel>(minimumDifficultyCode, ignoreCase: true, out var minLevel))
+        {
+            return itemLevel >= minLevel;
+        }
+
+        return string.Equals(itemDifficultyCode, minimumDifficultyCode, StringComparison.OrdinalIgnoreCase);
+    }
 
     public static void EnsureValid(BattleQuestionSetDto set, int requiredCount)
     {
@@ -24,7 +39,7 @@ public static class PveQuestionScopePolicy
                 issues.Add("PVE_SCOPE_FALLBACK_UNSUPPORTED");
             if (scope.LearnedItemCount + scope.UnlearnedItemCount != set.Items.Count)
                 issues.Add("PVE_SCOPE_EVIDENCE_MISMATCH");
-            if (set.Items.Any(item => item.DifficultyCode != scope.DifficultyCode))
+            if (set.Items.Any(item => !IsDifficultyEligible(item.DifficultyCode, scope.DifficultyCode)))
                 issues.Add("PVE_SCOPE_DIFFICULTY_MISMATCH");
         }
 

@@ -73,6 +73,41 @@ public sealed class BattleQuestionSetProviderTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task CreatePveSet_IncludesHigherCefrLearnedWordsWithinSameThemeBeforeUnlearnedFallback()
+    {
+        var user = await _dataBuilder.CreateUserAsync("pve-theme-learned-user");
+        var learnedA1 = Vocabulary("lantern", "đèn lồng", VocabularyPublicationStatus.Published, CEFRLevel.A1);
+        var learnedA2 = Vocabulary("schedule", "lịch trình", VocabularyPublicationStatus.Published, CEFRLevel.A2);
+        var unlearnedA1 = Vocabulary("blanket", "chăn", VocabularyPublicationStatus.Published, CEFRLevel.A1);
+        AddSet(VocabularySetTheme.DailyLife, true, true, learnedA1, learnedA2, unlearnedA1);
+        await _context.SaveChangesAsync();
+
+        _context.UserVocabularyProgresses.AddRange(
+            new UserVocabularyProgress
+            {
+                UserId = user.Id,
+                VocabularyId = learnedA1.Id,
+                MemoryState = "Learning",
+                NextReviewTime = DateTime.UtcNow
+            },
+            new UserVocabularyProgress
+            {
+                UserId = user.Id,
+                VocabularyId = learnedA2.Id,
+                MemoryState = "Review",
+                NextReviewTime = DateTime.UtcNow
+            });
+        await _context.SaveChangesAsync();
+
+        var result = await new BattleQuestionSetProvider(_context)
+            .CreatePveSetAsync(user.Id, VocabularySetTheme.DailyLife, CEFRLevel.A1, 2);
+
+        result.Items.Select(item => item.Word).Should().Equal("lantern", "schedule");
+        result.PveScope!.LearnedItemCount.Should().Be(2);
+        result.PveScope.UnlearnedItemCount.Should().Be(0);
+    }
+
+    [Fact]
     public async Task CreatePveSet_InsufficientEligibleContent_FailsBeforeMatchCanStart()
     {
         AddSet(VocabularySetTheme.DailyLife, true, true,
@@ -112,12 +147,13 @@ public sealed class BattleQuestionSetProviderTests : IntegrationTestBase
     private static Vocabulary Vocabulary(
         string word,
         string meaning,
-        VocabularyPublicationStatus status) => new()
+        VocabularyPublicationStatus status,
+        CEFRLevel cefrLevel = CEFRLevel.A1) => new()
         {
             Word = word,
             Meaning = meaning,
             Pronunciation = $"/{word}/",
-            CEFRLevel = CEFRLevel.A1,
+            CEFRLevel = cefrLevel,
             PartOfSpeech = PartOfSpeech.Noun,
             PublicationStatus = status
         };
