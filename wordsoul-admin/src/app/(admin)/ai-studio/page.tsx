@@ -327,7 +327,7 @@ export default function AiStudioPage() {
       <Card size="small" style={{ marginBottom: 16 }}>
         <Row gutter={16} align="middle">
           <Col xs={24} md={10}>
-            <Space direction="vertical" size={2} style={{ width: '100%' }}>
+            <Space orientation="vertical" size={2} style={{ width: '100%' }}>
               <Space>
                 <Text strong>Monthly AI Credit Usage</Text>
                 {metrics && <Tag color="blue">{metrics.pricingVersion}</Tag>}
@@ -495,7 +495,7 @@ export default function AiStudioPage() {
                   <Card title="Output Preview" size="small">
                     {imgError && <Alert type="error" showIcon message={imgError} style={{ marginBottom: 12 }} />}
                     {imgResult ? (
-                      <Space direction="vertical" style={{ width: '100%' }}>
+                      <Space orientation="vertical" style={{ width: '100%' }}>
                         <div style={{ textAlign: 'center', padding: 8, background: 'var(--bg-muted, #fafafa)', borderRadius: 8 }}>
                           <img
                             src={imgResult.previewUrl}
@@ -602,7 +602,7 @@ export default function AiStudioPage() {
                   <Card title="Audio Player & Lyrics" size="small">
                     {musicError && <Alert type="error" showIcon message={musicError} style={{ marginBottom: 12 }} />}
                     {musicResult ? (
-                      <Space direction="vertical" style={{ width: '100%' }}>
+                      <Space orientation="vertical" style={{ width: '100%' }}>
                         <audio controls src={musicResult.audioSrc} style={{ width: '100%' }} />
                         <Space wrap>
                           <Tag color="purple">{musicResult.modelVersion}</Tag>

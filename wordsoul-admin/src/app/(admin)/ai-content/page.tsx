@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, App, Button, Card, Checkbox, Col, Descriptions, Empty, Form, Input, Modal, Progress, Radio, Row, Select, Space, Spin, Statistic, Table, Tag, Typography } from 'antd';
 import { CheckOutlined, CloseOutlined, LockOutlined, ReloadOutlined, SaveOutlined, UnlockOutlined } from '@ant-design/icons';
 import { isAxiosError } from 'axios';
@@ -168,6 +168,8 @@ export default function AiContentReviewPage() {
   const [forceReleaseReason, setForceReleaseReason] = useState('');
 
   const selected = useMemo(() => items.find(item => item.id === selectedId), [items, selectedId]);
+  const formMountedRef = useRef(false);
+  const pendingContentRef = useRef<AiContent | null>(null);
   const isOwnSubmission = selected && String(selected.requestedByUserId) === user?.id;
   const collaboration = useAiContentCollaboration(selectedId, isOwnSubmission !== true);
   const hasEditLease = Boolean(collaboration.snapshot?.canEdit && collaboration.snapshot?.isLeaseOwner && collaboration.snapshot?.leaseToken);
@@ -179,9 +181,22 @@ export default function AiContentReviewPage() {
   );
   const editorLocked = Boolean(selected && (!hasMutationAccess || isOwnSubmission));
 
+  useEffect(() => {
+    formMountedRef.current = Boolean(selected);
+    if (selected && pendingContentRef.current) {
+      form.setFieldsValue(pendingContentRef.current);
+      pendingContentRef.current = null;
+    }
+  }, [selected, form]);
+
   const selectItem = useCallback((item: ModerationItem) => {
     setSelectedId(item.id);
-    form.setFieldsValue(item.content);
+    if (formMountedRef.current) {
+      form.setFieldsValue(item.content);
+      pendingContentRef.current = null;
+    } else {
+      pendingContentRef.current = item.content;
+    }
     setDirty(false);
     setRightsCleared(false);
     setApprovalNotes('');
@@ -534,7 +549,7 @@ export default function AiContentReviewPage() {
                   title={<Space wrap><span>{selected.headword}</span><Tag color="blue">{selected.origin}</Tag>{selected.isHumanEdited && <Tag color="gold">Human edited</Tag>}</Space>}
                   extra={<Space><Tag color={collaboration.mode === 'live' ? 'green' : collaboration.mode === 'polling' ? 'gold' : 'default'}>{collaboration.mode === 'live' ? 'Live presence' : collaboration.mode === 'polling' ? 'Polling presence' : 'Connecting'}</Tag>{hasEditLease && <Tag color="success" icon={<UnlockOutlined />}>Edit lease</Tag>}</Space>}
                 >
-                  <Form form={form} layout="vertical" disabled={editorLocked} onValuesChange={() => setDirty(true)} requiredMark="optional">
+                  <Form form={form} layout="vertical" initialValues={selected.content} disabled={editorLocked} onValuesChange={() => setDirty(true)} requiredMark="optional">
                     <Row gutter={12}>
                       <Col xs={24} md={12}><Form.Item name="word" label="Word" rules={[{ required: true }, { max: 80 }]}><Input maxLength={80} showCount /></Form.Item></Col>
                       <Col xs={24} md={12}><Form.Item name="meaning" label="Meaning" rules={[{ required: true }]}><Input /></Form.Item></Col>

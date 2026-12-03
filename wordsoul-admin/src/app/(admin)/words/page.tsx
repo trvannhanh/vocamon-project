@@ -508,7 +508,7 @@ export default function WordsPage() {
       <AiImageGeneratorModal
         open={aiImageOpen}
         onClose={() => setAiImageOpen(false)}
-        defaultPrompt={buildWordAiPrompt()}
+        defaultPrompt={aiImageOpen && modalOpen ? buildWordAiPrompt() : undefined}
         defaultAspectRatio="16:9"
         onUseFile={(file) => {
           setSelectedFile(file);

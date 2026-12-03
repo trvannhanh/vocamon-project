@@ -15,6 +15,11 @@ import axios from 'axios';
 import { authApi, endpoints } from '@/services/api';
 import BulkImportModal from '@/components/BulkImportModal';
 import AiImageGeneratorModal from '@/components/AiImageGeneratorModal';
+import {
+  BIOME_VISUAL_PROFILES,
+  buildSoulkinImagePrompt,
+} from '@/utils/soulkinPromptBuilder';
+import { getBiomesForPetTypes } from '@/app/(admin)/asset-readiness/readiness';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 interface Pet {
@@ -39,9 +44,8 @@ interface Pet {
 // ── Constants ─────────────────────────────────────────────────────────────────
 const RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
 const PET_TYPES = [
-  'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice',
-  'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug',
-  'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy',
+  'Hearth', 'Flora', 'Tide', 'Ember', 'Gale',
+  'Aether', 'Forge', 'Pulse', 'Umbra', 'Chrono',
 ];
 
 const RARITY_COLORS: Record<string, string> = {
@@ -53,11 +57,16 @@ const RARITY_COLORS: Record<string, string> = {
 };
 
 const TYPE_COLORS: Record<string, string> = {
-  Normal: 'default', Fire: 'orange', Water: 'blue', Electric: 'gold',
-  Grass: 'green', Ice: 'cyan', Fighting: 'red', Poison: 'purple',
-  Ground: 'brown', Flying: 'geekblue', Psychic: 'magenta', Bug: 'lime',
-  Rock: 'volcano', Ghost: 'purple', Dragon: 'geekblue', Dark: 'default',
-  Steel: 'default', Fairy: 'pink',
+  Hearth: 'orange',
+  Flora:  'green',
+  Tide:   'cyan',
+  Ember:  'volcano',
+  Gale:   'geekblue',
+  Aether: 'blue',
+  Forge:  'default',
+  Pulse:  'magenta',
+  Umbra:  'purple',
+  Chrono: 'gold',
 };
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
@@ -80,23 +89,58 @@ export default function PetsPage() {
   const [editingPet, setEditingPet] = useState<Pet | null>(null);
   const [form] = Form.useForm();
   const [fileList, setFileList] = useState<UploadFile[]>([]);
+  const [promptBiome, setPromptBiome] = useState<string | undefined>();
+  const [promptThemeNote, setPromptThemeNote] = useState<string>('');
+  const [promptBgMode, setPromptBgMode] = useState<'magenta' | 'parchment'>('magenta');
+
+  const watchedType = Form.useWatch('type', form) as string | undefined;
+  const watchedSecondaryType = Form.useWatch('secondaryType', form) as string | undefined;
+  const nativeBiomeSuggestions = getBiomesForPetTypes(watchedType, watchedSecondaryType);
 
   const buildPetAiPrompt = () => {
     const v = form.getFieldsValue();
-    const name = v.name || 'fantasy creature';
-    const type = [v.type, v.secondaryType].filter(Boolean).join('/') || 'elemental';
-    const rarity = v.rarity ? `${v.rarity} rarity` : '';
-    const desc = v.description ? `, ${v.description}` : '';
-    const evoNote = v.baseFormId ? ', evolved stage form keeping core silhouette and colors from reference' : '';
-    return `${name}, ${type} type ${rarity} monster pet${desc}${evoNote}, 16-bit pixel art RPG sprite, crisp edges, centered full body, clean light background`.trim();
+    const basePet = v.baseFormId ? pets.find(p => p.id === v.baseFormId) : undefined;
+    return buildSoulkinImagePrompt({
+      name: v.name,
+      description: v.description,
+      type: v.type,
+      secondaryType: v.secondaryType,
+      rarity: v.rarity,
+      baseFormId: v.baseFormId,
+      baseFormName: basePet?.name,
+      nextEvolutionId: v.nextEvolutionId,
+      requiredLevel: v.requiredLevel,
+      primaryBiome: promptBiome,
+      vocabSetContext: promptThemeNote,
+      backgroundMode: promptBgMode,
+    }).prompt;
   };
 
   const getPetReferenceHint = () => {
-    const baseId = form.getFieldValue('baseFormId') as number | undefined;
+    const v = form.getFieldsValue();
+    const baseId = v.baseFormId as number | undefined;
     const basePet = baseId ? pets.find(p => p.id === baseId) : undefined;
-    return basePet
-      ? `Evolves from ${basePet.name} (#${basePet.id}). Attach ${basePet.name}'s sprite to preserve character identity.`
-      : undefined;
+    const spec = buildSoulkinImagePrompt({
+      name: v.name,
+      description: v.description,
+      type: v.type,
+      secondaryType: v.secondaryType,
+      rarity: v.rarity,
+      baseFormId: v.baseFormId,
+      baseFormName: basePet?.name,
+      nextEvolutionId: v.nextEvolutionId,
+      requiredLevel: v.requiredLevel,
+      primaryBiome: promptBiome,
+      vocabSetContext: promptThemeNote,
+      backgroundMode: promptBgMode,
+    });
+    const parts = [
+      `Target grid: ${spec.recommendedGrid} (Stage ${spec.evolutionStage}) · Biome: ${spec.resolvedBiome} (Native: ${spec.nativeBiomes.join(', ')})`,
+    ];
+    if (basePet) {
+      parts.push(`Evolves from ${basePet.name} (#${basePet.id}) — attach ${basePet.name}'s sprite to preserve silhouette & palette DNA.`);
+    }
+    return parts.join(' | ');
   };
 
   // ── Fetch ──────────────────────────────────────────────────────────────────
@@ -550,21 +594,56 @@ export default function PetsPage() {
             title="If no image is uploaded, the system uses the default image /assets/pet-default.svg. If you upload an image or enter a custom URL, you must fill in License and Attribution and confirm Rights Cleared."
           />
 
-          <Form.Item label="Upload Image">
-            <Space wrap align="start">
-              <Upload
-                listType="picture"
-                fileList={fileList}
-                maxCount={1}
-                beforeUpload={() => false}
-                onChange={({ fileList: fl }) => setFileList(fl)}
-                accept="image/*"
-              >
-                <Button icon={<UploadOutlined />}>Upload Image</Button>
-              </Upload>
-              <Button icon={<ExperimentOutlined />} onClick={() => setAiImageOpen(true)}>
-                Generate with AI
-              </Button>
+          <Form.Item label="Upload Image & AI Visual DNA">
+            <Space direction="vertical" size={8} style={{ width: '100%' }}>
+              <Row gutter={8}>
+                <Col span={10}>
+                  <Select
+                    allowClear
+                    placeholder={`Auto Biome (${nativeBiomeSuggestions[0] ?? 'DailyLife'})`}
+                    value={promptBiome}
+                    onChange={setPromptBiome}
+                    style={{ width: '100%' }}
+                    options={Object.entries(BIOME_VISUAL_PROFILES).map(([key, profile]) => ({
+                      value: key,
+                      label: `${nativeBiomeSuggestions.includes(key) ? '★ ' : ''}${key} — ${profile.regionNameVi}`,
+                    }))}
+                  />
+                </Col>
+                <Col span={9}>
+                  <Input
+                    placeholder="Bối cảnh bộ từ (VD: ấm trà, đồng hồ sáng...)"
+                    value={promptThemeNote}
+                    onChange={e => setPromptThemeNote(e.target.value)}
+                  />
+                </Col>
+                <Col span={5}>
+                  <Select
+                    value={promptBgMode}
+                    onChange={setPromptBgMode}
+                    style={{ width: '100%' }}
+                    options={[
+                      { value: 'magenta', label: 'BG #FF00FF' },
+                      { value: 'parchment', label: 'BG Parchment' },
+                    ]}
+                  />
+                </Col>
+              </Row>
+              <Space wrap align="start">
+                <Upload
+                  listType="picture"
+                  fileList={fileList}
+                  maxCount={1}
+                  beforeUpload={() => false}
+                  onChange={({ fileList: fl }) => setFileList(fl)}
+                  accept="image/*"
+                >
+                  <Button icon={<UploadOutlined />}>Upload Image</Button>
+                </Upload>
+                <Button icon={<ExperimentOutlined />} onClick={() => setAiImageOpen(true)}>
+                  Generate with AI (7-Layer DNA)
+                </Button>
+              </Space>
             </Space>
           </Form.Item>
 
@@ -597,9 +676,9 @@ export default function PetsPage() {
       <AiImageGeneratorModal
         open={aiImageOpen}
         onClose={() => setAiImageOpen(false)}
-        defaultPrompt={buildPetAiPrompt()}
+        defaultPrompt={aiImageOpen && modalOpen ? buildPetAiPrompt() : undefined}
         defaultAspectRatio="1:1"
-        referenceHint={getPetReferenceHint()}
+        referenceHint={aiImageOpen && modalOpen ? getPetReferenceHint() : undefined}
         onUseFile={(file, previewDataUrl) => {
           setFileList([
             {
