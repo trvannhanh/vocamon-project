@@ -69,7 +69,7 @@ public sealed class BattleRetryPersistenceTests : IntegrationTestBase
                 index / 3 + 1, index % 3, index < 3 ? "USER_OWNED" : "GYM_CATALOG",
                 index + 1, index + 1, index < 3 ? 1 : null,
                 index < 3 ? "AVAILABLE" : "CATALOG_ACTIVE", null,
-                1, 0, "COMMON", PetType.Normal, null, $"Pet {index}", null, 1,
+                1, 0, "COMMON", PetType.Hearth, null, $"Pet {index}", null, 1,
                 100, 100, 10, "M06-PET-CONTEXT-SNAPSHOT-1.0", "M06-PET-COMBAT-STATS-1.0",
                 index < 3 ? "M08-ASSET-VERIFICATION-CONTRACT-1.1" : null,
                 index < 3 ? StartedAtUtc : null, index < 3 ? StartedAtUtc.AddSeconds(30) : null,

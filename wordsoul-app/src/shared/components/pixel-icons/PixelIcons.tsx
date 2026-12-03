@@ -584,7 +584,7 @@ export interface PixelElementIconProps extends PixelIconProps {
 
 export const PixelElementIcon: React.FC<PixelElementIconProps> = ({ type, ...props }) => {
   const normType = type.toLowerCase();
-  if (normType === 'fire') {
+  if (normType === 'ember') {
     return (
       <PixelSvg {...props}>
         <rect x="7" y="2" width="2" height="2" fill="#d04648" />
@@ -595,7 +595,7 @@ export const PixelElementIcon: React.FC<PixelElementIconProps> = ({ type, ...pro
       </PixelSvg>
     );
   }
-  if (normType === 'water') {
+  if (normType === 'tide') {
     return (
       <PixelSvg {...props}>
         <rect x="7" y="2" width="2" height="2" fill="#4d9be6" />
@@ -607,7 +607,7 @@ export const PixelElementIcon: React.FC<PixelElementIconProps> = ({ type, ...pro
       </PixelSvg>
     );
   }
-  if (normType === 'grass') {
+  if (normType === 'flora') {
     return (
       <PixelSvg {...props}>
         <rect x="4" y="3" width="3" height="3" fill="#6daa2c" />
@@ -618,18 +618,27 @@ export const PixelElementIcon: React.FC<PixelElementIconProps> = ({ type, ...pro
       </PixelSvg>
     );
   }
-  if (normType === 'electric') {
+  if (normType === 'gale') {
     return (
       <PixelSvg {...props}>
-        <rect x="8" y="1" width="3" height="4" fill="#dad45e" />
-        <rect x="6" y="5" width="4" height="3" fill="#dad45e" />
-        <rect x="4" y="8" width="8" height="2" fill="#d27d2c" />
-        <rect x="5" y="10" width="4" height="3" fill="#dad45e" />
-        <rect x="6" y="13" width="2" height="2" fill="#dad45e" />
+        <rect x="2" y="5" width="5" height="2" fill="#8595a1" />
+        <rect x="9" y="5" width="5" height="2" fill="#8595a1" />
+        <rect x="4" y="7" width="3" height="2" fill="#deeed6" />
+        <rect x="9" y="7" width="3" height="2" fill="#deeed6" />
+        <rect x="6" y="9" width="4" height="4" fill="#4d9be6" />
       </PixelSvg>
     );
   }
-  if (normType === 'ice') {
+  if (normType === 'forge') {
+    return (
+      <PixelSvg {...props}>
+        <rect x="3" y="3" width="10" height="3" fill="#b8b8d0" />
+        <rect x="5" y="6" width="6" height="5" fill="#8595a1" />
+        <rect x="2" y="11" width="12" height="3" fill="#4e4a4e" />
+      </PixelSvg>
+    );
+  }
+  if (normType === 'aether') {
     return (
       <PixelSvg {...props}>
         <rect x="7" y="1" width="2" height="14" fill="#98d8d8" />
@@ -641,91 +650,47 @@ export const PixelElementIcon: React.FC<PixelElementIconProps> = ({ type, ...pro
       </PixelSvg>
     );
   }
-  if (normType === 'flying') {
+  if (normType === 'pulse') {
     return (
       <PixelSvg {...props}>
-        <rect x="2" y="5" width="5" height="2" fill="#8595a1" />
-        <rect x="9" y="5" width="5" height="2" fill="#8595a1" />
-        <rect x="4" y="7" width="3" height="2" fill="#deeed6" />
-        <rect x="9" y="7" width="3" height="2" fill="#deeed6" />
-        <rect x="6" y="9" width="4" height="4" fill="#4d9be6" />
+        <rect x="3" y="8" width="2" height="4" fill="#f6757a" />
+        <rect x="6" y="4" width="2" height="8" fill="#e43b44" />
+        <rect x="9" y="6" width="2" height="6" fill="#f6757a" />
+        <rect x="12" y="3" width="2" height="9" fill="#b55088" />
       </PixelSvg>
     );
   }
-  if (normType === 'bug') {
-    return (
-      <PixelSvg {...props}>
-        <rect x="5" y="2" width="2" height="2" fill="#a8b820" />
-        <rect x="9" y="2" width="2" height="2" fill="#a8b820" />
-        <rect x="6" y="4" width="4" height="3" fill="#6daa2c" />
-        <rect x="5" y="7" width="6" height="5" fill="#346524" />
-        <rect x="3" y="8" width="2" height="1" fill="#a8b820" />
-        <rect x="11" y="8" width="2" height="1" fill="#a8b820" />
-        <rect x="6" y="12" width="4" height="2" fill="#6daa2c" />
-      </PixelSvg>
-    );
-  }
-  if (normType === 'rock' || normType === 'ground') {
-    return (
-      <PixelSvg {...props}>
-        <rect x="5" y="3" width="6" height="3" fill="#854c30" />
-        <rect x="3" y="6" width="10" height="5" fill="#757161" />
-        <rect x="4" y="11" width="8" height="3" fill="#854c30" />
-        <rect x="6" y="6" width="3" height="3" fill="#d2a474" opacity="0.6" />
-      </PixelSvg>
-    );
-  }
-  if (normType === 'ghost' || normType === 'poison' || normType === 'psychic') {
+  if (normType === 'umbra') {
     return (
       <PixelSvg {...props}>
         <rect x="5" y="2" width="6" height="3" fill="#705898" />
-        <rect x="4" y="5" width="8" height="6" fill="#7038f8" />
+        <rect x="4" y="5" width="8" height="6" fill="#68386c" />
         <rect x="6" y="6" width="1" height="2" fill="#deeed6" />
         <rect x="9" y="6" width="1" height="2" fill="#deeed6" />
-        <rect x="3" y="11" width="3" height="3" fill="#442434" />
-        <rect x="7" y="11" width="2" height="3" fill="#442434" />
-        <rect x="10" y="11" width="3" height="3" fill="#442434" />
+        <rect x="3" y="11" width="3" height="3" fill="#3e2731" />
+        <rect x="7" y="11" width="2" height="3" fill="#3e2731" />
+        <rect x="10" y="11" width="3" height="3" fill="#3e2731" />
       </PixelSvg>
     );
   }
-  if (normType === 'fighting') {
+  if (normType === 'chrono' || normType === 'champion') {
     return (
       <PixelSvg {...props}>
-        <rect x="5" y="2" width="6" height="4" fill="#c03028" />
-        <rect x="4" y="6" width="8" height="4" fill="#d04648" />
-        <rect x="5" y="10" width="6" height="4" fill="#854c30" />
+        <rect x="3" y="2" width="10" height="2" fill="#b45309" />
+        <rect x="5" y="4" width="6" height="2" fill="#feae34" />
+        <rect x="7" y="6" width="2" height="4" fill="#fee761" />
+        <rect x="5" y="10" width="6" height="2" fill="#feae34" />
+        <rect x="3" y="12" width="10" height="2" fill="#b45309" />
       </PixelSvg>
     );
   }
-  if (normType === 'steel') {
-    return (
-      <PixelSvg {...props}>
-        <rect x="3" y="3" width="10" height="3" fill="#b8b8d0" />
-        <rect x="5" y="6" width="6" height="5" fill="#8595a1" />
-        <rect x="2" y="11" width="12" height="3" fill="#4e4a4e" />
-      </PixelSvg>
-    );
-  }
-  if (normType === 'dragon' || normType === 'champion') {
-    return (
-      <PixelSvg {...props}>
-        <rect x="2" y="11" width="12" height="2" fill="#b45309" />
-        <rect x="2" y="6" width="2" height="5" fill="#f59e0b" />
-        <rect x="7" y="4" width="2" height="7" fill="#f59e0b" />
-        <rect x="12" y="6" width="2" height="5" fill="#f59e0b" />
-        <rect x="4" y="9" width="3" height="2" fill="#b45309" />
-        <rect x="9" y="9" width="3" height="2" fill="#b45309" />
-        <rect x="7" y="3" width="2" height="1" fill="#dc2626" />
-      </PixelSvg>
-    );
-  }
-  // Normal / Fallback
+  // Hearth / Fallback (warm lantern glow)
   return (
     <PixelSvg {...props}>
-      <rect x="6" y="2" width="4" height="2" fill="#757161" />
-      <rect x="4" y="4" width="8" height="8" fill="#a8a878" />
-      <rect x="6" y="12" width="4" height="2" fill="#757161" />
-      <rect x="6" y="6" width="4" height="4" fill="#deeed6" opacity="0.6" />
+      <rect x="6" y="2" width="4" height="2" fill="#733e39" />
+      <rect x="4" y="4" width="8" height="8" fill="#e4a672" />
+      <rect x="6" y="12" width="4" height="2" fill="#733e39" />
+      <rect x="6" y="6" width="4" height="4" fill="#fee761" />
     </PixelSvg>
   );
 };

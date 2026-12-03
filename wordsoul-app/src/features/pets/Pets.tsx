@@ -12,7 +12,7 @@ import type { PetCollectionDto } from '../../types/PetDto';
 import { extractApiError } from '../../shared/errors';
 
 const rarityOptions = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
-const typeOptions = ['Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'];
+const typeOptions = ['Hearth', 'Flora', 'Tide', 'Ember', 'Gale', 'Aether', 'Forge', 'Pulse', 'Umbra', 'Chrono'];
 
 const Pets: React.FC = () => {
   const { id: routePetId } = useParams<{ id?: string }>();

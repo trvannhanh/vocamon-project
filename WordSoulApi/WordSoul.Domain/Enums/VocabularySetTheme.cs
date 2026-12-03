@@ -1,39 +1,40 @@
-
-
 namespace WordSoul.Domain.Enums
 {
+    /// <summary>
+    /// Các khu vực (Biome) trên bản đồ Thế giới Song song ứng với chủ đề bộ từ vựng.
+    /// Ánh xạ nhiều-nhiều sang hệ Soulkin (PetType) được quản lý tập trung tại ThemePetTypePolicy.
+    /// </summary>
     public enum VocabularySetTheme
     {
         // ── BASIC (Beginner) ─────────────────────────────────
-        DailyLife,      // Normal   - Cuộc sống hàng ngày
-        Nature,         // Grass    - Thiên nhiên, cây cỏ, động vật
-        Food,           // Fire     - Ẩm thực, nấu nướng (lửa)
-        Weather,        // Flying   - Thời tiết, bầu trời
+        DailyLife,      // Hearth, Forge, Pulse   — Cuộc sống hàng ngày, thói quen, phố xá
+        Nature,         // Flora, Tide, Gale      — Thiên nhiên, cây cỏ, động vật
+        Food,           // Ember, Flora, Hearth   — Ẩm thực, nấu nướng, hương vị
+        Weather,        // Gale, Tide, Ember      — Thời tiết, bầu trời, khí hậu
 
         // ── INTERMEDIATE ─────────────────────────────────────
-        Technology,     // Electric - Công nghệ, điện tử
-        Travel,         // Ground   - Địa lý, du lịch, di chuyển qua các vùng đất
-        Health,         // Fairy    - Sức khỏe, y tế, chữa lành
-        Sports,         // Fighting - Thể thao, võ thuật, rèn luyện
+        Technology,     // Forge, Aether, Chrono  — Công nghệ, điện tử, kỹ thuật
+        Travel,         // Gale, Tide, Flora      — Địa lý, du lịch, di chuyển qua các vùng đất
+        Health,         // Flora, Hearth, Pulse   — Sức khỏe, y tế, chữa lành
+        Sports,         // Ember, Gale, Forge     — Thể thao, rèn luyện, vận động
 
         // ── ADVANCED / SPECIALIZED ───────────────────────────
-        Business,       // Steel    - Kinh doanh, công nghiệp, tài chính
-        Science,        // Psychic  - Khoa học, triết học, tư duy logic
-        Art,            // Bug      - Nghệ thuật, sự tỉ mỉ, thủ công
-        Communication,  // Water    - Giao tiếp, mạng lưới xã hội (dòng chảy thông tin)
-        //Social,         // Xóa do trùng Water -> Hoặc có thể hiểu Communication = Water. (Sẽ dùng Communication)
+        Business,       // Forge, Chrono, Aether  — Kinh doanh, công nghiệp, tài chính
+        Science,        // Aether, Forge, Tide    — Khoa học, triết học, tư duy logic
+        Art,            // Pulse, Flora, Umbra    — Nghệ thuật, sáng tạo, thủ công
+        Communication,  // Tide, Pulse, Gale      — Giao tiếp, truyền thông, dòng thông tin
 
         // ── ABSTRACT ─────────────────────────────────────────
-        Mystery,        // Ghost    - Tâm linh, bí ẩn, truyền thuyết
-        Dark,           // Dark     - Tội phạm, pháp luật, góc tối xã hội
-        Academic,       // Ice      - Học thuật khô khan, lý trí, chuyên ngành
+        Mystery,        // Umbra, Chrono, Aether  — Bí ẩn, truyền thuyết, điều chưa giải mã
+        Dark,           // Umbra, Ember, Forge    — Tội phạm, pháp luật, góc tối xã hội
+        Academic,       // Aether, Chrono, Umbra  — Học thuật, lý trí, chuyên ngành
 
         // ── SPECIAL ──────────────────────────────────────────
-        Challenge,      // Rock     - Luyện thi, từ vựng khó, thử thách kiên cố
-        TrapWords,      // Poison   - Idioms, False friends, từ dễ gây nhầm lẫn (độc)
-        System,         // Dragon   - Hệ thống vĩ mô, chính trị, luật lệ cổ đại
-        
+        Challenge,      // Chrono, Ember, Forge   — Luyện thi, từ vựng khó, thử thách đỉnh cao
+        TrapWords,      // Umbra, Pulse, Aether   — Idioms, False friends, từ dễ gây nhầm lẫn
+        System,         // Chrono, Aether, Forge  — Hệ thống vĩ mô, chính trị, quy luật cổ đại
+
         // ── ARTIFICIAL ───────────────────────────────────────
-        Custom          // (Không hệ / Nhân tạo / Artificial) - Bộ từ do User tự tạo hoặc liên quan đến Ditto, Porygon, Mewtwo...
+        Custom          // Hearth, Aether, Pulse  — Bộ từ do người dùng tự tạo
     }
 }

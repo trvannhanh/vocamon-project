@@ -11,7 +11,7 @@
 | Thuộc tính | Giá trị |
 | :--- | :--- |
 | **`VocabularySetTheme`** | `DailyLife` |
-| **Hệ chủ đạo (`PetType`)** | `Normal` |
+| **3 Hệ Soulkin bản địa (`ThemePetTypePolicy`)** | **`Hearth`** *(Thường Nhật)* · **`Forge`** *(Cơ Khí)* · **`Pulse`** *(Nhịp Điệu)* |
 | **Tên khu vực (`VI` / `EN`)** | **Phố Nhịp Sống** / **Hearthlane** |
 | **Mốc CEFR trọng tâm** | `A1` – `A2` |
 | **Vị trí trên `WorldMap`** | Vùng đồng bằng thị trấn cổ ấm áp ở khu vực trung tâm lục địa (mở tự do từ đầu, không phủ mây). |
@@ -27,7 +27,7 @@ Thay thế hoàn toàn `Prof. Lexi` và cơ chế chọn 1/3 starter. Người c
 | Trường | Đặc tả |
 | :--- | :--- |
 | **Tên** | **`Quillit`** *(Quill + Lit — cú mực nhỏ đậu trên gáy cuốn Grimoire)* |
-| **`PetType` / `Rarity`** | `Normal` / `Uncommon` *(Unique Starter Companion — không rơi trùng ở bộ từ thường)* |
+| **`PetType` / `Rarity`** | `Hearth` / `Uncommon` *(Unique Starter Companion — không rơi trùng ở bộ từ thường)* |
 | **Kích thước & Animation** | `32×32px` · **2-frame Idle** (`soulkin_quillit_s1_base_f1.png`, `soulkin_quillit_s1_base_f2.png`) |
 | **File chuẩn** | `soulkin_quillit_s1_base.png` |
 | **Lore (`VI`, 22 từ)** | Chú cú mực nhỏ ẩn mình trên trang đầu cuốn Grimoire, thức giấc mỗi khi chủ nhân nghiêm túc ghi nhớ một từ mới. |
@@ -54,14 +54,14 @@ Toàn bộ là **100% Original IP** (`ImageRightsCleared = true`). Chuỗi tiế
 
 | # | Slug & Tên | Chuỗi tiến hóa | `Rarity` | `Type` (+ Secondary) | Grid | Tên file chuẩn (`base`) | Lore `VI` (`<= 25` từ) | Lore `EN` (`<= 25` từ) |
 | :-: | :--- | :--- | :--- | :--- | :-: | :--- | :--- | :--- |
-| 1 | `mote` **Mote** | Cấp 1 ➔ `Loomis` (Lv.12) | `Common` | `Normal` | `32×32` | `soulkin_mote_s1_base.png` | Hạt bụi nắng lơ lửng quanh bậu cửa mỗi sáng, hay đậu lên trang vở của người chịu khó ôn bài. | A warm sun-mote drifting by morning windowsills, settling on open notebooks during quiet study. |
-| 2 | `loomis` **Loomis** | Cấp 2 ➔ `Hearthowl` (Lv.24) | `Uncommon` | `Normal` | `48×48` | `soulkin_loomis_s2_base.png` | Linh vật mang chiếc đèn sợi mảnh, thu gom những thói quen nhỏ hằng ngày thành quầng sáng bền bỉ. | A gentle lantern-weaver that gathers small daily habits into a steady, comforting glow. |
-| 3 | `hearthowl` **Hearthowl** | Cấp 3 (Cuối) | `Rare` | `Normal` | `64×64` | `soulkin_hearthowl_s3_base.png` | Cú giữ lò sưởi trầm tĩnh của Phố Nhịp Sống; đôi mắt nó ghi nhớ từng khoảnh khắc đời thường không bao giờ phai. | Hearthlane's calm hearth-owl whose amber eyes keep ordinary moments from ever fading. |
-| 4 | `ticklet` **Ticklet** | Cấp 1 ➔ `Pendulyn` (Lv.15) | `Common` | `Normal` | `32×32` | `soulkin_ticklet_s1_base.png` | Sinh vật tí hon hình quả lắc đồng, luôn gõ nhịp đều đặn nhắc chủ nhân giữ chuỗi ôn tập mỗi ngày. | A tiny brass pendulum creature that taps a steady beat to keep daily review streaks alive. |
-| 5 | `pendulyn` **Pendulyn** | Cấp 2 (Cuối) | `Uncommon` | `Normal` | `48×48` | `soulkin_pendulyn_s2_base.png` | Linh vật đồng hồ thanh lịch, biết cắt chia một ngày bận rộn thành những khoảng lặng vừa đủ để học. | A poised clockwork Soulkin that carves calm pockets of study out of busy days. |
-| 6 | `teasprout` **Teasprout** | Cấp 1 ➔ `Kettlekin` (Lv.18) | `Uncommon` | `Normal` / `Grass` | `32×32` | `soulkin_teasprout_s1_base.png` | Chồi lá trà mọc trên miệng tách sứ ấm, tỏa hương dịu giúp đầu óc tỉnh táo trước phiên học mới. | A tender tea sprout perched on a warm porcelain cup, clearing the mind before a lesson. |
-| 7 | `kettlekin` **Kettlekin** | Cấp 2 (Cuối) | `Rare` | `Normal` / `Fire` | `48×48` | `soulkin_kettlekin_s2_base.png` | Linh vật ấm đồng cổ luôn reo khe khẽ khi người học đạt chuỗi trả lời đúng liên tiếp. | An old copper kettle Soulkin that hums softly whenever its keeper lands an answer streak. |
-| 8 | `vellumox` **Vellumox** | Độc lập (Hiếm) | `Rare` | `Normal` | `64×64` | `soulkin_vellumox_s1_base.png` | Linh thú điềm đạm khoác tấm áo giấy vellum, bền bỉ gánh trọn kho từ vựng căn bản của cả vùng đất. | A steady vellum-cloaked beast that patiently carries the foundational vocabulary of the realm. |
+| 1 | `mote` **Mote** | Cấp 1 ➔ `Loomis` (Lv.12) | `Common` | `Hearth` | `32×32` | `soulkin_mote_s1_base.png` | Hạt bụi nắng lơ lửng quanh bậu cửa mỗi sáng, hay đậu lên trang vở của người chịu khó ôn bài. | A warm sun-mote drifting by morning windowsills, settling on open notebooks during quiet study. |
+| 2 | `loomis` **Loomis** | Cấp 2 ➔ `Hearthowl` (Lv.24) | `Uncommon` | `Hearth` / `Pulse` | `48×48` | `soulkin_loomis_s2_base.png` | Linh vật mang chiếc đèn sợi mảnh, thu gom những thói quen nhỏ hằng ngày thành quầng sáng bền bỉ. | A gentle lantern-weaver that gathers small daily habits into a steady, comforting glow. |
+| 3 | `hearthowl` **Hearthowl** | Cấp 3 (Cuối) | `Rare` | `Hearth` / `Pulse` | `64×64` | `soulkin_hearthowl_s3_base.png` | Cú giữ lò sưởi trầm tĩnh của Phố Nhịp Sống; đôi mắt nó ghi nhớ từng khoảnh khắc đời thường không bao giờ phai. | Hearthlane's calm hearth-owl whose amber eyes keep ordinary moments from ever fading. |
+| 4 | `ticklet` **Ticklet** | Cấp 1 ➔ `Pendulyn` (Lv.15) | `Common` | `Forge` | `32×32` | `soulkin_ticklet_s1_base.png` | Sinh vật tí hon hình quả lắc đồng, luôn gõ nhịp đều đặn nhắc chủ nhân giữ chuỗi ôn tập mỗi ngày. | A tiny brass pendulum creature that taps a steady beat to keep daily review streaks alive. |
+| 5 | `pendulyn` **Pendulyn** | Cấp 2 (Cuối) | `Uncommon` | `Forge` / `Chrono` | `48×48` | `soulkin_pendulyn_s2_base.png` | Linh vật đồng hồ thanh lịch, biết cắt chia một ngày bận rộn thành những khoảng lặng vừa đủ để học. | A poised clockwork Soulkin that carves calm pockets of study out of busy days. |
+| 6 | `teasprout` **Teasprout** | Cấp 1 ➔ `Kettlekin` (Lv.18) | `Uncommon` | `Hearth` / `Flora` | `32×32` | `soulkin_teasprout_s1_base.png` | Chồi lá trà mọc trên miệng tách sứ ấm, tỏa hương dịu giúp đầu óc tỉnh táo trước phiên học mới. | A tender tea sprout perched on a warm porcelain cup, clearing the mind before a lesson. |
+| 7 | `kettlekin` **Kettlekin** | Cấp 2 (Cuối) | `Rare` | `Hearth` / `Ember` | `48×48` | `soulkin_kettlekin_s2_base.png` | Linh vật ấm đồng cổ luôn reo khe khẽ khi người học đạt chuỗi trả lời đúng liên tiếp. | An old copper kettle Soulkin that hums softly whenever its keeper lands an answer streak. |
+| 8 | `vellumox` **Vellumox** | Độc lập (Hiếm) | `Rare` | `Hearth` / `Forge` | `64×64` | `soulkin_vellumox_s1_base.png` | Linh thú điềm đạm khoác tấm áo giấy vellum, bền bỉ gánh trọn kho từ vựng căn bản của cả vùng đất. | A steady vellum-cloaked beast that patiently carries the foundational vocabulary of the realm. |
 
 ### Cấu hình Biến thể (`OwnedPetVariant` — Palette Swap tự động)
 Sinh tự động bằng `tools/pixel-pipeline/process_sprite.py --variants dawn,dusk,gilded` từ sprite `base`:

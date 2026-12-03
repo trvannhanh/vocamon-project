@@ -65,7 +65,7 @@ namespace WordSoul.Domain.Entities
         public string? ImageUrl { get; set; }
         public int? ImageAssetVersionSnapshot { get; set; }
 
-        public WordSoul.Domain.Enums.PetType PetType { get; set; } = WordSoul.Domain.Enums.PetType.Normal;
+        public WordSoul.Domain.Enums.PetType PetType { get; set; } = WordSoul.Domain.Enums.PetType.Hearth;
         public WordSoul.Domain.Enums.PetType? SecondaryPetType { get; set; }
 
         // ── Trạng thái HP ─────────────────────────────────

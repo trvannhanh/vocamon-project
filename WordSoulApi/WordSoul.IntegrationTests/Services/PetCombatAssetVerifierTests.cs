@@ -21,9 +21,9 @@ public sealed class PetCombatAssetVerifierTests : IntegrationTestBase
         var user = new User { Email = "asset-verify@example.test" };
         var pets = new[]
         {
-            Pet("Ember", PetRarity.Common, PetType.Fire),
-            Pet("Brook", PetRarity.Rare, PetType.Water),
-            Pet("Stone", PetRarity.Epic, PetType.Rock)
+            Pet("Ember", PetRarity.Common, PetType.Ember),
+            Pet("Brook", PetRarity.Rare, PetType.Tide),
+            Pet("Stone", PetRarity.Epic, PetType.Forge)
         };
         _context.Add(user);
         _context.AddRange(pets);
@@ -64,9 +64,9 @@ public sealed class PetCombatAssetVerifierTests : IntegrationTestBase
     public async Task LockedTransferredExpiredAndUnownedAssets_ReturnExplicitFailures()
     {
         var user = new User { Email = "asset-failure@example.test" };
-        var lockedPet = Pet("Locked", PetRarity.Common, PetType.Normal);
-        var transferPet = Pet("Transfer", PetRarity.Uncommon, PetType.Grass);
-        var expiredPet = Pet("Expired", PetRarity.Rare, PetType.Dark);
+        var lockedPet = Pet("Locked", PetRarity.Common, PetType.Hearth);
+        var transferPet = Pet("Transfer", PetRarity.Uncommon, PetType.Flora);
+        var expiredPet = Pet("Expired", PetRarity.Rare, PetType.Umbra);
         _context.AddRange(user, lockedPet, transferPet, expiredPet);
         await _context.SaveChangesAsync();
         _context.AddRange(

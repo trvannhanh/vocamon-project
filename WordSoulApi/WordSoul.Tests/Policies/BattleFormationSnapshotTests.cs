@@ -79,7 +79,7 @@ public sealed class BattleFormationSnapshotTests
             Level: 10,
             StarLevel: 2,
             Rarity: "RARE",
-            PetType: PetType.Fire,
+            PetType: PetType.Ember,
             SecondaryPetType: null,
             DisplayName: $"Pet {index}",
             ImageUrl: null,

@@ -22,10 +22,10 @@ public sealed class PetContextSnapshotTests : IntegrationTestBase
     public async Task PvpFormation_EvolutionAfterCreation_PreservesOldSnapshotAndNewContextUsesTarget()
     {
         var user = new User { Email = "snapshot@example.test", Username = "snapshot-user" };
-        var source = Pet(1, "Ember", PetType.Fire, PetRarity.Common);
-        var second = Pet(2, "Brook", PetType.Water, PetRarity.Uncommon);
-        var third = Pet(3, "Stone", PetType.Rock, PetRarity.Rare);
-        var target = Pet(4, "Inferno", PetType.Dragon, PetRarity.Epic);
+        var source = Pet(1, "Ember", PetType.Ember, PetRarity.Common);
+        var second = Pet(2, "Brook", PetType.Tide, PetRarity.Uncommon);
+        var third = Pet(3, "Stone", PetType.Forge, PetRarity.Rare);
+        var target = Pet(4, "Inferno", PetType.Chrono, PetRarity.Epic);
         _context.AddRange(user, source, second, third, target);
         await _context.SaveChangesAsync();
 
@@ -123,7 +123,7 @@ public sealed class PetContextSnapshotTests : IntegrationTestBase
         oldStates.Select(x => x.SlotIndex).Should().Equal(0, 1, 2);
         var oldEvolvedOwnershipSnapshot = oldStates.Single(x => x.PetIdSnapshot == source.Id);
         oldEvolvedOwnershipSnapshot.DisplayName.Should().Be("Ember");
-        oldEvolvedOwnershipSnapshot.PetType.Should().Be(PetType.Fire);
+        oldEvolvedOwnershipSnapshot.PetType.Should().Be(PetType.Ember);
         oldEvolvedOwnershipSnapshot.LevelSnapshot.Should().Be(12);
         oldEvolvedOwnershipSnapshot.RaritySnapshot.Should().Be("COMMON");
         oldStates.Should().OnlyContain(x =>
@@ -138,7 +138,7 @@ public sealed class PetContextSnapshotTests : IntegrationTestBase
         newStates.Should().HaveCount(3);
         var newEvolvedOwnershipSnapshot = newStates.Single(x => x.PetIdSnapshot == target.Id);
         newEvolvedOwnershipSnapshot.DisplayName.Should().Be("Inferno");
-        newEvolvedOwnershipSnapshot.PetType.Should().Be(PetType.Dragon);
+        newEvolvedOwnershipSnapshot.PetType.Should().Be(PetType.Chrono);
         newEvolvedOwnershipSnapshot.RaritySnapshot.Should().Be("EPIC");
         newStates.Should().OnlyContain(x =>
             x.PetEffectBoundaryPolicyVersion == BattlePetEffectBoundaryPolicy.ContractVersion &&
@@ -154,7 +154,7 @@ public sealed class PetContextSnapshotTests : IntegrationTestBase
     public async Task BattleFormation_DuplicateSlot_IsRejected()
     {
         var user = new User { Email = "slot@example.test" };
-        var pet = Pet(10, "Unique", PetType.Normal, PetRarity.Common);
+        var pet = Pet(10, "Unique", PetType.Hearth, PetRarity.Common);
         _context.AddRange(user, pet);
         await _context.SaveChangesAsync();
         var ownership = new UserOwnedPet { UserId = user.Id, PetId = pet.Id, Pet = pet };

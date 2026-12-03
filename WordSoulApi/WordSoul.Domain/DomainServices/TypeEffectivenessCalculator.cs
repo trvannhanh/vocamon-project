@@ -1,30 +1,92 @@
 using WordSoul.Domain.Enums;
-using System.Collections.Generic;
 
 namespace WordSoul.Domain.DomainServices
 {
+    /// <summary>
+    /// Bảng khắc chế 10 hệ Soulkin nguyên bản cho Đấu trường & Khảo hạch Thủ Hộ Vùng.
+    /// Thiết kế cân bằng 2.0x / 0.5x trực quan (không còn phụ thuộc bảng 18 hệ Pokémon).
+    /// </summary>
     public static class TypeEffectivenessCalculator
     {
         private static readonly Dictionary<PetType, Dictionary<PetType, double>> TypeChart = new()
         {
-            [PetType.Normal] = new() { [PetType.Rock] = 0.5, [PetType.Ghost] = 0, [PetType.Steel] = 0.5 },
-            [PetType.Fire] = new() { [PetType.Fire] = 0.5, [PetType.Water] = 0.5, [PetType.Grass] = 2.0, [PetType.Ice] = 2.0, [PetType.Bug] = 2.0, [PetType.Rock] = 0.5, [PetType.Dragon] = 0.5, [PetType.Steel] = 2.0 },
-            [PetType.Water] = new() { [PetType.Fire] = 2.0, [PetType.Water] = 0.5, [PetType.Grass] = 0.5, [PetType.Ground] = 2.0, [PetType.Rock] = 2.0, [PetType.Dragon] = 0.5 },
-            [PetType.Electric] = new() { [PetType.Water] = 2.0, [PetType.Electric] = 0.5, [PetType.Grass] = 0.5, [PetType.Ground] = 0, [PetType.Flying] = 2.0, [PetType.Dragon] = 0.5 },
-            [PetType.Grass] = new() { [PetType.Fire] = 0.5, [PetType.Water] = 2.0, [PetType.Grass] = 0.5, [PetType.Poison] = 0.5, [PetType.Ground] = 2.0, [PetType.Flying] = 0.5, [PetType.Bug] = 0.5, [PetType.Rock] = 2.0, [PetType.Dragon] = 0.5, [PetType.Steel] = 0.5 },
-            [PetType.Ice] = new() { [PetType.Fire] = 0.5, [PetType.Water] = 0.5, [PetType.Grass] = 2.0, [PetType.Ice] = 0.5, [PetType.Ground] = 2.0, [PetType.Flying] = 2.0, [PetType.Dragon] = 2.0, [PetType.Steel] = 0.5 },
-            [PetType.Fighting] = new() { [PetType.Normal] = 2.0, [PetType.Ice] = 2.0, [PetType.Poison] = 0.5, [PetType.Flying] = 0.5, [PetType.Psychic] = 0.5, [PetType.Bug] = 0.5, [PetType.Rock] = 2.0, [PetType.Ghost] = 0, [PetType.Dark] = 2.0, [PetType.Steel] = 2.0, [PetType.Fairy] = 0.5 },
-            [PetType.Poison] = new() { [PetType.Grass] = 2.0, [PetType.Poison] = 0.5, [PetType.Ground] = 0.5, [PetType.Rock] = 0.5, [PetType.Ghost] = 0.5, [PetType.Steel] = 0, [PetType.Fairy] = 2.0 },
-            [PetType.Ground] = new() { [PetType.Fire] = 2.0, [PetType.Electric] = 2.0, [PetType.Grass] = 0.5, [PetType.Poison] = 2.0, [PetType.Flying] = 0, [PetType.Bug] = 0.5, [PetType.Rock] = 2.0, [PetType.Steel] = 2.0 },
-            [PetType.Flying] = new() { [PetType.Electric] = 0.5, [PetType.Grass] = 2.0, [PetType.Fighting] = 2.0, [PetType.Bug] = 2.0, [PetType.Rock] = 0.5, [PetType.Steel] = 0.5 },
-            [PetType.Psychic] = new() { [PetType.Fighting] = 2.0, [PetType.Poison] = 2.0, [PetType.Psychic] = 0.5, [PetType.Dark] = 0, [PetType.Steel] = 0.5 },
-            [PetType.Bug] = new() { [PetType.Fire] = 0.5, [PetType.Grass] = 2.0, [PetType.Fighting] = 0.5, [PetType.Poison] = 0.5, [PetType.Flying] = 0.5, [PetType.Psychic] = 2.0, [PetType.Ghost] = 0.5, [PetType.Dark] = 2.0, [PetType.Steel] = 0.5, [PetType.Fairy] = 0.5 },
-            [PetType.Rock] = new() { [PetType.Fire] = 2.0, [PetType.Ice] = 2.0, [PetType.Fighting] = 0.5, [PetType.Ground] = 0.5, [PetType.Flying] = 2.0, [PetType.Bug] = 2.0, [PetType.Steel] = 0.5 },
-            [PetType.Ghost] = new() { [PetType.Normal] = 0, [PetType.Psychic] = 2.0, [PetType.Ghost] = 2.0, [PetType.Dark] = 0.5 },
-            [PetType.Dragon] = new() { [PetType.Dragon] = 2.0, [PetType.Steel] = 0.5, [PetType.Fairy] = 0 },
-            [PetType.Dark] = new() { [PetType.Fighting] = 0.5, [PetType.Psychic] = 2.0, [PetType.Ghost] = 2.0, [PetType.Dark] = 0.5, [PetType.Fairy] = 0.5 },
-            [PetType.Steel] = new() { [PetType.Fire] = 0.5, [PetType.Water] = 0.5, [PetType.Electric] = 0.5, [PetType.Ice] = 2.0, [PetType.Rock] = 2.0, [PetType.Steel] = 0.5, [PetType.Fairy] = 2.0 },
-            [PetType.Fairy] = new() { [PetType.Fire] = 0.5, [PetType.Fighting] = 2.0, [PetType.Poison] = 0.5, [PetType.Dragon] = 2.0, [PetType.Dark] = 2.0, [PetType.Steel] = 0.5 }
+            [PetType.Hearth] = new()
+            {
+                [PetType.Umbra] = 2.0,
+                [PetType.Forge] = 0.5,
+                [PetType.Chrono] = 0.5
+            },
+            [PetType.Flora] = new()
+            {
+                [PetType.Tide] = 2.0,
+                [PetType.Forge] = 2.0,
+                [PetType.Ember] = 0.5,
+                [PetType.Gale] = 0.5,
+                [PetType.Flora] = 0.5
+            },
+            [PetType.Tide] = new()
+            {
+                [PetType.Ember] = 2.0,
+                [PetType.Forge] = 2.0,
+                [PetType.Flora] = 0.5,
+                [PetType.Tide] = 0.5,
+                [PetType.Chrono] = 0.5
+            },
+            [PetType.Ember] = new()
+            {
+                [PetType.Flora] = 2.0,
+                [PetType.Forge] = 2.0,
+                [PetType.Tide] = 0.5,
+                [PetType.Ember] = 0.5,
+                [PetType.Gale] = 0.5
+            },
+            [PetType.Gale] = new()
+            {
+                [PetType.Flora] = 2.0,
+                [PetType.Pulse] = 2.0,
+                [PetType.Forge] = 0.5,
+                [PetType.Chrono] = 0.5,
+                [PetType.Gale] = 0.5
+            },
+            [PetType.Aether] = new()
+            {
+                [PetType.Umbra] = 2.0,
+                [PetType.Chrono] = 2.0,
+                [PetType.Pulse] = 0.5,
+                [PetType.Aether] = 0.5
+            },
+            [PetType.Forge] = new()
+            {
+                [PetType.Gale] = 2.0,
+                [PetType.Chrono] = 2.0,
+                [PetType.Ember] = 0.5,
+                [PetType.Tide] = 0.5,
+                [PetType.Forge] = 0.5
+            },
+            [PetType.Pulse] = new()
+            {
+                [PetType.Aether] = 2.0,
+                [PetType.Hearth] = 2.0,
+                [PetType.Gale] = 0.5,
+                [PetType.Umbra] = 0.5,
+                [PetType.Pulse] = 0.5
+            },
+            [PetType.Umbra] = new()
+            {
+                [PetType.Aether] = 2.0,
+                [PetType.Pulse] = 2.0,
+                [PetType.Hearth] = 0.5,
+                [PetType.Umbra] = 0.5
+            },
+            [PetType.Chrono] = new()
+            {
+                [PetType.Tide] = 2.0,
+                [PetType.Gale] = 2.0,
+                [PetType.Hearth] = 2.0,
+                [PetType.Aether] = 0.5,
+                [PetType.Forge] = 0.5,
+                [PetType.Chrono] = 0.5
+            }
         };
 
         public static double Calculate(PetType attackType, PetType defendType1, PetType? defendType2 = null)

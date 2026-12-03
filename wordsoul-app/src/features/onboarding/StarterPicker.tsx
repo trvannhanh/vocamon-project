@@ -9,7 +9,7 @@ const STARTERS = [
     id: 1,
     name: 'Bulbasaur',
     imageUrl: 'https://img.pokemondb.net/sprites/black-white/anim/normal/bulbasaur.gif',
-    typeLabel: 'Grass',
+    typeLabel: 'Flora',
     accentColor: '#047857',
     descVi: 'Điềm tĩnh và bền bỉ, phù hợp với nhịp ôn tập đều đặn.',
     descEn: 'Calm and steady, suited for consistent daily review.',
@@ -18,7 +18,7 @@ const STARTERS = [
     id: 4,
     name: 'Charmander',
     imageUrl: 'https://img.pokemondb.net/sprites/black-white/anim/normal/charmander.gif',
-    typeLabel: 'Fire',
+    typeLabel: 'Ember',
     accentColor: '#b45309',
     descVi: 'Nhanh nhẹn và giàu năng lượng, thích hợp để giữ chuỗi học hằng ngày.',
     descEn: 'Energetic and focused, ideal for building daily study streaks.',
@@ -27,7 +27,7 @@ const STARTERS = [
     id: 7,
     name: 'Squirtle',
     imageUrl: 'https://img.pokemondb.net/sprites/black-white/anim/normal/squirtle.gif',
-    typeLabel: 'Water',
+    typeLabel: 'Tide',
     accentColor: '#0e7490',
     descVi: 'Linh hoạt và quan sát kỹ, hỗ trợ tốt khi phân biệt từ dễ nhầm.',
     descEn: 'Observant and adaptable, sharp for spotting confused words.',
@@ -97,7 +97,7 @@ const StarterPicker: React.FC<StarterPickerProps> = ({ onPicked }) => {
                       borderColor: 'var(--ws-border)',
                     }}
                   >
-                    {t(`pets:type.${starter.typeLabel}` as `pets:type.${'Grass' | 'Fire' | 'Water'}`)}
+                    {t(`pets:type.${starter.typeLabel}` as `pets:type.${'Flora' | 'Ember' | 'Tide'}`)}
                   </span>
                   {isPicked && (
                     <span

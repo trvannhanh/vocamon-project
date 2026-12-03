@@ -18,9 +18,9 @@ Các quy chuẩn sau đã tồn tại trong codebase và được giữ làm khu
   - UI Icons: `16×16px`
 - **Văn phong nền:** Ngắn gọn, trực diện, bình tĩnh; tránh văn phong giả tưởng sáo rỗng, tránh lạm dụng dấu `!`.
 - **Hệ sinh thái dữ liệu sẵn có:**
-  - `18` hệ Pet (`PetType`) ánh xạ `1:1` với `18` chủ đề `VocabularySetTheme` (+ `Custom`).
+  - `10` hệ Soulkin nguyên bản (`PetType`: `Hearth`, `Flora`, `Tide`, `Ember`, `Gale`, `Aether`, `Forge`, `Pulse`, `Umbra`, `Chrono`) ánh xạ **nhiều-nhiều** với `19` khu vực `VocabularySetTheme` qua `ThemePetTypePolicy` (mỗi Biome bốc từ 3 hệ tương thích; mỗi hệ xuất hiện ở 3–8 vùng).
   - `5` bậc hiếm (`Common`, `Uncommon`, `Rare`, `Epic`, `Legendary`) và hệ thống tiến hóa (`BaseFormId` ➔ `NextEvolutionId`).
-  - `8` `GymLeader` theo thứ tự (`GymOrder` 1–8), mỗi Gym gắn 1 `Theme` + 1 mốc `CEFRLevel` + 1 Huy hiệu + 3 Pet.
+  - `GymLeader` (Thủ Hộ Vùng / Realm Warden) thiết kế mở rộng 1:1 theo Biome `VocabularySetTheme` (kích hoạt dần bằng `IsActive`).
   - Theo dõi bản quyền asset tích hợp sẵn trên `Pet` (`ImageSource`, `ImageLicense`, `ImageAttribution`, `ImageRightsCleared`).
 
 ---
@@ -59,6 +59,22 @@ Mọi văn bản cốt truyện đều nằm trong schema cố định, không h
 | `VocabularySet` / Khu vực (Biome) | `Description` + ghi chú nhập cảnh | `<= 300` ký tự | Mô tả đặc trưng địa lý/khí chất của `Theme` trên bản đồ |
 | `Pet` (`Soulkin`) | `Description` (Hồ sơ Grimoire) | `15–25` từ (`<= 300` ký tự) | Tập tính tại thế giới song song & sợi dây liên kết ngôn ngữ |
 | `GymLeader` *(Thủ Hộ Vùng)* | `Title`, `Description`, 3 câu thoại (Khảo hạch / Vượt qua / Chưa đạt) | `1–2` câu / thoại | Thể hiện vai trò cai quản khu vực & mối gắn kết với Soulkin bản địa |
+
+### 1.4. Hệ thống 10 Hệ Soulkin Nguyên bản & Phân bổ Theo Vùng (`ThemePetTypePolicy`)
+Tách biệt hoàn toàn khỏi 18 hệ Pokémon. Khi tạo bộ từ vựng (`VocabularySet`), hệ thống ưu tiên bốc Soulkin có `Type` hoặc `SecondaryType` thuộc **3 hệ tương thích của Theme**; đồng thời **mỗi hệ Soulkin xuất hiện tự nhiên ở nhiều vùng** để vừa tạo chiều sâu sinh thái vừa tối ưu tải thiết kế cho 1 người:
+
+| Hệ (`PetType`) | Tên Tiếng Việt | Bản chất | Buff Học tập (`PetBuffService`) | Các Vùng (`VocabularySetTheme`) xuất hiện |
+| :--- | :--- | :--- | :--- | :--- |
+| **`Hearth`** *(0)* | Thường Nhật | Đời sống, nhà cửa, hơi ấm, thói quen | `Kindred Warmth`: `+5%×mult` XP | `DailyLife`, `Food`, `Health`, `Custom` |
+| **`Flora`** *(1)* | Thảo Mộc | Cây cỏ, dược liệu, thiên nhiên, hương vị | `Rootbound`: `+5%×mult` tỉ lệ ký khế ước | `Nature`, `Food`, `Travel`, `Health`, `Art` |
+| **`Tide`** *(2)* | Dòng Chảy | Sông biển, mưa gió, giao tiếp, dòng thông tin | `Current`: `+5%×mult` tỉ lệ ký khế ước | `Nature`, `Weather`, `Travel`, `Science`, `Communication` |
+| **`Ember`** *(3)* | Nhiệt Hỏa | Lửa bếp, năng lượng, ý chí thi đấu, rèn luyện | `Ignite`: `+10%×mult` XP | `Food`, `Weather`, `Sports`, `Dark`, `Challenge` |
+| **`Gale`** *(4)* | Phong Vân | Gió trời, tốc độ, viễn du, bầu không khí | `Tailwind`: `+6%×mult` tỉ lệ ký khế ước | `Nature`, `Weather`, `Travel`, `Sports`, `Communication` |
+| **`Aether`** *(5)* | Tri Thức | Tư duy, khoa học, học thuật, chữ nghĩa | `Clarity`: 1 gợi ý miễn phí/phiên (`HintShield`) | `Technology`, `Business`, `Science`, `Mystery`, `Academic`, `TrapWords`, `System`, `Custom` |
+| **`Forge`** *(6)* | Cơ Khí | Công nghệ, đồng hồ, tài chính, kỷ luật | `Tempered`: Trả lời sai không giảm tỉ lệ ký khế ước | `DailyLife`, `Technology`, `Sports`, `Business`, `Science`, `Dark`, `Challenge`, `System` |
+| **`Pulse`** *(7)* | Nhịp Điệu | Nghệ thuật, âm sắc, sáng tạo, cảm xúc | `Harmony`: `+10%×mult` XP & `+5%×mult` ký khế ước | `DailyLife`, `Health`, `Art`, `Communication`, `TrapWords`, `Custom` |
+| **`Umbra`** *(8)* | U Ảnh | Bí ẩn, bóng tối, từ bẫy (idioms/false friends) | `Veil`: `+8%×mult` tỉ lệ ký khế ước | `Art`, `Mystery`, `Dark`, `Academic`, `TrapWords` |
+| **`Chrono`** *(9)* | Cổ Ấn | Thời gian, quy luật cổ đại, thử thách đỉnh cao | `Eon`: `+20%×mult` XP *(cap 1.4x)* | `Technology`, `Business`, `Mystery`, `Academic`, `Challenge`, `System` |
 
 ---
 

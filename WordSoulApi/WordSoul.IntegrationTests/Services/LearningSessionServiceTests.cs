@@ -1505,8 +1505,8 @@ namespace WordSoul.IntegrationTests.Services
         {
             var user = await _dataBuilder.CreateUserAsync("expired_shield_user");
             var vocab = await _dataBuilder.CreateVocabularyAsync("ephemeral", "ngắn ngủi");
-            var rewardPet = new Pet { Name = "Ember", Type = PetType.Fire, Rarity = PetRarity.Common };
-            var buffPet = new Pet { Name = "Guardian", Type = PetType.Grass, Rarity = PetRarity.Rare };
+            var rewardPet = new Pet { Name = "Ember", Type = PetType.Ember, Rarity = PetRarity.Common };
+            var buffPet = new Pet { Name = "Guardian", Type = PetType.Flora, Rarity = PetRarity.Rare };
             _context.Pets.AddRange(rewardPet, buffPet);
             await _context.SaveChangesAsync();
 

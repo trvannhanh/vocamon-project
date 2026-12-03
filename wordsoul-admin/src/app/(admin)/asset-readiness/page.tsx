@@ -136,9 +136,9 @@ export default function AssetReadinessPage() {
 
   // Vertical Slice 01 (DailyLife) spotlight metrics
   const dailyLifeMetrics = useMemo(() => {
-    const dlSoulkins = soulkinRows.filter(r => r.biome === 'DailyLife');
-    const dlSets = setRows.filter(r => r.biome === 'DailyLife');
-    const dlWardens = wardenRows.filter(r => r.biome === 'DailyLife');
+    const dlSoulkins = soulkinRows.filter(r => r.biomes.includes('DailyLife'));
+    const dlSets = setRows.filter(r => r.biomes.includes('DailyLife'));
+    const dlWardens = wardenRows.filter(r => r.biomes.includes('DailyLife'));
     const combined = [...dlSoulkins, ...dlSets, ...dlWardens];
     return {
       soulkins: computeSummary(dlSoulkins),
@@ -152,13 +152,13 @@ export default function AssetReadinessPage() {
     (rows: ReadinessRow[], filterBiome: boolean) => {
       const q = search.trim().toLowerCase();
       return rows.filter(row => {
-        if (filterBiome && selectedBiome !== 'ALL' && row.biome !== selectedBiome) {
+        if (filterBiome && selectedBiome !== 'ALL' && !row.biomes.includes(selectedBiome)) {
           return false;
         }
         if (statusFilter === 'READY' && !row.overallReady) return false;
         if (statusFilter === 'INCOMPLETE' && row.overallReady) return false;
         if (q) {
-          const hay = `${row.name} ${row.subtitle ?? ''} ${row.biome}`.toLowerCase();
+          const hay = `${row.name} ${row.subtitle ?? ''} ${row.biomes.join(' ')}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -211,12 +211,21 @@ export default function AssetReadinessPage() {
         ),
       },
       {
-        title: 'Biome',
-        dataIndex: 'biome',
+        title: 'Biomes',
+        dataIndex: 'biomes',
         key: 'biome',
-        width: 130,
-        render: (biome: string) => (
-          <Tag color={biome === 'DailyLife' ? 'gold' : 'default'}>{biome}</Tag>
+        width: 190,
+        render: (biomes: string[]) => (
+          <Tooltip title={biomes.join(', ')}>
+            <Space size={[4, 4]} wrap>
+              {biomes.slice(0, 2).map(b => (
+                <Tag key={b} color={b === 'DailyLife' ? 'gold' : 'default'} style={{ marginInlineEnd: 0 }}>
+                  {b}
+                </Tag>
+              ))}
+              {biomes.length > 2 && <Tag style={{ marginInlineEnd: 0 }}>+{biomes.length - 2}</Tag>}
+            </Space>
+          </Tooltip>
         ),
       },
       {

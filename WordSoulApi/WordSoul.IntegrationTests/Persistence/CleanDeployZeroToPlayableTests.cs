@@ -100,9 +100,9 @@ public sealed class CleanDeployZeroToPlayableTests : IntegrationTestBase
             DryRun = true,
             Pets =
             [
-                new BulkPetCatalogItemDto { TempKey = "p-1", Name = "Emberkit", Description = "Base fire", Rarity = PetRarity.Common, Type = PetType.Fire, RequiredLevel = 1, Order = 1, NextEvolutionKey = "p-2", IsActive = true },
-                new BulkPetCatalogItemDto { TempKey = "p-2", Name = "Emberlynx", Description = "Evolved fire", Rarity = PetRarity.Uncommon, Type = PetType.Fire, RequiredLevel = 10, Order = 2, BaseFormKey = "p-1", IsActive = true },
-                new BulkPetCatalogItemDto { TempKey = "p-3", Name = "Pebblin", Description = "Rock guard", Rarity = PetRarity.Rare, Type = PetType.Rock, RequiredLevel = 1, Order = 3, IsActive = true }
+                new BulkPetCatalogItemDto { TempKey = "p-1", Name = "Emberkit", Description = "Base ember", Rarity = PetRarity.Common, Type = PetType.Ember, RequiredLevel = 1, Order = 1, NextEvolutionKey = "p-2", IsActive = true },
+                new BulkPetCatalogItemDto { TempKey = "p-2", Name = "Emberlynx", Description = "Evolved ember", Rarity = PetRarity.Uncommon, Type = PetType.Ember, RequiredLevel = 10, Order = 2, BaseFormKey = "p-1", IsActive = true },
+                new BulkPetCatalogItemDto { TempKey = "p-3", Name = "Pebblin", Description = "Forge guard", Rarity = PetRarity.Rare, Type = PetType.Forge, RequiredLevel = 1, Order = 3, IsActive = true }
             ]
         });
         petsDryRun.FailedCount.Should().Be(0);
@@ -113,9 +113,9 @@ public sealed class CleanDeployZeroToPlayableTests : IntegrationTestBase
             DryRun = false,
             Pets =
             [
-                new BulkPetCatalogItemDto { TempKey = "p-1", Name = "Emberkit", Description = "Base fire", Rarity = PetRarity.Common, Type = PetType.Fire, RequiredLevel = 1, Order = 1, NextEvolutionKey = "p-2", IsActive = true },
-                new BulkPetCatalogItemDto { TempKey = "p-2", Name = "Emberlynx", Description = "Evolved fire", Rarity = PetRarity.Uncommon, Type = PetType.Fire, RequiredLevel = 10, Order = 2, BaseFormKey = "p-1", IsActive = true },
-                new BulkPetCatalogItemDto { TempKey = "p-3", Name = "Pebblin", Description = "Rock guard", Rarity = PetRarity.Rare, Type = PetType.Rock, RequiredLevel = 1, Order = 3, IsActive = true }
+                new BulkPetCatalogItemDto { TempKey = "p-1", Name = "Emberkit", Description = "Base ember", Rarity = PetRarity.Common, Type = PetType.Ember, RequiredLevel = 1, Order = 1, NextEvolutionKey = "p-2", IsActive = true },
+                new BulkPetCatalogItemDto { TempKey = "p-2", Name = "Emberlynx", Description = "Evolved ember", Rarity = PetRarity.Uncommon, Type = PetType.Ember, RequiredLevel = 10, Order = 2, BaseFormKey = "p-1", IsActive = true },
+                new BulkPetCatalogItemDto { TempKey = "p-3", Name = "Pebblin", Description = "Forge guard", Rarity = PetRarity.Rare, Type = PetType.Forge, RequiredLevel = 1, Order = 3, IsActive = true }
             ]
         });
         petsCommit.SucceededCount.Should().Be(3);

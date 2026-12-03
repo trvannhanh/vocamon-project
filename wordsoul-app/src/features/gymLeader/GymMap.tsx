@@ -12,26 +12,18 @@ import {
   PixelGymBadgeIcon,
 } from '../../shared/components/pixel-icons/PixelIcons';
 
-// ── Johto & Kanto Gym theme hardware palettes (DawnBringer 16 / Endesga 32) ──
+// ── Biome Realm Warden palettes (Endesga 32 / Grimoire tokens) ──
 const GYM_THEMES: Record<number, { color: string; border: string; type: string }> = {
-  // Johto (1-8)
-  1: { color: '#4d9be6', border: '#30346d', type: 'Flying' },
-  2: { color: '#6daa2c', border: '#346524', type: 'Bug' },
-  3: { color: '#a8a878', border: '#757161', type: 'Normal' },
-  4: { color: '#7038f8', border: '#442434', type: 'Ghost' },
-  5: { color: '#c03028', border: '#854c30', type: 'Fighting' },
-  6: { color: '#8595a1', border: '#4e4a4e', type: 'Steel' },
-  7: { color: '#98d8d8', border: '#4d9be6', type: 'Ice' },
-  8: { color: '#7038f8', border: '#b45309', type: 'Dragon' },
-  // Kanto (9-16)
-  9: { color: '#854c30', border: '#b45309', type: 'Rock' },
-  10: { color: '#4d9be6', border: '#30346d', type: 'Water' },
-  11: { color: '#dad45e', border: '#b45309', type: 'Electric' },
-  12: { color: '#6daa2c', border: '#346524', type: 'Grass' },
-  13: { color: '#9333ea', border: '#442434', type: 'Poison' },
-  14: { color: '#f43f5e', border: '#7038f8', type: 'Psychic' },
-  15: { color: '#d04648', border: '#b91c1c', type: 'Fire' },
-  16: { color: '#b45309', border: '#346524', type: 'Champion' },
+  1: { color: '#b45309', border: '#733e39', type: 'Hearth' },
+  2: { color: '#3e8948', border: '#265c42', type: 'Flora' },
+  3: { color: '#d77643', border: '#be4a2f', type: 'Ember' },
+  4: { color: '#4d9be6', border: '#30346d', type: 'Gale' },
+  5: { color: '#5a6988', border: '#3a4466', type: 'Forge' },
+  6: { color: '#0e7490', border: '#124e89', type: 'Tide' },
+  7: { color: '#e43b44', border: '#a22633', type: 'Pulse' },
+  8: { color: '#68386c', border: '#3e2731', type: 'Aether' },
+  9: { color: '#3e2731', border: '#181425', type: 'Umbra' },
+  10: { color: '#feae34', border: '#b45309', type: 'Chrono' },
 };
 
 const STATUS_KEY: Record<GymStatus, 'map.btn_defeated' | 'map.btn_unlocked' | 'map.btn_locked'> = {

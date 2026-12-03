@@ -202,7 +202,7 @@ namespace WordSoul.Tests.Services
             mocks.UserOwnedPetRepo.Setup(x => x.GetActiveOwnedPetByUserIdAsync(1, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new UserOwnedPet { Id = 88, UserId = 1, PetId = 7, Level = 2, Experience = 10 });
             mocks.PetRepo.Setup(x => x.GetPetByIdAsync(7, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new Pet { Id = 7, Name = "Flare", Rarity = PetRarity.Rare, Type = PetType.Fire });
+                .ReturnsAsync(new Pet { Id = 7, Name = "Flare", Rarity = PetRarity.Rare, Type = PetType.Ember });
             mocks.UserOwnedPetService.Setup(x => x.GrantPetAsync(1, 7, It.IsAny<double>(), "M03", "learning-session:20", It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new PetGrantResult(false, true, "GRANTED", null, null, []));
             mocks.UserOwnedPetService.Setup(x => x.AwardPetExperienceAsync(1, 88, It.IsAny<int>(), "M03", "learning-session:20:active-pet-xp", It.IsAny<CancellationToken>()))

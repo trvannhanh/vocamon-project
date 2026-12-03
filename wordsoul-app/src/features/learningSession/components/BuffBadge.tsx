@@ -25,15 +25,16 @@ const rarityColors: Record<string, { border: string; accent: string }> = {
 };
 
 const typeColors: Record<string, { bg: string; text: string }> = {
-  Fire: { bg: "bg-orange-600", text: "text-white" },
-  Water: { bg: "bg-blue-600", text: "text-white" },
-  Electric: { bg: "bg-amber-400", text: "text-amber-950" },
-  Grass: { bg: "bg-emerald-600", text: "text-white" },
-  Psychic: { bg: "bg-pink-600", text: "text-white" },
-  Rock: { bg: "bg-stone-600", text: "text-white" },
-  Dragon: { bg: "bg-indigo-700", text: "text-white" },
-  Fairy: { bg: "bg-pink-300", text: "text-pink-950" },
-  Normal: { bg: "bg-stone-500", text: "text-white" },
+  Hearth: { bg: "bg-amber-700", text: "text-white" },
+  Flora: { bg: "bg-emerald-600", text: "text-white" },
+  Tide: { bg: "bg-cyan-700", text: "text-white" },
+  Ember: { bg: "bg-orange-600", text: "text-white" },
+  Gale: { bg: "bg-sky-600", text: "text-white" },
+  Aether: { bg: "bg-indigo-600", text: "text-white" },
+  Forge: { bg: "bg-stone-600", text: "text-white" },
+  Pulse: { bg: "bg-rose-500", text: "text-white" },
+  Umbra: { bg: "bg-purple-800", text: "text-white" },
+  Chrono: { bg: "bg-yellow-700", text: "text-white" },
 };
 
 const BuffBadge: React.FC<BuffBadgeProps> = ({
@@ -56,7 +57,7 @@ const BuffBadge: React.FC<BuffBadgeProps> = ({
   const rarity = buffPet?.rarity ?? "Common";
   const type = buffPet?.type ?? "";
   const colors = rarityColors[rarity] ?? rarityColors["Common"];
-  const typeColor = typeColors[type] ?? typeColors["Normal"];
+  const typeColor = typeColors[type] ?? typeColors["Hearth"];
 
   const xpBonus = petXpMultiplier && petXpMultiplier > 1
     ? `+${Math.round((petXpMultiplier - 1) * 100)}% XP`

@@ -18,6 +18,7 @@ export interface ReadinessRow {
   name: string;
   subtitle?: string;
   biome: string;
+  biomes: string[];
   isActive: boolean;
   data: PillarCheck;
   lore: PillarCheck;
@@ -87,28 +88,41 @@ export interface VocabularyAssetRecord {
 }
 
 /**
- * 1:1 mapping from PetType -> VocabularySetTheme (matches WordSoul.Domain.Enums.VocabularySetTheme).
+ * Many-to-many mapping from VocabularySetTheme (Biome) -> native Soulkin PetTypes.
+ * Mirrors WordSoul.Domain.Policies.ThemePetTypePolicy exactly.
  */
-export const PET_TYPE_TO_BIOME: Record<string, string> = {
-  Normal: 'DailyLife',
-  Grass: 'Nature',
-  Fire: 'Food',
-  Flying: 'Weather',
-  Electric: 'Technology',
-  Ground: 'Travel',
-  Fairy: 'Health',
-  Fighting: 'Sports',
-  Steel: 'Business',
-  Psychic: 'Science',
-  Bug: 'Art',
-  Water: 'Communication',
-  Ghost: 'Mystery',
-  Dark: 'Dark',
-  Ice: 'Academic',
-  Rock: 'Challenge',
-  Poison: 'TrapWords',
-  Dragon: 'System',
+export const THEME_TO_PET_TYPES: Record<string, string[]> = {
+  DailyLife: ['Hearth', 'Forge', 'Pulse'],
+  Nature: ['Flora', 'Tide', 'Gale'],
+  Food: ['Ember', 'Flora', 'Hearth'],
+  Weather: ['Gale', 'Tide', 'Ember'],
+  Technology: ['Forge', 'Aether', 'Chrono'],
+  Travel: ['Gale', 'Tide', 'Flora'],
+  Health: ['Flora', 'Hearth', 'Pulse'],
+  Sports: ['Ember', 'Gale', 'Forge'],
+  Business: ['Forge', 'Chrono', 'Aether'],
+  Science: ['Aether', 'Forge', 'Tide'],
+  Art: ['Pulse', 'Flora', 'Umbra'],
+  Communication: ['Tide', 'Pulse', 'Gale'],
+  Mystery: ['Umbra', 'Chrono', 'Aether'],
+  Dark: ['Umbra', 'Ember', 'Forge'],
+  Academic: ['Aether', 'Chrono', 'Umbra'],
+  Challenge: ['Chrono', 'Ember', 'Forge'],
+  TrapWords: ['Umbra', 'Pulse', 'Aether'],
+  System: ['Chrono', 'Aether', 'Forge'],
+  Custom: ['Hearth', 'Aether', 'Pulse'],
 };
+
+export function getBiomesForPetTypes(primaryType?: string, secondaryType?: string): string[] {
+  const matched = new Set<string>();
+  for (const [theme, types] of Object.entries(THEME_TO_PET_TYPES)) {
+    if (theme === 'Custom') continue;
+    if ((primaryType && types.includes(primaryType)) || (secondaryType && types.includes(secondaryType))) {
+      matched.add(theme);
+    }
+  }
+  return matched.size > 0 ? Array.from(matched) : ['Custom'];
+}
 
 export const BIOME_OPTIONS: string[] = [
   'DailyLife',
@@ -141,7 +155,8 @@ function isOverallReady(pillars: PillarCheck[]): boolean {
 }
 
 export function evaluateSoulkinReadiness(pet: PetAssetRecord): ReadinessRow {
-  const biome = (pet.type && PET_TYPE_TO_BIOME[pet.type]) || 'Custom';
+  const biomes = getBiomesForPetTypes(pet.type, pet.secondaryType);
+  const biome = biomes[0] ?? 'Custom';
   const isActive = pet.isActive !== false;
 
   const dataIssues: string[] = [];
@@ -183,8 +198,9 @@ export function evaluateSoulkinReadiness(pet: PetAssetRecord): ReadinessRow {
     id: pet.id,
     entityKind: 'soulkin',
     name: pet.name || `Pet #${pet.id}`,
-    subtitle: `${pet.rarity ?? '—'} · ${pet.type ?? '—'}`,
+    subtitle: `${pet.rarity ?? '—'} · ${pet.type ?? '—'}${pet.secondaryType ? ` / ${pet.secondaryType}` : ''}`,
     biome,
+    biomes,
     isActive,
     data,
     lore,
@@ -241,6 +257,7 @@ export function evaluateVocabularySetReadiness(set: VocabularySetAssetRecord): R
     name: set.title || `Set #${set.id}`,
     subtitle: `${wordCount} từ · ${set.difficultyLevel ?? '—'}`,
     biome,
+    biomes: [biome],
     isActive,
     data,
     lore,
@@ -304,6 +321,7 @@ export function evaluateWardenReadiness(gym: GymLeaderAssetRecord): ReadinessRow
     name: gym.name || `Warden #${gym.id}`,
     subtitle: gym.title || `Gym #${gym.gymOrder}`,
     biome,
+    biomes: [biome],
     isActive: gym.isActive,
     data,
     lore,
@@ -355,6 +373,7 @@ export function evaluateWordReadiness(word: VocabularyAssetRecord): ReadinessRow
     name: word.word,
     subtitle: word.meaning,
     biome: 'All',
+    biomes: ['All'],
     isActive,
     data,
     lore,

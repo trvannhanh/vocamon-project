@@ -11,6 +11,7 @@ using WordSoul.Application.Interfaces;
 using WordSoul.Application.Interfaces.Services;
 using WordSoul.Domain.Entities;
 using WordSoul.Domain.Enums;
+using WordSoul.Domain.Policies;
 
 namespace WordSoul.Application.Services
 {
@@ -105,7 +106,7 @@ namespace WordSoul.Application.Services
 
             // Gán Reward Pets theo chế độ được chọn (mặc định AutoStrict21 khi gọi nội bộ C#, Controller mặc định AutoAvailable)
             var mode = dto.RewardAssignmentMode ?? VocabularySetRewardAssignmentMode.AutoStrict21;
-            var themePetTypes = ThemeToPetTypesMap.GetValueOrDefault(vocabularySet.Theme);
+            var themePetTypes = ThemePetTypePolicy.GetAllowedPetTypes(vocabularySet.Theme);
             var petDistribution = new Dictionary<PetRarity, (int Count, double DropRate)>
             {
                 { PetRarity.Common,     (10, 0.40) },
@@ -1103,32 +1104,9 @@ namespace WordSoul.Application.Services
         }
 
         /// <summary>
-        /// Mapping từ VocabularySetTheme → danh sách PetType ưu tiên.
-        /// Khi tạo set, hệ thống sẽ ưu tiên chọn pet có type khớp với theme.
-        /// Nếu không đủ pet của type đó, tự động fallback về random rarity thường.
+        /// Ánh xạ VocabularySetTheme → danh sách PetType ưu tiên được quản lý tập trung tại ThemePetTypePolicy.
+        /// Khi tạo set, hệ thống ưu tiên chọn các Soulkin có Type hoặc SecondaryType thuộc 3 hệ của Theme (một hệ có thể xuất hiện ở nhiều vùng).
         /// </summary>
-        private static readonly Dictionary<VocabularySetTheme, IEnumerable<PetType>> ThemeToPetTypesMap = new()
-        {
-            { VocabularySetTheme.DailyLife,     [PetType.Normal] },
-            { VocabularySetTheme.Nature,        [PetType.Grass] },
-            { VocabularySetTheme.Food,          [PetType.Fire] },
-            { VocabularySetTheme.Weather,       [PetType.Flying] },
-            { VocabularySetTheme.Technology,    [PetType.Electric] },
-            { VocabularySetTheme.Travel,        [PetType.Ground] },
-            { VocabularySetTheme.Health,        [PetType.Fairy] },
-            { VocabularySetTheme.Sports,        [PetType.Fighting] },
-            { VocabularySetTheme.Business,      [PetType.Steel] },
-            { VocabularySetTheme.Science,       [PetType.Psychic] },
-            { VocabularySetTheme.Art,           [PetType.Bug] },
-            { VocabularySetTheme.Communication, [PetType.Water] },
-            { VocabularySetTheme.Mystery,       [PetType.Ghost] },
-            { VocabularySetTheme.Dark,          [PetType.Dark] },
-            { VocabularySetTheme.Academic,      [PetType.Ice] },
-            { VocabularySetTheme.Challenge,     [PetType.Rock] },
-            { VocabularySetTheme.TrapWords,     [PetType.Poison] },
-            { VocabularySetTheme.System,        [PetType.Dragon] },
-            { VocabularySetTheme.Custom,        [PetType.Normal, PetType.Psychic] }
-        };
 
         private VocabularySetDto MapToDto(VocabularySet set, int? currentUserId = null) => new()
         {

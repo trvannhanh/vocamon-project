@@ -6,8 +6,7 @@ using WordSoul.Domain.Enums;
 namespace WordSoul.Application.Services
 {
     /// <summary>
-    /// Tính toán buff của active pet dựa trên Type, Rarity và Level.
-    /// Buff chỉ dùng để display tại thời điểm này — chưa apply vào session logic.
+    /// Tính toán buff của active Soulkin dựa trên Type, Rarity và Level.
     /// </summary>
     public class PetBuffService : IPetBuffService
     {
@@ -33,7 +32,7 @@ namespace WordSoul.Application.Services
 
         public async Task<PetBuffDto?> GetActivePetBuffAsync(int userId, CancellationToken ct = default)
         {
-            // Lấy active pet của user (UserOwnedPet)
+            // Lấy active Soulkin của user (UserOwnedPet)
             var activedPet = await _uow.UserOwnedPet.GetActivePetByUserIdAsync(userId, ct);
             if (activedPet == null || !activedPet.IsActive) return null;
 
@@ -51,12 +50,12 @@ namespace WordSoul.Application.Services
                 {
                     buffName = $"{buffName} & {secName}";
                     buffIcon = $"{buffIcon}{secIcon}";
-                    
+
                     if (buffDesc != secDesc)
                     {
                         buffDesc = $"{buffDesc}, {secDesc}";
                     }
-                    
+
                     xpMult = 1.0 + (xpMult - 1.0) + (secXp - 1.0);
                     catchBonus += secCatch;
                     hintShield = hintShield || secHint;
@@ -79,7 +78,7 @@ namespace WordSoul.Application.Services
 
         /// <summary>
         /// Trả về (buffName, icon, description, xpMult, catchBonus, hintShield, reducePenalty)
-        /// theo PetType, nhân với hệ số Rarity.
+        /// theo hệ Soulkin (PetType), nhân với hệ số Rarity.
         /// </summary>
         private static (string, string, string, double, double, bool, bool) CalculateBuff(
             PetType type,
@@ -87,65 +86,72 @@ namespace WordSoul.Application.Services
         {
             return type switch
             {
-                PetType.Fire => (
-                    "Blaze",
+                PetType.Ember => (
+                    "Ignite",
                     "🔥",
                     $"+{FormatPct(0.10 * rarityMult)} XP mỗi phiên học",
                     1.0 + 0.10 * rarityMult,
                     0.0, false, false),
 
-                PetType.Water => (
-                    "Torrent",
+                PetType.Tide => (
+                    "Current",
                     "💧",
-                    $"+{FormatPct(0.05 * rarityMult)} tỉ lệ bắt Pokémon",
+                    $"+{FormatPct(0.05 * rarityMult)} tỉ lệ ký khế ước Soulkin",
                     1.0,
                     0.05 * rarityMult, false, false),
 
-                PetType.Electric => (
-                    "Static",
-                    "⚡",
-                    $"+{FormatPct(0.08 * rarityMult)} tỉ lệ bắt Pokémon",
+                PetType.Umbra => (
+                    "Veil",
+                    "🌙",
+                    $"+{FormatPct(0.08 * rarityMult)} tỉ lệ ký khế ước Soulkin",
                     1.0,
                     0.08 * rarityMult, false, false),
 
-                PetType.Grass => (
-                    "Overgrow",
+                PetType.Flora => (
+                    "Rootbound",
                     "🌿",
-                    $"+{FormatPct(0.05 * rarityMult)} tỉ lệ bắt Pokémon",
+                    $"+{FormatPct(0.05 * rarityMult)} tỉ lệ ký khế ước Soulkin",
                     1.0,
                     0.05 * rarityMult, false, false),
 
-                PetType.Psychic => (
-                    "Telepathy",
+                PetType.Gale => (
+                    "Tailwind",
+                    "🍃",
+                    $"+{FormatPct(0.06 * rarityMult)} tỉ lệ ký khế ước Soulkin",
+                    1.0,
+                    0.06 * rarityMult, false, false),
+
+                PetType.Aether => (
+                    "Clarity",
                     "🔮",
                     "1 gợi ý miễn phí mỗi phiên học",
                     1.0,
                     0.0, true, false),
 
-                PetType.Rock => (
-                    "Sturdy",
-                    "🪨",
-                    "Trả lời sai không giảm tỉ lệ bắt",
+                PetType.Forge => (
+                    "Tempered",
+                    "⚒️",
+                    "Trả lời sai không giảm tỉ lệ ký khế ước",
                     1.0,
                     0.0, false, true),
 
-                PetType.Dragon => (
-                    "Multiscale",
-                    "🐉",
+                PetType.Chrono => (
+                    "Eon",
+                    "⏳",
                     $"+{FormatPct(0.20 * rarityMult)} XP — chế độ thách thức",
                     1.0 + 0.20 * rarityMult,
                     0.0, false, false),
 
-                PetType.Fairy => (
-                    "Pixilate",
+                PetType.Pulse => (
+                    "Harmony",
                     "✨",
-                    $"+{FormatPct(0.10 * rarityMult)} XP, +{FormatPct(0.05 * rarityMult)} tỉ lệ bắt",
+                    $"+{FormatPct(0.10 * rarityMult)} XP, +{FormatPct(0.05 * rarityMult)} tỉ lệ ký khế ước",
                     1.0 + 0.10 * rarityMult,
                     0.05 * rarityMult, false, false),
 
-                // Normal, Fighting, Ghost, Dark, Poison, Steel, Ice, Flying, ...
+                // PetType.Hearth (mặc định)
                 _ => (
-                    "Steadfast",
+                    "Kindred Warmth",
                     "⭐",
                     $"+{FormatPct(0.05 * rarityMult)} XP mỗi phiên học",
                     1.0 + 0.05 * rarityMult,

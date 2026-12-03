@@ -74,8 +74,8 @@ public class CleanDeployBulkAndDecouplingTests
             DryRun = false,
             Pets =
             [
-                new BulkPetCatalogItemDto { TempKey = "spark-1", Name = "Sparkling", Rarity = PetRarity.Common, Type = PetType.Electric, NextEvolutionKey = "spark-2" },
-                new BulkPetCatalogItemDto { TempKey = "spark-2", Name = "Sparkvolt", Rarity = PetRarity.Uncommon, Type = PetType.Electric, RequiredLevel = 10, BaseFormKey = "spark-1" }
+                new BulkPetCatalogItemDto { TempKey = "spark-1", Name = "Sparkling", Rarity = PetRarity.Common, Type = PetType.Forge, NextEvolutionKey = "spark-2" },
+                new BulkPetCatalogItemDto { TempKey = "spark-2", Name = "Sparkvolt", Rarity = PetRarity.Uncommon, Type = PetType.Forge, RequiredLevel = 10, BaseFormKey = "spark-1" }
             ]
         });
 
@@ -105,8 +105,8 @@ public class CleanDeployBulkAndDecouplingTests
             DryRun = true,
             Pets =
             [
-                new BulkPetCatalogItemDto { TempKey = "a", Name = "Flame", Rarity = PetRarity.Common, Type = PetType.Fire, NextEvolutionKey = "b" },
-                new BulkPetCatalogItemDto { TempKey = "b", Name = "Blaze", Rarity = PetRarity.Rare, Type = PetType.Fire, BaseFormKey = "a" }
+                new BulkPetCatalogItemDto { TempKey = "a", Name = "Flame", Rarity = PetRarity.Common, Type = PetType.Ember, NextEvolutionKey = "b" },
+                new BulkPetCatalogItemDto { TempKey = "b", Name = "Blaze", Rarity = PetRarity.Rare, Type = PetType.Ember, BaseFormKey = "a" }
             ]
         });
 
@@ -135,8 +135,8 @@ public class CleanDeployBulkAndDecouplingTests
             DryRun = false,
             Pets =
             [
-                new BulkPetCatalogItemDto { TempKey = "x1", Name = "LoopA", Rarity = PetRarity.Common, Type = PetType.Fire, NextEvolutionKey = "x2" },
-                new BulkPetCatalogItemDto { TempKey = "x2", Name = "LoopB", Rarity = PetRarity.Common, Type = PetType.Fire, NextEvolutionKey = "x1" }
+                new BulkPetCatalogItemDto { TempKey = "x1", Name = "LoopA", Rarity = PetRarity.Common, Type = PetType.Ember, NextEvolutionKey = "x2" },
+                new BulkPetCatalogItemDto { TempKey = "x2", Name = "LoopB", Rarity = PetRarity.Common, Type = PetType.Ember, NextEvolutionKey = "x1" }
             ]
         });
 
@@ -169,9 +169,9 @@ public class CleanDeployBulkAndDecouplingTests
             DryRun = true,
             Pets =
             [
-                new BulkPetCatalogItemDto { TempKey = "e1", Name = "Emberkit", Rarity = PetRarity.Common, Type = PetType.Fire, NextEvolutionKey = "e2" },
-                new BulkPetCatalogItemDto { TempKey = "e2", Name = "Emberlynx", Rarity = PetRarity.Uncommon, Type = PetType.Fire, BaseFormKey = "e1", NextEvolutionKey = "e3" },
-                new BulkPetCatalogItemDto { TempKey = "e3", Name = "Solflare", Rarity = PetRarity.Rare, Type = PetType.Fire, BaseFormKey = "e1" }
+                new BulkPetCatalogItemDto { TempKey = "e1", Name = "Emberkit", Rarity = PetRarity.Common, Type = PetType.Ember, NextEvolutionKey = "e2" },
+                new BulkPetCatalogItemDto { TempKey = "e2", Name = "Emberlynx", Rarity = PetRarity.Uncommon, Type = PetType.Ember, BaseFormKey = "e1", NextEvolutionKey = "e3" },
+                new BulkPetCatalogItemDto { TempKey = "e3", Name = "Solflare", Rarity = PetRarity.Rare, Type = PetType.Ember, BaseFormKey = "e1" }
             ]
         });
 
@@ -203,7 +203,7 @@ public class CleanDeployBulkAndDecouplingTests
             DryRun = true,
             Pets =
             [
-                new BulkPetCatalogItemDto { TempKey = "e1", Name = "Emberkit", Rarity = PetRarity.Common, Type = PetType.Fire }
+                new BulkPetCatalogItemDto { TempKey = "e1", Name = "Emberkit", Rarity = PetRarity.Common, Type = PetType.Ember }
             ]
         });
 
