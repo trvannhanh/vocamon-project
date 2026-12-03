@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { PixelCheckIcon, PixelElementIcon, PixelWaxSealIcon } from '../../shared/components/pixel-icons/PixelIcons';
 import { QuillitPixelSprite } from './QuillitPixelSprite';
 import { translatePetRarity, translatePetType } from '../../shared/utils/i18nBridge';
+import { soundEngine } from '../../shared/audio/soundEngine';
 
 interface FirstPactSealProps {
   onSealed: () => void;
@@ -21,6 +22,7 @@ const FirstPactSeal: React.FC<FirstPactSealProps> = ({ onSealed }) => {
   const handleSeal = () => {
     if (sealed) return;
     setSealed(true);
+    soundEngine.playSfx('sfx_pact_success');
     setTimeout(() => onSealed(), 450);
   };
 

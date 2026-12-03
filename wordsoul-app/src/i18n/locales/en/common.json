@@ -112,7 +112,14 @@
       "notifications": "Notifications",
       "profile": "Profile",
       "logout": "Close Book",
-      "appendix": "Appendix"
+      "appendix": "Appendix",
+      "audio": "Audio & Music",
+      "audio_mute": "Mute SFX & BGM",
+      "audio_unmute": "Unmute SFX & BGM",
+      "audio_voice_label": "Vocabulary Voice",
+      "audio_ambience_label": "SFX & Music",
+      "audio_bgm_label": "Grimoire Music",
+      "audio_test_chime": "Test Chime"
     }
   },
   "landing": {

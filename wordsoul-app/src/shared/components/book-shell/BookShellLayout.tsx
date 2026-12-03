@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BOOK_CHAPTERS, resolveBookRoute, type BookChapterDef } from './bookChapters';
 import DeskCornerBar from './DeskCornerBar';
+import { soundEngine } from '../../audio/soundEngine';
 import {
   PixelBookClasp,
   PixelCompassIcon,
@@ -50,6 +51,7 @@ export const BookShellLayout: React.FC = () => {
         direction,
         leafCount: delta > 1 ? 2 : 1,
       });
+      soundEngine.playSfx('sfx_book_page_flip');
       prevChapterRef.current = next;
 
       const timer = setTimeout(() => {

@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '../store/AuthProvider';
 import { SettingsProvider } from '../store/SettingsProvider';
 import { BookShellLayout } from '../shared/components/book-shell';
+import { SoundRouteController } from '../shared/audio/SoundRouteController';
 
 const Home = lazy(() => import('../pages/Home'));
 const UserDashboard = lazy(() => import('../pages/UserDashboard'));
@@ -44,6 +45,7 @@ const routeFallback = (
 export function AppRouter() {
   return (
     <BrowserRouter>
+      <SoundRouteController />
       <SettingsProvider>
         <AuthProvider>
           <Suspense fallback={routeFallback}>

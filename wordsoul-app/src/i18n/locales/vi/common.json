@@ -112,7 +112,14 @@
       "notifications": "Thông báo",
       "profile": "Hồ sơ",
       "logout": "Đóng sổ",
-      "appendix": "Phụ lục"
+      "appendix": "Phụ lục",
+      "audio": "Âm thanh & Nhạc nền",
+      "audio_mute": "Tắt tiếng hiệu ứng & nhạc nền",
+      "audio_unmute": "Bật tiếng hiệu ứng & nhạc nền",
+      "audio_voice_label": "Giọng đọc từ vựng",
+      "audio_ambience_label": "Hiệu ứng & Nhạc nền",
+      "audio_bgm_label": "Nhạc nền Grimoire",
+      "audio_test_chime": "Thử chuông"
     }
   },
   "landing": {

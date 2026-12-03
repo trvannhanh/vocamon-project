@@ -8,9 +8,11 @@ import {
   PixelCloseBookIcon,
   PixelCloseIcon,
   PixelMoonIcon,
+  PixelSpeakerIcon,
   PixelSunIcon,
   PixelUserIcon,
 } from '../pixel-icons/PixelIcons';
+import { soundEngine, useAudioPreferences } from '../../audio/soundEngine';
 import { useAuth } from '../../../hooks/Auth/useAuth';
 import { useSettings } from '../../../store/SettingsContext';
 import { useNotifications } from '../../../hooks/Notification/useNotifications';
@@ -44,6 +46,8 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
   useFCM(!!user);
 
   const [isNotifOpen, setIsNotifOpen] = useState(false);
+  const [isAudioOpen, setIsAudioOpen] = useState(false);
+  const audioPrefs = useAudioPreferences();
   const navigate = useNavigate();
 
   const unreadCount = useMemo(
@@ -165,6 +169,115 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
               )}
             </button>
           )}
+
+          {/* Quick Audio Control & Mixer Popover */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setIsAudioOpen((open) => !open)}
+              className="desk-tool relative inline-flex items-center justify-center w-9 h-8 cursor-pointer"
+              title={t('common:book.controls.audio')}
+              aria-label={t('common:book.controls.audio')}
+              aria-expanded={isAudioOpen}
+            >
+              <PixelSpeakerIcon
+                size={15}
+                style={{ color: audioPrefs.muted ? 'var(--ws-ink-muted)' : 'var(--ws-brass)' }}
+              />
+              {audioPrefs.muted && (
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-1 right-1 w-2 h-2"
+                  style={{ backgroundColor: 'var(--ws-crimson)' }}
+                />
+              )}
+            </button>
+
+            {isAudioOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setIsAudioOpen(false)}
+                />
+                <div
+                  className="double-ink absolute right-0 mt-1.5 w-64 p-3.5 z-50 space-y-3"
+                  style={{ color: 'var(--ws-ink)' }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-pixel text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--ws-brass)' }}>
+                      {t('common:book.controls.audio')}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => soundEngine.toggleMute()}
+                      className="desk-tool px-2 py-0.5 text-[11px] font-pixel font-bold cursor-pointer"
+                    >
+                      {audioPrefs.muted
+                        ? t('common:book.controls.audio_unmute')
+                        : t('common:book.controls.audio_mute')}
+                    </button>
+                  </div>
+
+                  <label className="block space-y-1">
+                    <div className="flex items-center justify-between text-xs font-sans">
+                      <span>{t('common:book.controls.audio_voice_label')}</span>
+                      <span className="font-mono text-[11px]">{Math.round(audioPrefs.voiceVolume * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={Math.round(audioPrefs.voiceVolume * 100)}
+                      onChange={(e) =>
+                        soundEngine.updatePreferences({ voiceVolume: Number(e.target.value) / 100 })
+                      }
+                      className="w-full accent-amber-600 cursor-pointer"
+                    />
+                  </label>
+
+                  <label className="block space-y-1">
+                    <div className="flex items-center justify-between text-xs font-sans">
+                      <span>{t('common:book.controls.audio_ambience_label')}</span>
+                      <span className="font-mono text-[11px]">
+                        {audioPrefs.muted ? '0%' : `${Math.round(audioPrefs.ambienceVolume * 100)}%`}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={Math.round(audioPrefs.ambienceVolume * 100)}
+                      onChange={(e) =>
+                        soundEngine.updatePreferences({
+                          muted: false,
+                          ambienceVolume: Number(e.target.value) / 100,
+                        })
+                      }
+                      className="w-full accent-amber-600 cursor-pointer"
+                    />
+                  </label>
+
+                  <div className="flex items-center justify-between pt-1 border-t" style={{ borderColor: 'var(--ws-border-soft)' }}>
+                    <label className="inline-flex items-center gap-1.5 text-xs font-sans cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={audioPrefs.bgmEnabled}
+                        onChange={(e) => soundEngine.updatePreferences({ bgmEnabled: e.target.checked })}
+                      />
+                      <span>{t('common:book.controls.audio_bgm_label')}</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => soundEngine.playSfx('sfx_learn_correct', { comboCount: 2 })}
+                      className="desk-tool px-2 py-0.5 text-[11px] font-pixel cursor-pointer"
+                    >
+                      {t('common:book.controls.audio_test_chime')}
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
 
           <button
             type="button"

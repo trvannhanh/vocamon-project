@@ -19,6 +19,7 @@ import { fetchPetById } from "../../services/pet";
 import { PixelSpeakerIcon } from "../../shared/components/pixel-icons/PixelIcons";
 import { SoulButton } from "../../shared/components/soul-ui/SoulButton";
 import { resolveBiomeBackdrop } from "../../shared/utils/biomeBackdrop";
+import { soundEngine } from "../../shared/audio/soundEngine";
 
 const MILESTONE_PERCENTAGES = [25, 50, 75] as const;
 
@@ -129,6 +130,7 @@ const LearningSession: React.FC = () => {
     setIsPlayingWordAudio(true);
     if (pronunciationUrl) {
       const audio = new Audio(pronunciationUrl);
+      audio.volume = soundEngine.getVoiceVolume();
       audio.onended = () => setIsPlayingWordAudio(false);
       audio.onerror = () => {
         const utterance = new SpeechSynthesisUtterance(word);
@@ -155,6 +157,7 @@ const LearningSession: React.FC = () => {
     setIsPlayingExampleAudio(true);
     if (audioUrl) {
       const audio = new Audio(audioUrl);
+      audio.volume = soundEngine.getVoiceVolume();
       audio.onended = () => setIsPlayingExampleAudio(false);
       audio.onerror = () => {
         const utterance = new SpeechSynthesisUtterance(text);
@@ -258,9 +261,24 @@ const LearningSession: React.FC = () => {
       responseTimeSeconds?: number,
       usedHintCount?: number
     ): Promise<AnswerSubmissionResult | boolean> => {
-      return originalHandleAnswer(question, answer, onResult, responseTimeSeconds, usedHintCount);
+      const result = await originalHandleAnswer(question, answer, onResult, responseTimeSeconds, usedHintCount);
+      const isCorrect = typeof result === "boolean" ? result : result.isCorrect;
+      const isNearMiss = typeof result === "object" && result !== null && "isNearMiss" in result && Boolean(result.isNearMiss);
+
+      if (isCorrect) {
+        if (question.isBonusChallenge) {
+          soundEngine.playSfx("sfx_learn_bonus");
+        } else {
+          soundEngine.playSfx("sfx_learn_correct", { comboCount: comboCount + 1 });
+        }
+      } else if (isNearMiss) {
+        soundEngine.playSfx("sfx_learn_nearmiss");
+      } else {
+        soundEngine.playSfx("sfx_learn_wrong");
+      }
+      return result;
     },
-    [originalHandleAnswer]
+    [originalHandleAnswer, comboCount]
   );
 
   const handleSpeakingAnswer = useCallback(
@@ -271,10 +289,22 @@ const LearningSession: React.FC = () => {
       responseTimeSeconds?: number,
       usedHintCount?: number
     ): Promise<AnswerSubmissionResult> => {
-      return originalHandleSpeakingAnswer(question, audioBlob, onResult, responseTimeSeconds, usedHintCount);
+      const result = await originalHandleSpeakingAnswer(question, audioBlob, onResult, responseTimeSeconds, usedHintCount);
+      if (result.isCorrect) {
+        soundEngine.playSfx("sfx_learn_correct", { comboCount: comboCount + 1 });
+      } else {
+        soundEngine.playSfx("sfx_learn_wrong");
+      }
+      return result;
     },
-    [originalHandleSpeakingAnswer]
+    [originalHandleSpeakingAnswer, comboCount]
   );
+
+  useEffect(() => {
+    if (showRewardAnimation) {
+      soundEngine.playSfx("sfx_learn_complete");
+    }
+  }, [showRewardAnimation]);
 
   const confirmAndNext = useCallback(() => {
     setShowPopup(false);
@@ -311,6 +341,7 @@ const LearningSession: React.FC = () => {
     audioTimeoutRef.current = setTimeout(() => {
       if (question.pronunciationUrl) {
         const audio = new Audio(question.pronunciationUrl);
+        audio.volume = soundEngine.getVoiceVolume();
         cardAudioRef.current = audio;
         audio.play().catch(() => { /* autoplay may be blocked on some browsers */ });
       }
