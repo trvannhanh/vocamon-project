@@ -283,7 +283,7 @@ export default function AssetReadinessPage() {
   );
 
   return (
-    <Space direction="vertical" size={16} style={{ width: '100%' }}>
+    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
       <Row justify="space-between" align="middle" gutter={[12, 12]}>
         <Col>
           <Title level={4} style={{ margin: 0 }}>
@@ -308,7 +308,7 @@ export default function AssetReadinessPage() {
         </Col>
       </Row>
 
-      {loadError && <Alert type="error" showIcon message={loadError} />}
+      {loadError && <Alert type="error" showIcon title={loadError} />}
 
       {/* Vertical Slice 01 (DailyLife) Spotlight */}
       <Card
@@ -331,21 +331,21 @@ export default function AssetReadinessPage() {
             <Statistic
               title="Soulkins (Mục tiêu 7–9)"
               value={`${dailyLifeMetrics.soulkins.readyCount}/${dailyLifeMetrics.soulkins.total}`}
-              valueStyle={{ fontSize: 18 }}
+              styles={{ content: { fontSize: 18 } }}
             />
           </Col>
           <Col xs={8} md={5}>
             <Statistic
               title="Bộ từ (Mục tiêu 3–5)"
               value={`${dailyLifeMetrics.sets.readyCount}/${dailyLifeMetrics.sets.total}`}
-              valueStyle={{ fontSize: 18 }}
+              styles={{ content: { fontSize: 18 } }}
             />
           </Col>
           <Col xs={8} md={5}>
             <Statistic
               title="Thủ Hộ Vùng (Mục tiêu 1)"
               value={`${dailyLifeMetrics.wardens.readyCount}/${dailyLifeMetrics.wardens.total}`}
-              valueStyle={{ fontSize: 18 }}
+              styles={{ content: { fontSize: 18 } }}
             />
           </Col>
         </Row>
@@ -381,7 +381,7 @@ export default function AssetReadinessPage() {
             <Statistic
               title="Cần bổ sung"
               value={activeSummary.incompleteCount}
-              valueStyle={{ color: activeSummary.incompleteCount > 0 ? '#cf1322' : '#389e0d' }}
+              styles={{ content: { color: activeSummary.incompleteCount > 0 ? '#cf1322' : '#389e0d' } }}
             />
           </Card>
         </Col>

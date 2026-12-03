@@ -595,7 +595,7 @@ export default function PetsPage() {
           />
 
           <Form.Item label="Upload Image & AI Visual DNA">
-            <Space direction="vertical" size={8} style={{ width: '100%' }}>
+            <Space orientation="vertical" size={8} style={{ width: '100%' }}>
               <Row gutter={8}>
                 <Col span={10}>
                   <Select
