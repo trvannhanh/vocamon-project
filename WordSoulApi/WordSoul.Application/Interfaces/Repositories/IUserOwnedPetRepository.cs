@@ -1,4 +1,4 @@
-﻿using WordSoul.Domain.Entities;
+using WordSoul.Domain.Entities;
 
 namespace WordSoul.Application.Interfaces.Repositories
 {

@@ -1,4 +1,4 @@
-﻿namespace WordSoul.Application.DTOs.LearningSession
+namespace WordSoul.Application.DTOs.LearningSession
 {
     using WordSoul.Application.DTOs.AnswerRecord;
 

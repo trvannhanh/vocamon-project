@@ -1,4 +1,4 @@
-﻿using System.Threading;
+using System.Threading;
 using System.Threading.Tasks;
 using WordSoul.Application.DTOs.Pet;
 using WordSoul.Domain.Enums;
