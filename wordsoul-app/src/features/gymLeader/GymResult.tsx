@@ -80,7 +80,7 @@ export default function GymResult() {
               <PixelSwordIcon size={40} className="text-zinc-400" />
             )}
           </div>
-          <h2 className="font-display-serif text-xl font-bold mb-1" style={{ color: accentColor }}>
+          <h2 className="font-pixel text-xl font-bold mb-1" style={{ color: accentColor }}>
             {isVictory ? t('result.victory') : t('result.defeat')}
           </h2>
           <p className="text-xs mb-5" style={{ color: 'var(--ws-ink-muted)' }}>
@@ -193,7 +193,7 @@ export default function GymResult() {
                   {ar.isCorrect ? '✓' : '✗'}
                 </span>
                 <div className="flex-1 min-w-0">
-                  <p className="font-display-serif text-sm font-bold truncate" style={{ color: 'var(--ws-ink)' }}>{ar.word}</p>
+                  <p className="font-pixel text-sm font-bold truncate" style={{ color: 'var(--ws-ink)' }}>{ar.word}</p>
                   <p className="text-xs truncate" style={{ color: 'var(--ws-ink-muted)' }}>{ar.meaning}</p>
                 </div>
                 {!ar.isCorrect && ar.userAnswer && (

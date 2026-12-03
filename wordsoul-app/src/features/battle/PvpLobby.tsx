@@ -211,7 +211,7 @@ export default function PvpLobby() {
                             {t('lobby.round_num', { num: round.roundIndex + 1 })}
                         </span>
                         <div className="text-right">
-                            <span className="font-display-serif text-sm font-bold uppercase tracking-wide" style={{ color: 'var(--ws-ink)' }}>
+                            <span className="font-pixel text-sm font-bold uppercase tracking-wide" style={{ color: 'var(--ws-ink)' }}>
                                 {round.word}
                             </span>
                             <span className="text-xs ml-2" style={{ color: 'var(--ws-ink-muted)' }}>
@@ -283,7 +283,7 @@ export default function PvpLobby() {
                             <div className="font-pixel text-xs uppercase" style={{ color: 'var(--ws-ink-muted)' }}>
                                 {t('lobby.tier_label')}
                             </div>
-                            <div className="font-display-serif text-lg font-bold" style={{ color: tierStyle.color }}>
+                            <div className="font-pixel text-lg font-bold" style={{ color: tierStyle.color }}>
                                 {(TIER_LABEL_KEYS[ratingInfo.tier] ? t(TIER_LABEL_KEYS[ratingInfo.tier]) : ratingInfo.tier).toUpperCase()}
                             </div>
                         </div>
@@ -323,7 +323,7 @@ export default function PvpLobby() {
             <div className="double-ink p-3.5" style={{ background: 'var(--ws-paper-alt)' }}>
                 <div className="flex items-center justify-between gap-3">
                     <div>
-                        <h3 className="font-display-serif text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
+                        <h3 className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
                             {t('lobby.ranked_title')}
                         </h3>
                         <p className="font-noto text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
@@ -430,7 +430,7 @@ export default function PvpLobby() {
             {/* Public Waiting Lobbies */}
             <div className="ledger-box p-3.5 space-y-2.5" style={{ background: 'var(--ws-paper-alt)' }}>
                 <div className="flex justify-between items-center">
-                    <h3 className="font-display-serif text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
+                    <h3 className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
                         {t('lobby.public_rooms_title')}
                     </h3>
                     <button
@@ -501,7 +501,7 @@ export default function PvpLobby() {
 
             {/* Battle History List */}
             <div className="ledger-box p-3.5 space-y-2.5" style={{ background: 'var(--ws-paper-alt)' }}>
-                <h3 className="font-display-serif text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
+                <h3 className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
                     {t('lobby.history_title')}
                 </h3>
 
@@ -621,7 +621,7 @@ export default function PvpLobby() {
 
             {/* Compact PvP ELO Leaderboard */}
             <div className="ledger-box p-3.5 space-y-2.5" style={{ background: 'var(--ws-paper-alt)' }}>
-                <h3 className="font-display-serif text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
+                <h3 className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
                     {t('lobby.leaderboard_title')}
                 </h3>
 
@@ -723,7 +723,7 @@ export default function PvpLobby() {
                                     <span className="font-pixel text-xs uppercase tracking-widest block mb-1" style={{ color: 'var(--ws-soul)' }}>
                                         {detailData.matchMode === 'PVE_SOLO' ? t('lobby.modal_tag_pve') : t('lobby.modal_tag_pvp')}
                                     </span>
-                                    <h3 className="font-display-serif text-xl font-bold mb-2" style={{ color: 'var(--ws-ink)' }}>
+                                    <h3 className="font-pixel text-xl font-bold mb-2" style={{ color: 'var(--ws-ink)' }}>
                                         {t('lobby.modal_title')}
                                     </h3>
 
@@ -839,7 +839,7 @@ export default function PvpLobby() {
 
                                 <div className="space-y-3">
                                     <div
-                                        className="font-display-serif text-base font-bold border-b pb-1.5"
+                                        className="font-pixel text-base font-bold border-b pb-1.5"
                                         style={{ borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                                     >
                                         {t('lobby.round_log_title')}

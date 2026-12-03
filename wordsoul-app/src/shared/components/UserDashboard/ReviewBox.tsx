@@ -1,15 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../../hooks/Auth/useAuth';
-import { fetchPetDetailById } from '../../../services/pet';
 import { getMyDueVocabularies } from '../../../services/user';
-import type { PetDetailDto } from '../../../types/PetDto';
 import type { UserProgressDto, VocabularyDueDto } from '../../../types/UserDto';
 import { SoulButton } from '../soul-ui/SoulButton';
 import { SoulCard } from '../soul-ui/SoulCard';
 import { SoulBadge } from '../soul-ui/SoulBadge';
-import { PixelArrowIcon, PixelBookIcon, PixelFlameIcon } from '../pixel-icons/PixelIcons';
+import { PixelBookIcon, PixelFlameIcon } from '../pixel-icons/PixelIcons';
 
 interface ReviewBoxProps {
   progress: UserProgressDto | null;
@@ -20,12 +18,16 @@ interface ReviewBoxProps {
 const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReviewSession }) => {
   const { t } = useTranslation(['dashboard', 'common']);
   const { user } = useAuth();
-  const [pet, setPet] = useState<PetDetailDto | null>(null);
-  const [petLoading, setPetLoading] = useState<boolean>(false);
-  const [imgSrc, setImgSrc] = useState<string>('');
   const [queueOpen, setQueueOpen] = useState<boolean>(false);
   const [dueQueue, setDueQueue] = useState<VocabularyDueDto[] | null>(null);
   const [queueLoading, setQueueLoading] = useState<boolean>(false);
+
+  const hasActivePet = Boolean(user?.petActiveId);
+
+  const totalLearnedWords = useMemo(
+    () => progress?.vocabularyStats?.reduce((sum, s) => sum + s.count, 0) ?? 0,
+    [progress?.vocabularyStats],
+  );
 
   const handleToggleQueue = async () => {
     if (queueOpen) {
@@ -45,29 +47,11 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
     }
   };
 
-  useEffect(() => {
-    const loadActivePet = async () => {
-      if (user?.petActiveId) {
-        setPetLoading(true);
-        try {
-          const petData = await fetchPetDetailById(user.petActiveId);
-          setPet(petData);
-          setImgSrc(
-            `https://img.pokemondb.net/sprites/black-white/anim/normal/${petData.name.toLowerCase()}.gif`
-          );
-        } catch (error) {
-          console.error('Failed to load active pet for ReviewBox:', error);
-        } finally {
-          setPetLoading(false);
-        }
-      } else {
-        setPet(null);
-      }
-    };
-    loadActivePet();
-  }, [user?.petActiveId]);
-
   const hasReviewWords = progress && progress.reviewWordCount > 0;
+  const retentionPct = progress ? Math.round(progress.retentionRate) : null;
+  const recallSpeed = progress && progress.averageRecallSpeed > 0
+    ? progress.averageRecallSpeed.toFixed(1)
+    : null;
 
   return (
     <SoulCard
@@ -95,58 +79,43 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
         )}
       </div>
 
-      {/* Compact Companion Field Dispatch */}
-      {petLoading ? (
-        <div className="flex justify-center items-center h-16 mb-4 animate-pulse">
-          <span className="font-pixel text-xs text-amber-600 dark:text-amber-300">
-            {t('dashboard:hero.pet_loading')}
-          </span>
-        </div>
-      ) : pet ? (
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-12 h-12 shrink-0 border-2 border-[var(--ws-border-color)] bg-[var(--ws-bg-inset)] pixel-frame-sunken flex items-center justify-center">
-            <img
-              src={imgSrc}
-              alt={pet.name}
-              className="w-10 h-10 object-contain pixel-art sprite-bob"
-              style={{ imageRendering: 'pixelated' }}
-              onError={() => {
-                if (imgSrc !== pet.imageUrl) setImgSrc(pet.imageUrl);
-              }}
-            />
+      {/* Compact SRS Snapshot (replaces duplicate Pet card already shown in ActivePetWidget) */}
+      <div className="grid grid-cols-3 gap-2 mb-4">
+        <div className="ledger-box px-2.5 py-2 text-center">
+          <div className="font-bitmap text-sm sm:text-base font-bold" style={{ color: 'var(--ws-ink)' }}>
+            {loading ? '—' : totalLearnedWords}
           </div>
-
-          <div className="flex-1 min-w-0 relative px-3 py-2 border-2 border-[var(--ws-border-color)] bg-[var(--ws-paper-alt)]">
-            <div className="flex flex-wrap items-center justify-between gap-1.5">
-              <span className="font-pixel text-xs sm:text-sm font-bold text-[var(--ws-brass)] truncate">
-                {pet.name.toUpperCase()}
-              </span>
-              <span className="font-bitmap text-[10px] text-[var(--ws-ink-muted)]">
-                LV.{pet.level ?? 1} · {pet.experience ?? 0}/100 EXP
-              </span>
-            </div>
-            <p className="text-xs font-sans text-[var(--ws-text-secondary)] mt-0.5 truncate">
-              {t('dashboard:hero.pet_exp')} · {pet.experience ?? 0}%
-            </p>
+          <div className="font-pixel text-[11px] truncate mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+            {t('dashboard:srs.total_words_label')}
           </div>
         </div>
-      ) : (
-        <div className="flex flex-col items-center p-3 bg-[var(--ws-bg-elevated)] border border-dashed border-[var(--ws-border-color)] mb-4 text-center">
-          <img
-            src="https://res.cloudinary.com/dqpkxxzaf/image/upload/v1756453095/boy_c1k3lt.gif"
-            alt={t('common:fallbacks.trainer')}
-            className="w-12 h-12 object-cover pixel-art mb-1.5"
-          />
-          <p className="font-sans text-sm text-[var(--ws-text-secondary)] mb-2.5">
-            {t('dashboard:hero.pet_empty')}
-          </p>
-          <Link to="/pets">
-            <SoulButton size="sm" variant="soul" rightIcon={<PixelArrowIcon size={12} />}>
-              {t('dashboard:hero.pet_select')}
-            </SoulButton>
-          </Link>
+        <div className="ledger-box px-2.5 py-2 text-center">
+          <div
+            className="font-bitmap text-sm sm:text-base font-bold"
+            style={{
+              color:
+                retentionPct === null
+                  ? 'var(--ws-ink-muted)'
+                  : retentionPct >= 80
+                    ? 'var(--ws-emerald)'
+                    : 'var(--ws-brass)',
+            }}
+          >
+            {loading || retentionPct === null ? '—' : `${retentionPct}%`}
+          </div>
+          <div className="font-pixel text-[11px] truncate mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+            {t('dashboard:srs.retention_label')}
+          </div>
         </div>
-      )}
+        <div className="ledger-box px-2.5 py-2 text-center">
+          <div className="font-bitmap text-sm sm:text-base font-bold" style={{ color: 'var(--ws-soul)' }}>
+            {loading || recallSpeed === null ? '—' : `${recallSpeed}s`}
+          </div>
+          <div className="font-pixel text-[11px] truncate mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+            {t('dashboard:srs.speed_label')}
+          </div>
+        </div>
+      </div>
 
       {/* Review Call To Action */}
       <div className="text-center">
@@ -173,7 +142,7 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
                 onClick={onCreateReviewSession}
                 leftIcon={<PixelFlameIcon size={16} />}
               >
-                {pet ? t('dashboard:hero.review_feed_btn') : t('dashboard:hero.review_btn')}
+                {hasActivePet ? t('dashboard:hero.review_feed_btn') : t('dashboard:hero.review_btn')}
               </SoulButton>
               <SoulButton
                 type="button"
@@ -189,7 +158,7 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
 
             {queueOpen && (
               <div
-                className="text-left p-2.5 border text-xs space-y-1.5 max-h-52 overflow-y-auto"
+                className="text-left p-2.5 border text-xs space-y-1.5 max-h-52 overflow-y-auto book-scroll"
                 style={{
                   borderColor: 'var(--ws-border-soft)',
                   backgroundColor: 'var(--ws-paper-alt)',
@@ -251,18 +220,12 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
           <div className="space-y-3">
             <div className="p-2.5 bg-[var(--ws-bg-inset)] border border-[var(--ws-border-color)] text-[var(--ws-text-primary)]">
               <p className="font-sans text-xs sm:text-sm leading-relaxed">
-                {pet ? (
-                  <span>
-                    {t('dashboard:hero.completed_pet_desc', { name: pet.name })}
-                  </span>
-                ) : (
-                  <span>{t('dashboard:hero.completed_no_pet_desc')}</span>
-                )}
+                {t('dashboard:hero.completed_no_pet_desc')}
               </p>
             </div>
 
             <div className="flex justify-center">
-              <Link to="/vocabularySet">
+              <Link to="/vocabularySet" className="no-underline">
                 <SoulButton
                   variant="soul"
                   size="md"

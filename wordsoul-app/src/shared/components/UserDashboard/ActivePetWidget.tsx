@@ -7,6 +7,7 @@ import { fetchPetDetailById } from '../../../services/pet';
 import type { PetDetailDto } from '../../../types/PetDto';
 import { translatePetRarity, translatePetType } from '../../utils/i18nBridge';
 import { PixelArrowIcon, PixelCreatureIcon } from '../pixel-icons/PixelIcons';
+import { SoulButton } from '../soul-ui/SoulButton';
 
 const ActivePetWidget: React.FC = () => {
   const { t } = useTranslation(['pets', 'common']);
@@ -67,18 +68,10 @@ const ActivePetWidget: React.FC = () => {
         <p className="font-sans text-xs mb-4 leading-relaxed max-w-xs" style={{ color: 'var(--ws-ink-muted)' }}>
           {t('pets:active_hint')}
         </p>
-        <Link to="/pets">
-          <button
-            type="button"
-            className="px-4 py-2 font-pixel text-xs font-bold border-2 cursor-pointer transition-colors"
-            style={{
-              backgroundColor: 'var(--ws-amber)',
-              borderColor: 'var(--ws-border)',
-              color: '#14171f',
-            }}
-          >
+        <Link to="/pets" className="no-underline">
+          <SoulButton type="button" variant="amber" size="sm">
             {t('pets:active_pet')}
-          </button>
+          </SoulButton>
         </Link>
       </motion.div>
     );
@@ -130,19 +123,16 @@ const ActivePetWidget: React.FC = () => {
           <span className="ink-stamp hidden sm:inline-block font-bitmap text-[10px]">
             LV.{petLevel}
           </span>
-          <Link to={`/pets/${pet.id}`} className="shrink-0">
-            <button
+          <Link to={`/pets/${pet.id}`} className="shrink-0 no-underline">
+            <SoulButton
               type="button"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 font-pixel text-xs sm:text-sm font-bold border transition-colors hover:bg-[var(--ws-brass)] hover:text-white"
-              style={{
-                backgroundColor: 'var(--ws-paper-alt)',
-                borderColor: 'var(--ws-border)',
-                color: 'var(--ws-ink)',
-              }}
+              variant="ghost"
+              size="sm"
+              rightIcon={<PixelArrowIcon size={11} />}
+              className="!min-h-[32px] !py-1 !px-2.5 !text-xs"
             >
-              <span>{t('pets:profile_btn')}</span>
-              <PixelArrowIcon size={11} />
-            </button>
+              {t('pets:profile_btn')}
+            </SoulButton>
           </Link>
         </div>
       </div>

@@ -330,7 +330,7 @@ const CreateVocabularySet: React.FC = () => {
         {/* BƯỚC 1: THÔNG TIN BỘ TỪ VỰNG */}
         {step === 1 && (
           <div className="double-ink p-5 sm:p-6 flex flex-col gap-4" style={{ background: 'var(--ws-paper-alt)', color: 'var(--ws-ink)' }}>
-            <h2 className="font-display-serif text-lg font-bold border-b pb-2" style={{ borderColor: 'var(--ws-border-soft)' }}>
+            <h2 className="font-pixel text-lg font-bold border-b pb-2" style={{ borderColor: 'var(--ws-border-soft)' }}>
               {t('create_set.step1.heading')}
             </h2>
 
@@ -447,7 +447,7 @@ const CreateVocabularySet: React.FC = () => {
         {/* BƯỚC 2: NHẬP TỪ VỰNG */}
         {step === 2 && (
           <div className="double-ink p-5 sm:p-6 flex flex-col gap-4" style={{ background: 'var(--ws-paper-alt)', color: 'var(--ws-ink)' }}>
-            <h2 className="font-display-serif text-lg font-bold border-b pb-2" style={{ borderColor: 'var(--ws-border-soft)' }}>
+            <h2 className="font-pixel text-lg font-bold border-b pb-2" style={{ borderColor: 'var(--ws-border-soft)' }}>
               {t('create_set.step2.heading')}
             </h2>
             <p className="text-xs leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
@@ -558,7 +558,7 @@ const CreateVocabularySet: React.FC = () => {
         {step === 3 && (
           <div className="double-ink p-5 flex flex-col gap-4" style={{ background: 'var(--ws-paper-alt)', color: 'var(--ws-ink)' }}>
             <div className="flex flex-wrap justify-between items-center gap-2 border-b pb-2" style={{ borderColor: 'var(--ws-border-soft)' }}>
-              <h2 className="font-display-serif text-lg font-bold">{t('create_set.step3.heading')}</h2>
+              <h2 className="font-pixel text-lg font-bold">{t('create_set.step3.heading')}</h2>
               <span
                 className="font-pixel text-xs px-3 py-1 border"
                 style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-soul)' }}
@@ -774,7 +774,7 @@ const CreateVocabularySet: React.FC = () => {
               >
                 ✓
               </div>
-              <h2 className="font-display-serif text-xl font-bold" style={{ color: 'var(--ws-emerald)' }}>
+              <h2 className="font-pixel text-xl font-bold" style={{ color: 'var(--ws-emerald)' }}>
                 {t('create_set.step4.saved_title')}
               </h2>
               <p className="text-sm mt-1" style={{ color: 'var(--ws-ink-muted)' }}>

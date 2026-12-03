@@ -4,12 +4,6 @@ import { AuthProvider } from '../store/AuthProvider';
 import { SettingsProvider } from '../store/SettingsProvider';
 import { BookShellLayout } from '../shared/components/book-shell';
 
-const ActivityLog = lazy(() => import('../features/adminDashboard/components/ActivityLog'));
-const PetList = lazy(() => import('../features/adminDashboard/components/PetList'));
-const UserDetail = lazy(() => import('../features/adminDashboard/components/UserDetail'));
-const UserList = lazy(() => import('../features/adminDashboard/components/UserList'));
-const VocabularySetList = lazy(() => import('../features/adminDashboard/components/VocabularySetList'));
-const DashboardLayout = lazy(() => import('../features/adminDashboard/AdminDashboardLayout'));
 const Home = lazy(() => import('../pages/Home'));
 const UserDashboard = lazy(() => import('../pages/UserDashboard'));
 const JournalPage = lazy(() => import('../pages/JournalPage'));
@@ -95,15 +89,6 @@ export function AppRouter() {
               <Route path="/pvp/arena/:sessionId" element={<PvpBattleArena />} />
               <Route path="/pvp/arena/:sessionId/result" element={<PvpBattleResult />} />
               <Route path="/pronunciation/session" element={<PronunciationSession />} />
-
-              {/* Admin */}
-              <Route path="/admin" element={<DashboardLayout />}>
-                <Route index element={<UserList />} />
-                <Route path="users/:userId" element={<UserDetail />} />
-                <Route path="activities" element={<ActivityLog />} />
-                <Route path="vocabulary-sets" element={<VocabularySetList />} />
-                <Route path="pets" element={<PetList />} />
-              </Route>
             </Routes>
           </Suspense>
         </AuthProvider>

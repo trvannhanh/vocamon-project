@@ -202,7 +202,7 @@ export default function GymDetail() {
               {t('detail.round_num', { num: round.roundIndex + 1 })}
             </span>
             <div className="text-right">
-              <span className="font-display-serif text-sm font-bold uppercase tracking-wide" style={{ color: 'var(--ws-ink)' }}>
+              <span className="font-pixel text-sm font-bold uppercase tracking-wide" style={{ color: 'var(--ws-ink)' }}>
                 {round.word}
               </span>
               <span className="text-xs ml-2" style={{ color: 'var(--ws-ink-muted)' }}>({round.meaning})</span>
@@ -267,7 +267,7 @@ export default function GymDetail() {
           </div>
           <div className="text-center sm:text-left min-w-0 flex-1">
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1">
-              <h2 className="font-display-serif text-xl sm:text-2xl font-bold" style={{ color: 'var(--ws-ink)' }}>
+              <h2 className="font-pixel text-xl sm:text-2xl font-bold" style={{ color: 'var(--ws-ink)' }}>
                 {gym.name}
               </h2>
               <span
@@ -304,7 +304,7 @@ export default function GymDetail() {
 
         {/* Unlock conditions */}
         <div className="ledger-box p-4 space-y-3" style={{ background: 'var(--ws-paper-alt)' }}>
-          <h3 className="font-display-serif text-base font-bold" style={{ color: 'var(--ws-ink)' }}>
+          <h3 className="font-pixel text-base font-bold" style={{ color: 'var(--ws-ink)' }}>
             {t('detail.unlock_title')}
           </h3>
           <Condition
@@ -377,7 +377,7 @@ export default function GymDetail() {
 
         {/* Battle history */}
         <div className="ledger-box p-4 space-y-3" style={{ background: 'var(--ws-paper-alt)' }}>
-          <h3 className="font-display-serif text-base font-bold" style={{ color: 'var(--ws-ink)' }}>
+          <h3 className="font-pixel text-base font-bold" style={{ color: 'var(--ws-ink)' }}>
             {t('detail.history_title')}
           </h3>
 
@@ -533,7 +533,7 @@ export default function GymDetail() {
                   <span className="font-pixel text-xs uppercase tracking-widest block mb-1" style={{ color: 'var(--ws-soul)' }}>
                     {t('detail.modal_tag')}
                   </span>
-                  <h3 className="font-display-serif text-xl font-bold mb-2" style={{ color: 'var(--ws-ink)' }}>{t('detail.modal_title')}</h3>
+                  <h3 className="font-pixel text-xl font-bold mb-2" style={{ color: 'var(--ws-ink)' }}>{t('detail.modal_title')}</h3>
 
                   <div className="my-2 flex justify-center">
                     {detailData.lifecycleState === 'ABANDONED' ? (
@@ -613,7 +613,7 @@ export default function GymDetail() {
                 </div>
 
                 <div className="space-y-3">
-                  <div className="font-display-serif text-base font-bold border-b pb-1.5 text-left" style={{ borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}>
+                  <div className="font-pixel text-base font-bold border-b pb-1.5 text-left" style={{ borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}>
                     {t('detail.round_log_title')}
                   </div>
                   <div className="space-y-2.5">

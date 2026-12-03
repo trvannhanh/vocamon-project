@@ -887,3 +887,39 @@ export const PixelPageCorner: React.FC<PixelPageCornerProps> = ({
     </svg>
   );
 };
+
+export const PixelSpeakerIcon: React.FC<PixelIconProps & { active?: boolean }> = ({
+  active = false,
+  ...props
+}) => (
+  <PixelSvg {...props}>
+    {/* Speaker body */}
+    <rect x="2" y="6" width="3" height="4" />
+    <rect x="5" y="4" width="2" height="8" />
+    <rect x="7" y="2" width="2" height="12" />
+    {/* Sound waves */}
+    <rect x="11" y="5" width="1" height="6" opacity={active ? 1 : 0.75} />
+    <rect x="13" y="3" width="1" height="10" opacity={active ? 1 : 0.45} />
+  </PixelSvg>
+);
+
+export const PixelEditIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    <rect x="11" y="2" width="3" height="3" />
+    <rect x="9" y="4" width="3" height="3" />
+    <rect x="7" y="6" width="3" height="3" />
+    <rect x="5" y="8" width="3" height="3" />
+    <rect x="3" y="10" width="3" height="3" />
+    <rect x="2" y="12" width="2" height="2" />
+    <rect x="2" y="14" width="12" height="1" opacity="0.55" />
+  </PixelSvg>
+);
+
+export const PixelChartIcon: React.FC<PixelIconProps> = (props) => (
+  <PixelSvg {...props}>
+    <rect x="2" y="9" width="3" height="5" />
+    <rect x="6" y="5" width="3" height="9" />
+    <rect x="10" y="2" width="3" height="12" />
+    <rect x="1" y="14" width="14" height="1" />
+  </PixelSvg>
+);

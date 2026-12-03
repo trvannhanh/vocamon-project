@@ -22,7 +22,7 @@ export const SealedBookAuthShell: React.FC<SealedBookAuthShellProps> = ({ title,
   const appName = getSetting('WebAppName') || 'WordSoul';
 
   return (
-    <div className="min-h-[100dvh] w-screen desk-bg flex flex-col justify-between p-3 sm:p-6 overflow-y-auto">
+    <div className="min-h-[100dvh] w-full desk-bg flex flex-col justify-between p-3 sm:p-6">
       {/* Top Desk Corner Utilities */}
       <div className="w-full max-w-[1680px] mx-auto flex items-center justify-between gap-2">
         <Link

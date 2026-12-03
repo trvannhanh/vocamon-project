@@ -182,7 +182,7 @@ const LearningSessionPreviewModal: React.FC<LearningSessionPreviewModalProps> = 
               <PixelScrollIcon size={16} style={{ color: "var(--ws-brass)" }} />
               <h2
                 id="session-preview-title"
-                className="font-display-serif text-lg sm:text-xl font-bold"
+                className="font-pixel text-lg sm:text-xl font-bold"
                 style={{ color: "var(--ws-ink)" }}
               >
                 {t("session_preview.title")}
@@ -364,7 +364,7 @@ const LearningSessionPreviewModal: React.FC<LearningSessionPreviewModalProps> = 
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span
-                                className="font-display-serif text-base sm:text-lg font-bold break-words"
+                                className="font-pixel text-base sm:text-lg font-bold break-words"
                                 style={{ color: "var(--ws-ink)" }}
                               >
                                 {vocab.word}

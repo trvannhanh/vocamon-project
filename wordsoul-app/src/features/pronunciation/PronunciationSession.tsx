@@ -200,7 +200,7 @@ export default function PronunciationSession() {
   if (loading) {
     return (
       <main className="min-h-screen desk-bg grid place-items-center p-4">
-        <div className="double-ink rounded-lg px-8 py-6 font-pixel text-base" style={{ color: 'var(--ws-ink)' }}>
+        <div className="double-ink px-8 py-6 font-pixel text-base" style={{ color: 'var(--ws-ink)' }}>
           {t('pronunciation.loading')}
         </div>
       </main>
@@ -209,7 +209,7 @@ export default function PronunciationSession() {
   if (sessionComplete) {
     return (
       <main className="min-h-screen desk-bg grid place-items-center p-4">
-        <section className="double-ink rounded-lg p-7 sm:p-8 max-w-md w-full text-center space-y-4">
+        <section className="double-ink p-7 sm:p-8 max-w-md w-full text-center space-y-4">
           <h1 className="font-pixel text-2xl font-bold" style={{ color: 'var(--ws-emerald)' }}>
             {t('pronunciation.session_complete')}
           </h1>
@@ -217,7 +217,7 @@ export default function PronunciationSession() {
             {emptyMessage ?? t('pronunciation.complete_desc')}
           </p>
           <button
-            className="desk-tool px-5 py-2 rounded font-pixel text-sm font-bold cursor-pointer"
+            className="desk-tool px-5 py-2 font-pixel text-sm font-bold cursor-pointer"
             onClick={() => navigate(-1)}
           >
             {t('pronunciation.back')}
@@ -229,12 +229,12 @@ export default function PronunciationSession() {
   if (!word) {
     return (
       <main className="min-h-screen desk-bg grid place-items-center p-4">
-        <div className="double-ink rounded-lg p-7 max-w-md w-full text-center space-y-4">
+        <div className="double-ink p-7 max-w-md w-full text-center space-y-4">
           <p className="font-noto text-sm" style={{ color: 'var(--ws-ink)' }}>
             {emptyMessage ?? t('pronunciation.empty_desc')}
           </p>
           <button
-            className="desk-tool px-5 py-2 rounded font-pixel text-sm font-bold cursor-pointer"
+            className="desk-tool px-5 py-2 font-pixel text-sm font-bold cursor-pointer"
             onClick={() => navigate(-1)}
           >
             {t('pronunciation.back')}
@@ -246,14 +246,14 @@ export default function PronunciationSession() {
 
   return (
     <main className="min-h-screen desk-bg p-3 sm:p-5 flex items-center justify-center">
-      <div className="double-ink rounded-lg max-w-4xl w-full p-5 sm:p-8 space-y-5">
+      <div className="double-ink max-w-4xl w-full p-5 sm:p-8 space-y-5">
         <header
           className="flex justify-between items-center pb-3 border-b-2"
           style={{ borderColor: 'var(--ws-border-soft)' }}
         >
           <button
             onClick={() => navigate(-1)}
-            className="desk-tool px-3.5 py-1.5 rounded font-pixel text-sm font-bold cursor-pointer"
+            className="desk-tool px-3.5 py-1.5 font-pixel text-sm font-bold cursor-pointer"
           >
             {t('pronunciation.exit')}
           </button>
@@ -268,7 +268,7 @@ export default function PronunciationSession() {
           </span>
         </header>
 
-        <section className="ledger-box rounded p-5 text-center space-y-4">
+        <section className="ledger-box p-5 text-center space-y-4">
           {!consent && (
             <div>
               <h1 className="text-3xl sm:text-4xl font-pixel font-bold" style={{ color: 'var(--ws-ink)' }}>
@@ -293,7 +293,7 @@ export default function PronunciationSession() {
                     key={variant.accentCode}
                     type="button"
                     aria-pressed={isSelected}
-                    className="rounded-full border-2 px-4 py-1 text-xs font-pixel font-bold cursor-pointer transition-colors"
+                    className=" border-2 px-4 py-1 text-xs font-pixel font-bold cursor-pointer transition-colors"
                     style={
                       isSelected
                         ? {
@@ -319,7 +319,7 @@ export default function PronunciationSession() {
             <button
               type="button"
               disabled={!modelAudioUrl || modelPlaybackState === 'loading'}
-              className="desk-tool rounded py-2.5 px-3 font-pixel text-sm font-bold disabled:opacity-40 cursor-pointer"
+              className="desk-tool py-2.5 px-3 font-pixel text-sm font-bold disabled:opacity-40 cursor-pointer"
               onClick={() => void playModel(1)}
             >
               {modelPlaybackState === 'playing' && modelPlaybackRate === 1 ? t('pronunciation.playing_model') : t('pronunciation.play_model')}
@@ -327,7 +327,7 @@ export default function PronunciationSession() {
             <button
               type="button"
               disabled={!modelAudioUrl || modelPlaybackState === 'loading'}
-              className="desk-tool rounded py-2.5 px-3 font-pixel text-sm font-bold disabled:opacity-40 cursor-pointer"
+              className="desk-tool py-2.5 px-3 font-pixel text-sm font-bold disabled:opacity-40 cursor-pointer"
               onClick={() => void playModel(.75)}
             >
               {modelPlaybackState === 'playing' && modelPlaybackRate === .75 ? t('pronunciation.playing_slow') : t('pronunciation.play_slow')}
@@ -371,7 +371,7 @@ export default function PronunciationSession() {
         </section>
 
         {!consent ? (
-          <section className="ledger-box rounded p-6 space-y-4 border-2" style={{ borderColor: 'var(--ws-soul)' }}>
+          <section className="ledger-box p-6 space-y-4 border-2" style={{ borderColor: 'var(--ws-soul)' }}>
             <h1 className="font-pixel text-xl font-bold" style={{ color: 'var(--ws-ink)' }}>
               {t('pronunciation.consent_title')}
             </h1>
@@ -379,7 +379,7 @@ export default function PronunciationSession() {
               {t('pronunciation.consent_desc', { policyVersion })}
             </p>
             <button
-              className="w-full rounded py-3 font-pixel font-bold text-sm border-2 cursor-pointer transition-opacity hover:opacity-90"
+              className="w-full py-3 font-pixel font-bold text-sm border-2 cursor-pointer transition-opacity hover:opacity-90"
               style={{
                 backgroundColor: 'var(--ws-soul)',
                 borderColor: 'var(--ws-border)',
@@ -395,7 +395,7 @@ export default function PronunciationSession() {
           </section>
         ) : (
           <>
-            <section className="ledger-box rounded p-6 text-center">
+            <section className="ledger-box p-6 text-center">
               <h1 className="text-3xl sm:text-4xl font-pixel font-bold" style={{ color: 'var(--ws-ink)' }}>
                 {word.word}
               </h1>
@@ -433,7 +433,7 @@ export default function PronunciationSession() {
 
             {assessment?.status === 'Completed' && assessment.pronunciationScore !== null ? (
               <section
-                className="ledger-box rounded p-6 text-center space-y-4 border-2"
+                className="ledger-box p-6 text-center space-y-4 border-2"
                 style={{ borderColor: 'var(--ws-emerald)' }}
               >
                 <p className="text-xs font-pixel font-bold uppercase tracking-wider" style={{ color: 'var(--ws-emerald)' }}>
@@ -461,13 +461,13 @@ export default function PronunciationSession() {
                   )}
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-xs font-pixel">
-                  <div className="rounded border py-2 px-1" style={{ backgroundColor: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}>
+                  <div className=" border py-2 px-1" style={{ backgroundColor: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}>
                     {t('pronunciation.score_accuracy', { score: Math.round(assessment.accuracyScore ?? 0) })}
                   </div>
-                  <div className="rounded border py-2 px-1" style={{ backgroundColor: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}>
+                  <div className=" border py-2 px-1" style={{ backgroundColor: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}>
                     {t('pronunciation.score_fluency', { score: Math.round(assessment.fluencyScore ?? 0) })}
                   </div>
-                  <div className="rounded border py-2 px-1" style={{ backgroundColor: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}>
+                  <div className=" border py-2 px-1" style={{ backgroundColor: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}>
                     {t('pronunciation.score_completeness', { score: Math.round(assessment.completenessScore ?? 0) })}
                   </div>
                 </div>
@@ -484,7 +484,7 @@ export default function PronunciationSession() {
                     {assessment.priorityPhonemeFeedback.priorityWeakPhonemes.map(phoneme => (
                       <div
                         key={`${phoneme.phonemeIpa}-${phoneme.charStartIndex}`}
-                        className="rounded border p-3 text-sm"
+                        className=" border p-3 text-sm"
                         style={{ backgroundColor: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}
                       >
                         <span className="font-mono font-bold" style={{ color: 'var(--ws-brass)' }}>
@@ -503,7 +503,7 @@ export default function PronunciationSession() {
                       key={action.actionType}
                       disabled={action.actionType === 'NEXT_WORD' && loadingMore ||
                         (action.actionType === 'LISTEN_MODEL' || action.actionType === 'SLOW_PLAYBACK') && !modelAudioUrl}
-                      className={`rounded py-2.5 px-3 font-pixel text-sm font-bold disabled:opacity-40 cursor-pointer ${action.isPrimary ? 'border-2' : 'desk-tool'}`}
+                      className={` py-2.5 px-3 font-pixel text-sm font-bold disabled:opacity-40 cursor-pointer ${action.isPrimary ? 'border-2' : 'desk-tool'}`}
                       style={
                         action.isPrimary
                           ? {
@@ -529,7 +529,7 @@ export default function PronunciationSession() {
               <section className="text-center space-y-4">
                 {quotaLocked && quotaRetryAt && (
                   <div
-                    className="ledger-box rounded border p-3 text-sm font-noto"
+                    className="ledger-box border p-3 text-sm font-noto"
                     style={{ borderColor: 'var(--ws-soul)', color: 'var(--ws-ink)' }}
                   >
                     {quotaScope === 'VOCABULARY_DAILY' ? t('pronunciation.quota_word_daily') : t('pronunciation.quota_user_daily')}
@@ -538,7 +538,7 @@ export default function PronunciationSession() {
                 )}
                 {technicalError && (
                   <div
-                    className="ledger-box rounded border p-3 text-sm font-noto"
+                    className="ledger-box border p-3 text-sm font-noto"
                     style={{ borderColor: 'var(--ws-brass)', color: 'var(--ws-brass)' }}
                   >
                     {technicalError}
@@ -557,7 +557,7 @@ export default function PronunciationSession() {
                 <button
                   disabled={submitting || !selectedVariant}
                   onClick={recorder.state === 'recording' ? recorder.stopRecording : recorder.startRecording}
-                  className="w-20 h-20 rounded-full border-2 font-pixel text-2xl disabled:opacity-50 cursor-pointer shadow-md transition-transform hover:scale-105"
+                  className="w-20 h-20 border-2 font-pixel text-2xl disabled:opacity-50 cursor-pointer shadow-md transition-transform hover:scale-105"
                   style={{
                     backgroundColor: recorder.state === 'recording' ? 'var(--ws-crimson)' : 'var(--ws-soul)',
                     borderColor: 'var(--ws-border)',
@@ -574,14 +574,14 @@ export default function PronunciationSession() {
                     {audioUrl && <audio controls src={audioUrl} className="mx-auto" />}
                     <div className="flex gap-3 justify-center">
                       <button
-                        className="desk-tool rounded px-5 py-2 font-pixel text-sm font-bold cursor-pointer"
+                        className="desk-tool px-5 py-2 font-pixel text-sm font-bold cursor-pointer"
                         onClick={resetAttempt}
                       >
                         {t('pronunciation.re_record')}
                       </button>
                       <button
                         disabled={quotaLocked}
-                        className="rounded px-5 py-2 font-pixel text-sm font-bold border-2 disabled:opacity-40 cursor-pointer"
+                        className=" px-5 py-2 font-pixel text-sm font-bold border-2 disabled:opacity-40 cursor-pointer"
                         style={{
                           backgroundColor: 'var(--ws-soul)',
                           borderColor: 'var(--ws-border)',
@@ -597,14 +597,14 @@ export default function PronunciationSession() {
                 {technicalError && recorder.audioBlob && (retryNetwork
                   ? (
                     <button
-                      className="desk-tool rounded px-5 py-2 font-pixel text-sm font-bold cursor-pointer"
+                      className="desk-tool px-5 py-2 font-pixel text-sm font-bold cursor-pointer"
                       onClick={() => void submit()}
                     >
                       {t('pronunciation.retry_submit')}
                     </button>
                   ) : (
                     <button
-                      className="desk-tool rounded px-5 py-2 font-pixel text-sm font-bold cursor-pointer"
+                      className="desk-tool px-5 py-2 font-pixel text-sm font-bold cursor-pointer"
                       onClick={resetAttempt}
                     >
                       {t('pronunciation.re_record')}
@@ -612,7 +612,7 @@ export default function PronunciationSession() {
                   ))}
                 {quotaLocked && quotaScope === 'VOCABULARY_DAILY' && words.length > 1 && (
                   <button
-                    className="desk-tool rounded px-5 py-2 font-pixel text-sm font-bold cursor-pointer"
+                    className="desk-tool px-5 py-2 font-pixel text-sm font-bold cursor-pointer"
                     onClick={() => void next()}
                   >
                     {t('pronunciation.next_word')}

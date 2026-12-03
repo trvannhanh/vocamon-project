@@ -29,13 +29,13 @@ export function BattleIntroOverlay({
                     {p1Avatar
                         ? <img src={p1Avatar} alt={t('components.you_alt')} className="w-20 h-24 object-contain" style={{ imageRendering: 'pixelated' }} />
                         : <div className="w-20 h-24 flex items-center justify-center"><PixelUserIcon size={56} className="text-[var(--ws-soul)]" /></div>}
-                    <span className="font-press text-xs sm:text-sm" style={{ color: 'var(--ws-soul)' }}>{t('components.you_upper')}</span>
+                    <span className="font-pixel text-xs sm:text-sm" style={{ color: 'var(--ws-soul)' }}>{t('components.you_upper')}</span>
                 </div>
 
                 {/* VS */}
                 <div className="text-center">
                     <div
-                        className="font-press text-3xl sm:text-5xl animate-[vsFlash_0.8s_ease-out]"
+                        className="font-pixel text-3xl sm:text-5xl animate-[vsFlash_0.8s_ease-out]"
                         style={{ color: 'var(--ws-brass)' }}
                     >
                         VS
@@ -47,7 +47,7 @@ export function BattleIntroOverlay({
                     {p2Avatar
                         ? <img src={p2Avatar} alt={t('components.opponent_alt')} className="w-20 h-24 object-contain scale-x-[-1]" style={{ imageRendering: 'pixelated' }} />
                         : <div className="w-20 h-24 flex items-center justify-center"><PixelCreatureIcon size={56} className="text-[var(--ws-crimson)]" /></div>}
-                    <span className="font-press text-xs sm:text-sm text-center" style={{ color: 'var(--ws-crimson)' }}>
+                    <span className="font-pixel text-xs sm:text-sm text-center" style={{ color: 'var(--ws-crimson)' }}>
                         {p2Name ?? t('components.opponent_upper')}
                     </span>
                 </div>

@@ -148,7 +148,7 @@ export default function PvpPetSelector() {
                                         🐾
                                     </div>
                                 )}
-                                <span className="font-display-serif text-sm font-bold text-center" style={{ color: 'var(--ws-ink)' }}>
+                                <span className="font-pixel text-sm font-bold text-center" style={{ color: 'var(--ws-ink)' }}>
                                     {pet.petName}
                                 </span>
                                 <span className="text-xs px-1.5 py-0.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink-muted)' }}>

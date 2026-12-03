@@ -349,7 +349,7 @@ const VocabularySetDetail: React.FC = () => {
         {user && userSetInfo && progress && showProgress && (
           <div className="ledger-box p-4 flex flex-col gap-4" style={{ background: 'var(--ws-paper-alt)' }}>
             <div className="flex items-center justify-between border-b pb-2" style={{ borderColor: 'var(--ws-border-soft)' }}>
-              <span className="font-display-serif text-base font-bold" style={{ color: 'var(--ws-ink)' }}>
+              <span className="font-pixel text-base font-bold" style={{ color: 'var(--ws-ink)' }}>
                 {t('set_detail.progress_title')}
               </span>
               <span className="font-pixel text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
@@ -475,7 +475,7 @@ const VocabularySetDetail: React.FC = () => {
         <div className="fixed inset-0 bg-black/75 flex justify-center items-center z-50 p-4 font-noto">
           <div className="double-ink p-5 w-full max-w-4xl max-h-[82vh] overflow-auto" style={{ background: 'var(--ws-paper)', color: 'var(--ws-ink)' }}>
             <div className="flex justify-between items-center mb-4 border-b pb-2.5" style={{ borderColor: 'var(--ws-border-soft)' }}>
-              <h2 className="font-display-serif text-lg font-bold" style={{ color: 'var(--ws-ink)' }}>{t('set_detail.pets_modal_title')}</h2>
+              <h2 className="font-pixel text-lg font-bold" style={{ color: 'var(--ws-ink)' }}>{t('set_detail.pets_modal_title')}</h2>
               <button
                 type="button"
                 className="px-2 py-0.5 border font-pixel text-sm"
@@ -503,7 +503,7 @@ const VocabularySetDetail: React.FC = () => {
       {showEditModal && (
         <div className="fixed inset-0 bg-black/75 flex justify-center items-center z-50 p-4 font-noto">
           <div className="double-ink p-5 w-full max-w-md" style={{ background: 'var(--ws-paper)', color: 'var(--ws-ink)' }}>
-            <h2 className="font-display-serif text-lg font-bold mb-4" style={{ color: 'var(--ws-ink)' }}>{t('set_detail.edit_set_modal_title')}</h2>
+            <h2 className="font-pixel text-lg font-bold mb-4" style={{ color: 'var(--ws-ink)' }}>{t('set_detail.edit_set_modal_title')}</h2>
             <div className="flex flex-col gap-3">
               <div>
                 <label className="text-xs font-semibold mb-1 block" style={{ color: 'var(--ws-ink-muted)' }}>{t('set_detail.field_title')}</label>
@@ -571,7 +571,7 @@ const VocabularySetDetail: React.FC = () => {
               <>
                 <div className="flex items-start justify-between mb-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="font-display-serif text-2xl font-bold" style={{ color: 'var(--ws-ink)' }}>
+                    <h2 className="font-pixel text-2xl font-bold" style={{ color: 'var(--ws-ink)' }}>
                       {detailVocab.word}
                     </h2>
                     <button
@@ -684,7 +684,7 @@ const VocabularySetDetail: React.FC = () => {
             ) : (
               <>
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="font-display-serif text-base font-bold" style={{ color: 'var(--ws-ink)' }}>{t('set_detail.edit_vocab_title')}</h3>
+                  <h3 className="font-pixel text-base font-bold" style={{ color: 'var(--ws-ink)' }}>{t('set_detail.edit_vocab_title')}</h3>
                   <button
                     type="button"
                     onClick={() => setIsEditingDetail(false)}

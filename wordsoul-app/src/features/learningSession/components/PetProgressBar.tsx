@@ -87,12 +87,12 @@ const PokemonProgressBar: React.FC<PokemonProgressBarProps> = ({
 
             {/* Progress bar */}
             <div
-                className="relative w-full rounded-full h-4 border-2 overflow-visible"
+                className="relative w-full h-4 border-2 overflow-visible"
                 style={{ backgroundColor: "var(--ws-paper-back)", borderColor: "var(--ws-border)" }}
             >
                 {/* Filled bar */}
                 <motion.div
-                    className="absolute top-0 left-0 h-full rounded-full"
+                    className="absolute top-0 left-0 h-full"
                     style={{ backgroundColor: "var(--ws-emerald)" }}
                     initial={{ width: "0%" }}
                     animate={{ width: `${progressPercent}%` }}

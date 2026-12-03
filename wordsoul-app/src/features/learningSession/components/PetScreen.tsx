@@ -121,7 +121,7 @@ const PetScreen: React.FC<PetScreenProps> = ({
             sessionData.isPetRewardGranted &&
             !captureComplete ? (
             <motion.div
-              className="double-ink rounded-lg px-8 py-7 flex flex-col items-center"
+              className="double-ink px-8 py-7 flex flex-col items-center"
               initial={{ scale: 0 }}
               animate={{
                 scale: 1,
@@ -157,7 +157,7 @@ const PetScreen: React.FC<PetScreenProps> = ({
             !sessionData.isPetAlreadyOwned &&
             !captureComplete ? (
             <motion.div
-              className="double-ink rounded-lg px-8 py-6 flex flex-col items-center"
+              className="double-ink px-8 py-6 flex flex-col items-center"
               initial={{ scale: 1, y: 0, opacity: 1 }}
               animate={{ scale: 0.5, y: -240, opacity: 0 }}
               transition={{ duration: 2, ease: easeInOut }}
@@ -181,7 +181,7 @@ const PetScreen: React.FC<PetScreenProps> = ({
             </motion.div>
           ) : mode === "review" && !captureComplete ? (
             <motion.div
-              className="double-ink rounded-lg px-8 py-6 flex flex-col items-center"
+              className="double-ink px-8 py-6 flex flex-col items-center"
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: [1, 1.2, 1, 1.2, 1], y: [0, -15, 0, -15, 0], opacity: 1 }}
               transition={{ duration: 2 }}
@@ -210,14 +210,14 @@ const PetScreen: React.FC<PetScreenProps> = ({
           ) : (
             /* ── Reward Summary ── */
             <motion.div
-              className="double-ink flex flex-col items-center justify-center text-center p-7 sm:p-8 rounded-lg w-11/12 max-w-lg"
+              className="double-ink flex flex-col items-center justify-center text-center p-7 sm:p-8 w-11/12 max-w-lg"
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ duration: 0.4, type: "spring" }}
             >
               {mode === "review" && endPet && (
                 <motion.div
-                  className="ledger-box flex flex-col items-center space-y-2 mb-5 p-4 rounded w-full border"
+                  className="ledger-box flex flex-col items-center space-y-2 mb-5 p-4 w-full border"
                   style={{ borderColor: "var(--ws-emerald)" }}
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
@@ -230,7 +230,7 @@ const PetScreen: React.FC<PetScreenProps> = ({
                         : ""
                     }
                     alt={endPet.name}
-                    className="w-28 h-28 object-contain pixel-art rounded"
+                    className="w-28 h-28 object-contain pixel-art"
                     onError={(e) => {
                       e.currentTarget.src = endPet.imageUrl ?? "";
                     }}
@@ -261,7 +261,7 @@ const PetScreen: React.FC<PetScreenProps> = ({
                 sessionData.petId &&
                 (sessionData.isPetRewardGranted || sessionData.isPetAlreadyOwned) && (
                   <motion.div
-                    className="ledger-box flex flex-col items-center space-y-2 mb-5 p-4 rounded border w-full"
+                    className="ledger-box flex flex-col items-center space-y-2 mb-5 p-4 border w-full"
                     style={{ borderColor: "var(--ws-brass)" }}
                     initial={{ scale: 0, rotate: 180 }}
                     animate={{ scale: 1, rotate: 0 }}
@@ -270,7 +270,7 @@ const PetScreen: React.FC<PetScreenProps> = ({
                     <img
                       src={`https://img.pokemondb.net/sprites/black-white/anim/normal/${endPet?.name?.toLowerCase()}.gif`}
                       alt={sessionData.petName}
-                      className="w-28 h-28 object-contain pixel-art rounded border p-1 bg-[var(--ws-paper)]"
+                      className="w-28 h-28 object-contain pixel-art border p-1 bg-[var(--ws-paper)]"
                       style={{ borderColor: "var(--ws-brass)" }}
                       onError={(e) => {
                         e.currentTarget.src = endPet?.imageUrl ?? "";
@@ -292,7 +292,7 @@ const PetScreen: React.FC<PetScreenProps> = ({
                 sessionData.isPetAlreadyOwned &&
                 duplicateClaimId && (
                   <div
-                    className="ledger-box w-full p-3.5 rounded border mb-5 text-left space-y-2.5"
+                    className="ledger-box w-full p-3.5 border mb-5 text-left space-y-2.5"
                     style={{
                       borderColor: "var(--ws-brass)",
                       backgroundColor: "var(--ws-paper-alt)",
@@ -310,7 +310,7 @@ const PetScreen: React.FC<PetScreenProps> = ({
                               type="button"
                               onClick={() => handleResolveDuplicate(action)}
                               disabled={resolvingAction !== null}
-                              className="w-full px-3 py-2 rounded border text-left font-pixel text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                              className="w-full px-3 py-2 border text-left font-pixel text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
                               style={{
                                 borderColor: "var(--ws-border)",
                                 backgroundColor: "var(--ws-paper)",
@@ -359,7 +359,7 @@ const PetScreen: React.FC<PetScreenProps> = ({
                 "growthMaterialEarned" in sessionData &&
                 (sessionData.growthMaterialEarned ?? 0) > 0 && (
                   <motion.div
-                    className="ledger-box w-full p-3.5 rounded border mb-5 text-left space-y-1"
+                    className="ledger-box w-full p-3.5 border mb-5 text-left space-y-1"
                     style={{
                       borderColor: "var(--ws-brass)",
                       backgroundColor: "var(--ws-paper-alt)",
@@ -413,7 +413,7 @@ const PetScreen: React.FC<PetScreenProps> = ({
 
               <motion.button
                 onClick={handleCloseReward}
-                className="px-8 py-2.5 rounded text-white font-pixel font-bold border-2 transition-opacity hover:opacity-90 custom-cursor"
+                className="px-8 py-2.5 text-white font-pixel font-bold border-2 transition-opacity hover:opacity-90 custom-cursor"
                 style={{
                   backgroundColor: "var(--ws-emerald)",
                   borderColor: "var(--ws-border)",

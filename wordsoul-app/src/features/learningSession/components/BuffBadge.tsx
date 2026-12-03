@@ -70,7 +70,7 @@ const BuffBadge: React.FC<BuffBadgeProps> = ({
       {/* Collapsed pill — always visible */}
       <motion.button
         onClick={() => setExpanded((v) => !v)}
-        className="desk-tool flex items-center gap-2 px-3 py-1 rounded text-xs cursor-pointer"
+        className="desk-tool flex items-center gap-2 px-3 py-1 text-xs cursor-pointer"
         whileHover={{ scale: 1.03 }}
         whileTap={{ scale: 0.97 }}
         style={{ imageRendering: "pixelated", borderColor: colors.border }}
@@ -96,7 +96,7 @@ const BuffBadge: React.FC<BuffBadgeProps> = ({
       <AnimatePresence>
         {expanded && (
           <motion.div
-            className="mt-1.5 w-64 double-ink rounded overflow-hidden"
+            className="mt-1.5 w-64 double-ink overflow-hidden"
             initial={{ opacity: 0, y: -8, scaleY: 0.9 }}
             animate={{ opacity: 1, y: 0, scaleY: 1 }}
             exit={{ opacity: 0, y: -8, scaleY: 0.9 }}
@@ -112,12 +112,12 @@ const BuffBadge: React.FC<BuffBadgeProps> = ({
                 <img
                   src={buffPet.imageUrl}
                   alt={buffPet.name}
-                  className="w-12 h-12 object-contain border rounded bg-[var(--ws-paper)]"
+                  className="w-12 h-12 object-contain border bg-[var(--ws-paper)]"
                   style={{ imageRendering: "pixelated", borderColor: "var(--ws-border-soft)" }}
                 />
               ) : (
                 <div
-                  className="w-12 h-12 border rounded flex items-center justify-center text-xl bg-[var(--ws-paper)]"
+                  className="w-12 h-12 border flex items-center justify-center text-xl bg-[var(--ws-paper)]"
                   style={{ borderColor: "var(--ws-border-soft)", color: colors.accent }}
                 >
                   {buffIcon ?? "✦"}
@@ -132,12 +132,12 @@ const BuffBadge: React.FC<BuffBadgeProps> = ({
                 {/* Type & Rarity badges */}
                 <div className="flex gap-1.5 mt-1 flex-wrap">
                   {type && (
-                    <span className={`text-xs px-2 py-0.5 rounded font-pixel ${typeColor.bg} ${typeColor.text}`}>
+                    <span className={`text-xs px-2 py-0.5 font-pixel ${typeColor.bg} ${typeColor.text}`}>
                       {translatePetType(type)}
                     </span>
                   )}
                   <span
-                    className="text-xs px-2 py-0.5 rounded font-pixel border"
+                    className="text-xs px-2 py-0.5 font-pixel border"
                     style={{
                       borderColor: colors.border,
                       color: colors.accent,
@@ -172,7 +172,7 @@ const BuffBadge: React.FC<BuffBadgeProps> = ({
               <div className="flex flex-wrap gap-1 pt-1">
                 {xpBonus && (
                   <span
-                    className="text-xs border px-2 py-0.5 rounded"
+                    className="text-xs border px-2 py-0.5"
                     style={{
                       borderColor: "var(--ws-brass)",
                       color: "var(--ws-brass)",
@@ -184,7 +184,7 @@ const BuffBadge: React.FC<BuffBadgeProps> = ({
                 )}
                 {catchBonus && (
                   <span
-                    className="text-xs border px-2 py-0.5 rounded"
+                    className="text-xs border px-2 py-0.5"
                     style={{
                       borderColor: "var(--ws-soul)",
                       color: "var(--ws-soul)",
@@ -196,7 +196,7 @@ const BuffBadge: React.FC<BuffBadgeProps> = ({
                 )}
                 {petHintShield && (
                   <span
-                    className="text-xs border px-2 py-0.5 rounded"
+                    className="text-xs border px-2 py-0.5"
                     style={{
                       borderColor: petHintShieldConsumed ? "var(--ws-border-soft)" : "var(--ws-legendary)",
                       color: petHintShieldConsumed ? "var(--ws-ink-muted)" : "var(--ws-legendary)",
@@ -209,7 +209,7 @@ const BuffBadge: React.FC<BuffBadgeProps> = ({
                 )}
                 {petReducePenalty && (
                   <span
-                    className="text-xs border px-2 py-0.5 rounded"
+                    className="text-xs border px-2 py-0.5"
                     style={{
                       borderColor: "var(--ws-border-soft)",
                       color: "var(--ws-ink-muted)",

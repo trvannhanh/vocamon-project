@@ -157,7 +157,7 @@ export default function PvpMatchmaking() {
                     </div>
 
                     <div className="text-center">
-                        <h2 className="font-display-serif text-xl font-bold mb-1" style={{ color: 'var(--ws-ink)' }}>
+                        <h2 className="font-pixel text-xl font-bold mb-1" style={{ color: 'var(--ws-ink)' }}>
                             {t('matchmaking.searching_title')}
                         </h2>
                         <p className="text-xs animate-pulse" style={{ color: 'var(--ws-ink-muted)' }}>
@@ -221,7 +221,7 @@ export default function PvpMatchmaking() {
                     <div className="flex justify-center mb-1">
                         <PixelSwordIcon size={48} className="text-[var(--ws-emerald)] animate-pulse" />
                     </div>
-                    <h2 className="font-display-serif text-2xl font-bold" style={{ color: 'var(--ws-emerald)' }}>
+                    <h2 className="font-pixel text-2xl font-bold" style={{ color: 'var(--ws-emerald)' }}>
                         {t('matchmaking.found_title')}
                     </h2>
                     <p className="font-pixel text-xs animate-pulse" style={{ color: 'var(--ws-ink-muted)' }}>
@@ -258,7 +258,7 @@ export default function PvpMatchmaking() {
                         <div className="flex justify-center mb-1">
                             <PixelClockIcon size={40} className="text-[var(--ws-amber)]" />
                         </div>
-                        <h2 className="font-display-serif text-lg font-bold" style={{ color: 'var(--ws-amber)' }}>
+                        <h2 className="font-pixel text-lg font-bold" style={{ color: 'var(--ws-amber)' }}>
                             {t('matchmaking.timeout_title')}
                         </h2>
                         <p className="text-xs leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
@@ -293,7 +293,7 @@ export default function PvpMatchmaking() {
         <AppendixPageFrame title={t('matchmaking.error_frame_title')} backPath="/pvp">
             <div className="max-w-sm mx-auto py-10 flex flex-col items-center gap-5 text-center font-noto">
                 <div className="double-ink p-6 w-full space-y-3" style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-crimson)' }}>
-                    <h2 className="font-display-serif text-lg font-bold" style={{ color: 'var(--ws-crimson)' }}>
+                    <h2 className="font-pixel text-lg font-bold" style={{ color: 'var(--ws-crimson)' }}>
                         {t('matchmaking.error_title')}
                     </h2>
                     <p className="text-xs leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>

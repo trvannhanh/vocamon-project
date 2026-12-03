@@ -50,7 +50,7 @@ const StarterPicker: React.FC<StarterPickerProps> = ({ onPicked }) => {
   };
 
   return (
-    <div className="min-h-[100dvh] w-screen desk-bg flex flex-col items-center justify-center px-4 py-8 overflow-y-auto">
+    <div className="min-h-[100dvh] w-full desk-bg flex flex-col items-center justify-center px-4 py-8">
       <motion.div
         className="text-center mb-8 max-w-3xl"
         initial={{ opacity: 0, y: -12 }}

@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PixelSwordIcon, PixelTrophyIcon } from '../shared/components/pixel-icons/PixelIcons';
 import { BOOK_CHAPTERS, BookSpread } from '../shared/components/book-shell';
+import { SoulTabs } from '../shared/components/soul-ui/SoulTabs';
 import GymMap from '../features/gymLeader/GymMap';
 import PvpLobby from '../features/battle/PvpLobby';
 import Community from '../features/community/Community';
@@ -54,40 +55,22 @@ const ArenaSpreadPage: React.FC<ArenaSpreadPageProps> = ({ initialRightPane }) =
       mobileLeftTabLabel={t('book.arena_spread.mobile_left')}
       mobileRightTabLabel={rightPane === 'pvp' ? t('book.arena_spread.pvp_title') : t('book.arena_spread.community_tab')}
       rightHeaderAction={
-        <div
-          className="inline-flex border p-0.5 gap-0.5"
-          style={{
-            backgroundColor: 'var(--ws-paper-back)',
-            borderColor: 'var(--ws-border)',
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => switchRightPane('pvp')}
-            className="inline-flex items-center gap-1.5 px-3 py-1 font-pixel text-xs sm:text-sm cursor-pointer transition-colors"
-            style={
-              rightPane === 'pvp'
-                ? { backgroundColor: 'var(--ws-amber)', color: '#14171f', fontWeight: 700 }
-                : { backgroundColor: 'transparent', color: 'var(--ws-ink-muted)' }
-            }
-          >
-            <PixelSwordIcon size={13} />
-            <span>{t('book.arena_spread.pvp_title')}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => switchRightPane('community')}
-            className="inline-flex items-center gap-1.5 px-3 py-1 font-pixel text-xs sm:text-sm cursor-pointer transition-colors"
-            style={
-              rightPane === 'community'
-                ? { backgroundColor: 'var(--ws-amber)', color: '#14171f', fontWeight: 700 }
-                : { backgroundColor: 'transparent', color: 'var(--ws-ink-muted)' }
-            }
-          >
-            <PixelTrophyIcon size={13} />
-            <span>{t('book.arena_spread.community_tab')}</span>
-          </button>
-        </div>
+        <SoulTabs
+          activeTab={rightPane}
+          onChange={(tabId) => switchRightPane(tabId as 'pvp' | 'community')}
+          tabs={[
+            {
+              id: 'pvp',
+              label: t('book.arena_spread.pvp_title'),
+              icon: <PixelSwordIcon size={13} />,
+            },
+            {
+              id: 'community',
+              label: t('book.arena_spread.community_tab'),
+              icon: <PixelTrophyIcon size={13} />,
+            },
+          ]}
+        />
       }
       leftContent={<GymMap />}
       rightContent={rightPane === 'pvp' ? <PvpLobby /> : <Community embedded />}

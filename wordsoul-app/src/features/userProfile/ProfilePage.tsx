@@ -202,7 +202,7 @@ const ProfilePage: React.FC = () => {
             />
           </div>
           <div className="text-center sm:text-left min-w-0 flex-1">
-            <h2 className="font-display-serif text-xl font-bold truncate" style={{ color: 'var(--ws-ink)' }}>
+            <h2 className="font-pixel text-xl font-bold truncate" style={{ color: 'var(--ws-ink)' }}>
               {user.username}
             </h2>
             <p className="font-pixel text-xs mt-0.5" style={{ color: 'var(--ws-amber)' }}>
@@ -251,7 +251,7 @@ const ProfilePage: React.FC = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="ledger-box p-4" style={{ background: 'var(--ws-paper-alt)' }}>
                   <h3
-                    className="font-display-serif text-base font-bold mb-3 border-b pb-1.5"
+                    className="font-pixel text-base font-bold mb-3 border-b pb-1.5"
                     style={{ borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                   >
                     {t('profile_page.account_info_title')}
@@ -276,7 +276,7 @@ const ProfilePage: React.FC = () => {
 
                 <div className="ledger-box p-4" style={{ background: 'var(--ws-paper-alt)' }}>
                   <h3
-                    className="font-display-serif text-base font-bold mb-3 border-b pb-1.5"
+                    className="font-pixel text-base font-bold mb-3 border-b pb-1.5"
                     style={{ borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                   >
                     {t('profile_page.summary_stats_title')}
@@ -427,7 +427,7 @@ const ProfilePage: React.FC = () => {
                     <ThemeRadarChart preferences={progress.themePreferences} />
                   ) : (
                     <div className="ledger-box p-5" style={{ background: 'var(--ws-paper-alt)' }}>
-                      <h3 className="font-display-serif text-base font-bold mb-2" style={{ color: 'var(--ws-ink)' }}>
+                      <h3 className="font-pixel text-base font-bold mb-2" style={{ color: 'var(--ws-ink)' }}>
                         {t('profile_page.radar_empty_title')}
                       </h3>
                       <p className="font-noto text-xs text-center py-4" style={{ color: 'var(--ws-ink-muted)' }}>
@@ -463,7 +463,7 @@ const ProfilePage: React.FC = () => {
               style={{ background: 'var(--ws-paper)', color: 'var(--ws-ink)' }}
             >
               <div className="text-center mb-5 border-b pb-3" style={{ borderColor: 'var(--ws-border-soft)' }}>
-                <h2 className="font-display-serif text-lg font-bold" style={{ color: 'var(--ws-ink)' }}>
+                <h2 className="font-pixel text-lg font-bold" style={{ color: 'var(--ws-ink)' }}>
                   {t('profile_page.modal_title')}
                 </h2>
               </div>

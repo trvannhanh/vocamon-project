@@ -22,10 +22,10 @@ export function RoundResultOverlay({
             className="absolute inset-0 z-50 flex flex-col items-center justify-center p-4"
             style={{ background: 'rgba(10, 12, 18, 0.55)', backdropFilter: 'blur(3px)' }}
         >
-            <div className="double-ink rounded-lg p-6 sm:p-8 flex flex-col items-center gap-3 max-w-sm w-full text-center">
+            <div className="double-ink p-6 sm:p-8 flex flex-col items-center gap-3 max-w-sm w-full text-center">
                 {/* Result banner */}
                 <div
-                    className="font-press text-lg sm:text-xl px-5 py-2 rounded border-2"
+                    className="font-pixel text-lg sm:text-xl px-5 py-2 border-2"
                     style={{
                         color: bannerColor,
                         borderColor: bannerColor,
@@ -37,7 +37,7 @@ export function RoundResultOverlay({
 
                 {/* Damage */}
                 {result.damageDealt > 0 && (
-                    <div className="font-press text-sm" style={{ color: bannerColor }}>
+                    <div className="font-pixel text-sm" style={{ color: bannerColor }}>
                         {t('components.damage_label', { damage: result.damageDealt })}
                         {result.typeEffectivenessText && (
                             <span className="font-pixel text-xs ml-2" style={{ color: 'var(--ws-brass)' }}>
@@ -49,10 +49,10 @@ export function RoundResultOverlay({
 
                 {/* Scores comparison */}
                 <div className="grid grid-cols-2 gap-6 w-full pt-1">
-                    <div className="ledger-box rounded p-2.5">
+                    <div className="ledger-box p-2.5">
                         <div className="font-pixel text-xs mb-1" style={{ color: 'var(--ws-soul)' }}>{t('components.you_upper')}</div>
                         <div
-                            className="font-press text-lg"
+                            className="font-pixel text-lg"
                             style={{ color: result.p1Correct ? 'var(--ws-emerald)' : 'var(--ws-crimson)' }}
                         >
                             {result.p1Score}
@@ -61,12 +61,12 @@ export function RoundResultOverlay({
                             {result.p1AnswerMs}ms
                         </div>
                     </div>
-                    <div className="ledger-box rounded p-2.5">
+                    <div className="ledger-box p-2.5">
                         <div className="font-pixel text-xs mb-1" style={{ color: 'var(--ws-crimson)' }}>
                             {opponentLabel ?? t('components.gym_upper')}
                         </div>
                         <div
-                            className="font-press text-lg"
+                            className="font-pixel text-lg"
                             style={{ color: result.p2Correct ? 'var(--ws-emerald)' : 'var(--ws-crimson)' }}
                         >
                             {result.p2Score}
@@ -79,7 +79,7 @@ export function RoundResultOverlay({
 
                 {/* Correct answer */}
                 <div
-                    className="w-full px-3 py-2 rounded border text-sm"
+                    className="w-full px-3 py-2 border text-sm"
                     style={{
                         borderColor: 'var(--ws-emerald)',
                         backgroundColor: 'var(--ws-paper-alt)',

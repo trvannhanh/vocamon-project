@@ -82,7 +82,6 @@
      ------------------------------------------------------------------------ */
   --font-pixel: "Chakra Petch", "Noto Sans", system-ui, sans-serif;
   --font-bitmap: "Silkscreen", "Chakra Petch", monospace;
-  --font-retro: "Chakra Petch", "JetBrains Mono", monospace;
   --font-sans: "Noto Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }

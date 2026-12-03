@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { fetchVocabularySetDetail, removeVocabFromSet, updateVocabularyInSet, addNewVocabToSet } from "../../../services/vocabularySet";
 import type { VocabularyPreviewDto, UpdateVocabularyInSetDto } from "../../../types/VocabularySetDto";
 import Bar from "./Bar";
+import { PixelCloseIcon, PixelPlusIcon } from "../../../shared/components/pixel-icons/PixelIcons";
 
 interface Vocabulary {
   id: number;
@@ -230,12 +231,10 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
             <button
               type="button"
               onClick={() => setShowAddForm(true)}
-              className="flex items-center gap-1.5 font-pixel text-xs transition-colors"
+              className="flex items-center gap-1.5 font-pixel text-xs font-bold transition-colors cursor-pointer"
               style={{ color: 'var(--ws-soul)' }}
             >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4"/>
-              </svg>
+              <PixelPlusIcon size={13} />
               {t('vocab_list.add_new_trigger')}
             </button>
           ) : (
@@ -373,13 +372,12 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                   type="button"
                   onClick={() => handleRemoveVocab(vocab.id)}
                   disabled={removingId === vocab.id}
-                  className="flex-shrink-0 p-1 disabled:opacity-40 transition-colors"
+                  className="flex-shrink-0 p-1 disabled:opacity-40 transition-colors cursor-pointer"
                   style={{ color: 'var(--ws-crimson)' }}
                   title={t('vocab_list.remove_from_set')}
+                  aria-label={t('vocab_list.remove_from_set')}
                 >
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/>
-                  </svg>
+                  <PixelCloseIcon size={13} />
                 </button>
               )}
             </div>
@@ -433,8 +431,8 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                       type="button"
                       onClick={() => handleSaveEdit(vocab.id)}
                       disabled={editSaving}
-                      className="px-3 py-1 border font-pixel text-xs font-bold disabled:opacity-50"
-                      style={{ background: 'var(--ws-amber)', borderColor: 'var(--ws-border)', color: '#ffffff' }}
+                      className="px-3 py-1 border-2 font-pixel text-xs font-bold disabled:opacity-50 cursor-pointer"
+                      style={{ background: 'var(--ws-amber)', borderColor: 'var(--ws-border)', color: 'var(--ws-amber-ink)' }}
                     >
                       {editSaving ? t('vocab_list.saving_short') : t('set_detail.save')}
                     </button>

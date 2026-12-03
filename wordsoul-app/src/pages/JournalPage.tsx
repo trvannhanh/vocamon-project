@@ -17,6 +17,7 @@ import StruggleWordsBox from '../shared/components/UserDashboard/StruggleWordsBo
 import QuestList from '../shared/components/DailyQuest/QuestList';
 import AchievementGrid from '../shared/components/Achievement/AchievementGrid';
 import { SoulButton } from '../shared/components/soul-ui/SoulButton';
+import { SoulTabs } from '../shared/components/soul-ui/SoulTabs';
 
 const JournalPage: React.FC = () => {
   const { t } = useTranslation(['dashboard', 'common']);
@@ -97,26 +98,22 @@ const JournalPage: React.FC = () => {
           : t('dashboard:struggle.subtitle')
       }
       rightHeaderAction={
-        <div className="flex items-center gap-1.5">
-          <SoulButton
-            type="button"
-            size="sm"
-            variant={rightPane === 'log' ? 'amber' : 'ghost'}
-            onClick={() => setRightPane('log')}
-          >
-            <PixelBookIcon size={13} className="mr-1" />
-            {t('dashboard:journal_spread.tab_notes')}
-          </SoulButton>
-          <SoulButton
-            type="button"
-            size="sm"
-            variant={rightPane === 'achievements' ? 'amber' : 'ghost'}
-            onClick={() => setRightPane('achievements')}
-          >
-            <PixelTrophyIcon size={13} className="mr-1" />
-            {t('dashboard:journal_spread.tab_achievements')}
-          </SoulButton>
-        </div>
+        <SoulTabs
+          activeTab={rightPane}
+          onChange={(tabId) => setRightPane(tabId as 'log' | 'achievements')}
+          tabs={[
+            {
+              id: 'log',
+              label: t('dashboard:journal_spread.tab_notes'),
+              icon: <PixelBookIcon size={13} />,
+            },
+            {
+              id: 'achievements',
+              label: t('dashboard:journal_spread.tab_achievements'),
+              icon: <PixelTrophyIcon size={13} />,
+            },
+          ]}
+        />
       }
       leftContent={
         loading && !dashboard ? (

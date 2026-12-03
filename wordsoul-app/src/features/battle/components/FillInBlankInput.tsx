@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SoulButton } from '../../../shared/components/soul-ui/SoulButton';
 
 export function FillInBlankInput({
     disabled, onSubmit,
@@ -31,25 +32,17 @@ export function FillInBlankInput({
                 disabled={disabled}
                 placeholder={t('components.fib_placeholder')}
                 autoFocus
-                className="flex-1 px-4 py-2.5 rounded border-2 font-pixel text-sm focus:outline-none disabled:opacity-40 transition-colors"
-                style={{
-                    backgroundColor: 'var(--ws-paper-alt)',
-                    borderColor: 'var(--ws-border)',
-                    color: 'var(--ws-ink)',
-                }}
+                className="flex-1 pixel-frame-sunken px-4 py-2.5 font-pixel text-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--ws-focus-ring)] disabled:opacity-40 transition-colors"
             />
-            <button
+            <SoulButton
+                type="button"
+                variant="amber"
+                size="sm"
                 onClick={submit}
                 disabled={disabled || !val.trim()}
-                className="px-5 py-2.5 rounded border-2 font-press text-xs hover:opacity-90 active:scale-95 disabled:opacity-40 transition-all cursor-pointer"
-                style={{
-                    backgroundColor: 'var(--ws-amber)',
-                    borderColor: 'var(--ws-border)',
-                    color: 'var(--ws-amber-ink)',
-                }}
             >
                 {t('components.fib_submit')}
-            </button>
+            </SoulButton>
         </div>
     );
 }

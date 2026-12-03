@@ -400,7 +400,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
         <AnimatePresence>
           {showFeedback && (
             <motion.div
-              className="absolute top-2 left-1/2 -translate-x-1/2 z-10 pointer-events-none font-pixel text-sm font-bold px-4 py-1 rounded-full border-2 text-center max-w-sm"
+              className="absolute top-2 left-1/2 -translate-x-1/2 z-10 pointer-events-none font-pixel text-sm font-bold px-4 py-1 border-2 text-center max-w-sm shadow-[2px_2px_0_0_var(--ws-shadow)]"
               style={{
                 backgroundColor: "var(--ws-paper)",
                 borderColor: answerFeedback === "correct"
@@ -449,7 +449,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
           {comboCount >= 2 && showFeedback && answerFeedback === "correct" && (
             <motion.div
               key={comboCount}
-              className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 font-pixel font-bold px-3 py-1 rounded-full text-xs pointer-events-none border"
+              className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 font-pixel font-bold px-3 py-1 text-xs pointer-events-none border-2"
               style={{
                 backgroundColor: "var(--ws-paper-alt)",
                 borderColor: "var(--ws-brass)",
@@ -473,7 +473,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
               return (
                 <motion.button
                   onClick={() => handleSubmitAnswer("viewed")}
-                  className="w-3/4 h-2/4 border-2 rounded-lg font-pixel font-bold text-lg custom-cursor disabled:opacity-50 transition-opacity text-white shadow-md"
+                  className="w-3/4 h-2/4 pixel-btn-base border-2 font-pixel font-bold text-lg custom-cursor disabled:opacity-50 text-white shadow-[3px_3px_0_0_var(--ws-shadow)]"
                   style={{
                     backgroundColor: "var(--ws-emerald)",
                     borderColor: "var(--ws-border)",
@@ -495,7 +495,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                         initial={{ opacity: 0, y: -8 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0 }}
-                        className="ledger-box font-noto text-sm px-4 py-2 rounded text-center w-full border"
+                        className="ledger-box font-noto text-sm px-4 py-2 text-center w-full border-2"
                         style={{
                           borderColor: "var(--ws-brass)",
                           color: "var(--ws-brass)",
@@ -509,12 +509,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                     ref={inputRef}
                     type="text"
                     value={userAnswer}
-                    className="p-3 rounded w-full text-xl font-pixel text-center border-2 focus:outline-none transition-colors"
-                    style={{
-                      backgroundColor: "var(--ws-paper)",
-                      borderColor: "var(--ws-border)",
-                      color: "var(--ws-ink)",
-                    }}
+                    className="pixel-frame-sunken p-3 w-full text-xl font-pixel text-center focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--ws-focus-ring)] transition-colors"
                     autoFocus
                     onChange={(e) => setUserAnswer(e.target.value)}
                     onKeyDown={(e) => {
@@ -528,7 +523,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                   <motion.button
                     onClick={() => userAnswer.trim() && handleSubmitAnswer(userAnswer)}
                     disabled={isAnswerLocked || !userAnswer.trim()}
-                    className="w-full py-2.5 border-2 rounded font-pixel font-bold text-sm text-white disabled:opacity-40 transition-opacity custom-cursor"
+                    className="pixel-btn-base w-full py-2.5 border-2 font-pixel font-bold text-sm text-white disabled:opacity-40 custom-cursor"
                     style={{
                       backgroundColor: "var(--ws-emerald)",
                       borderColor: "var(--ws-border)",
@@ -568,9 +563,9 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                       <motion.button
                         key={opt}
                         onClick={() => !isEliminated && handleSubmitAnswer(opt)}
-                        className={`p-3.5 sm:p-4 rounded font-pixel text-lg sm:text-xl text-center transition-colors custom-cursor border-2 ${isEliminated
+                        className={`p-3.5 sm:p-4 font-pixel text-lg sm:text-xl text-center transition-colors custom-cursor border-2 ${isEliminated
                           ? "opacity-40 cursor-not-allowed"
-                          : "hover:border-[var(--ws-soul)] hover:bg-[var(--ws-soul-soft)] disabled:opacity-50"
+                          : "shadow-[2px_2px_0_0_var(--ws-shadow)] hover:border-[var(--ws-soul)] hover:bg-[var(--ws-soul-soft)] disabled:opacity-50"
                           }`}
                         style={{
                           backgroundColor: isEliminated ? "var(--ws-paper-back)" : "var(--ws-paper-alt)",
@@ -595,25 +590,14 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
               return (
                 <div className="flex flex-col items-center gap-2 sm:gap-2.5 w-full max-w-md px-2">
                   {/* Audio player */}
-                  <div className="w-full ledger-box rounded p-2.5 sm:p-3">
+                  <div className="w-full ledger-box p-2.5 sm:p-3">
                     <div className="flex flex-wrap items-center justify-center gap-2">
                       <motion.button
                         onClick={handlePlayAudio}
                         disabled={isPlaying || isAnswerLocked || isAudioUnavailable}
-                        className="px-4 py-1.5 rounded-full font-pixel font-bold text-xs sm:text-sm border-2 disabled:opacity-45 disabled:cursor-not-allowed transition-all"
-                        style={
-                          isPlaying
-                            ? {
-                                backgroundColor: "var(--ws-crimson)",
-                                borderColor: "var(--ws-border)",
-                                color: "#ffffff",
-                              }
-                            : {
-                                backgroundColor: "var(--ws-soul)",
-                                borderColor: "var(--ws-border)",
-                                color: "var(--ws-text-on-soul)",
-                              }
-                        }
+                        className={`pixel-btn-base !min-h-[38px] !py-1.5 !px-4 !text-xs sm:!text-sm ${
+                          isPlaying ? "pixel-btn-danger" : "pixel-btn-soul"
+                        }`}
                         whileHover={!isAudioUnavailable ? { scale: 1.04 } : {}}
                         whileTap={!isAudioUnavailable ? { scale: 0.96 } : {}}
                       >
@@ -625,7 +609,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                           type="button"
                           onClick={() => onToggleListeningMode(true)}
                           disabled={isTogglingListeningMode}
-                          className="px-3 py-1.5 rounded-full font-pixel font-bold text-xs border transition-opacity hover:opacity-85 disabled:opacity-40 cursor-pointer"
+                          className="desk-tool px-3 py-1.5 font-pixel font-bold text-xs disabled:opacity-40 cursor-pointer"
                           style={
                             isAudioUnavailable
                               ? {
@@ -648,11 +632,14 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                     {audioDuration > 0 && (
                       <div className="space-y-1 mt-2">
                         <div
-                          className="w-full rounded-full h-1.5 overflow-hidden"
-                          style={{ backgroundColor: "var(--ws-paper-back)" }}
+                          className="w-full h-2 border overflow-hidden"
+                          style={{
+                            backgroundColor: "var(--ws-paper-back)",
+                            borderColor: "var(--ws-border-soft)",
+                          }}
                         >
                           <motion.div
-                            className="h-1.5 rounded-full"
+                            className="h-full"
                             style={{ backgroundColor: "var(--ws-soul)" }}
                             animate={{ width: `${audioProgress}%` }}
                             transition={{ duration: 0.1 }}
@@ -693,7 +680,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                         initial={{ opacity: 0, y: -8 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0 }}
-                        className="ledger-box font-pixel text-sm px-4 py-2 rounded tracking-widest border w-full text-center"
+                        className="ledger-box font-pixel text-sm px-4 py-2 tracking-widest border-2 w-full text-center"
                         style={{
                           borderColor: "var(--ws-brass)",
                           color: "var(--ws-brass)",
@@ -709,12 +696,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                     type="text"
                     value={userAnswer}
                     placeholder={t("answer.type_heard_placeholder")}
-                    className="p-2.5 sm:p-3 rounded w-full font-pixel text-center text-lg border-2 focus:outline-none transition-colors disabled:opacity-50"
-                    style={{
-                      backgroundColor: "var(--ws-paper)",
-                      borderColor: "var(--ws-border)",
-                      color: "var(--ws-ink)",
-                    }}
+                    className="pixel-frame-sunken p-2.5 sm:p-3 w-full font-pixel text-center text-lg focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--ws-focus-ring)] transition-colors disabled:opacity-50"
                     autoFocus
                     disabled={isAnswerLocked}
                     onChange={(e) => setUserAnswer(e.target.value)}
@@ -727,12 +709,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                   <motion.button
                     onClick={() => userAnswer.trim() && handleSubmitAnswer(userAnswer)}
                     disabled={isAnswerLocked || !userAnswer.trim()}
-                    className="w-full py-2 sm:py-2.5 border-2 rounded font-pixel font-bold text-sm disabled:opacity-40 transition-opacity custom-cursor"
-                    style={{
-                      backgroundColor: "var(--ws-soul)",
-                      borderColor: "var(--ws-border)",
-                      color: "var(--ws-text-on-soul)",
-                    }}
+                    className="pixel-btn-base pixel-btn-soul w-full !py-2 sm:!py-2.5 !text-sm"
                     whileHover={{ scale: 1.01 }}
                     whileTap={{ scale: 0.98 }}
                   >
@@ -751,10 +728,10 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
 
               return (
                 <div className="flex flex-col items-center gap-2.5 w-full max-w-md px-2">
-                  <div className="w-full ledger-box rounded p-3 flex flex-col items-center gap-2.5">
+                  <div className="w-full ledger-box p-3 flex flex-col items-center gap-2.5">
                     {speakingScore !== null && (
                       <span
-                        className="px-3 py-0.5 rounded-full border font-pixel text-xs font-bold"
+                        className="px-3 py-0.5 border-2 font-pixel text-xs font-bold"
                         style={{
                           borderColor: "var(--ws-brass)",
                           color: "var(--ws-brass)",
@@ -776,20 +753,9 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                           void recorder.startRecording();
                         }
                       }}
-                      className="px-6 py-2.5 rounded-full font-pixel font-bold text-sm border-2 disabled:opacity-45 disabled:cursor-not-allowed transition-all cursor-pointer"
-                      style={
-                        isRecording
-                          ? {
-                              backgroundColor: "var(--ws-crimson)",
-                              borderColor: "var(--ws-border)",
-                              color: "#ffffff",
-                            }
-                          : {
-                              backgroundColor: "var(--ws-soul)",
-                              borderColor: "var(--ws-border)",
-                              color: "var(--ws-text-on-soul)",
-                            }
-                      }
+                      className={`pixel-btn-base !px-6 !py-2.5 !text-sm ${
+                        isRecording ? "pixel-btn-danger" : "pixel-btn-soul"
+                      }`}
                       whileHover={!isSpeakingBusy ? { scale: 1.03 } : {}}
                       whileTap={!isSpeakingBusy ? { scale: 0.97 } : {}}
                     >
@@ -818,7 +784,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                       type="button"
                       onClick={() => onToggleSpeakingMode(true)}
                       disabled={isTogglingSpeakingMode || isAssessingSpeaking}
-                      className="px-3 py-1.5 rounded-full font-pixel font-bold text-xs border transition-opacity hover:opacity-85 disabled:opacity-40 cursor-pointer"
+                      className="desk-tool px-3 py-1.5 font-pixel font-bold text-xs disabled:opacity-40 cursor-pointer"
                       style={
                         hasMicIssue
                           ? {
@@ -859,7 +825,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
           <button
             onClick={handleUseHint}
             disabled={usedHint || isConsumingHint || !effectiveHintAvailable || isAnswerLocked}
-            className="flex items-center gap-2 px-3 py-1 rounded-full font-pixel text-xs font-bold transition-opacity border custom-cursor disabled:opacity-45 disabled:cursor-not-allowed"
+            className="desk-tool flex items-center gap-2 px-3 py-1 font-pixel text-xs font-bold custom-cursor disabled:opacity-45 disabled:cursor-not-allowed"
             style={{
               backgroundColor: "var(--ws-paper)",
               borderColor: !effectiveHintAvailable
@@ -876,9 +842,10 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
           >
             <span>{t("answer.hint_btn")}</span>
             <span
-              className="px-2 py-0.5 rounded-full text-xs"
+              className="px-2 py-0.5 font-bitmap text-[10px] border"
               style={{
                 backgroundColor: "var(--ws-paper-back)",
+                borderColor: "var(--ws-border-soft)",
                 color: "var(--ws-ink)",
               }}
             >

@@ -68,7 +68,7 @@ export default function PronunciationPetSelect() {
           <div className="flex justify-center mb-1.5">
             <PixelMicIcon size={32} style={{ color: 'var(--ws-soul)' }} />
           </div>
-          <h2 className="font-display-serif text-lg font-bold" style={{ color: 'var(--ws-ink)' }}>
+          <h2 className="font-pixel text-lg font-bold" style={{ color: 'var(--ws-ink)' }}>
             {t('pronunciation.room_title')}
           </h2>
           <p className="text-xs mt-1" style={{ color: 'var(--ws-ink-muted)' }}>
@@ -114,7 +114,7 @@ export default function PronunciationPetSelect() {
                       <PixelCreatureIcon size={22} style={{ color: 'var(--ws-ink-muted)' }} />
                     </div>
                   )}
-                  <span className="font-display-serif text-sm font-bold text-center leading-tight" style={{ color: 'var(--ws-ink)' }}>
+                  <span className="font-pixel text-sm font-bold text-center leading-tight" style={{ color: 'var(--ws-ink)' }}>
                     {pet.petName}
                   </span>
                   <span className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>{t('pronunciation.pet_level', { level: pet.level })}</span>

@@ -78,7 +78,7 @@ export default function GymMap() {
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div>
             <h2
-              className="font-display-serif text-base font-bold leading-tight"
+              className="font-pixel text-base font-bold leading-tight"
               style={{ color: 'var(--ws-ink)' }}
             >
               {t('map.banner_title')}
@@ -221,7 +221,7 @@ export default function GymMap() {
                   )}
                 </div>
                 <div className="min-w-0">
-                  <p className="font-display-serif text-sm font-bold truncate" style={{ color: 'var(--ws-ink)' }}>
+                  <p className="font-pixel text-sm font-bold truncate" style={{ color: 'var(--ws-ink)' }}>
                     {gym.name}
                   </p>
                   <p className="font-noto text-xs truncate" style={{ color: 'var(--ws-ink-muted)' }}>

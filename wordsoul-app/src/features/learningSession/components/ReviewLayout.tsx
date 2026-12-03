@@ -182,7 +182,7 @@ const EatBurst: React.FC<{ active: boolean }> = ({ active }) => (
                 return (
                     <motion.div
                         key={i}
-                        className="absolute w-2 h-2 rounded-full bg-pink-400 pointer-events-none z-30"
+                        className="absolute w-2 h-2 bg-pink-400 pointer-events-none z-30"
                         style={{ top: "50%", left: "50%", marginTop: -4, marginLeft: -4 }}
                         initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
                         animate={{ x: Math.cos(rad) * 36, y: Math.sin(rad) * 36, opacity: 0, scale: 0.15 }}
@@ -210,7 +210,7 @@ const PetMoodPill: React.FC<{ mood: PetMood }> = ({ mood }) => {
     const label = t(`review.mood.${mood}`);
     return (
         <div
-            className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border font-pixel"
+            className="flex items-center gap-1.5 px-2.5 py-0.5 border-2 font-pixel"
             style={{
                 fontSize: "10px",
                 backgroundColor: "var(--ws-paper)",
@@ -219,7 +219,7 @@ const PetMoodPill: React.FC<{ mood: PetMood }> = ({ mood }) => {
             }}
         >
             <motion.div
-                className="w-1.5 h-1.5 rounded-full"
+                className="w-1.5 h-1.5"
                 style={{ backgroundColor: accent }}
                 animate={{ scale: [1, 1.5, 1] }}
                 transition={{ duration: 1, repeat: Infinity }}
@@ -504,7 +504,7 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
                         {streak >= 2 && (
                             <motion.div
                                 key={streak}
-                                className="font-pixel font-bold px-2.5 py-0.5 rounded-full border"
+                                className="font-pixel font-bold px-2.5 py-0.5 border-2"
                                 style={{
                                     fontSize: "10px",
                                     backgroundColor: "var(--ws-paper)",
@@ -534,7 +534,7 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
 
                     {userPet ? (
                         <div
-                            className="relative rounded-lg border-2 transition-colors duration-400 p-2 sm:p-4"
+                            className="relative border-2 transition-colors duration-400 p-2 sm:p-4 pixel-frame-sunken"
                             style={{
                                 backgroundColor: "var(--ws-paper)",
                                 borderColor: moodAccent[petMood],
@@ -548,7 +548,7 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
                                     [...Array(5)].map((_, i) => (
                                         <motion.div
                                             key={i}
-                                            className="absolute w-1.5 h-1.5 rounded-full pointer-events-none"
+                                            className="absolute w-1.5 h-1.5 pointer-events-none"
                                             style={{ top: "50%", left: "50%", backgroundColor: "var(--ws-amber)" }}
                                             initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
                                             animate={{
@@ -572,7 +572,7 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
                         </div>
                     ) : (
                         <div
-                            className="w-24 h-24 sm:w-36 sm:h-36 rounded-lg border-2 flex items-center justify-center"
+                            className="w-24 h-24 sm:w-36 sm:h-36 border-2 flex items-center justify-center"
                             style={{
                                 backgroundColor: "var(--ws-paper)",
                                 borderColor: "var(--ws-border-soft)",
@@ -599,7 +599,7 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
                             {/* Mobile: streak badge */}
                             {streak >= 2 && (
                                 <span
-                                    className="font-pixel font-bold px-2 py-0.5 rounded-full border sm:hidden"
+                                    className="font-pixel font-bold px-2 py-0.5 border-2 sm:hidden"
                                     style={{
                                         fontSize: "10px",
                                         backgroundColor: "var(--ws-paper)",
@@ -617,7 +617,7 @@ const ReviewLayout = forwardRef<ReviewLayoutHandle, ReviewLayoutProps>(({
                     <AnimatePresence mode="wait">
                         <motion.div
                             key={reactionText}
-                            className="font-pixel text-xs sm:text-sm px-3 py-1 rounded-full border text-center w-fit max-w-full"
+                            className="font-pixel text-xs sm:text-sm px-3 py-1 border-2 text-center w-fit max-w-full"
                             style={{
                                 backgroundColor: "var(--ws-paper)",
                                 borderColor: moodAccent[petMood],

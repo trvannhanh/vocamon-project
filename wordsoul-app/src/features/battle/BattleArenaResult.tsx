@@ -30,11 +30,11 @@ export default function BattleArenaResult() {
     if (!result) {
         return (
             <div className="min-h-screen desk-bg flex items-center justify-center p-4 font-pixel">
-                <div className="double-ink rounded-lg p-7 text-center max-w-sm w-full space-y-4">
+                <div className="double-ink p-7 text-center max-w-sm w-full space-y-4">
                     <p style={{ color: 'var(--ws-ink)' }}>{t('result.arena_no_result')}</p>
                     <button
                         onClick={() => navigate('/gym')}
-                        className="desk-tool px-4 py-2 rounded font-pixel text-xs font-bold cursor-pointer"
+                        className="desk-tool px-4 py-2 font-pixel text-xs font-bold cursor-pointer"
                     >
                         {t('result.back_to_gym')}
                     </button>
@@ -65,9 +65,9 @@ export default function BattleArenaResult() {
 
     return (
         <div className="min-h-screen desk-bg flex flex-col items-center justify-center py-8 px-4">
-            <div className="double-ink w-full max-w-md rounded-lg p-7 sm:p-8 text-center">
+            <div className="double-ink w-full max-w-md p-7 sm:p-8 text-center">
                 {/* Title */}
-                <h1 className="font-press text-2xl sm:text-3xl mb-2" style={{ color: accentColor }}>
+                <h1 className="font-pixel text-2xl sm:text-3xl mb-2" style={{ color: accentColor }}>
                     {p1Won ? t('result.victory') : t('result.failed_short')}
                 </h1>
                 <p className="font-noto text-sm mb-7" style={{ color: 'var(--ws-ink-muted)' }}>
@@ -77,36 +77,36 @@ export default function BattleArenaResult() {
                 </p>
 
                 {/* Score vs Score */}
-                <div className="ledger-box rounded p-4 flex items-center justify-center gap-6 mb-6">
+                <div className="ledger-box p-4 flex items-center justify-center gap-6 mb-6">
                     <div className="text-right">
                         <div className="font-pixel text-xs mb-1" style={{ color: 'var(--ws-soul)' }}>{t('common.you')}</div>
-                        <div className="font-press text-xl" style={{ color: 'var(--ws-soul)' }}>{p1TotalScore}</div>
+                        <div className="font-pixel text-xl" style={{ color: 'var(--ws-soul)' }}>{p1TotalScore}</div>
                     </div>
                     <div className="font-pixel text-base" style={{ color: 'var(--ws-ink-muted)' }}>VS</div>
                     <div className="text-left">
                         <div className="font-pixel text-xs mb-1" style={{ color: 'var(--ws-crimson)' }}>{t('common.gym_side')}</div>
-                        <div className="font-press text-xl" style={{ color: 'var(--ws-crimson)' }}>{p2TotalScore}</div>
+                        <div className="font-pixel text-xl" style={{ color: 'var(--ws-crimson)' }}>{p2TotalScore}</div>
                     </div>
                 </div>
 
                 {/* Stats */}
                 <div className="grid grid-cols-2 gap-3 mb-6">
-                    <div className="ledger-box rounded p-3">
+                    <div className="ledger-box p-3">
                         <p className="font-pixel text-xs mb-1" style={{ color: 'var(--ws-ink-muted)' }}>{t('result.accuracy')}</p>
-                        <p className="font-press text-sm" style={{ color: 'var(--ws-ink)' }}>
+                        <p className="font-pixel text-sm" style={{ color: 'var(--ws-ink)' }}>
                             {totalRounds > 0 ? Math.round((p1CorrectCount / totalRounds) * 100) : 0}%
                         </p>
                     </div>
-                    <div className="ledger-box rounded p-3">
+                    <div className="ledger-box p-3">
                         <p className="font-pixel text-xs mb-1" style={{ color: 'var(--ws-ink-muted)' }}>{t('result.correct_answers')}</p>
-                        <p className="font-press text-sm" style={{ color: 'var(--ws-ink)' }}>
+                        <p className="font-pixel text-sm" style={{ color: 'var(--ws-ink)' }}>
                             {p1CorrectCount}/{totalRounds}
                         </p>
                     </div>
                 </div>
 
                 {p1Won && bestStarRating && (
-                    <div className="ledger-box mb-5 rounded border p-4" style={{ borderColor: 'var(--ws-brass)' }}>
+                    <div className="ledger-box mb-5 border p-4" style={{ borderColor: 'var(--ws-brass)' }}>
                         <div className="mb-2 text-2xl tracking-widest" style={{ color: 'var(--ws-brass)' }} aria-label={t('result.star_aria', { stars: bestStarRating })}>
                             {'★'.repeat(bestStarRating)}{'☆'.repeat(3 - bestStarRating)}
                         </div>
@@ -123,7 +123,7 @@ export default function BattleArenaResult() {
                 )}
 
                 {unlockedRooms.length > 0 && (
-                    <div className="ledger-box mb-5 rounded border p-4 text-left" style={{ borderColor: 'var(--ws-emerald)' }}>
+                    <div className="ledger-box mb-5 border p-4 text-left" style={{ borderColor: 'var(--ws-emerald)' }}>
                         <p className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-emerald)' }}>
                             {t('result.unlocked_rooms')}
                         </p>
@@ -137,12 +137,12 @@ export default function BattleArenaResult() {
 
                 {/* Rewards */}
                 {(xpEarned > 0 || badgeEarned) && (
-                    <div className="ledger-box mb-6 p-4 rounded border text-left" style={{ borderColor: 'var(--ws-brass)' }}>
+                    <div className="ledger-box mb-6 p-4 border text-left" style={{ borderColor: 'var(--ws-brass)' }}>
                         <h3 className="font-pixel text-xs font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--ws-brass)' }}>
                             {t('result.rewards_title')}
                         </h3>
                         {xpEarned > 0 && (
-                            <div className="font-press text-sm" style={{ color: 'var(--ws-brass)' }}>
+                            <div className="font-pixel text-sm" style={{ color: 'var(--ws-brass)' }}>
                                 +{xpEarned} XP
                             </div>
                         )}
@@ -152,7 +152,7 @@ export default function BattleArenaResult() {
                                     <img src={badgeImageUrl} alt={t('result.badge_alt')} className="w-10 h-10 pixel-art" />
                                 ) : (
                                     <div
-                                        className="w-10 h-10 rounded-full border flex items-center justify-center text-lg"
+                                        className="w-10 h-10 border flex items-center justify-center text-lg"
                                         style={{ backgroundColor: 'var(--ws-paper)', borderColor: 'var(--ws-brass)' }}
                                     >
                                         🏅
@@ -171,7 +171,7 @@ export default function BattleArenaResult() {
                 <div className="flex flex-col gap-3">
                     <button
                         onClick={() => navigate('/gym')}
-                        className="w-full py-3.5 rounded border-2 font-press text-xs transition-opacity hover:opacity-90 cursor-pointer"
+                        className="w-full py-3.5 border-2 font-pixel text-xs transition-opacity hover:opacity-90 cursor-pointer"
                         style={
                             p1Won
                                 ? {
@@ -192,7 +192,7 @@ export default function BattleArenaResult() {
                         <button
                             onClick={() => navigate('/gym')}
                             disabled={retrySeconds > 0}
-                            className="desk-tool w-full py-3 rounded font-pixel text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                            className="desk-tool w-full py-3 font-pixel text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                         >
                             {retrySeconds > 0 ? t('result.retry_countdown', { seconds: retrySeconds }) : t('result.retry_team_btn')}
                         </button>

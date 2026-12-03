@@ -51,14 +51,14 @@ const MilestoneOverlay: React.FC<MilestoneOverlayProps> = ({
                 transition={{ duration: 0.3 }}
             >
                 <motion.div
-                    className="double-ink rounded-lg px-8 py-7 flex flex-col items-center text-center max-w-xs w-full shadow-2xl"
+                    className="double-ink px-8 py-7 flex flex-col items-center text-center max-w-xs w-full shadow-2xl"
                     initial={{ scale: 0.5, y: 40, opacity: 0 }}
                     animate={{ scale: 1, y: 0, opacity: 1 }}
                     exit={{ scale: 0.8, y: -20, opacity: 0 }}
                     transition={{ type: "spring", stiffness: 260, damping: 22 }}
                 >
                     <span
-                        className="font-pixel text-xs uppercase tracking-widest px-2.5 py-0.5 rounded border mb-2"
+                        className="font-pixel text-xs uppercase tracking-widest px-2.5 py-0.5 border mb-2"
                         style={{
                             borderColor: config.accentColor,
                             color: config.accentColor,
@@ -70,7 +70,7 @@ const MilestoneOverlay: React.FC<MilestoneOverlayProps> = ({
 
                     {/* Milestone badge */}
                     <motion.div
-                        className="font-press text-3xl font-bold mb-2"
+                        className="font-pixel text-3xl font-bold mb-2"
                         style={{ color: config.accentColor }}
                         initial={{ scale: 0 }}
                         animate={{ scale: [0, 1.25, 1] }}
@@ -124,11 +124,11 @@ const MilestoneOverlay: React.FC<MilestoneOverlayProps> = ({
 
                     {/* Auto-close progress bar */}
                     <div
-                        className="w-full rounded-full h-1.5 mt-5 overflow-hidden border"
+                        className="w-full h-1.5 mt-5 overflow-hidden border"
                         style={{ backgroundColor: "var(--ws-paper-back)", borderColor: "var(--ws-border-soft)" }}
                     >
                         <motion.div
-                            className="h-full rounded-full"
+                            className="h-full"
                             style={{ backgroundColor: config.accentColor }}
                             initial={{ width: "100%" }}
                             animate={{ width: "0%" }}

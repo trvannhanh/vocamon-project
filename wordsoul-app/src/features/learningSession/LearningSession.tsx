@@ -16,6 +16,8 @@ import type { PetDto } from "../../types/PetDto";
 import LoadingScreen from "./components/LoadingScreen";
 import { useAuth } from "../../hooks/Auth/useAuth";
 import { fetchPetById } from "../../services/pet";
+import { PixelSpeakerIcon } from "../../shared/components/pixel-icons/PixelIcons";
+import { SoulButton } from "../../shared/components/soul-ui/SoulButton";
 
 const MILESTONE_PERCENTAGES = [25, 50, 75] as const;
 
@@ -314,7 +316,7 @@ const LearningSession: React.FC = () => {
   }
 
   return (
-    <div className="h-screen w-screen desk-bg flex flex-col items-center justify-center p-2 sm:p-4 relative overflow-hidden">
+    <div className="h-[100dvh] w-full desk-bg flex flex-col items-center justify-center p-2 sm:p-4 relative overflow-hidden">
 
       {/* ── Buff Badge ── */}
       {(buffName || buffPet) && (
@@ -332,7 +334,7 @@ const LearningSession: React.FC = () => {
       )}
 
       {/* ── Main Grimoire Slate Container ── */}
-      <div className="double-ink w-full max-w-[1680px] h-full rounded-lg flex flex-col overflow-hidden relative">
+      <div className="double-ink w-full max-w-[1680px] h-full flex flex-col overflow-hidden relative">
         {/* Top Session Utility Strip */}
         <div
           className="flex items-center justify-between px-3 sm:px-4 py-2 border-b-2"
@@ -344,7 +346,7 @@ const LearningSession: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="desk-tool px-3 py-1 rounded font-pixel text-sm font-bold cursor-pointer"
+            className="desk-tool px-3 py-1 font-pixel text-sm font-bold cursor-pointer"
           >
             {t("session.exit")}
           </button>
@@ -373,7 +375,7 @@ const LearningSession: React.FC = () => {
               className="flex-1 border-b-2 p-3 sm:p-4 min-h-0"
               style={{ borderColor: "var(--ws-border-soft)" }}
             >
-              <div className="h-full ledger-box rounded flex items-center justify-center">
+              <div className="h-full ledger-box flex items-center justify-center">
                 <GameScreen
                   question={currentQuestion}
                   loading={loading}
@@ -385,7 +387,7 @@ const LearningSession: React.FC = () => {
 
             <div className="flex-1 p-3 sm:p-4 min-h-0">
               <div
-                className="h-full rounded border overflow-hidden"
+                className="h-full border-2 overflow-hidden"
                 style={{
                   backgroundColor: "var(--ws-paper)",
                   borderColor: "var(--ws-border-soft)",
@@ -493,7 +495,7 @@ const LearningSession: React.FC = () => {
             transition={{ duration: 0.25 }}
           >
             <motion.div
-              className="double-ink p-6 sm:p-8 rounded-lg font-pixel text-center w-full max-w-lg"
+              className="double-ink p-6 sm:p-8 font-pixel text-center w-full max-w-lg"
               initial={{ scale: 0.85, y: 40 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.85, y: 40 }}
@@ -506,7 +508,7 @@ const LearningSession: React.FC = () => {
                 </h2>
                 {answeredQuestion.cefrLevel && (
                   <span
-                    className="text-xs border px-2 py-0.5 rounded font-pixel font-bold uppercase"
+                    className="text-xs border-2 px-2 py-0.5 font-bitmap font-bold uppercase"
                     style={{
                       backgroundColor: "var(--ws-soul-soft)",
                       borderColor: "var(--ws-soul)",
@@ -517,25 +519,19 @@ const LearningSession: React.FC = () => {
                   </span>
                 )}
                 <button
+                  type="button"
                   onClick={() => playWordAudio(answeredQuestion.word ?? "", answeredQuestion.pronunciationUrl)}
                   disabled={isPlayingWordAudio}
-                  className="disabled:opacity-50 transition-opacity p-1.5 rounded border hover:opacity-80 cursor-pointer"
-                  style={{
-                    color: "var(--ws-brass)",
-                    borderColor: "var(--ws-border-soft)",
-                    backgroundColor: "var(--ws-paper-alt)",
-                  }}
+                  className="desk-tool disabled:opacity-50 p-1.5 cursor-pointer"
+                  style={{ color: "var(--ws-brass)" }}
                   title={t("session.play_word_title")}
+                  aria-label={t("session.play_word_title")}
                 >
-                  {isPlayingWordAudio ? (
-                    <svg className="w-5 h-5 animate-pulse" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.617.784L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.797-3.784a1 1 0 011 .076zM12.293 7.293a1 1 0 011.414 0A5.003 5.003 0 0115 10a5.003 5.003 0 01-1.293 2.707 1 1 0 01-1.414-1.414A3.003 3.003 0 0013 10a3.003 3.003 0 00-.707-1.293 1 1 0 010-1.414z" clipRule="evenodd" />
-                    </svg>
-                  ) : (
-                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.617.784L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.797-3.784a1 1 0 011 .076z" clipRule="evenodd" />
-                    </svg>
-                  )}
+                  <PixelSpeakerIcon
+                    size={16}
+                    active={isPlayingWordAudio}
+                    className={isPlayingWordAudio ? "animate-pulse" : ""}
+                  />
                 </button>
               </div>
 
@@ -546,7 +542,7 @@ const LearningSession: React.FC = () => {
               <div className="flex justify-center gap-3 text-xs mb-4 flex-wrap">
                 {answeredQuestion.pronunciation && (
                   <span
-                    className="font-mono px-2 py-0.5 rounded border"
+                    className="font-mono px-2 py-0.5 border"
                     style={{
                       color: "var(--ws-soul)",
                       borderColor: "var(--ws-soul)",
@@ -558,7 +554,7 @@ const LearningSession: React.FC = () => {
                 )}
                 {answeredQuestion.partOfSpeech && (
                   <span
-                    className="italic px-2 py-0.5 rounded border"
+                    className="italic px-2 py-0.5 border"
                     style={{
                       color: "var(--ws-brass)",
                       borderColor: "var(--ws-border-soft)",
@@ -574,7 +570,7 @@ const LearningSession: React.FC = () => {
                 <img
                   src={answeredQuestion.imageUrl}
                   alt={answeredQuestion.word ?? t("session.word_image_fallback")}
-                  className="w-28 h-28 object-contain mx-auto mb-4 rounded border p-1 bg-[var(--ws-paper-alt)]"
+                  className="w-28 h-28 object-contain mx-auto mb-4 border-2 p-1 bg-[var(--ws-paper-alt)]"
                   style={{ borderColor: "var(--ws-border-soft)" }}
                 />
               )}
@@ -582,7 +578,7 @@ const LearningSession: React.FC = () => {
               {/* Description */}
               {answeredQuestion.description && (
                 <div
-                  className="ledger-box border-l-4 p-3 rounded mb-3 text-left"
+                  className="ledger-box border-l-4 p-3 mb-3 text-left"
                   style={{ borderLeftColor: "var(--ws-emerald)" }}
                 >
                   <p className="text-xs font-pixel font-bold uppercase tracking-wider mb-1" style={{ color: "var(--ws-emerald)" }}>
@@ -597,7 +593,7 @@ const LearningSession: React.FC = () => {
               {/* Example sentence */}
               {answeredQuestion.exampleSentence && (
                 <div
-                  className="ledger-box flex items-start gap-2 border-l-4 p-3 rounded mb-4 text-left"
+                  className="ledger-box flex items-start gap-2 border-l-4 p-3 mb-4 text-left"
                   style={{ borderLeftColor: "var(--ws-soul)" }}
                 >
                   <div className="flex-1">
@@ -609,48 +605,36 @@ const LearningSession: React.FC = () => {
                     </p>
                   </div>
                   <button
+                    type="button"
                     onClick={() => playExampleAudio(
                       answeredQuestion.exampleSentence!,
                       answeredQuestion.exampleSentenceAudioUrl
                     )}
                     disabled={isPlayingExampleAudio}
-                    className="disabled:opacity-50 transition-opacity p-1.5 rounded border hover:opacity-80 flex-shrink-0 self-center cursor-pointer"
-                    style={{
-                      color: "var(--ws-soul)",
-                      borderColor: "var(--ws-border-soft)",
-                      backgroundColor: "var(--ws-paper)",
-                    }}
+                    className="desk-tool disabled:opacity-50 p-1.5 flex-shrink-0 self-center cursor-pointer"
+                    style={{ color: "var(--ws-soul)" }}
                     title={t("session.play_example_title")}
+                    aria-label={t("session.play_example_title")}
                   >
-                    {isPlayingExampleAudio ? (
-                      <svg className="w-5 h-5 animate-pulse" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.617.784L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.797-3.784a1 1 0 011 .076zM12.293 7.293a1 1 0 011.414 0A5.003 5.003 0 0115 10a5.003 5.003 0 01-1.293 2.707 1 1 0 01-1.414-1.414A3.003 3.003 0 0013 10a3.003 3.003 0 00-.707-1.293 1 1 0 010-1.414z" clipRule="evenodd" />
-                      </svg>
-                    ) : (
-                      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.617.784L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.797-3.784a1 1 0 011 .076z" clipRule="evenodd" />
-                      </svg>
-                    )}
+                    <PixelSpeakerIcon
+                      size={16}
+                      active={isPlayingExampleAudio}
+                      className={isPlayingExampleAudio ? "animate-pulse" : ""}
+                    />
                   </button>
                 </div>
               )}
 
-              <motion.button
+              <SoulButton
+                type="button"
+                variant="soul"
+                size="md"
+                fullWidth
                 onClick={confirmAndNext}
-                className="mt-2 px-8 py-3 border-2 rounded font-pixel font-bold text-base hover:opacity-90 transition-opacity custom-cursor w-full"
-                style={{
-                  backgroundColor: "var(--ws-soul)",
-                  borderColor: "var(--ws-border)",
-                  color: "var(--ws-text-on-soul)",
-                }}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.97 }}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
+                className="mt-2"
               >
                 {t("session.next_btn")}
-              </motion.button>
+              </SoulButton>
             </motion.div>
           </motion.div>
         )}

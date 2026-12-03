@@ -57,10 +57,10 @@ const PokemonEncounterIntro: React.FC<PokemonEncounterIntroProps> = ({
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.5 }}
                 >
-                    <div className="double-ink rounded-lg p-8 sm:p-10 max-w-md w-full flex flex-col items-center text-center">
+                    <div className="double-ink p-8 sm:p-10 max-w-md w-full flex flex-col items-center text-center">
                         {/* Grass / wild area flavor text */}
                         <motion.p
-                            className="font-pixel text-xs mb-6 tracking-widest uppercase px-3 py-1 rounded border"
+                            className="font-pixel text-xs mb-6 tracking-widest uppercase px-3 py-1 border"
                             style={{
                                 color: "var(--ws-emerald)",
                                 borderColor: "var(--ws-emerald)",
@@ -92,7 +92,7 @@ const PokemonEncounterIntro: React.FC<PokemonEncounterIntroProps> = ({
                             >
                                 {/* Field halo */}
                                 <motion.div
-                                    className="absolute inset-0 rounded-full"
+                                    className="absolute inset-0"
                                     style={{
                                         background:
                                             "radial-gradient(circle, rgba(245, 158, 11, 0.28) 0%, transparent 70%)",
@@ -116,7 +116,7 @@ const PokemonEncounterIntro: React.FC<PokemonEncounterIntroProps> = ({
 
                         {/* Typewriter text */}
                         <motion.div
-                            className="ledger-box rounded px-6 py-4 w-full"
+                            className="ledger-box px-6 py-4 w-full"
                             initial={{ opacity: 0, scaleX: 0 }}
                             animate={
                                 phase === "show"

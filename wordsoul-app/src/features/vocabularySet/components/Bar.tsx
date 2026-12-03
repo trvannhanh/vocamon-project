@@ -33,7 +33,7 @@ const Bar: React.FC<BarDetailProps> = ({ id, word, meaning, pronunciation, partO
             {/* Word, partOfSpeech, pronunciation */}
             <div className="flex flex-col gap-0.5 mb-1 min-w-0 w-[38%]">
                 <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-display-serif text-lg font-bold break-all" style={{ color: 'var(--ws-ink)' }}>
+                    <span className="font-pixel text-lg font-bold break-all" style={{ color: 'var(--ws-ink)' }}>
                         {word}
                     </span>
                     {memoryState && memoryDot[memoryState] && (

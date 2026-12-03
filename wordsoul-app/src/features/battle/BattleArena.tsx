@@ -88,12 +88,12 @@ export default function BattleArena() {
 
     if (state.phase === 'connecting') {
         return (
-            <div className="h-screen w-full desk-bg overflow-hidden flex items-center justify-center p-4">
+            <div className="h-[100dvh] w-full desk-bg overflow-hidden flex items-center justify-center p-4">
                 <div className="double-ink px-8 py-7 text-center max-w-sm w-full">
                     <div className="flex justify-center mb-4">
                         <PixelCrossedSwordsIcon size={36} className="animate-pulse" style={{ color: 'var(--ws-soul)' }} />
                     </div>
-                    <p className="font-press text-xs animate-pulse" style={{ color: 'var(--ws-ink)' }}>
+                    <p className="font-pixel text-xs animate-pulse" style={{ color: 'var(--ws-ink)' }}>
                         {t('arena.connecting')}
                     </p>
                 </div>
@@ -103,7 +103,7 @@ export default function BattleArena() {
 
     if (state.phase === 'error') {
         return (
-            <div className="h-screen w-full desk-bg overflow-hidden flex items-center justify-center p-4">
+            <div className="h-[100dvh] w-full desk-bg overflow-hidden flex items-center justify-center p-4">
                 <div className="double-ink p-7 text-center max-w-sm w-full">
                     <p className="font-noto font-semibold text-sm mb-5" style={{ color: 'var(--ws-crimson)' }}>
                         {state.errorMsg}
@@ -126,7 +126,7 @@ export default function BattleArena() {
     // ── Main render ─────────────────────────────────────────────────────────────
 
     return (
-        <div className="h-screen w-full desk-bg flex items-center justify-center p-2 sm:p-4 overflow-hidden">
+        <div className="h-[100dvh] w-full desk-bg flex items-center justify-center p-2 sm:p-4 overflow-hidden">
             {/* Battle Intro */}
             {showIntro && (
                 <BattleIntroOverlay
@@ -228,13 +228,13 @@ export default function BattleArena() {
                             </div>
                             {/* Total scores */}
                             <div className="shrink-0 flex items-center gap-1.5">
-                                <span className="font-press text-sm" style={{ color: 'var(--ws-soul)' }}>
+                                <span className="font-pixel text-sm" style={{ color: 'var(--ws-soul)' }}>
                                     {state.p1TotalScore}
                                 </span>
                                 <span className="font-pixel text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
                                     vs
                                 </span>
-                                <span className="font-press text-sm" style={{ color: 'var(--ws-crimson)' }}>
+                                <span className="font-pixel text-sm" style={{ color: 'var(--ws-crimson)' }}>
                                     {state.p2TotalScore}
                                 </span>
                             </div>
@@ -255,7 +255,7 @@ export default function BattleArena() {
                                     >
                                         {t('arena.prompt_mc')}
                                     </p>
-                                    <p className="font-press text-lg sm:text-2xl mb-1" style={{ color: 'var(--ws-brass)' }}>
+                                    <p className="font-pixel text-lg sm:text-2xl mb-1" style={{ color: 'var(--ws-brass)' }}>
                                         {q.word}
                                     </p>
                                     {q.pronunciation && (
