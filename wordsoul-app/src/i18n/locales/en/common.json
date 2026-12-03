@@ -52,7 +52,7 @@
     "new_message": "You have a new notification."
   },
   "app": {
-    "default_subtitle": "Learn vocabulary with companions"
+    "default_subtitle": "Learn vocabulary & bond with Soulkin"
   },
   "error_boundary": {
     "tag": "SYSTEM ERROR",
@@ -70,9 +70,9 @@
     "left_page": "Left Page",
     "right_page": "Right Page",
     "arena_spread": {
-      "left_title": "Gym Arena & Badges",
-      "left_subtitle": "16 Gym Leaders and unlock requirements",
-      "mobile_left": "Gym Map",
+      "left_title": "Realm Wardens & Seals",
+      "left_subtitle": "Challenge Realm Wardens across every Biome",
+      "mobile_left": "Wardens",
       "pvp_title": "PvP Lobby",
       "pvp_subtitle": "Online matchmaking, challenge rooms, and history",
       "community_title": "Leaderboard",
@@ -97,12 +97,12 @@
       },
       "vocadex": {
         "roman": "IV",
-        "title": "Vocadex",
-        "short": "IV. Vocadex"
+        "title": "Soulkin Ledger",
+        "short": "IV. Soulkin"
       },
       "arena": {
         "roman": "V",
-        "title": "Arena & Guild",
+        "title": "Arena & Trials",
         "short": "V. Arena"
       }
     },
@@ -127,26 +127,30 @@
     "guest_preview": "Field Visitor"
   },
   "onboarding": {
-    "speaker": "Prof. Lexi",
-    "step_field": "First Field Approach ({{current}}/{{total}})",
+    "speaker": "Quillit",
+    "companion_tag": "First Bonded Soulkin",
+    "step_field": "First Pact ({{current}}/{{total}})",
     "skip": "Skip",
     "exit": "Exit",
     "tap_continue": "Click to continue",
-    "start_encounter": "Approach Now",
-    "finish_field": "Approach complete.",
+    "start_encounter": "Read 3 Opening Words",
+    "finish_field": "Opening words complete.",
     "intro_lines": [
-      "Welcome to WordSoul's first field route.",
-      "Each region corresponds to a vocabulary theme inhabited by Vocamon.",
-      "Answer a few prompt cards correctly to approach the creature nearby."
+      "The brass clasp opened. This Grimoire reshapes itself to your hands—and it just bridged the other side.",
+      "I'm Quillit. Across this parallel realm, every word you truly grasp calls a Soulkin closer.",
+      "Learn three everyday words from Hearthlane to seal our first pact."
     ],
-    "starter_title": "Choose Your First Companion",
-    "starter_subtitle": "Your chosen creature joins your sessions and gains experience with you.",
+    "pact_eyebrow": "First Summoning Pact",
+    "starter_title": "Seal Your Pact with Quillit",
+    "starter_subtitle": "Your first Soulkin accompanies every study session and guides you across the open continent.",
+    "pact_seal_btn": "Seal Pact with Quillit",
+    "pact_sealed_btn": "Pact Sealed",
     "atlas_gift_lines": [
-      "You have welcomed your first field companion.",
-      "Here is an empty Field Atlas to keep track of regions, species, and SRS memory logs.",
+      "Our pact is sealed. The whole continent is open—start at Hearthlane or head straight to the topic you need.",
+      "This Grimoire keeps your regional map, Soulkin dossiers, and spaced-repetition memory logs.",
       "Sign your name on the cover in the next step to open the first chapter."
     ],
-    "cta_sign_cover": "Sign Book Cover"
+    "cta_sign_cover": "Sign Grimoire Cover"
   },
   "admin": {
     "user_updated": "User updated successfully.",

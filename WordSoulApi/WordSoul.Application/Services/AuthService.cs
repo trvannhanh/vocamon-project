@@ -258,8 +258,8 @@ namespace WordSoul.Application.Services
                     return requested;
             }
 
-            // Thử đọc cấu hình StarterPetIds (ví dụ "1,4,7") hoặc ID mặc định cổ điển nếu đang có trong DB
-            var configuredIds = new List<int> { 1, 4, 7 };
+            // 1. Ưu tiên cấu hình tường minh StarterPetIds trong SystemConfiguration (nếu Admin đã thiết lập)
+            List<int>? configuredIds = null;
             if (_uow.SystemConfiguration != null)
             {
                 var config = await _uow.SystemConfiguration.GetByKeyAsync("StarterPetIds", ct);
@@ -275,18 +275,39 @@ namespace WordSoul.Application.Services
                 }
             }
 
-            var activeConfigured = new List<Pet>();
-            foreach (var candidateId in configuredIds)
+            if (configuredIds != null)
+            {
+                foreach (var candidateId in configuredIds)
+                {
+                    var pet = await _uow.Pet.GetPetByIdAsync(candidateId, ct);
+                    if (pet is { IsActive: true })
+                        return pet;
+                }
+            }
+
+            // 2. Theo WordSoul Content Bible v1.0: ưu tiên Soulkin đồng hành đầu tiên ("Quillit") nếu đã có trong catalog
+            var catalog = await _uow.Pet.GetPetCatalogAsync(ct);
+            if (catalog != null && catalog.Count > 0)
+            {
+                var quillit = catalog.FirstOrDefault(p =>
+                    p.IsActive && string.Equals(p.Name, "Quillit", StringComparison.OrdinalIgnoreCase));
+                if (quillit != null)
+                    return quillit;
+            }
+
+            // 3. Fallback an toàn tương thích ngược với ID cổ điển { 1, 4, 7 }
+            var legacyIds = new[] { 1, 4, 7 };
+            var activeLegacy = new List<Pet>();
+            foreach (var candidateId in legacyIds)
             {
                 var pet = await _uow.Pet.GetPetByIdAsync(candidateId, ct);
                 if (pet is { IsActive: true })
-                    activeConfigured.Add(pet);
+                    activeLegacy.Add(pet);
             }
-            if (activeConfigured.Count > 0)
-                return activeConfigured[Random.Shared.Next(activeConfigured.Count)];
+            if (activeLegacy.Count > 0)
+                return activeLegacy[Random.Shared.Next(activeLegacy.Count)];
 
-            // Fallback an toàn cho clean deploy: chọn từ các Pet Common gốc (hoặc bất kỳ Pet active nào)
-            var catalog = await _uow.Pet.GetPetCatalogAsync(ct);
+            // 4. Fallback cho clean deploy: chọn từ các Soulkin Common gốc (hoặc bất kỳ Soulkin active nào)
             if (catalog == null || catalog.Count == 0)
                 return null;
 

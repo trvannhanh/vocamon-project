@@ -52,7 +52,7 @@
     "new_message": "Bạn có một thông báo mới."
   },
   "app": {
-    "default_subtitle": "Học từ vựng cùng thú cưng"
+    "default_subtitle": "Học từ vựng & ký khế ước Soulkin"
   },
   "error_boundary": {
     "tag": "LỖI HỆ THỐNG",
@@ -70,9 +70,9 @@
     "left_page": "Trang trái",
     "right_page": "Trang phải",
     "arena_spread": {
-      "left_title": "Đấu trường Gym & Huy hiệu",
-      "left_subtitle": "16 Gym Leader và điều kiện mở khóa",
-      "mobile_left": "Bản đồ Gym",
+      "left_title": "Thủ Hộ Vùng & Ấn Ký",
+      "left_subtitle": "Khảo hạch cùng các Thủ Hộ Vùng theo từng khu vực",
+      "mobile_left": "Thủ Hộ Vùng",
       "pvp_title": "Sảnh PvP",
       "pvp_subtitle": "Ghép trận trực tuyến, phòng đấu và lịch sử",
       "community_title": "Bảng xếp hạng",
@@ -97,8 +97,8 @@
       },
       "vocadex": {
         "roman": "IV",
-        "title": "Sinh vật",
-        "short": "IV. Sinh vật"
+        "title": "Sổ Soulkin",
+        "short": "IV. Soulkin"
       },
       "arena": {
         "roman": "V",
@@ -127,26 +127,30 @@
     "guest_preview": "Khách thực địa"
   },
   "onboarding": {
-    "speaker": "Prof. Lexi",
-    "step_field": "Tiếp xúc thực địa ({{current}}/{{total}})",
+    "speaker": "Quillit",
+    "companion_tag": "Soulkin Đồng hành Đầu tiên",
+    "step_field": "Khế ước đầu tiên ({{current}}/{{total}})",
     "skip": "Bỏ qua",
     "exit": "Thoát",
     "tap_continue": "Nhấp để tiếp tục",
-    "start_encounter": "Bắt đầu tiếp cận",
-    "finish_field": "Hoàn thành lượt làm quen.",
+    "start_encounter": "Đọc 3 từ đầu tiên",
+    "finish_field": "Đã hoàn thành 3 từ mở màn.",
     "intro_lines": [
-      "Chào mừng đến khu thực địa đầu tiên của WordSoul.",
-      "Mỗi vùng đất gắn với một chủ đề ngôn ngữ riêng, nơi các Vocamon sinh sống.",
-      "Thử giải đúng vài thẻ từ trước mặt để tiếp cận sinh vật đang xuất hiện gần đây."
+      "Chốt đồng đã mở. Cuốn Grimoire này tự đổi hình dạng theo bàn tay của bạn — và nó vừa nối sang phía bên kia.",
+      "Mình là Quillit. Ở thế giới song song này, mỗi từ bạn thật sự hiểu sẽ đánh thức một Soulkin.",
+      "Thử đọc 3 từ quen thuộc của Phố Nhịp Sống để ký khế ước đầu tiên với mình nhé."
     ],
-    "starter_title": "Chọn bạn đồng hành đầu tiên",
-    "starter_subtitle": "Sinh vật bạn chọn sẽ đi cùng qua các phiên ôn tập và tích lũy kinh nghiệm.",
+    "pact_eyebrow": "Khế ước Triệu hồi Đầu tiên",
+    "starter_title": "Ký khế ước cùng Quillit",
+    "starter_subtitle": "Soulkin đầu tiên sẽ đồng hành qua mọi phiên ôn tập và dẫn bạn khám phá lục địa mở.",
+    "pact_seal_btn": "Đóng Ấn Khế ước với Quillit",
+    "pact_sealed_btn": "Đã đóng Ấn Khế ước",
     "atlas_gift_lines": [
-      "Bạn vừa thu phục thành công người bạn đồng hành đầu tiên của mình.",
-      "Đây là Cuốn Sổ Thực Địa dùng để lưu bản đồ, hồ sơ sinh vật và lịch ôn tập SRS.",
+      "Khế ước đã đóng dấu. Toàn bộ lục địa đang mở sẵn trước mắt — bạn có thể ghé Phố Nhịp Sống hoặc chọn thẳng chủ đề mình cần.",
+      "Cuốn Grimoire này sẽ lưu bản đồ các vùng đất, hồ sơ Soulkin và nhịp ôn tập SRS của riêng bạn.",
       "Ghi tên lên bìa sổ ở bước tiếp theo để mở khóa trang đầu tiên."
     ],
-    "cta_sign_cover": "Ghi tên lên bìa sổ"
+    "cta_sign_cover": "Ghi tên lên bìa Grimoire"
   },
   "admin": {
     "user_updated": "Cập nhật người dùng thành công.",

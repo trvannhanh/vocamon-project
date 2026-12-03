@@ -4,9 +4,9 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import PrologueIntro from './PrologueIntro';
 import TrialQuiz from './TrialQuiz';
-import StarterPicker from './StarterPicker';
+import FirstPactSeal from './FirstPactSeal';
 
-type Step = 'intro' | 'quiz' | 'pick' | 'atlas_gift';
+type Step = 'intro' | 'quiz' | 'pact' | 'atlas_gift';
 
 interface OnboardingFlowProps {
   onClose?: () => void;
@@ -16,14 +16,13 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onClose }) => {
   const { t } = useTranslation('common');
   const navigate = useNavigate();
   const [step, setStep] = useState<Step>('intro');
-  const [pickedPetId, setPickedPetId] = useState<number | null>(null);
 
   const introDialog = t('onboarding.intro_lines', { returnObjects: true }) as string[];
   const atlasGiftDialog = t('onboarding.atlas_gift_lines', { returnObjects: true }) as string[];
 
-  const handlePickComplete = (petId: number) => {
-    localStorage.setItem('onboarding_starter_pet_id', String(petId));
-    setPickedPetId(petId);
+  const handlePactSealed = () => {
+    // Clear any legacy 1-of-3 starter ID so Backend resolves Quillit cleanly on registration
+    localStorage.removeItem('onboarding_starter_pet_id');
     setStep('atlas_gift');
   };
 
@@ -49,19 +48,18 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onClose }) => {
 
         {step === 'quiz' && (
           <TrialQuiz
-            onComplete={() => setStep('pick')}
+            onComplete={() => setStep('pact')}
             onExit={onClose}
           />
         )}
 
-        {step === 'pick' && <StarterPicker onPicked={handlePickComplete} />}
+        {step === 'pact' && <FirstPactSeal onSealed={handlePactSealed} />}
 
         {step === 'atlas_gift' && (
           <PrologueIntro
             dialog={Array.isArray(atlasGiftDialog) ? atlasGiftDialog : []}
             speakerName={t('onboarding.speaker')}
             showAtlasToken
-            pickedPetId={pickedPetId}
             onStart={() => navigate('/register')}
             onStartLabel={t('onboarding.cta_sign_cover')}
             onExit={onClose}

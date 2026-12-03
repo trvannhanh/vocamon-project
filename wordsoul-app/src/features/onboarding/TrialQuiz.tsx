@@ -7,7 +7,7 @@ import GameScreen from '../learningSession/components/GameScreen';
 import AnswerScreen from '../learningSession/components/AnswerScreen';
 import PokemonProgressBar from '../learningSession/components/PetProgressBar';
 
-// Static field approach cards (no API required)
+// Static Opening Arc words from Biome DailyLife (Hearthlane) — no API required
 const getTrialQuestions = (isEn: boolean): QuizQuestionDto[] => [
   {
     vocabularyId: -1,
@@ -15,14 +15,13 @@ const getTrialQuestions = (isEn: boolean): QuizQuestionDto[] => [
     phase: QuestionPhaseEnum.Study,
     revealsAnswer: true,
     countsAsRecall: false,
-    word: 'Apple',
-    meaning: isEn ? 'A crisp red fruit' : 'Quả táo',
-    pronunciation: '/ˈæp.əl/',
+    word: 'Lantern',
+    meaning: isEn ? 'A portable lamp with a warm glass case' : 'Đèn lồng xách tay',
+    pronunciation: '/ˈlæn.tɜːrn/',
     partOfSpeech: 'Noun',
     options: isEn
-      ? ['A crisp red fruit', 'A house cat', 'The bright sun', 'Fresh water']
-      : ['Quả táo', 'Con mèo', 'Mặt trời', 'Nước'],
-    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Red_Apple.jpg/320px-Red_Apple.jpg',
+      ? ['A portable lamp with a warm glass case', 'A heavy iron key', 'A quiet window', 'A warm teacup']
+      : ['Đèn lồng xách tay', 'Chìa khóa sắt', 'Cửa sổ yên tĩnh', 'Tách trà ấm'],
   },
   {
     vocabularyId: -2,
@@ -30,13 +29,13 @@ const getTrialQuestions = (isEn: boolean): QuizQuestionDto[] => [
     phase: QuestionPhaseEnum.Recognition,
     revealsAnswer: true,
     countsAsRecall: true,
-    word: 'Sun',
-    meaning: isEn ? 'The star at the center of our sky' : 'Mặt trời',
-    pronunciation: '/sʌn/',
+    word: 'Kettle',
+    meaning: isEn ? 'A metal pot used for boiling water' : 'Ấm đun nước',
+    pronunciation: '/ˈket.əl/',
     partOfSpeech: 'Noun',
     options: isEn
-      ? ['Ocean fish', 'The star at the center of our sky', 'Planet Earth', 'Night star']
-      : ['Cá', 'Mặt trời', 'Trái đất', 'Ngôi sao'],
+      ? ['A wooden bench', 'A metal pot used for boiling water', 'A pocket notebook', 'A linen curtain']
+      : ['Ghế gỗ', 'Ấm đun nước', 'Sổ tay bỏ túi', 'Rèm vải lanh'],
   },
   {
     vocabularyId: -3,
@@ -44,13 +43,13 @@ const getTrialQuestions = (isEn: boolean): QuizQuestionDto[] => [
     phase: QuestionPhaseEnum.GuidedRecall,
     revealsAnswer: true,
     countsAsRecall: true,
-    word: 'Water',
-    meaning: isEn ? 'Clear liquid essential for life' : 'Nước',
-    pronunciation: '/ˈwɔː.tər/',
+    word: 'Morning',
+    meaning: isEn ? 'The early part of the day after sunrise' : 'Buổi sáng',
+    pronunciation: '/ˈmɔːr.nɪŋ/',
     partOfSpeech: 'Noun',
     options: isEn
-      ? ['Hot flame', 'Moving air', 'Clear liquid essential for life', 'Dry soil']
-      : ['Lửa', 'Gió', 'Nước', 'Đất'],
+      ? ['Late midnight', 'Quiet evening', 'The early part of the day after sunrise', 'Winter storm']
+      : ['Nửa đêm', 'Buổi tối', 'Buổi sáng', 'Cơn bão mùa đông'],
   },
 ];
 

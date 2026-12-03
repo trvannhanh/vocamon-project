@@ -5,6 +5,7 @@ import {
   PixelBookIcon,
   PixelWaxSealIcon,
 } from '../../shared/components/pixel-icons/PixelIcons';
+import { QuillitPixelSprite } from './QuillitPixelSprite';
 
 interface PrologueIntroProps {
   dialog: string[];
@@ -13,32 +14,15 @@ interface PrologueIntroProps {
   onStartLabel?: string;
   onExit?: () => void;
   showAtlasToken?: boolean;
-  pickedPetId?: number | null;
 }
-
-const STARTER_SPRITES: Record<number, { name: string; img: string }> = {
-  1: {
-    name: 'Bulbasaur',
-    img: 'https://img.pokemondb.net/sprites/black-white/anim/normal/bulbasaur.gif',
-  },
-  4: {
-    name: 'Charmander',
-    img: 'https://img.pokemondb.net/sprites/black-white/anim/normal/charmander.gif',
-  },
-  7: {
-    name: 'Squirtle',
-    img: 'https://img.pokemondb.net/sprites/black-white/anim/normal/squirtle.gif',
-  },
-};
 
 const PrologueIntro: React.FC<PrologueIntroProps> = ({
   dialog,
-  speakerName = 'Prof. Lexi',
+  speakerName = 'Quillit',
   onStart,
   onStartLabel,
   onExit,
   showAtlasToken = false,
-  pickedPetId = null,
 }) => {
   const { t } = useTranslation('common');
   const [lineIndex, setLineIndex] = useState(0);
@@ -92,8 +76,6 @@ const PrologueIntro: React.FC<PrologueIntroProps> = ({
     setDone(true);
   };
 
-  const starter = pickedPetId ? STARTER_SPRITES[pickedPetId] : null;
-
   return (
     <div
       className="h-[100dvh] w-screen desk-bg flex flex-col items-center justify-between p-4 sm:p-8 relative overflow-hidden"
@@ -109,7 +91,7 @@ const PrologueIntro: React.FC<PrologueIntroProps> = ({
             color: 'var(--ws-brass)',
           }}
         >
-          WordSoul · Field Prologue
+          WordSoul · Grimoire Prologue
         </span>
         <button
           type="button"
@@ -123,19 +105,21 @@ const PrologueIntro: React.FC<PrologueIntroProps> = ({
         </button>
       </div>
 
-      {/* Central Scene: Field Guide Prof. Lexi + Optional Field Atlas Token */}
+      {/* Central Scene: First Bonded Soulkin Quillit + Grimoire Seal Token */}
       <div className="flex-1 flex flex-col items-center justify-center gap-6 z-10 w-full max-w-5xl">
         <div className="flex items-end justify-center gap-6 sm:gap-10 flex-wrap">
-          <div className="double-ink p-3 sm:p-4 flex flex-col items-center">
-            <img
-              className="w-36 h-44 sm:w-44 sm:h-52 object-contain pixel-art"
-              src="https://res.cloudinary.com/dqpkxxzaf/image/upload/v1773293216/OakPro_vmy64u.png"
-              alt={speakerName}
-            />
+          <div className="double-ink p-4 sm:p-5 flex flex-col items-center gap-2">
+            <QuillitPixelSprite size={144} />
+            <span
+              className="text-xs font-bitmap uppercase tracking-wider"
+              style={{ color: 'var(--ws-ink-muted)' }}
+            >
+              {t('onboarding.companion_tag')}
+            </span>
           </div>
 
           {showAtlasToken && (
-            <div className="book-cover p-4 w-56 sm:w-64 flex flex-col items-center text-center gap-3">
+            <div className="book-cover p-4 w-60 sm:w-64 flex flex-col items-center text-center gap-3">
               <div className="w-full border border-[#d97706]/50 p-3 flex flex-col items-center gap-2">
                 <div className="flex items-center gap-2">
                   <PixelWaxSealIcon size={24} />
@@ -144,16 +128,10 @@ const PrologueIntro: React.FC<PrologueIntroProps> = ({
                 <span className="font-pixel text-sm font-bold text-[#fbf7ed]">
                   {t('book.atlas_title')}
                 </span>
-                {starter && (
-                  <div className="flex items-center gap-2 px-2.5 py-1 bg-[#fbf7ed] text-[#1e232c] border border-[#2c231b]">
-                    <img
-                      src={starter.img}
-                      alt={starter.name}
-                      className="w-7 h-7 object-contain pixel-art"
-                    />
-                    <span className="font-pixel text-sm font-bold">{starter.name}</span>
-                  </div>
-                )}
+                <div className="flex items-center gap-2 px-2.5 py-1 bg-[#fbf7ed] text-[#1e232c] border border-[#2c231b]">
+                  <QuillitPixelSprite size={24} animate={false} />
+                  <span className="font-pixel text-sm font-bold">Quillit · Hearth</span>
+                </div>
               </div>
             </div>
           )}
@@ -198,22 +176,27 @@ const PrologueIntro: React.FC<PrologueIntroProps> = ({
             ))}
           </div>
 
-          {!done ? (
-            <span className="font-pixel text-sm animate-pulse" style={{ color: 'var(--ws-ink-muted)' }}>
-              {t('onboarding.tap_continue')}
-            </span>
-          ) : (
+          {done ? (
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 onStart();
               }}
-              className="pixel-btn-base pixel-btn-amber !min-h-[42px] !py-2 !px-5 text-base"
+              className="inline-flex items-center gap-2 px-5 py-2 font-pixel text-sm font-bold border-2 cursor-pointer"
+              style={{
+                backgroundColor: 'var(--ws-amber)',
+                borderColor: 'var(--ws-border)',
+                color: 'var(--ws-amber-ink)',
+              }}
             >
-              <span>{onStartLabel ?? t('onboarding.start_encounter')}</span>
-              <PixelArrowIcon direction="right" size={14} />
+              <span>{onStartLabel || t('onboarding.start_encounter')}</span>
+              <PixelArrowIcon size={14} direction="right" />
             </button>
+          ) : (
+            <span className="text-xs font-pixel" style={{ color: 'var(--ws-ink-muted)' }}>
+              {t('onboarding.tap_continue')}
+            </span>
           )}
         </div>
       </div>

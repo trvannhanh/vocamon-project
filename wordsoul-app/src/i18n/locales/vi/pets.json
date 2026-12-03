@@ -1,15 +1,15 @@
 {
-  "title": "Sổ sinh vật (Vocadex)",
-  "search_placeholder": "Tìm sinh vật theo tên...",
-  "filter_owned_only": "Chỉ hiển thị loài đã sở hữu",
+  "title": "Sổ Soulkin",
+  "search_placeholder": "Tìm Soulkin theo tên...",
+  "filter_owned_only": "Chỉ hiển thị Soulkin đã ký khế ước",
   "select_rarity_placeholder": "Độ hiếm",
   "select_type_placeholder": "Hệ",
   "no_more_pets": "Đã hiển thị toàn bộ danh sách",
   "level": "Cấp {{level}}",
   "exp": "EXP: {{current}}/{{max}}",
-  "active_pet": "Bạn đồng hành",
-  "no_active_pet": "Chưa chọn bạn đồng hành",
-  "no_active_pet_desc": "Chọn một Vocamon làm bạn đồng hành để cùng tích lũy kinh nghiệm khi học.",
+  "active_pet": "Soulkin đồng hành",
+  "no_active_pet": "Chưa chọn Soulkin đồng hành",
+  "no_active_pet_desc": "Chọn một Soulkin làm bạn đồng hành để cùng tích lũy kinh nghiệm khi học.",
   "select_pet_btn": "Chọn bạn đồng hành",
   "detail_btn": "Xem hồ sơ",
   "evolve": "Tiến hóa",
@@ -53,19 +53,19 @@
     "move_down": "Di chuyển xuống"
   },
   "detail": {
-    "upgrade_success": "Nâng cấp thú cưng thành công.",
-    "active_success": "Đã chọn thú cưng đồng hành.",
-    "loading": "Đang tải hồ sơ sinh vật...",
-    "select_prompt": "Chọn một sinh vật bên trang trái để xem chi tiết.",
+    "upgrade_success": "Nâng cấp Soulkin thành công.",
+    "active_success": "Đã chọn Soulkin đồng hành.",
+    "loading": "Đang tải hồ sơ Soulkin...",
+    "select_prompt": "Chọn một Soulkin bên trang trái để xem chi tiết.",
     "evolving_banner": "{{name}} đang tiến hóa",
-    "locked_alt": "Sinh vật chưa mở khóa",
+    "locked_alt": "Soulkin chưa mở khóa",
     "level_label": "Cấp độ",
     "level_value": "Lv.{{level}}",
     "exp_label": "Kinh nghiệm",
     "favorite_label": "Yêu thích:",
     "yes": "Có",
     "no": "Không",
-    "acquired_label": "Thu phục:",
+    "acquired_label": "Ký khế ước:",
     "required_level_label": "Cấp yêu cầu:",
     "required_level_value": "Cấp {{level}}",
     "evolution_label": "Tiến hóa:",
@@ -75,13 +75,13 @@
     "activating": "Đang thiết lập...",
     "currently_active": "Đang đồng hành",
     "set_active": "Mang theo",
-    "not_owned": "Chưa sở hữu sinh vật này trong Sổ Thực Địa."
+    "not_owned": "Chưa ký khế ước với Soulkin này trong Grimoire."
   },
   "admin": {
-    "create_success": "Tạo thú cưng thành công.",
-    "bulk_create_success": "Tạo danh sách thú cưng thành công.",
-    "update_success": "Cập nhật thú cưng thành công.",
-    "delete_success": "Xóa thú cưng thành công.",
-    "assign_success": "Gán thú cưng thành công."
+    "create_success": "Tạo Soulkin thành công.",
+    "bulk_create_success": "Tạo danh sách Soulkin thành công.",
+    "update_success": "Cập nhật Soulkin thành công.",
+    "delete_success": "Xóa Soulkin thành công.",
+    "assign_success": "Gán Soulkin thành công."
   }
 }
