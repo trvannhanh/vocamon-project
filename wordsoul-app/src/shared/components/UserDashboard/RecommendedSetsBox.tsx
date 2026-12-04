@@ -43,12 +43,12 @@ const RecommendedSetsBox: React.FC<RecommendedSetsBoxProps> = ({ recommendedSets
   };
 
   return (
-    <div className="ledger-box p-4 space-y-3">
+    <div className="ledger-box p-2.5 md:p-4 space-y-2 md:space-y-3">
       <div>
-        <h3 className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-brass)' }}>
+        <h3 className="font-pixel text-xs md:text-sm font-bold" style={{ color: 'var(--ws-brass)' }}>
           {t('recommended.title')}
         </h3>
-        <p className="font-sans text-xs mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+        <p className="hidden md:block font-sans text-xs mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
           {t('recommended.subtitle')}
         </p>
       </div>
@@ -59,7 +59,7 @@ const RecommendedSetsBox: React.FC<RecommendedSetsBoxProps> = ({ recommendedSets
         </p>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-3">
         <AnimatePresence>
           {recommendedSets.map((set, i) => {
             const isAdded = addedIds.has(set.id);
@@ -72,14 +72,14 @@ const RecommendedSetsBox: React.FC<RecommendedSetsBoxProps> = ({ recommendedSets
             return (
               <motion.div
                 key={set.id}
-                className="specimen-mount p-3 flex flex-col gap-2 transition-colors"
+                className="specimen-mount p-2 md:p-3 flex flex-row md:flex-col items-center md:items-stretch gap-2.5 md:gap-2 transition-colors"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.05 }}
               >
                 {/* Thumbnail */}
                 <div
-                  className="h-20 overflow-hidden border-2 flex items-center justify-center pixel-frame-sunken"
+                  className="w-12 h-12 md:w-full md:h-20 shrink-0 overflow-hidden border-2 flex items-center justify-center pixel-frame-sunken"
                   style={{
                     backgroundColor: 'var(--ws-bg-inset)',
                     borderColor: 'var(--ws-border-soft)',
@@ -92,26 +92,26 @@ const RecommendedSetsBox: React.FC<RecommendedSetsBoxProps> = ({ recommendedSets
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <PixelBookIcon size={28} style={{ color: 'var(--ws-brass)' }} />
+                    <PixelBookIcon size={22} style={{ color: 'var(--ws-brass)' }} />
                   )}
                 </div>
 
                 {/* Meta */}
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex-1 min-w-0 flex items-center md:items-start justify-between gap-2">
                   <div className="flex-1 min-w-0">
                     <p
-                      className="font-pixel text-sm font-bold truncate"
+                      className="font-pixel text-xs md:text-sm font-bold truncate"
                       style={{ color: 'var(--ws-ink)' }}
                     >
                       {set.title}
                     </p>
-                    <p className="inline-flex items-center gap-1 font-sans text-xs mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+                    <p className="inline-flex items-center gap-1 font-sans text-[11px] md:text-xs mt-0.5 truncate max-w-full" style={{ color: 'var(--ws-ink-muted)' }}>
                       <PixelCompassIcon size={11} />
-                      <span>{translateTheme(set.theme)}</span>
+                      <span className="truncate">{translateTheme(set.theme)}</span>
                     </p>
                   </div>
                   <span
-                    className="font-pixel text-xs border px-2 py-0.5 shrink-0"
+                    className="hidden sm:inline-block font-pixel text-[11px] md:text-xs border px-1.5 md:px-2 py-0.5 shrink-0"
                     style={diffStyle}
                   >
                     {translateDifficulty(set.difficultyLevel)}
@@ -120,7 +120,7 @@ const RecommendedSetsBox: React.FC<RecommendedSetsBoxProps> = ({ recommendedSets
 
                 {set.description && (
                   <p
-                    className="font-sans text-xs sm:text-sm line-clamp-2 leading-relaxed"
+                    className="hidden md:block font-sans text-xs sm:text-sm line-clamp-2 leading-relaxed"
                     style={{ color: 'var(--ws-ink-muted)' }}
                   >
                     {set.description}
@@ -132,7 +132,7 @@ const RecommendedSetsBox: React.FC<RecommendedSetsBoxProps> = ({ recommendedSets
                   type="button"
                   onClick={() => handleAdd(set.id)}
                   disabled={isAdded || isAdding}
-                  className="mt-auto font-pixel text-xs font-bold px-3 py-1.5 border transition-colors cursor-pointer"
+                  className="shrink-0 md:mt-auto font-pixel text-xs font-bold px-2.5 md:px-3 py-1.5 border transition-colors cursor-pointer whitespace-nowrap"
                   style={
                     isAdded
                       ? {

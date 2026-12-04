@@ -29,26 +29,26 @@ export default function PronunciationWidget() {
   const latestTrendSegment = trend?.segments.at(-1);
 
   return (
-    <div className="specimen-mount p-4 sm:p-5 space-y-4 relative overflow-hidden">
+    <div className="specimen-mount p-2.5 md:p-5 space-y-2.5 md:space-y-4 relative overflow-hidden">
 
       {/* Header */}
-      <div className="flex items-center justify-between pb-2.5 journal-divider">
-        <div className="flex items-center gap-2.5">
+      <div className="flex items-center justify-between pb-2 md:pb-2.5 journal-divider">
+        <div className="flex items-center gap-2 md:gap-2.5 min-w-0">
           <div
-            className="w-8 h-8 flex items-center justify-center border-2 pixel-frame-sunken"
+            className="w-7 h-7 md:w-8 md:h-8 shrink-0 flex items-center justify-center border-2 pixel-frame-sunken"
             style={{
               backgroundColor: 'var(--ws-paper-alt)',
               borderColor: 'var(--ws-border)',
               color: ACCENT,
             }}
           >
-            <PixelMicIcon size={16} />
+            <PixelMicIcon size={15} />
           </div>
-          <div>
-            <h3 className="font-pixel text-base font-bold" style={{ color: 'var(--ws-soul)' }}>
+          <div className="min-w-0">
+            <h3 className="font-pixel text-sm md:text-base font-bold truncate" style={{ color: 'var(--ws-soul)' }}>
               {t('pronunciation_widget.title')}
             </h3>
-            <p className="font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+            <p className="hidden md:block font-sans text-xs truncate" style={{ color: 'var(--ws-ink-muted)' }}>
               {t('pronunciation_widget.subtitle')}
             </p>
           </div>
@@ -57,7 +57,7 @@ export default function PronunciationWidget() {
 
       {/* Stats row */}
       {cohort ? (
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-1.5 md:gap-2">
           {[
             { label: t('pronunciation_widget.total_attempts'), val: cohort.totalAttempts.toString() },
             { label: t('pronunciation_widget.perfect'), val: cohort.perfectCount.toString() },
@@ -65,14 +65,14 @@ export default function PronunciationWidget() {
           ].map(({ label, val }) => (
             <div
               key={label}
-              className="p-2 text-center border-2 pixel-frame-sunken"
+              className="p-1.5 md:p-2 text-center border-2 pixel-frame-sunken"
               style={{
                 backgroundColor: 'var(--ws-paper-alt)',
                 borderColor: 'var(--ws-border-soft)',
               }}
             >
-              <p className="font-sans text-xs mb-0.5 truncate" style={{ color: 'var(--ws-ink-muted)' }}>{label}</p>
-              <p className="font-mono text-base sm:text-lg font-bold tabular-nums" style={{ color: ACCENT }}>{val}</p>
+              <p className="font-sans text-[11px] md:text-xs mb-0.5 truncate" style={{ color: 'var(--ws-ink-muted)' }}>{label}</p>
+              <p className="font-mono text-sm md:text-lg font-bold tabular-nums" style={{ color: ACCENT }}>{val}</p>
             </div>
           ))}
         </div>

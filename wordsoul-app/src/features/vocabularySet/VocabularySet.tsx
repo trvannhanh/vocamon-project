@@ -35,7 +35,7 @@ const CardSlider = ({ items, onDelete, prefixSlot, currentUserId }: {
 }) => {
     const { t } = useTranslation('vocabulary');
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-3 items-stretch">
             {prefixSlot}
             {items.map((item) => (
                 <div key={item.id} className="h-full">
@@ -168,11 +168,11 @@ const VocabularySetsPage = () => {
     const chapter = BOOK_CHAPTERS[2];
 
     const searchAndCreateBar = (
-        <div className="flex flex-col sm:flex-row gap-2 mb-4">
-            <div className="relative flex-1">
+        <div className="flex flex-row items-center gap-1.5 md:gap-2 mb-2.5 md:mb-4">
+            <div className="relative flex-1 min-w-0">
                 <PixelSearchIcon
                     size={14}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="absolute left-2.5 md:left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                     style={{ color: 'var(--ws-ink-muted)' }}
                 />
                 <input
@@ -180,7 +180,7 @@ const VocabularySetsPage = () => {
                     value={searchTitle}
                     onChange={e => setSearchTitle(e.target.value)}
                     placeholder={t('vocabulary:search_placeholder')}
-                    className="w-full py-2 pl-9 pr-8 border-2 text-xs sm:text-sm font-sans pixel-frame-sunken"
+                    className="w-full py-1.5 md:py-2 pl-8 md:pl-9 pr-8 border-2 text-base sm:text-sm font-sans pixel-frame-sunken"
                     style={{
                         backgroundColor: 'var(--ws-paper-alt)',
                         borderColor: 'var(--ws-border)',
@@ -209,7 +209,7 @@ const VocabularySetsPage = () => {
                 <button
                     type="button"
                     onClick={() => navigate('/vocabulary-sets/create')}
-                    className="pixel-btn-base pixel-btn-amber !min-h-[38px] !py-1.5 !px-3.5 text-xs shrink-0"
+                    className="pixel-btn-base pixel-btn-amber !min-h-[38px] !py-1.5 !px-2.5 md:!px-3.5 text-xs shrink-0 whitespace-nowrap"
                 >
                     <PixelPlusIcon size={13} />
                     <span>{t('vocabulary:spread.create_btn_short')}</span>
@@ -357,16 +357,16 @@ const VocabularySetsPage = () => {
                 )}
 
                 {user && (
-                    <section className="space-y-3">
+                    <section className="space-y-2 md:space-y-3">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
-                            <h3 className="font-pixel text-base font-bold" style={{ color: 'var(--ws-brass)' }}>
+                            <h3 className="font-pixel text-sm md:text-base font-bold" style={{ color: 'var(--ws-brass)' }}>
                                 {t('vocabulary:my_sets')}
                             </h3>
-                            <div className="flex font-pixel border text-xs sm:text-sm" style={{ borderColor: 'var(--ws-border)' }}>
+                            <div className="flex font-pixel border text-xs" style={{ borderColor: 'var(--ws-border)' }}>
                                 <button
                                     type="button"
                                     onClick={() => setMySetFilter('all')}
-                                    className="px-2.5 py-1 cursor-pointer transition-colors"
+                                    className="px-2 md:px-2.5 py-1 cursor-pointer transition-colors"
                                     style={{
                                         backgroundColor: mySetFilter === 'all' ? 'var(--ws-amber)' : 'var(--ws-paper-alt)',
                                         color: mySetFilter === 'all' ? '#14171f' : 'var(--ws-ink-muted)',
@@ -378,7 +378,7 @@ const VocabularySetsPage = () => {
                                 <button
                                     type="button"
                                     onClick={() => setMySetFilter('owned')}
-                                    className="px-2.5 py-1 cursor-pointer transition-colors"
+                                    className="px-2 md:px-2.5 py-1 cursor-pointer transition-colors"
                                     style={{
                                         backgroundColor: mySetFilter === 'owned' ? 'var(--ws-amber)' : 'var(--ws-paper-alt)',
                                         color: mySetFilter === 'owned' ? '#14171f' : 'var(--ws-ink-muted)',

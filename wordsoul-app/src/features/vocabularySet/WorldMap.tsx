@@ -67,11 +67,15 @@ const WorldMap: React.FC<WorldMapProps> = ({ activeTheme, onSelect }) => {
   const activeAffinities = activeTheme ? getNativeAffinitiesForTheme(activeTheme) : [];
 
   return (
-    <div className="w-full mb-2 md:mb-6">
+    <div className="w-full mb-1 md:mb-6">
       {/* Map label & Selected Biome Soulkin Affinities */}
-      <div className="flex flex-wrap items-center justify-between gap-1.5 md:gap-2 mb-1.5 md:mb-3">
-        <div className="flex items-center flex-wrap gap-2">
-          <span className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
+      <div
+        className={`${
+          activeTheme ? 'flex' : 'hidden md:flex'
+        } flex-wrap items-center justify-between gap-1.5 md:gap-2 mb-1.5 md:mb-3`}
+      >
+        <div className="flex items-center flex-wrap gap-1.5 md:gap-2">
+          <span className="hidden md:inline font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
             {t('world_map.title')}
           </span>
           {activeTheme && activeSpot && (
@@ -121,9 +125,9 @@ const WorldMap: React.FC<WorldMapProps> = ({ activeTheme, onSelect }) => {
         )}
       </div>
 
-      {/* Open Continent Map container (zero fog of war) */}
+      {/* Open Continent Map container (zero fog of war; aspect-ratio locked so hotspots align accurately) */}
       <div
-        className="relative w-full overflow-hidden border-2 double-ink"
+        className="relative w-full max-w-[270px] sm:max-w-[340px] md:max-w-none mx-auto overflow-hidden border-2 double-ink"
         style={{ aspectRatio: '1050 / 640', borderColor: 'var(--ws-border)' }}
       >
         <img
@@ -187,22 +191,31 @@ const WorldMap: React.FC<WorldMapProps> = ({ activeTheme, onSelect }) => {
       </div>
 
       {/* Mobile: scrollable open Biome chips */}
-      <div className="flex gap-2 mt-3 overflow-x-auto pb-1 sm:hidden">
-        {HOTSPOTS.map((spot) => (
-          <button
-            key={spot.theme}
-            type="button"
-            onClick={() => handleClick(spot.theme)}
-            className="flex-shrink-0 text-xs px-3 py-1 font-pixel font-semibold border transition-all duration-150"
-            style={{
-              backgroundColor: activeTheme === spot.theme ? spot.color : `${spot.color}22`,
-              color: activeTheme === spot.theme ? '#fff' : spot.color,
-              borderColor: spot.color,
-            }}
-          >
-            {getRegionName(spot.theme, spot.label)}
-          </button>
-        ))}
+      <div className="flex gap-1.5 mt-2 overflow-x-auto pb-1 md:hidden">
+        {HOTSPOTS.map((spot) => {
+          const isSelected = activeTheme === spot.theme;
+          return (
+            <button
+              key={spot.theme}
+              type="button"
+              onClick={() => handleClick(spot.theme)}
+              className="flex-shrink-0 inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 min-h-[34px] font-pixel font-semibold border cursor-pointer transition-colors"
+              style={{
+                backgroundColor: isSelected ? 'var(--ws-paper)' : 'var(--ws-paper-alt)',
+                color: 'var(--ws-ink)',
+                borderColor: isSelected ? 'var(--ws-border)' : 'var(--ws-border-soft)',
+                boxShadow: isSelected ? `inset 0 -3px 0 0 ${spot.color}` : 'none',
+              }}
+            >
+              <span
+                aria-hidden="true"
+                className="w-2 h-2 shrink-0 border border-black/30"
+                style={{ backgroundColor: spot.color }}
+              />
+              <span>{getRegionName(spot.theme, spot.label)}</span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

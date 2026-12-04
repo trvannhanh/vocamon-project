@@ -67,21 +67,21 @@ const QuestList: React.FC = () => {
 
     return (
         <motion.div
-            className="specimen-mount p-4 sm:p-5"
+            className="specimen-mount p-2.5 md:p-5"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.1 }}
         >
             {/* Header */}
-            <div className="flex items-center justify-between mb-3 pb-2 journal-divider">
-                <div className="flex items-center gap-2">
-                    <PixelScrollIcon size={15} className="text-[var(--ws-brass)]" />
-                    <h2 className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-brass)' }}>
+            <div className="flex items-center justify-between mb-2 md:mb-3 pb-1.5 md:pb-2 journal-divider">
+                <div className="flex items-center gap-2 min-w-0">
+                    <PixelScrollIcon size={15} className="text-[var(--ws-brass)] shrink-0" />
+                    <h2 className="font-pixel text-xs md:text-sm font-bold truncate" style={{ color: 'var(--ws-brass)' }}>
                         {t('quests.title')}
                     </h2>
                 </div>
                 {!loading && totalCount > 0 && (
-                    <span className="font-mono text-xs font-semibold tabular-nums" style={{ color: 'var(--ws-ink-muted)' }}>
+                    <span className="font-mono text-xs font-semibold tabular-nums shrink-0" style={{ color: 'var(--ws-ink-muted)' }}>
                         {completedCount}/{totalCount}
                     </span>
                 )}
@@ -89,7 +89,7 @@ const QuestList: React.FC = () => {
 
             {/* Daily Reset Countdown */}
             <div
-                className="flex items-center justify-between px-3 py-2 mb-3 border"
+                className="flex items-center justify-between px-2.5 md:px-3 py-1.5 md:py-2 mb-2 md:mb-3 border"
                 style={{
                     backgroundColor: 'var(--ws-paper-alt)',
                     borderColor: 'var(--ws-border-soft)',

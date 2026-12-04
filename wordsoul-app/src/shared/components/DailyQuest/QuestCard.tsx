@@ -72,7 +72,7 @@ const QuestCard: React.FC<QuestCardProps> = ({ quest, onClaimed }) => {
 
     return (
         <motion.div
-            className={`relative bg-[var(--ws-paper)] border-2 border-[var(--ws-border-color)] hover:border-[var(--ws-brass)] p-3 pb-4 flex items-center justify-between gap-3 overflow-hidden select-none transition-colors shadow-[2px_2px_0_var(--ws-shadow)] ${quest.isClaimed ? 'opacity-60' : 'opacity-100'
+            className={`relative bg-[var(--ws-paper)] border-2 border-[var(--ws-border-color)] hover:border-[var(--ws-brass)] p-2.5 pb-4 md:p-3 md:pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 overflow-hidden select-none transition-colors shadow-[2px_2px_0_var(--ws-shadow)] ${quest.isClaimed ? 'opacity-60' : 'opacity-100'
                 }`}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
@@ -102,13 +102,13 @@ const QuestCard: React.FC<QuestCardProps> = ({ quest, onClaimed }) => {
             </AnimatePresence>
 
             {/* Left Section: Pixel Quest Badge, Title & Progress Text */}
-            <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                <div className="w-8 h-8 shrink-0 border-2 border-[var(--ws-border-color)] bg-[var(--ws-paper-alt)] flex items-center justify-center pixel-frame-sunken">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+                <div className="w-7 h-7 md:w-8 md:h-8 shrink-0 border-2 border-[var(--ws-border-color)] bg-[var(--ws-paper-alt)] flex items-center justify-center pixel-frame-sunken">
                     {renderQuestIcon(quest.questType)}
                 </div>
                 <div className="min-w-0 flex-1">
                     <div className="flex justify-between items-baseline gap-2">
-                        <h4 className="font-pixel text-sm font-bold text-[var(--ws-ink)] truncate" title={quest.title}>
+                        <h4 className="font-pixel text-xs md:text-sm font-bold text-[var(--ws-ink)] truncate" title={quest.title}>
                             {quest.title}
                         </h4>
                         <span className="font-mono text-xs font-semibold tabular-nums text-[var(--ws-ink-muted)] flex-shrink-0">
@@ -116,7 +116,7 @@ const QuestCard: React.FC<QuestCardProps> = ({ quest, onClaimed }) => {
                         </span>
                     </div>
                     {quest.description && (
-                        <p className="font-sans text-xs sm:text-sm text-[var(--ws-ink-muted)] truncate mt-0.5">
+                        <p className="font-sans text-xs text-[var(--ws-ink-muted)] truncate mt-0.5">
                             {quest.description}
                         </p>
                     )}
@@ -124,7 +124,7 @@ const QuestCard: React.FC<QuestCardProps> = ({ quest, onClaimed }) => {
             </div>
 
             {/* Right Section: Reward plaque and Claim stamp */}
-            <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="flex items-center justify-between sm:justify-end gap-2 flex-shrink-0 pl-9 sm:pl-0">
                 <span
                     className="border text-xs font-mono font-bold tabular-nums px-2 py-1"
                     style={{

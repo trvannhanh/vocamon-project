@@ -19,12 +19,12 @@ const StruggleWordsBox: React.FC<StruggleWordsBoxProps> = ({
 
   if (!struggleWords || struggleWords.length === 0) {
     return (
-      <SoulCard variant="raised" padding="md" className="text-center">
-        <div className="flex flex-col items-center py-6">
-          <div className="w-10 h-10 border-2 border-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center mb-2">
-            <PixelCheckIcon size={20} className="text-emerald-600 dark:text-emerald-300" />
+      <SoulCard variant="raised" padding="sm" className="text-center md:p-5">
+        <div className="flex flex-col items-center py-3 md:py-6">
+          <div className="w-8 h-8 md:w-10 md:h-10 border-2 border-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center mb-1.5 md:mb-2">
+            <PixelCheckIcon size={18} className="text-emerald-600 dark:text-emerald-300" />
           </div>
-          <h4 className="font-pixel text-sm text-emerald-700 dark:text-emerald-300">{t('dashboard:struggle.empty_title')}</h4>
+          <h4 className="font-pixel text-xs md:text-sm text-emerald-700 dark:text-emerald-300">{t('dashboard:struggle.empty_title')}</h4>
           <p className="font-sans text-xs text-[var(--ws-text-secondary)] mt-1 max-w-sm">
             {t('dashboard:struggle.empty_desc')}
           </p>
@@ -40,7 +40,8 @@ const StruggleWordsBox: React.FC<StruggleWordsBoxProps> = ({
     <SoulCard
       variant="raised"
       notched
-      padding="md"
+      padding="sm"
+      className="md:p-5"
       title={t('dashboard:struggle.title')}
       subtitle={t('dashboard:struggle.subtitle')}
       action={<SoulBadge variant="struggle">TOP {displayedWords.length}</SoulBadge>}
@@ -49,7 +50,7 @@ const StruggleWordsBox: React.FC<StruggleWordsBoxProps> = ({
           <div className="w-full">
             <SoulButton
               variant="danger"
-              size="md"
+              size="sm"
               fullWidth
               onClick={onCreateReviewSession}
               leftIcon={<PixelSwordIcon size={15} className="text-white" />}
@@ -60,11 +61,11 @@ const StruggleWordsBox: React.FC<StruggleWordsBoxProps> = ({
         )
       }
     >
-      <div className="space-y-2 max-h-64 overflow-y-auto book-scroll pr-1">
+      <div className="space-y-1.5 md:space-y-2 md:max-h-64 md:overflow-y-auto book-scroll pr-0.5 md:pr-1">
         {displayedWords.map((item, index) => (
           <div
             key={`${item.vocabularyId}-${index}`}
-            className="flex items-center justify-between p-2.5 bg-[var(--ws-paper)] border-2 border-[var(--ws-border-soft)] hover:border-[var(--ws-crimson)] transition-colors"
+            className="flex items-center justify-between p-2 md:p-2.5 bg-[var(--ws-paper)] border-2 border-[var(--ws-border-soft)] hover:border-[var(--ws-crimson)] transition-colors"
           >
             <div className="min-w-0 pr-2">
               <span className="font-pixel text-sm font-bold text-[var(--ws-ink)] block truncate">

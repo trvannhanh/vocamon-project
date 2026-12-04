@@ -24,7 +24,7 @@ export const SoulTabs: React.FC<SoulTabsProps> = ({
 }) => {
   return (
     <div
-      className={`inline-flex items-center gap-1 p-1 bg-[var(--ws-paper-back)] border-2 border-[var(--ws-border-color)] ${
+      className={`inline-flex items-center gap-0.5 md:gap-1 p-0.5 md:p-1 bg-[var(--ws-paper-back)] border-2 border-[var(--ws-border-color)] max-w-full ${
         fullWidth ? 'flex w-full' : ''
       } ${className}`}
       role="tablist"
@@ -38,7 +38,7 @@ export const SoulTabs: React.FC<SoulTabsProps> = ({
             aria-selected={isActive}
             type="button"
             onClick={() => onChange(tab.id)}
-            className={`flex items-center justify-center gap-2 px-3 sm:px-4 py-1.5 min-h-[40px] font-pixel text-xs sm:text-sm font-bold transition-colors select-none ${
+            className={`flex items-center justify-center gap-1 md:gap-2 px-2 md:px-3.5 py-1 md:py-1.5 min-h-[34px] md:min-h-[40px] font-pixel text-[11px] md:text-sm font-bold whitespace-nowrap transition-colors select-none cursor-pointer ${
               fullWidth ? 'flex-1' : ''
             } ${
               isActive

@@ -5,6 +5,7 @@ import type { UserAchievementDto } from '../../../types/AchievementDto';
 import { getMyAchievements } from '../../../services/achievement';
 import AchievementCard from './AchievementCard';
 import AchievementModal from './AchievementModal';
+import { PixelTrophyIcon } from '../pixel-icons/PixelIcons';
 
 type FilterTab = 'all' | 'completed' | 'locked';
 
@@ -62,19 +63,19 @@ const AchievementGrid: React.FC = () => {
     return (
         <>
             <motion.div
-                className="ledger-box p-4 sm:p-5"
+                className="ledger-box p-2.5 md:p-5"
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35 }}
             >
                 {/* Header */}
                 <div
-                    className="flex items-center justify-between mb-3 pb-2 border-b"
+                    className="flex items-center justify-between mb-2 md:mb-3 pb-1.5 md:pb-2 border-b"
                     style={{ borderColor: 'var(--ws-border-soft)' }}
                 >
-                    <div className="flex items-center gap-2">
-                        <span className="text-lg" aria-hidden="true">🏆</span>
-                        <h2 className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-brass)' }}>
+                    <div className="flex items-center gap-2 min-w-0">
+                        <PixelTrophyIcon size={15} className="text-[var(--ws-brass)] shrink-0" />
+                        <h2 className="font-pixel text-xs md:text-sm font-bold truncate" style={{ color: 'var(--ws-brass)' }}>
                             {t('achievements.title')}
                         </h2>
                     </div>
@@ -166,7 +167,7 @@ const AchievementGrid: React.FC = () => {
                 {/* Achievement grid */}
                 {!loading && !error && filtered.length > 0 && (
                     <motion.div
-                        className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+                        className="grid grid-cols-1 sm:grid-cols-2 gap-2 md:gap-3"
                         layout
                     >
                         <AnimatePresence>

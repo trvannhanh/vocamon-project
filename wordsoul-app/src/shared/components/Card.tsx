@@ -53,7 +53,8 @@ const Card: React.FC<CardProps> = ({
           type="button"
           onClick={handleDeleteClick}
           title={t("common:buttons.delete")}
-          className="absolute top-2 right-2 z-10 w-10 h-10 sm:w-8 sm:h-8 flex items-center justify-center border-2 cursor-pointer transition-colors"
+          aria-label={t("common:buttons.delete")}
+          className="absolute top-1.5 right-1.5 md:top-2 md:right-2 z-10 w-8 h-8 flex items-center justify-center border-2 cursor-pointer transition-colors"
           style={{
             backgroundColor: "var(--ws-paper)",
             borderColor: "var(--ws-crimson)",
@@ -66,12 +67,12 @@ const Card: React.FC<CardProps> = ({
 
       <Link
         to={`/vocabularySet/${vocabularySetid}`}
-        className="custom-cursor flex flex-col flex-1 no-underline"
+        className="custom-cursor flex flex-row md:flex-col flex-1 no-underline min-w-0"
         style={{ color: "var(--ws-ink)" }}
       >
         {image ? (
           <div
-            className="w-full h-32 overflow-hidden border-b-2 shrink-0"
+            className="w-20 min-h-[76px] md:w-full md:h-32 overflow-hidden border-r-2 md:border-r-0 md:border-b-2 shrink-0"
             style={{
               backgroundColor: "var(--ws-paper-back)",
               borderColor: "var(--ws-border-color)",
@@ -81,25 +82,25 @@ const Card: React.FC<CardProps> = ({
           </div>
         ) : (
           <div
-            className="w-full h-24 border-b-2 flex flex-col items-center justify-center gap-1 font-pixel text-xs shrink-0"
+            className="w-20 min-h-[76px] md:w-full md:h-24 border-r-2 md:border-r-0 md:border-b-2 flex flex-col items-center justify-center gap-1 px-1 text-center font-pixel text-[11px] md:text-xs shrink-0"
             style={{
               backgroundColor: "var(--ws-paper-alt)",
               borderColor: "var(--ws-border-color)",
               color: "var(--ws-brass)",
             }}
           >
-            <PixelBookIcon size={20} />
-            <span>{themeLabel}</span>
+            <PixelBookIcon size={18} />
+            <span className="truncate max-w-full">{themeLabel}</span>
           </div>
         )}
 
-        <div className="p-3.5 flex flex-col flex-1 gap-2">
-          <div className="flex items-start justify-between gap-2">
-            <h2 className="text-base sm:text-lg font-pixel font-bold leading-snug line-clamp-1">
+        <div className="p-2 md:p-3.5 flex flex-col flex-1 min-w-0 gap-1 md:gap-2">
+          <div className="flex items-start justify-between gap-1.5 md:gap-2 pr-7 md:pr-0">
+            <h2 className="text-sm md:text-lg font-pixel font-bold leading-snug line-clamp-1">
               {title}
             </h2>
             <span
-              className="text-[11px] font-pixel px-2 py-0.5 border shrink-0"
+              className="hidden sm:inline-block text-[11px] font-pixel px-2 py-0.5 border shrink-0"
               style={{
                 backgroundColor: "var(--ws-paper-alt)",
                 borderColor: "var(--ws-border-soft)",
@@ -111,15 +112,15 @@ const Card: React.FC<CardProps> = ({
           </div>
 
           <p
-            className="text-sm line-clamp-2 flex-1 leading-relaxed"
+            className="text-xs md:text-sm line-clamp-1 md:line-clamp-2 flex-1 leading-snug md:leading-relaxed"
             style={{ color: "var(--ws-ink-muted)" }}
           >
             {description || t("vocabulary:no_description")}
           </p>
 
-          <div className="flex flex-wrap gap-1.5 justify-end pt-1">
+          <div className="flex flex-wrap gap-1 md:gap-1.5 justify-start md:justify-end pt-0.5 md:pt-1">
             <span
-              className="text-xs font-pixel px-2 py-0.5 border"
+              className="text-[11px] md:text-xs font-pixel px-1.5 md:px-2 py-0.5 border"
               style={{
                 backgroundColor: "var(--ws-soul-soft)",
                 borderColor: "var(--ws-soul)",
@@ -129,7 +130,7 @@ const Card: React.FC<CardProps> = ({
               {themeLabel}
             </span>
             <span
-              className="text-xs font-pixel px-2 py-0.5 border"
+              className="text-[11px] md:text-xs font-pixel px-1.5 md:px-2 py-0.5 border"
               style={{
                 backgroundColor: "var(--ws-paper-alt)",
                 borderColor: "var(--ws-border-soft)",
