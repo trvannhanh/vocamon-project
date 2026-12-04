@@ -54,9 +54,9 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
         : 'flex-1';
 
   return (
-    <div className="h-full w-full min-h-0 flex flex-col overflow-hidden">
+    <div className="h-full w-full min-w-0 min-h-0 flex flex-col overflow-hidden">
       {/* Desktop Horizontal 2-Page Spread / Mobile Vertical 2-Page Spread divided by Horizontal Spine */}
-      <div className="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-2 relative book-stage-3d overflow-hidden">
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col md:grid md:grid-cols-2 relative book-stage-3d overflow-hidden">
         <MobileForeEdgeHorizontal position="top" />
 
         {/* TOP PAGE (Mobile) / LEFT PAGE (Desktop) */}
@@ -68,8 +68,8 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
           <PixelPageCorner corner="bl" size={14} className="hidden md:block absolute bottom-1.5 left-1.5 z-10 pointer-events-none opacity-70" />
 
           {(leftTitle || leftSubtitle || leftHeaderAction) && (
-            <header className="shrink-0 px-3 md:px-6 py-1.5 md:pt-3.5 md:pb-2.5 journal-divider flex flex-wrap sm:flex-nowrap items-center md:items-end justify-between gap-1.5 md:gap-2">
-              <div className="min-w-0">
+            <header className="shrink-0 px-3 md:px-6 py-1.5 md:pt-3.5 md:pb-2.5 journal-divider flex items-center md:items-end justify-between gap-2 min-w-0">
+              <div className="min-w-0 flex-1">
                 {leftTitle && (
                   <h2 className="font-pixel text-sm sm:text-base md:text-xl font-bold truncate leading-tight">
                     {leftTitle}
@@ -85,7 +85,7 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
             </header>
           )}
 
-          <div className="flex-1 min-h-0 overflow-y-auto book-scroll p-2.5 sm:p-3.5 md:p-5 md:pb-10">
+          <div className="flex-1 min-w-0 min-h-0 overflow-x-hidden overflow-y-auto book-scroll p-2.5 sm:p-3.5 md:p-5 md:pb-10">
             {leftContent}
           </div>
 
@@ -114,8 +114,8 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
           <PixelPageCorner corner="br" size={14} className="absolute bottom-1.5 right-1.5 z-10 pointer-events-none opacity-70" />
 
           {(rightTitle || rightSubtitle || rightHeaderAction) && (
-            <header className="shrink-0 px-3 md:px-6 py-1.5 md:pt-3.5 md:pb-2.5 journal-divider flex flex-wrap sm:flex-nowrap items-center md:items-end justify-between gap-1.5 md:gap-2">
-              <div className="min-w-0">
+            <header className="shrink-0 px-3 md:px-6 py-1.5 md:pt-3.5 md:pb-2.5 journal-divider flex items-center md:items-end justify-between gap-2 min-w-0">
+              <div className="min-w-0 flex-1">
                 {rightTitle && (
                   <h2 className="font-pixel text-sm sm:text-base md:text-xl font-bold truncate leading-tight">
                     {rightTitle}
@@ -131,7 +131,7 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
             </header>
           )}
 
-          <div className="flex-1 min-h-0 overflow-y-auto book-scroll p-2.5 sm:p-3.5 md:p-5 md:pb-10">
+          <div className="flex-1 min-w-0 min-h-0 overflow-x-hidden overflow-y-auto book-scroll p-2.5 sm:p-3.5 md:p-5 md:pb-10">
             {rightContent}
           </div>
 

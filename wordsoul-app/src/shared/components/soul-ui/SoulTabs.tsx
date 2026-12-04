@@ -46,7 +46,7 @@ export const SoulTabs: React.FC<SoulTabsProps> = ({
                 : 'text-[var(--ws-ink-muted)] hover:text-[var(--ws-ink)] hover:bg-[var(--ws-paper-alt)] border-2 border-transparent'
             }`}
           >
-            {tab.icon && <span className="inline-flex shrink-0">{tab.icon}</span>}
+            {tab.icon && <span className="hidden sm:inline-flex shrink-0">{tab.icon}</span>}
             <span>{tab.label}</span>
             {tab.badge !== undefined && (
               <span

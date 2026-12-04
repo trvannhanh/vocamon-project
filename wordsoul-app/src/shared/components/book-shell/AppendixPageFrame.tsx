@@ -33,7 +33,7 @@ export const AppendixPageFrame: React.FC<AppendixPageFrameProps> = ({
   };
 
   return (
-    <div className="flex flex-col flex-1 h-full w-full min-h-0 overflow-hidden">
+    <div className="flex flex-col flex-1 min-w-0 h-full w-full min-h-0 overflow-hidden">
       <MobileHorizontalSpine />
 
       <div className="page-right flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">

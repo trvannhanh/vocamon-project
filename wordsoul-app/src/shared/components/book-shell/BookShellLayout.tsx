@@ -87,7 +87,7 @@ export const BookShellLayout: React.FC = () => {
   const rightStackWidth = 2 + (5 - activeChapter.index) * 4;
 
   return (
-    <div className="fixed inset-0 h-[100dvh] w-screen desk-bg flex flex-col overflow-hidden select-none overscroll-none">
+    <div className="fixed inset-0 h-[100dvh] w-full desk-bg flex flex-col overflow-hidden select-none overscroll-none">
       {/* Top Desk Corner Utilities (No Web Header) */}
       <DeskCornerBar chapter={activeChapter} isAppendix={resolved.isAppendix} />
 
@@ -95,9 +95,9 @@ export const BookShellLayout: React.FC = () => {
       <div className="desk-ruler w-full my-0.5 shrink-0" aria-hidden="true" />
 
       {/* Full-Viewport Leather Hardcover Atlas Frame */}
-      <main className="flex-1 min-h-0 w-full px-2 sm:px-2.5 md:px-3 pb-0 md:pb-2.5 flex overflow-hidden">
-        <div className="relative flex-1 min-h-0 flex items-stretch">
-          <div className="book-cover flex-1 min-h-0 p-1.5 sm:p-2 flex items-stretch relative book-stage-3d overflow-hidden">
+      <main className="flex-1 min-w-0 min-h-0 w-full px-2 sm:px-2.5 md:px-3 pb-0 md:pb-2.5 flex overflow-hidden">
+        <div className="relative flex-1 min-w-0 min-h-0 flex items-stretch">
+          <div className="book-cover flex-1 min-w-0 min-h-0 p-1.5 sm:p-2 flex items-stretch relative book-stage-3d overflow-hidden">
             {/* Ornate 16-bit Pierced Brass Cover Corner Clasps (Desktop: 30px, Mobile: 18px) */}
             <PixelBookClasp corner="tl" size={30} className="hidden md:block absolute -top-1 -left-1 z-30" />
             <PixelBookClasp corner="tr" size={30} className="hidden md:block absolute -top-1 -right-1 z-30" />

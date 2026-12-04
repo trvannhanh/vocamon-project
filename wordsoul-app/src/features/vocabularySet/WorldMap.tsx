@@ -67,7 +67,7 @@ const WorldMap: React.FC<WorldMapProps> = ({ activeTheme, onSelect }) => {
   const activeAffinities = activeTheme ? getNativeAffinitiesForTheme(activeTheme) : [];
 
   return (
-    <div className="w-full mb-1 md:mb-6">
+    <div className="w-full min-w-0 overflow-hidden mb-1 md:mb-6">
       {/* Map label & Selected Biome Soulkin Affinities */}
       <div
         className={`${
@@ -127,7 +127,7 @@ const WorldMap: React.FC<WorldMapProps> = ({ activeTheme, onSelect }) => {
 
       {/* Open Continent Map container (zero fog of war; aspect-ratio locked so hotspots align accurately) */}
       <div
-        className="relative w-full max-w-[270px] sm:max-w-[340px] md:max-w-none mx-auto overflow-hidden border-2 double-ink"
+        className="relative w-full max-w-[300px] sm:max-w-[360px] md:max-w-none mx-auto overflow-hidden border-2 double-ink"
         style={{ aspectRatio: '1050 / 640', borderColor: 'var(--ws-border)' }}
       >
         <img
@@ -191,7 +191,7 @@ const WorldMap: React.FC<WorldMapProps> = ({ activeTheme, onSelect }) => {
       </div>
 
       {/* Mobile: scrollable open Biome chips */}
-      <div className="flex gap-1.5 mt-2 overflow-x-auto pb-1 md:hidden">
+      <div className="flex gap-1.5 mt-2 w-full max-w-full overflow-x-auto pb-1 md:hidden">
         {HOTSPOTS.map((spot) => {
           const isSelected = activeTheme === spot.theme;
           return (

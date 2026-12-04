@@ -190,7 +190,7 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
   };
 
   return (
-    <div className="ledger-box p-2.5 md:p-5 space-y-3 md:space-y-5">
+    <div className="ledger-box p-2.5 md:p-5 space-y-3 md:space-y-5 min-w-0 overflow-hidden">
       <h3
         className="hidden md:block font-pixel text-sm sm:text-base font-bold border-b pb-2"
         style={{ color: 'var(--ws-brass)', borderColor: 'var(--ws-border-soft)' }}
@@ -199,10 +199,10 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
       </h3>
 
       {/* Top row: Memory distribution circle vs Statistics text cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-5 items-center">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-5 items-center min-w-0">
         {/* Doughnut Chart representing memory segments */}
-        <div className="relative flex flex-col items-center">
-          <div className="w-full h-36 md:h-48">
+        <div className="relative flex flex-col items-center min-w-0 w-full overflow-hidden">
+          <div className="w-full h-36 md:h-48 min-w-0">
             <Doughnut data={doughnutData} options={doughnutOptions} />
           </div>
           {/* Centered count label inside the doughnut hole */}
@@ -213,10 +213,10 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
         </div>
 
         {/* Cognitive Metric Cards: compact 3-column strip on Mobile, stacked cards with details on Desktop */}
-        <div className="grid grid-cols-3 md:grid-cols-1 gap-1.5 md:gap-3">
+        <div className="grid grid-cols-3 md:grid-cols-1 gap-1.5 md:gap-3 min-w-0 w-full">
           {/* Memory Freshness card */}
           <div
-            className="p-2 md:p-3 border text-center md:text-left"
+            className="p-1.5 md:p-3 border text-center md:text-left min-w-0 overflow-hidden"
             style={{
               backgroundColor: 'var(--ws-paper-alt)',
               borderColor: 'var(--ws-border-soft)',
@@ -249,7 +249,7 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
 
           {/* Retention score card */}
           <div
-            className="p-2 md:p-3 border text-center md:text-left"
+            className="p-1.5 md:p-3 border text-center md:text-left min-w-0 overflow-hidden"
             style={{
               backgroundColor: 'var(--ws-paper-alt)',
               borderColor: 'var(--ws-border-soft)',
@@ -272,7 +272,7 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
 
           {/* Recall response time card */}
           <div
-            className="p-2 md:p-3 border text-center md:text-left"
+            className="p-1.5 md:p-3 border text-center md:text-left min-w-0 overflow-hidden"
             style={{
               backgroundColor: 'var(--ws-paper-alt)',
               borderColor: 'var(--ws-border-soft)',
@@ -295,11 +295,11 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
       </div>
 
       {/* Bottom Section: Weekly review activity frequency */}
-      <div className="border-t pt-2.5 md:pt-4" style={{ borderColor: 'var(--ws-border-soft)' }}>
+      <div className="border-t pt-2.5 md:pt-4 min-w-0 overflow-hidden" style={{ borderColor: 'var(--ws-border-soft)' }}>
         <h4 className="font-pixel text-xs md:text-sm font-bold mb-1.5 md:mb-2" style={{ color: 'var(--ws-ink)' }}>
           {t('srs.weekly_title')}
         </h4>
-        <div className="w-full h-28 md:h-36">
+        <div className="w-full h-28 md:h-36 min-w-0">
           <Bar data={barData} options={barOptions} />
         </div>
       </div>
