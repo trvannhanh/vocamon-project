@@ -451,7 +451,7 @@
   -webkit-overflow-scrolling: touch;
 }
 
-/* Mobile Pocket Grimoire (< 768px): Folded Hardcover Notebook Materials */
+/* Mobile Pocket Grimoire (< 768px): Vertical Folded Hardcover Notebook */
 @media (max-width: 767px) {
   .book-cover {
     border-width: 3px;
@@ -468,184 +468,201 @@
     border-color: rgba(245, 194, 107, 0.32);
   }
 
+  /* Page 1 (Top Half): curves down into the horizontal spine along bottom edge */
   .page-left {
     box-shadow:
-      inset 2px 2px 0 0 rgba(255, 255, 255, 0.3),
-      inset 0 0 20px -6px rgba(120, 96, 68, 0.12),
-      inset -20px 0 26px -10px var(--ws-spine) !important;
-    border-right: 2px solid var(--ws-border) !important;
+      inset 0 2px 0 0 rgba(255, 255, 255, 0.32),
+      inset 0 0 18px -6px rgba(120, 96, 68, 0.11),
+      inset 0 -22px 26px -10px var(--ws-spine) !important;
+    border-bottom: 2px solid var(--ws-border) !important;
   }
 
+  /* Page 2 & Appendix (Bottom Half): curves out from under the horizontal spine along top edge */
   .page-right {
     box-shadow:
-      inset -2px 2px 0 0 rgba(255, 255, 255, 0.28),
-      inset 0 0 20px -6px rgba(120, 96, 68, 0.12),
-      inset 20px 0 26px -10px var(--ws-spine) !important;
-    border-left: 2px solid var(--ws-border) !important;
-  }
-
-  .curl-corner-right,
-  .curl-corner-left {
-    width: 44px;
-    height: 44px;
-  }
-
-  .curl-corner-right {
-    box-shadow: -2px -2px 4px rgba(0, 0, 0, 0.16);
-  }
-
-  .curl-corner-left {
-    box-shadow: 2px -2px 4px rgba(0, 0, 0, 0.16);
+      inset 0 -2px 0 0 rgba(255, 255, 255, 0.24),
+      inset 0 0 18px -6px rgba(120, 96, 68, 0.11),
+      inset 0 22px 26px -10px var(--ws-spine) !important;
+    border-top: 2px solid var(--ws-border) !important;
   }
 }
 
-/* Mobile Stitched Bound Spine Edge (mirrors right on Page 1, left on Page 2) */
-.mobile-spine-gutter {
-  width: 12px;
+/* Mobile Horizontal Stitched Spine Crease (divides Top & Bottom notebook halves) */
+.mobile-h-spine {
+  height: 14px;
   position: relative;
-  border-top: 2px solid var(--ws-border);
-  border-bottom: 2px solid var(--ws-border);
-}
-
-.mobile-spine-gutter-right {
   background: linear-gradient(
-    to right,
+    to bottom,
     var(--ws-spine) 0%,
-    var(--ws-cover) 58%,
-    var(--ws-cover-edge) 100%
-  );
-  border-right: 2px solid var(--ws-border);
-}
-
-.mobile-spine-gutter-left {
-  background: linear-gradient(
-    to left,
-    var(--ws-spine) 0%,
-    var(--ws-cover) 58%,
-    var(--ws-cover-edge) 100%
+    var(--ws-cover) 36%,
+    var(--ws-cover-edge) 50%,
+    var(--ws-cover) 64%,
+    var(--ws-spine) 100%
   );
   border-left: 2px solid var(--ws-border);
-}
-
-.mobile-spine-band {
-  width: 10px;
-  height: 4px;
-  background-color: var(--ws-cover-edge);
-  border-top: 1px solid rgba(255, 255, 255, 0.22);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.6);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-}
-
-/* Mobile Compact Stepped Paper Fore-Edge Stack */
-.mobile-fore-edge-left {
-  width: 6px;
-  background: repeating-linear-gradient(
-    to right,
-    var(--ws-paper-stack) 0px,
-    var(--ws-paper-stack) 2px,
-    var(--ws-border-soft) 2px,
-    var(--ws-border-soft) 3px
-  );
-  border-top: 2px solid var(--ws-border);
-  border-bottom: 2px solid var(--ws-border);
-  border-left: 2px solid var(--ws-border);
-  box-shadow: inset -1px 0 0 0 rgba(0, 0, 0, 0.12);
-}
-
-.mobile-fore-edge-right {
-  width: 6px;
-  background: repeating-linear-gradient(
-    to left,
-    var(--ws-paper-stack) 0px,
-    var(--ws-paper-stack) 2px,
-    var(--ws-border-soft) 2px,
-    var(--ws-border-soft) 3px
-  );
-  border-top: 2px solid var(--ws-border);
-  border-bottom: 2px solid var(--ws-border);
   border-right: 2px solid var(--ws-border);
-  box-shadow: inset 1px 0 0 0 rgba(0, 0, 0, 0.12);
-}
-
-/* Mobile Physical Top Parchment Page-Divider Tabs */
-.mobile-folio-strip {
-  background-color: var(--ws-cover-edge);
-  padding-top: 2px;
-}
-
-.mobile-folio-tab {
-  position: relative;
-  min-height: 44px;
-  margin-top: 3px;
-  background-color: var(--ws-paper-back);
-  color: var(--ws-ink-muted);
-  border: 2px solid var(--ws-border-soft);
-  border-bottom: 2px solid var(--ws-border);
-  clip-path: polygon(0 4px, 4px 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 0 100%);
-  box-shadow: inset 0 -3px 4px -2px rgba(0, 0, 0, 0.22);
-  transition: background-color 0.12s ease, color 0.12s ease, margin-top 0.12s ease;
-}
-
-.mobile-folio-tab-active {
-  margin-top: 0;
-  margin-bottom: -2px;
-  z-index: 25;
-  background-color: var(--ws-paper);
-  color: var(--ws-ink);
-  border-color: var(--ws-border);
-  border-bottom-color: var(--ws-paper);
   box-shadow:
-    inset 0 3px 0 0 var(--folio-accent, var(--ws-brass)),
-    0 -1px 0 0 rgba(0, 0, 0, 0.25);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.45);
 }
 
-/* Mobile Non-Blocking 3D Single-Page Flip Overlay */
-.mobile-flip-leaf {
+.mobile-h-spine-stitches {
+  background: repeating-linear-gradient(
+    to right,
+    var(--ws-paper-back) 0px,
+    var(--ws-paper-back) 5px,
+    transparent 5px,
+    transparent 13px
+  );
+  opacity: 0.85;
+}
+
+.mobile-h-spine-band {
+  width: 5px;
+  height: 12px;
+  background-color: var(--ws-cover-edge);
+  border-left: 1px solid rgba(255, 255, 255, 0.2);
+  border-right: 1px solid rgba(0, 0, 0, 0.65);
+  box-shadow: 1px 0 2px rgba(0, 0, 0, 0.35);
+}
+
+/* Mobile Horizontal Stepped Fore-Edge Paper Stack (Top / Bottom outer edge of folded book) */
+.mobile-fore-edge-top {
+  height: 5px;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--ws-paper-stack) 0px,
+    var(--ws-paper-stack) 2px,
+    var(--ws-border-soft) 2px,
+    var(--ws-border-soft) 3px
+  );
+  border-top: 2px solid var(--ws-border);
+  border-left: 2px solid var(--ws-border);
+  border-right: 2px solid var(--ws-border);
+}
+
+.mobile-fore-edge-bottom {
+  height: 5px;
+  background: repeating-linear-gradient(
+    to top,
+    var(--ws-paper-stack) 0px,
+    var(--ws-paper-stack) 2px,
+    var(--ws-border-soft) 2px,
+    var(--ws-border-soft) 3px
+  );
+  border-bottom: 2px solid var(--ws-border);
+  border-left: 2px solid var(--ws-border);
+  border-right: 2px solid var(--ws-border);
+}
+
+/* Mobile Folded Opposite Page Lip (48px tactile peek of the inactive top/bottom half) */
+.mobile-folded-lip {
+  position: relative;
+  min-height: 48px;
+  width: 100%;
+  background-color: var(--ws-paper-back);
+  color: var(--ws-ink);
+  border: 2px solid var(--ws-border);
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.mobile-folded-lip:hover {
+  background-color: var(--ws-paper-alt);
+}
+
+.mobile-folded-lip:active {
+  background-color: var(--ws-paper);
+}
+
+.mobile-folded-lip-bottom {
+  border-top: none;
+  box-shadow:
+    inset 0 12px 14px -8px var(--ws-spine),
+    inset 0 -3px 0 0 var(--lip-accent, var(--ws-soul));
+}
+
+.mobile-folded-lip-top {
+  border-bottom: none;
+  box-shadow:
+    inset 0 -12px 14px -8px var(--ws-spine),
+    inset 0 3px 0 0 var(--lip-accent, var(--ws-brass));
+}
+
+/* Tactile micro dog-ear corner notch inside the folded lip */
+.mobile-lip-dogear-down {
+  width: 24px;
+  height: 24px;
+  background: linear-gradient(135deg, var(--ws-paper) 48%, var(--ws-border) 48%, var(--ws-border) 54%, var(--ws-paper-stack) 54%);
+  border-top: 2px solid var(--ws-border);
+  border-left: 2px solid var(--ws-border);
+}
+
+.mobile-lip-dogear-up {
+  width: 24px;
+  height: 24px;
+  background: linear-gradient(45deg, var(--ws-paper) 48%, var(--ws-border) 48%, var(--ws-border) 54%, var(--ws-paper-stack) 54%);
+  border-bottom: 2px solid var(--ws-border);
+  border-left: 2px solid var(--ws-border);
+}
+
+/* Mobile Non-Blocking 3D Vertical Leaf Flip Overlay (rotateX around Horizontal Spine) */
+.mobile-flip-leaf-v {
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
+  height: 54%;
   pointer-events: none;
   z-index: 35;
   transform-style: preserve-3d;
 }
 
-@keyframes mobileLeafNext {
+.flip-face-back-v {
+  background-color: var(--ws-paper-back);
+  border: 2px solid var(--ws-border);
+  transform: rotateX(180deg);
+  box-shadow: inset 0 16px 24px -10px var(--ws-spine);
+}
+
+@keyframes mobileLeafFlipDown {
   0% {
-    transform: rotateY(0deg);
+    transform: rotateX(0deg);
     opacity: 0.96;
   }
-  55% {
-    transform: rotateY(-78deg);
-    opacity: 0.92;
+  50% {
+    transform: rotateX(-86deg);
+    opacity: 0.94;
   }
   100% {
-    transform: rotateY(-135deg);
+    transform: rotateX(-165deg);
     opacity: 0;
   }
 }
 
-@keyframes mobileLeafPrev {
+@keyframes mobileLeafFlipUp {
   0% {
-    transform: rotateY(0deg);
+    transform: rotateX(0deg);
     opacity: 0.96;
   }
-  55% {
-    transform: rotateY(78deg);
-    opacity: 0.92;
+  50% {
+    transform: rotateX(86deg);
+    opacity: 0.94;
   }
   100% {
-    transform: rotateY(135deg);
+    transform: rotateX(165deg);
     opacity: 0;
   }
 }
 
-.mobile-flip-next {
-  transform-origin: left center;
-  animation: mobileLeafNext 270ms cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+.mobile-flip-down {
+  top: 0;
+  transform-origin: center bottom;
+  animation: mobileLeafFlipDown 290ms cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
 }
 
-.mobile-flip-prev {
-  transform-origin: right center;
-  animation: mobileLeafPrev 270ms cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+.mobile-flip-up {
+  bottom: 0;
+  transform-origin: center top;
+  animation: mobileLeafFlipUp 290ms cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
 }
 
 /* Mobile Pocket Grimoire Bottom Hanging Bookmark Ribbons (tucked under leather cover) */
@@ -694,8 +711,8 @@
 @media (prefers-reduced-motion: reduce) {
   .anim-turn-forward,
   .anim-turn-backward,
-  .mobile-flip-next,
-  .mobile-flip-prev,
+  .mobile-flip-down,
+  .mobile-flip-up,
   .spread-settle,
   .sprite-bob {
     animation: none !important;

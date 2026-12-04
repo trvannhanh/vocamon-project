@@ -184,17 +184,17 @@ export const BookShellLayout: React.FC = () => {
                   </div>
                 ))}
 
-              {/* Non-Blocking Single-Page 3D Leaf Flip Overlay (Mobile Pocket Grimoire) */}
+              {/* Non-Blocking Vertical 3D Leaf Flip Overlay (Mobile Pocket Grimoire) */}
               {flipEffect && (
                 <div
                   key={`mobile-${flipEffect.key}`}
                   aria-hidden="true"
-                  className={`md:hidden mobile-flip-leaf ${
-                    flipEffect.direction === 'forward' ? 'mobile-flip-next' : 'mobile-flip-prev'
+                  className={`md:hidden mobile-flip-leaf-v ${
+                    flipEffect.direction === 'forward' ? 'mobile-flip-up' : 'mobile-flip-down'
                   }`}
                 >
                   <div className="flip-face flip-face-front" />
-                  <div className="flip-face flip-face-back" />
+                  <div className="flip-face flip-face-back-v" />
                 </div>
               )}
             </div>

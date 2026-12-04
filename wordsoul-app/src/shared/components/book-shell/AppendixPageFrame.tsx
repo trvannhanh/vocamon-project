@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PixelArrowIcon } from '../pixel-icons/PixelIcons';
-import { MobileForeEdge, MobileSpineGutter } from './MobilePocketEdges';
+import { MobileForeEdgeHorizontal, MobileHorizontalSpine } from './MobilePocketEdges';
 
 interface AppendixPageFrameProps {
   title: React.ReactNode;
@@ -33,10 +33,10 @@ export const AppendixPageFrame: React.FC<AppendixPageFrameProps> = ({
   };
 
   return (
-    <div className="flex flex-1 h-full w-full min-h-0 overflow-hidden">
-      <MobileSpineGutter side="left" />
+    <div className="flex flex-col flex-1 h-full w-full min-h-0 overflow-hidden">
+      <MobileHorizontalSpine />
 
-      <div className="page-right flex-1 min-w-0 h-full min-h-0 flex flex-col overflow-hidden">
+      <div className="page-right flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
         <header
           className="shrink-0 px-3.5 sm:px-6 py-3 journal-divider flex flex-wrap items-center justify-between gap-2.5 sm:gap-3"
           style={{
@@ -47,7 +47,7 @@ export const AppendixPageFrame: React.FC<AppendixPageFrameProps> = ({
             <button
               type="button"
               onClick={handleBack}
-              className="desk-tool inline-flex items-center gap-1.5 px-2.5 sm:px-3 min-h-[40px] sm:min-h-[34px] py-1.5 text-xs font-pixel font-bold cursor-pointer shrink-0"
+              className="desk-tool inline-flex items-center gap-1.5 px-2.5 sm:px-3 min-h-[44px] sm:min-h-[34px] py-1.5 text-xs font-pixel font-bold cursor-pointer shrink-0"
             >
               <PixelArrowIcon direction="left" size={13} />
               <span>{backLabel ?? t('book.back_to_chapter')}</span>
@@ -69,7 +69,7 @@ export const AppendixPageFrame: React.FC<AppendixPageFrameProps> = ({
         </div>
       </div>
 
-      <MobileForeEdge side="right" />
+      <MobileForeEdgeHorizontal position="bottom" />
     </div>
   );
 };

@@ -3,10 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PixelArrowIcon, PixelPageCorner } from '../pixel-icons/PixelIcons';
 import { BOOK_CHAPTERS, type BookChapterDef } from './bookChapters';
-import { MobileForeEdge, MobileSpineGutter } from './MobilePocketEdges';
+import { MobileForeEdgeHorizontal, MobileHorizontalSpine } from './MobilePocketEdges';
 import { soundEngine } from '../../audio/soundEngine';
-
-const SAFE_EDGE_PX = 30;
 
 export interface BookSpreadProps {
   chapter: BookChapterDef;
@@ -24,7 +22,7 @@ export interface BookSpreadProps {
 
 interface MobileFlipState {
   key: number;
-  dir: 'next' | 'prev';
+  dir: 'down' | 'up';
 }
 
 export const BookSpread: React.FC<BookSpreadProps> = ({
@@ -44,7 +42,6 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
   const navigate = useNavigate();
   const [mobilePage, setMobilePage] = useState<'left' | 'right'>('left');
   const [mobileFlip, setMobileFlip] = useState<MobileFlipState | null>(null);
-  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const flipTimerRef = useRef<number | null>(null);
 
   const prevChapter = BOOK_CHAPTERS.find((c) => c.index === chapter.index - 1);
@@ -55,7 +52,7 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
   const resolvedRightLabel =
     mobileRightTabLabel ?? (typeof rightTitle === 'string' ? rightTitle : t('book.right_page'));
 
-  // Always start on Page 1 when switching chapters
+  // Always start on Top Page (01) when switching chapters
   useEffect(() => {
     setMobilePage('left');
     setMobileFlip(null);
@@ -72,7 +69,9 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
   const flipMobilePage = useCallback(
     (targetPage: 'left' | 'right') => {
       if (targetPage === mobilePage) return;
-      const dir: 'next' | 'prev' = targetPage === 'right' ? 'next' : 'prev';
+      // Moving Top (01) -> Bottom (02) flips the top leaf down across the horizontal spine;
+      // Moving Bottom (02) -> Top (01) flips the bottom leaf up across the horizontal spine.
+      const dir: 'down' | 'up' = targetPage === 'right' ? 'down' : 'up';
       const key = Date.now();
       setMobilePage(targetPage);
       setMobileFlip({ key, dir });
@@ -83,139 +82,88 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
       }
       flipTimerRef.current = window.setTimeout(() => {
         setMobileFlip((cur) => (cur?.key === key ? null : cur));
-      }, 290);
+      }, 310);
     },
     [mobilePage],
   );
 
-  // Safe-Zone Touch Swipe: ignore 0..30px left/right edges so iOS/Android back-swipe never conflicts
-  const handleTouchStart = (e: React.TouchEvent) => {
-    const touch = e.touches[0];
-    if (!touch) return;
-
-    const vw = window.innerWidth;
-    if (touch.clientX < SAFE_EDGE_PX || touch.clientX > vw - SAFE_EDGE_PX) {
-      touchStartRef.current = null;
-      return;
-    }
-
-    const target = e.target as HTMLElement | null;
-    if (target?.closest('input, textarea, select, [data-no-swipe="true"]')) {
-      touchStartRef.current = null;
-      return;
-    }
-
-    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (!touchStartRef.current) return;
-    const touch = e.changedTouches[0];
-    if (!touch) {
-      touchStartRef.current = null;
-      return;
-    }
-
-    const dx = touch.clientX - touchStartRef.current.x;
-    const dy = touch.clientY - touchStartRef.current.y;
-    touchStartRef.current = null;
-
-    if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-      if (dx < 0 && mobilePage === 'left') {
-        flipMobilePage('right');
-      } else if (dx > 0 && mobilePage === 'right') {
-        flipMobilePage('left');
-      }
-    }
-  };
-
   return (
-    <div
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-      className="h-full w-full min-h-0 flex flex-col overflow-hidden"
-    >
-      {/* Mobile Pocket Grimoire Physical Paper Page-Divider Tabs (< md only) */}
-      <div
-        role="tablist"
-        aria-label={t(chapter.titleKey)}
-        className={`flex md:hidden mobile-folio-strip items-end gap-1 shrink-0 z-30 ${
-          mobilePage === 'left' ? 'pl-[6px] pr-[12px]' : 'pl-[12px] pr-[6px]'
-        }`}
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mobilePage === 'left'}
-          onClick={() => flipMobilePage('left')}
-          className={`mobile-folio-tab flex-1 min-w-0 px-2.5 py-1.5 text-left font-pixel text-xs font-bold cursor-pointer flex items-center justify-between gap-1.5 ${
-            mobilePage === 'left' ? 'mobile-folio-tab-active' : ''
-          }`}
-          style={{ '--folio-accent': 'var(--ws-brass)' } as React.CSSProperties}
-        >
-          <span className="truncate flex items-center gap-1.5 min-w-0">
-            <span
-              className="font-mono text-[11px] font-bold px-1.5 py-0.5 border shrink-0 tabular-nums"
-              style={{
-                backgroundColor: mobilePage === 'left' ? 'var(--ws-brass)' : 'var(--ws-paper-alt)',
-                color: mobilePage === 'left' ? 'var(--ws-text-on-brass)' : 'var(--ws-ink-muted)',
-                borderColor: mobilePage === 'left' ? 'var(--ws-border)' : 'var(--ws-border-soft)',
-              }}
+    <div className="h-full w-full min-h-0 flex flex-col overflow-hidden">
+      {/* Desktop Two-Page Spread / Mobile Vertical Folded Pocket Grimoire (Top 01 ⇄ Horizontal Spine ⇄ Bottom 02) */}
+      <div className="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-2 relative book-stage-3d overflow-hidden">
+        {/* Mobile Top Edge: Stacked Paper Fore-Edge when viewing Page 01, or Folded Page 01 Lip when viewing Page 02 */}
+        {mobilePage === 'left' ? (
+          <MobileForeEdgeHorizontal position="top" />
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={() => flipMobilePage('left')}
+              className="flex md:hidden mobile-folded-lip mobile-folded-lip-top shrink-0 items-center justify-between gap-2 pl-3 pr-9 py-2 text-left cursor-pointer"
+              style={{ '--lip-accent': 'var(--ws-brass)' } as React.CSSProperties}
+              aria-label={`${t('book.prev_page')}: ${resolvedLeftLabel}`}
+              title={`${t('book.prev_page')}: ${resolvedLeftLabel}`}
             >
-              01
-            </span>
-            <span className="truncate">{resolvedLeftLabel}</span>
-          </span>
-        </button>
+              <span className="flex items-center gap-2 min-w-0">
+                <span
+                  className="font-pixel text-xs font-bold px-1.5 py-0.5 border shrink-0 tabular-nums"
+                  style={{
+                    backgroundColor: 'var(--ws-brass)',
+                    color: 'var(--ws-text-on-brass)',
+                    borderColor: 'var(--ws-border)',
+                  }}
+                >
+                  1/2
+                </span>
+                <span className="font-pixel text-xs font-bold truncate">{resolvedLeftLabel}</span>
+              </span>
 
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mobilePage === 'right'}
-          onClick={() => flipMobilePage('right')}
-          className={`mobile-folio-tab flex-1 min-w-0 px-2.5 py-1.5 text-left font-pixel text-xs font-bold cursor-pointer flex items-center justify-between gap-1.5 ${
-            mobilePage === 'right' ? 'mobile-folio-tab-active' : ''
-          }`}
-          style={{ '--folio-accent': 'var(--ws-soul)' } as React.CSSProperties}
-        >
-          <span className="truncate flex items-center gap-1.5 min-w-0">
-            <span
-              className="font-mono text-[11px] font-bold px-1.5 py-0.5 border shrink-0 tabular-nums"
-              style={{
-                backgroundColor: mobilePage === 'right' ? 'var(--ws-soul)' : 'var(--ws-paper-alt)',
-                color: mobilePage === 'right' ? 'var(--ws-text-on-soul)' : 'var(--ws-ink-muted)',
-                borderColor: mobilePage === 'right' ? 'var(--ws-border)' : 'var(--ws-border-soft)',
-              }}
-            >
-              02
-            </span>
-            <span className="truncate">{resolvedRightLabel}</span>
-          </span>
-        </button>
-      </div>
+              <span
+                className="inline-flex items-center gap-1 text-[11px] font-pixel font-semibold shrink-0"
+                style={{ color: 'var(--ws-ink-muted)' }}
+              >
+                <PixelArrowIcon direction="down" size={12} style={{ color: 'var(--ws-brass)' }} />
+              </span>
 
-      {/* Desktop Two-Page Spread / Mobile Folded Single Page with Stitched Spine + Fore-Edge */}
-      <div className="flex-1 min-h-0 flex md:grid md:grid-cols-2 relative book-stage-3d overflow-hidden">
-        {/* Mobile Left Outer Edge: Fore-Edge Stack on Page 1, Bound Spine on Page 2 */}
-        {mobilePage === 'left' ? <MobileForeEdge side="left" /> : <MobileSpineGutter side="left" />}
+              <span
+                aria-hidden="true"
+                className="mobile-lip-dogear-up absolute top-0 right-0 pointer-events-none"
+              />
+            </button>
+            <MobileHorizontalSpine />
+          </>
+        )}
 
-        {/* LEFT PAGE (Page 1) */}
+        {/* LEFT / TOP PAGE (Page 01) */}
         <section
-          className={`page-left relative flex-col flex-1 min-w-0 min-h-0 h-full overflow-hidden ${
+          className={`page-left relative flex-col flex-1 min-w-0 min-h-0 overflow-hidden ${
             mobilePage === 'left' ? 'flex' : 'hidden md:flex'
           }`}
         >
           <PixelPageCorner corner="tl" size={14} className="absolute top-1.5 left-1.5 z-10 pointer-events-none opacity-70" />
-          <PixelPageCorner corner="bl" size={14} className="absolute bottom-1.5 left-1.5 z-10 pointer-events-none opacity-70" />
+          <PixelPageCorner corner="tr" size={14} className="md:hidden absolute top-1.5 right-1.5 z-10 pointer-events-none opacity-70" />
+          <PixelPageCorner corner="bl" size={14} className="hidden md:block absolute bottom-1.5 left-1.5 z-10 pointer-events-none opacity-70" />
 
           {(leftTitle || leftSubtitle || leftHeaderAction) && (
-            <header className="shrink-0 px-4 sm:px-6 pt-3.5 pb-2.5 journal-divider flex items-end justify-between gap-2">
+            <header className="shrink-0 px-4 sm:px-6 pt-3 pb-2.5 journal-divider flex items-end justify-between gap-2">
               <div className="min-w-0">
-                {leftTitle && (
-                  <h2 className="font-pixel text-lg sm:text-xl font-bold truncate leading-tight">
-                    {leftTitle}
-                  </h2>
-                )}
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className="md:hidden font-pixel text-[11px] font-bold px-1.5 py-0.5 border shrink-0 tabular-nums"
+                    style={{
+                      backgroundColor: 'var(--ws-brass)',
+                      color: 'var(--ws-text-on-brass)',
+                      borderColor: 'var(--ws-border)',
+                    }}
+                  >
+                    1/2
+                  </span>
+                  {leftTitle && (
+                    <h2 className="font-pixel text-lg sm:text-xl font-bold truncate leading-tight">
+                      {leftTitle}
+                    </h2>
+                  )}
+                </div>
                 {leftSubtitle && (
                   <p className="text-xs sm:text-sm truncate mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
                     {leftSubtitle}
@@ -226,20 +174,9 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
             </header>
           )}
 
-          <div className="flex-1 min-h-0 overflow-y-auto book-scroll p-3.5 sm:p-5 pb-12">
+          <div className="flex-1 min-h-0 overflow-y-auto book-scroll p-3.5 sm:p-5 pb-6 md:pb-10">
             {leftContent}
           </div>
-
-          {/* Mobile Dog-Ear Curl Corner: Flip forward to Page 2 */}
-          <button
-            type="button"
-            onClick={() => flipMobilePage('right')}
-            className="flex md:hidden curl-corner-right absolute bottom-0 right-0 items-start justify-start pl-2 pt-2 cursor-pointer z-20"
-            title={`${t('book.next_page')}: ${resolvedRightLabel}`}
-            aria-label={`${t('book.next_page')}: ${resolvedRightLabel}`}
-          >
-            <PixelArrowIcon direction="right" size={13} />
-          </button>
 
           {prevChapter && (
             <button
@@ -254,23 +191,36 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
           )}
         </section>
 
-        {/* RIGHT PAGE (Page 2) */}
+        {/* RIGHT / BOTTOM PAGE (Page 02) */}
         <section
-          className={`page-right relative flex-col flex-1 min-w-0 min-h-0 h-full overflow-hidden md:border-l-0 ${
+          className={`page-right relative flex-col flex-1 min-w-0 min-h-0 overflow-hidden md:border-l-0 ${
             mobilePage === 'right' ? 'flex' : 'hidden md:flex'
           }`}
         >
-          <PixelPageCorner corner="tr" size={14} className="absolute top-1.5 right-1.5 z-10 pointer-events-none opacity-70" />
+          <PixelPageCorner corner="tr" size={14} className="hidden md:block absolute top-1.5 right-1.5 z-10 pointer-events-none opacity-70" />
+          <PixelPageCorner corner="bl" size={14} className="md:hidden absolute bottom-1.5 left-1.5 z-10 pointer-events-none opacity-70" />
           <PixelPageCorner corner="br" size={14} className="absolute bottom-1.5 right-1.5 z-10 pointer-events-none opacity-70" />
 
           {(rightTitle || rightSubtitle || rightHeaderAction) && (
-            <header className="shrink-0 px-4 sm:px-6 pt-3.5 pb-2.5 journal-divider flex items-end justify-between gap-2">
+            <header className="shrink-0 px-4 sm:px-6 pt-3 pb-2.5 journal-divider flex items-end justify-between gap-2">
               <div className="min-w-0">
-                {rightTitle && (
-                  <h2 className="font-pixel text-lg sm:text-xl font-bold truncate leading-tight">
-                    {rightTitle}
-                  </h2>
-                )}
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className="md:hidden font-pixel text-[11px] font-bold px-1.5 py-0.5 border shrink-0 tabular-nums"
+                    style={{
+                      backgroundColor: 'var(--ws-soul)',
+                      color: 'var(--ws-text-on-soul)',
+                      borderColor: 'var(--ws-border)',
+                    }}
+                  >
+                    2/2
+                  </span>
+                  {rightTitle && (
+                    <h2 className="font-pixel text-lg sm:text-xl font-bold truncate leading-tight">
+                      {rightTitle}
+                    </h2>
+                  )}
+                </div>
                 {rightSubtitle && (
                   <p className="text-xs sm:text-sm truncate mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
                     {rightSubtitle}
@@ -281,20 +231,9 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
             </header>
           )}
 
-          <div className="flex-1 min-h-0 overflow-y-auto book-scroll p-3.5 sm:p-5 pb-12">
+          <div className="flex-1 min-h-0 overflow-y-auto book-scroll p-3.5 sm:p-5 pb-6 md:pb-10">
             {rightContent}
           </div>
-
-          {/* Mobile Dog-Ear Curl Corner: Flip back to Page 1 */}
-          <button
-            type="button"
-            onClick={() => flipMobilePage('left')}
-            className="flex md:hidden curl-corner-left absolute bottom-0 left-0 items-start justify-end pr-2 pt-2 cursor-pointer z-20"
-            title={`${t('book.prev_page')}: ${resolvedLeftLabel}`}
-            aria-label={`${t('book.prev_page')}: ${resolvedLeftLabel}`}
-          >
-            <PixelArrowIcon direction="left" size={13} />
-          </button>
 
           {nextChapter && (
             <button
@@ -309,20 +248,60 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
           )}
         </section>
 
-        {/* Mobile Right Outer Edge: Bound Spine on Page 1, Fore-Edge Stack on Page 2 */}
-        {mobilePage === 'left' ? <MobileSpineGutter side="right" /> : <MobileForeEdge side="right" />}
+        {/* Mobile Bottom Edge: Horizontal Spine + Folded Page 02 Lip when viewing Page 01, or Stacked Paper Fore-Edge when viewing Page 02 */}
+        {mobilePage === 'left' ? (
+          <>
+            <MobileHorizontalSpine />
+            <button
+              type="button"
+              onClick={() => flipMobilePage('right')}
+              className="flex md:hidden mobile-folded-lip mobile-folded-lip-bottom shrink-0 items-center justify-between gap-2 pl-3 pr-9 py-2 text-left cursor-pointer"
+              style={{ '--lip-accent': 'var(--ws-soul)' } as React.CSSProperties}
+              aria-label={`${t('book.next_page')}: ${resolvedRightLabel}`}
+              title={`${t('book.next_page')}: ${resolvedRightLabel}`}
+            >
+              <span className="flex items-center gap-2 min-w-0">
+                <span
+                  className="font-pixel text-xs font-bold px-1.5 py-0.5 border shrink-0 tabular-nums"
+                  style={{
+                    backgroundColor: 'var(--ws-soul)',
+                    color: 'var(--ws-text-on-soul)',
+                    borderColor: 'var(--ws-border)',
+                  }}
+                >
+                  2/2
+                </span>
+                <span className="font-pixel text-xs font-bold truncate">{resolvedRightLabel}</span>
+              </span>
 
-        {/* Mobile Non-Blocking 3D Page-Flip Leaf Overlay */}
+              <span
+                className="inline-flex items-center gap-1 text-[11px] font-pixel font-semibold shrink-0"
+                style={{ color: 'var(--ws-ink-muted)' }}
+              >
+                <PixelArrowIcon direction="up" size={12} style={{ color: 'var(--ws-soul)' }} />
+              </span>
+
+              <span
+                aria-hidden="true"
+                className="mobile-lip-dogear-down absolute bottom-0 right-0 pointer-events-none"
+              />
+            </button>
+          </>
+        ) : (
+          <MobileForeEdgeHorizontal position="bottom" />
+        )}
+
+        {/* Mobile Non-Blocking 3D Vertical Leaf Flip Overlay (rotateX around Horizontal Spine) */}
         {mobileFlip && (
           <div
             key={mobileFlip.key}
             aria-hidden="true"
-            className={`md:hidden mobile-flip-leaf ${
-              mobileFlip.dir === 'next' ? 'mobile-flip-next' : 'mobile-flip-prev'
+            className={`md:hidden mobile-flip-leaf-v ${
+              mobileFlip.dir === 'down' ? 'mobile-flip-down' : 'mobile-flip-up'
             }`}
           >
             <div className="flip-face flip-face-front" />
-            <div className="flip-face flip-face-back" />
+            <div className="flip-face flip-face-back-v" />
           </div>
         )}
       </div>

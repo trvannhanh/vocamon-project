@@ -255,12 +255,12 @@ export const PixelShieldIcon: React.FC<PixelIconProps> = (props) => (
   </PixelSvg>
 );
 
-export const PixelArrowIcon: React.FC<PixelIconProps & { direction?: 'left' | 'right' }> = ({
+export const PixelArrowIcon: React.FC<PixelIconProps & { direction?: 'left' | 'right' | 'up' | 'down' }> = ({
   direction = 'right',
   ...props
 }) => (
   <PixelSvg {...props}>
-    {direction === 'right' ? (
+    {direction === 'right' && (
       <>
         <rect x="5" y="2" width="2" height="2" />
         <rect x="7" y="4" width="2" height="2" />
@@ -268,13 +268,32 @@ export const PixelArrowIcon: React.FC<PixelIconProps & { direction?: 'left' | 'r
         <rect x="7" y="10" width="2" height="2" />
         <rect x="5" y="12" width="2" height="2" />
       </>
-    ) : (
+    )}
+    {direction === 'left' && (
       <>
         <rect x="9" y="2" width="2" height="2" />
         <rect x="7" y="4" width="2" height="2" />
         <rect x="5" y="6" width="2" height="4" />
         <rect x="7" y="10" width="2" height="2" />
         <rect x="9" y="12" width="2" height="2" />
+      </>
+    )}
+    {direction === 'up' && (
+      <>
+        <rect x="2" y="9" width="2" height="2" />
+        <rect x="4" y="7" width="2" height="2" />
+        <rect x="6" y="5" width="4" height="2" />
+        <rect x="10" y="7" width="2" height="2" />
+        <rect x="12" y="9" width="2" height="2" />
+      </>
+    )}
+    {direction === 'down' && (
+      <>
+        <rect x="2" y="5" width="2" height="2" />
+        <rect x="4" y="7" width="2" height="2" />
+        <rect x="6" y="9" width="4" height="2" />
+        <rect x="10" y="7" width="2" height="2" />
+        <rect x="12" y="5" width="2" height="2" />
       </>
     )}
   </PixelSvg>
