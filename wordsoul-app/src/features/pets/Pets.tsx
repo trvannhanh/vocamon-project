@@ -182,9 +182,9 @@ const Pets: React.FC = () => {
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center">
+      <div className="grid grid-cols-3 gap-1.5 md:gap-2 items-center">
         <label
-          className="flex items-center gap-2 px-2.5 py-2 border cursor-pointer text-sm font-sans"
+          className="flex items-center gap-1.5 md:gap-2 px-2 md:px-2.5 py-1.5 md:py-2 border cursor-pointer text-xs md:text-sm font-sans"
           style={{
             backgroundColor: ownedOnly ? 'var(--ws-paper)' : 'var(--ws-paper-alt)',
             borderColor: ownedOnly ? 'var(--ws-amber)' : 'var(--ws-border-soft)',
@@ -203,7 +203,7 @@ const Pets: React.FC = () => {
         <select
           value={rarityFilter}
           onChange={(e) => setRarityFilter(e.target.value)}
-          className="py-2 px-2.5 border text-sm font-sans cursor-pointer"
+          className="py-1.5 md:py-2 px-1.5 md:px-2.5 border text-xs md:text-sm font-sans cursor-pointer min-w-0"
           style={{
             backgroundColor: 'var(--ws-paper-alt)',
             borderColor: 'var(--ws-border-soft)',
@@ -221,7 +221,7 @@ const Pets: React.FC = () => {
         <select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="py-2 px-2.5 border text-sm font-sans cursor-pointer"
+          className="py-1.5 md:py-2 px-1.5 md:px-2.5 border text-xs md:text-sm font-sans cursor-pointer min-w-0"
           style={{
             backgroundColor: 'var(--ws-paper-alt)',
             borderColor: 'var(--ws-border-soft)',
@@ -271,7 +271,7 @@ const Pets: React.FC = () => {
             {t('pets:no_more_pets')}
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-3 md:grid-cols-2 lg:grid-cols-3 gap-2 md:gap-2.5">
             {pets.map((pet, index) => (
               <div
                 key={pet.id}

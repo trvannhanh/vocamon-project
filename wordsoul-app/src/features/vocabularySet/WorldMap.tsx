@@ -67,9 +67,9 @@ const WorldMap: React.FC<WorldMapProps> = ({ activeTheme, onSelect }) => {
   const activeAffinities = activeTheme ? getNativeAffinitiesForTheme(activeTheme) : [];
 
   return (
-    <div className="w-full mb-6">
+    <div className="w-full mb-2 md:mb-6">
       {/* Map label & Selected Biome Soulkin Affinities */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 md:gap-2 mb-1.5 md:mb-3">
         <div className="flex items-center flex-wrap gap-2">
           <span className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink)' }}>
             {t('world_map.title')}

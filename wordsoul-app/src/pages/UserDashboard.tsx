@@ -66,12 +66,13 @@ const UserDashboard: React.FC = () => {
   return (
     <BookSpread
       chapter={chapter}
+      mobileSplit="top-compact"
       leftTitle={t('dashboard:station_spread.left_title')}
       leftSubtitle={t('dashboard:station_spread.left_subtitle')}
       mobileLeftTabLabel={t('dashboard:station_spread.mobile_left')}
       mobileRightTabLabel={t('dashboard:station_spread.mobile_right')}
       leftContent={
-        <div className="space-y-4">
+        <div className="space-y-2 md:space-y-4">
           <ActivePetWidget />
           <ProfileCard />
         </div>
@@ -91,7 +92,7 @@ const UserDashboard: React.FC = () => {
         </SoulButton>
       }
       rightContent={
-        <div className="space-y-4">
+        <div className="space-y-2.5 md:space-y-4">
           {error && !dashboard ? (
             <div className="ledger-box p-5 text-center space-y-3">
               <p className="text-sm font-sans" style={{ color: 'var(--ws-crimson)' }}>
@@ -122,8 +123,8 @@ const UserDashboard: React.FC = () => {
             </div>
           )}
 
-          {/* Quick Jump Index Bookmarks to Chapters II & III */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          {/* Quick Jump Index Bookmarks to Chapters II & III (Desktop only; Mobile has bottom chapter bookmarks) */}
+          <div className="hidden md:grid grid-cols-2 gap-3 pt-1">
             <Link
               to="/journal"
               className="specimen-mount p-3 flex items-center gap-3 no-underline group transition-transform hover:-translate-y-0.5"

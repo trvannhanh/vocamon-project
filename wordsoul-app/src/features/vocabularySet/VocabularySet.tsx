@@ -223,24 +223,24 @@ const VocabularySetsPage = () => {
         : '';
 
     const renderLeftMapPage = () => (
-        <div className="space-y-4">
+        <div className="space-y-2 md:space-y-4">
             <WorldMap activeTheme={activeTheme} onSelect={setActiveTheme} />
 
             {activeTheme && activeSpot ? (
                 <div
-                    className="ledger-box p-3 flex items-center justify-between gap-2"
+                    className="ledger-box p-2 md:p-3 flex items-center justify-between gap-2"
                     style={{ borderColor: activeSpot.color }}
                 >
                     <div className="flex items-center gap-2 min-w-0">
                         <span
-                            className="inline-block w-3 h-3 rounded-full shrink-0"
+                            className="inline-block w-2.5 h-2.5 md:w-3 md:h-3 shrink-0"
                             style={{ backgroundColor: activeSpot.color }}
                         />
                         <div className="min-w-0">
-                            <div className="font-pixel text-sm font-bold truncate" style={{ color: 'var(--ws-ink)' }}>
+                            <div className="font-pixel text-xs md:text-sm font-bold truncate" style={{ color: 'var(--ws-ink)' }}>
                                 {activeRegionLabel} · {activeSpot.label}
                             </div>
-                            <p className="font-sans text-xs sm:text-sm truncate" style={{ color: 'var(--ws-ink-muted)' }}>
+                            <p className="hidden md:block font-sans text-xs sm:text-sm truncate" style={{ color: 'var(--ws-ink-muted)' }}>
                                 {t('vocabulary:spread.filtering_region', { region: activeRegionLabel })}
                             </p>
                         </div>
@@ -248,7 +248,7 @@ const VocabularySetsPage = () => {
                     <button
                         type="button"
                         onClick={() => setActiveTheme(null)}
-                        className="px-3 py-1 font-pixel text-xs sm:text-sm border shrink-0 cursor-pointer"
+                        className="px-2.5 py-1 font-pixel text-xs md:text-sm border shrink-0 cursor-pointer"
                         style={{
                             backgroundColor: 'var(--ws-paper)',
                             borderColor: 'var(--ws-border-soft)',
@@ -259,7 +259,7 @@ const VocabularySetsPage = () => {
                     </button>
                 </div>
             ) : (
-                <div className="ledger-box p-3.5">
+                <div className="hidden md:block ledger-box p-3.5">
                     <p className="font-sans text-sm leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
                         {t('vocabulary:spread.map_hint')}
                     </p>
@@ -344,7 +344,7 @@ const VocabularySetsPage = () => {
             : mySets;
 
         return (
-            <div className="space-y-5">
+            <div className="space-y-3 md:space-y-5">
                 {searchAndCreateBar}
 
                 {user && recommendedSets.length > 0 && (
@@ -440,6 +440,7 @@ const VocabularySetsPage = () => {
     return (
         <BookSpread
             chapter={chapter}
+            mobileSplit="top-compact"
             leftTitle={t('vocabulary:spread.left_title')}
             leftSubtitle={t('vocabulary:spread.left_subtitle')}
             rightTitle={t('vocabulary:title')}

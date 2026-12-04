@@ -85,25 +85,25 @@ const ActivePetWidget: React.FC = () => {
 
   return (
     <motion.div
-      className="specimen-mount p-4 sm:p-5 pt-6 relative group transition-colors"
+      className="specimen-mount p-2.5 md:p-5 md:pt-6 relative group transition-colors"
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35 }}
     >
-      {/* Paper specimen mounting tape strips */}
-      <span className="washi-tape -top-2 left-5 -rotate-3" aria-hidden="true" />
-      <span className="washi-tape -top-2 right-5 rotate-2" aria-hidden="true" />
+      {/* Paper specimen mounting tape strips (Desktop) */}
+      <span className="hidden md:block washi-tape -top-2 left-5 -rotate-3" aria-hidden="true" />
+      <span className="hidden md:block washi-tape -top-2 right-5 rotate-2" aria-hidden="true" />
 
       {/* Header section with Pet name, rarity, stamp and link */}
-      <div className="flex justify-between items-start mb-3 pb-2.5 journal-divider relative z-10 gap-2">
+      <div className="flex justify-between items-center md:items-start mb-2 md:mb-3 pb-1.5 md:pb-2.5 journal-divider relative z-10 gap-2">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
             <PixelCreatureIcon size={14} className="shrink-0 text-[var(--ws-brass)]" />
-            <h2 className="font-pixel text-base sm:text-lg font-bold tracking-wide truncate" style={{ color: 'var(--ws-ink)' }}>
+            <h2 className="font-pixel text-sm sm:text-base md:text-lg font-bold tracking-wide truncate" style={{ color: 'var(--ws-ink)' }}>
               {pet.name}
             </h2>
           </div>
-          <div className="flex flex-wrap items-center gap-2 mt-1">
+          <div className="hidden md:flex flex-wrap items-center gap-2 mt-1">
             <span
               className="font-sans text-xs uppercase tracking-wider px-2 py-0.5 border"
               style={{
@@ -138,10 +138,10 @@ const ActivePetWidget: React.FC = () => {
       </div>
 
       {/* Pet Sanctuary Diorama + Stats */}
-      <div className="flex flex-col sm:flex-row gap-4 items-center relative z-10">
+      <div className="flex flex-row gap-3 md:gap-4 items-center relative z-10">
         {/* Living Sanctuary Diorama Frame (adapts automatically to Daylight / Midnight tokens) */}
         <div
-          className="relative w-28 h-24 shrink-0 border-2 flex items-center justify-center overflow-hidden pixel-frame-sunken"
+          className="relative w-20 h-18 md:w-28 md:h-24 shrink-0 border-2 flex items-center justify-center overflow-hidden pixel-frame-sunken"
           style={{
             borderColor: 'var(--ws-border)',
             background: 'linear-gradient(180deg, var(--ws-sky-top) 0%, var(--ws-sky-bottom) 100%)',
@@ -177,7 +177,7 @@ const ActivePetWidget: React.FC = () => {
           <img
             src={imgSrc}
             alt={pet.name}
-            className="w-16 h-16 object-contain pixel-art sprite-bob transform group-hover:scale-110 transition-transform duration-300 drop-shadow-[0_4px_4px_rgba(0,0,0,0.3)]"
+            className="w-12 h-12 md:w-16 md:h-16 object-contain pixel-art sprite-bob transform group-hover:scale-110 transition-transform duration-300 drop-shadow-[0_4px_4px_rgba(0,0,0,0.3)]"
             onError={() => {
               // Fallback to static cloud image if anim gif is missing
               if (imgSrc !== pet.imageUrl) {
@@ -188,24 +188,24 @@ const ActivePetWidget: React.FC = () => {
         </div>
 
         {/* Level and Segmented Pixel EXP Gauge */}
-        <div className="flex-1 min-w-0 w-full space-y-2.5">
+        <div className="flex-1 min-w-0 w-full space-y-1.5 md:space-y-2.5">
           <div className="flex justify-between items-baseline">
-            <span className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink-muted)' }}>
+            <span className="font-pixel text-xs md:text-sm font-bold" style={{ color: 'var(--ws-ink-muted)' }}>
               {t('pets:level_short')}
             </span>
-            <span className="font-mono text-sm font-bold tabular-nums" style={{ color: 'var(--ws-brass)' }}>
+            <span className="font-mono text-xs md:text-sm font-bold tabular-nums" style={{ color: 'var(--ws-brass)' }}>
               LV.{petLevel}
             </span>
           </div>
 
-          <div className="space-y-1.5">
-            <div className="flex justify-between text-xs font-mono tabular-nums" style={{ color: 'var(--ws-ink-muted)' }}>
+          <div className="space-y-1 md:space-y-1.5">
+            <div className="flex justify-between text-[11px] md:text-xs font-mono tabular-nums" style={{ color: 'var(--ws-ink-muted)' }}>
               <span>EXP</span>
               <span>{petExperience} / 100</span>
             </div>
             {/* 10-cell Segmented Pixel EXP Bar */}
             <div
-              className="grid grid-cols-10 gap-1 p-1 border"
+              className="grid grid-cols-10 gap-0.5 md:gap-1 p-0.5 md:p-1 border"
               style={{
                 backgroundColor: 'var(--ws-bg-inset)',
                 borderColor: 'var(--ws-border)',
@@ -217,7 +217,7 @@ const ActivePetWidget: React.FC = () => {
                 return (
                   <span
                     key={idx}
-                    className="h-2.5 transition-colors duration-200"
+                    className="h-2 md:h-2.5 transition-colors duration-200"
                     style={{
                       backgroundColor: filled ? 'var(--ws-amber)' : 'rgba(139, 94, 42, 0.14)',
                       boxShadow: filled ? 'inset 0 1px 0 rgba(255,255,255,0.45)' : 'none',
@@ -228,7 +228,7 @@ const ActivePetWidget: React.FC = () => {
             </div>
           </div>
 
-          <p className="font-sans text-xs sm:text-sm italic line-clamp-2 leading-normal" style={{ color: 'var(--ws-ink-muted)' }}>
+          <p className="hidden md:block font-sans text-xs sm:text-sm italic line-clamp-2 leading-normal" style={{ color: 'var(--ws-ink-muted)' }}>
             {pet.description}
           </p>
         </div>

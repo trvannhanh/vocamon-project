@@ -130,7 +130,7 @@ const JournalPage: React.FC = () => {
             </SoulButton>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-2.5 md:space-y-4">
             <SrsStatsDashboard progress={dashboard} />
             <PronunciationWidget />
           </div>
@@ -140,7 +140,7 @@ const JournalPage: React.FC = () => {
         rightPane === 'achievements' ? (
           <AchievementGrid />
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-2.5 md:space-y-4">
             {error && (
               <div
                 className="border px-3 py-2 text-sm"

@@ -555,56 +555,6 @@
   border-right: 2px solid var(--ws-border);
 }
 
-/* Mobile Folded Opposite Page Lip (48px tactile peek of the inactive top/bottom half) */
-.mobile-folded-lip {
-  position: relative;
-  min-height: 48px;
-  width: 100%;
-  background-color: var(--ws-paper-back);
-  color: var(--ws-ink);
-  border: 2px solid var(--ws-border);
-  transition: background-color 0.14s ease, color 0.14s ease;
-}
-
-.mobile-folded-lip:hover {
-  background-color: var(--ws-paper-alt);
-}
-
-.mobile-folded-lip:active {
-  background-color: var(--ws-paper);
-}
-
-.mobile-folded-lip-bottom {
-  border-top: none;
-  box-shadow:
-    inset 0 12px 14px -8px var(--ws-spine),
-    inset 0 -3px 0 0 var(--lip-accent, var(--ws-soul));
-}
-
-.mobile-folded-lip-top {
-  border-bottom: none;
-  box-shadow:
-    inset 0 -12px 14px -8px var(--ws-spine),
-    inset 0 3px 0 0 var(--lip-accent, var(--ws-brass));
-}
-
-/* Tactile micro dog-ear corner notch inside the folded lip */
-.mobile-lip-dogear-down {
-  width: 24px;
-  height: 24px;
-  background: linear-gradient(135deg, var(--ws-paper) 48%, var(--ws-border) 48%, var(--ws-border) 54%, var(--ws-paper-stack) 54%);
-  border-top: 2px solid var(--ws-border);
-  border-left: 2px solid var(--ws-border);
-}
-
-.mobile-lip-dogear-up {
-  width: 24px;
-  height: 24px;
-  background: linear-gradient(45deg, var(--ws-paper) 48%, var(--ws-border) 48%, var(--ws-border) 54%, var(--ws-paper-stack) 54%);
-  border-bottom: 2px solid var(--ws-border);
-  border-left: 2px solid var(--ws-border);
-}
-
 /* Mobile Non-Blocking 3D Vertical Leaf Flip Overlay (rotateX around Horizontal Spine) */
 .mobile-flip-leaf-v {
   position: absolute;

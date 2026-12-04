@@ -57,11 +57,11 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
     <SoulCard
       variant="raised"
       notched
-      padding="md"
-      className="relative overflow-hidden"
+      padding="sm"
+      className="relative overflow-hidden md:p-5"
     >
       {/* Header status bar */}
-      <div className="flex items-center justify-between gap-3 mb-4 pb-2.5 journal-divider">
+      <div className="flex items-center justify-between gap-2 mb-2.5 md:mb-4 pb-2 md:pb-2.5 journal-divider">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 bg-[var(--ws-emerald)] border border-[var(--ws-border)]" aria-hidden="true" />
           <span className="font-pixel text-xs font-bold text-[var(--ws-brass)] uppercase tracking-wider">
@@ -80,18 +80,18 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
       </div>
 
       {/* Compact SRS Snapshot (replaces duplicate Pet card already shown in ActivePetWidget) */}
-      <div className="grid grid-cols-3 gap-2 mb-4">
-        <div className="ledger-box px-2.5 py-2.5 text-center">
-          <div className="font-mono text-lg sm:text-xl font-bold tabular-nums leading-tight" style={{ color: 'var(--ws-ink)' }}>
+      <div className="grid grid-cols-3 gap-1.5 md:gap-2 mb-2.5 md:mb-4">
+        <div className="ledger-box px-2 py-1.5 md:px-2.5 md:py-2.5 text-center">
+          <div className="font-mono text-base sm:text-lg md:text-xl font-bold tabular-nums leading-tight" style={{ color: 'var(--ws-ink)' }}>
             {loading ? '—' : totalLearnedWords}
           </div>
-          <div className="font-pixel text-[11px] truncate mt-1" style={{ color: 'var(--ws-ink-muted)' }}>
+          <div className="font-pixel text-[11px] truncate mt-0.5 md:mt-1" style={{ color: 'var(--ws-ink-muted)' }}>
             {t('dashboard:srs.total_words_label')}
           </div>
         </div>
-        <div className="ledger-box px-2.5 py-2.5 text-center">
+        <div className="ledger-box px-2 py-1.5 md:px-2.5 md:py-2.5 text-center">
           <div
-            className="font-mono text-lg sm:text-xl font-bold tabular-nums leading-tight"
+            className="font-mono text-base sm:text-lg md:text-xl font-bold tabular-nums leading-tight"
             style={{
               color:
                 retentionPct === null
@@ -103,15 +103,15 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
           >
             {loading || retentionPct === null ? '—' : `${retentionPct}%`}
           </div>
-          <div className="font-pixel text-[11px] truncate mt-1" style={{ color: 'var(--ws-ink-muted)' }}>
+          <div className="font-pixel text-[11px] truncate mt-0.5 md:mt-1" style={{ color: 'var(--ws-ink-muted)' }}>
             {t('dashboard:srs.retention_label')}
           </div>
         </div>
-        <div className="ledger-box px-2.5 py-2.5 text-center">
-          <div className="font-mono text-lg sm:text-xl font-bold tabular-nums leading-tight" style={{ color: 'var(--ws-soul)' }}>
+        <div className="ledger-box px-2 py-1.5 md:px-2.5 md:py-2.5 text-center">
+          <div className="font-mono text-base sm:text-lg md:text-xl font-bold tabular-nums leading-tight" style={{ color: 'var(--ws-soul)' }}>
             {loading || recallSpeed === null ? '—' : `${recallSpeed}s`}
           </div>
-          <div className="font-pixel text-[11px] truncate mt-1" style={{ color: 'var(--ws-ink-muted)' }}>
+          <div className="font-pixel text-[11px] truncate mt-0.5 md:mt-1" style={{ color: 'var(--ws-ink-muted)' }}>
             {t('dashboard:srs.speed_label')}
           </div>
         </div>
@@ -120,8 +120,8 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
       {/* Review Call To Action */}
       <div className="text-center">
         {hasReviewWords ? (
-          <div className="space-y-3">
-            <div className="p-2.5 bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-200">
+          <div className="space-y-2 md:space-y-3">
+            <div className="p-2 md:p-2.5 bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-200">
               <p className="font-sans text-xs sm:text-sm leading-relaxed">
                 <span>
                   {t('dashboard:hero.review_words_count', { count: progress?.reviewWordCount })}
