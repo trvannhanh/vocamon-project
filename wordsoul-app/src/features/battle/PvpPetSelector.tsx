@@ -185,7 +185,7 @@ export default function PvpPetSelector() {
                     className="w-full max-w-xs py-3 border font-pixel text-xs font-bold transition-opacity"
                     style={
                         selected.length === 3 && !starting
-                            ? { background: 'var(--ws-soul)', borderColor: 'var(--ws-border)', color: '#ffffff' }
+                            ? { background: 'var(--ws-soul)', borderColor: 'var(--ws-border)', color: 'var(--ws-text-on-soul)' }
                             : { background: 'var(--ws-paper-deep)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink-muted)', cursor: 'not-allowed' }
                     }
                 >

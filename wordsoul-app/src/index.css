@@ -3,6 +3,7 @@
 
 /* Sau đó mới đến Tailwind */
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* WordSoul Design System */
 @import "./styles/tokens.css";
@@ -78,26 +79,26 @@ body {
   [aria-disabled="true"] {
     cursor: not-allowed;
   }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  summary:focus-visible,
+  [role="button"]:focus-visible,
+  [role="tab"]:focus-visible,
+  [tabindex]:not([tabindex="-1"]):focus-visible {
+    outline: 2px solid var(--ws-focus-ring);
+    outline-offset: 2px;
+  }
 }
 
 .background-color {
   background-color: var(--background-color);
 }
 
-.pixel-border {
-  border: 4px solid var(--border-color);
-  /* border-image: url('') 4;  */
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
-}
-
-.review-box-background {
-  background-image: var(--review-box-background);
-  background-size: cover;
-  background-position: bottom;
-  background-repeat: no-repeat;
-}
-
-.text-color{
+.text-color {
   color: var(--text-color);
 }
 
@@ -105,47 +106,11 @@ body {
   border-color: var(--border-color);
 }
 
-.sidebar-color{
-  background-color: var(--sidebar-background-color);
-}
-
-.pixel-background {
-  background: url("https://res.cloudinary.com/dqpkxxzaf/image/upload/v1756297343/vocabulary_sets/banner5_jhzrxv.gif") repeat;
-}
-
-.home-background-color{
-  background-color: rgb(2, 6, 23);
-}
-
-.pokemon-background {
-  background: url("https://res.cloudinary.com/dqpkxxzaf/image/upload/v1757661311/wp10425539-pixel-pokemon-wallpapers_j44si1.png") ;
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-}
-
 .loading-background {
-  background: url("./assets/sky-stars.png") ;
+  background: url("./assets/sky-stars.png");
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-}
-
-.pet-background {
-  background: url("https://res.cloudinary.com/dqpkxxzaf/image/upload/v1757599674/8666420_qtm2jj.jpg") ;
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-}
-
-.pixel-text-outline {
-  color: var(--text-color);
-
-  text-shadow:
-    -1px -1px 0 var(--text-stroke-color),
-     1px -1px 0 var(--text-stroke-color),
-    -1px  1px 0 var(--text-stroke-color),
-     1px  1px 0 var(--text-stroke-color);
 }
 
 .pixel-art,
@@ -188,10 +153,6 @@ canvas {
 
 
 
-.background-color2{
-  background-color: rgb(15, 23, 42);
-}
-
 /* Battle Arena Animations */
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
@@ -229,4 +190,15 @@ canvas {
   0% { opacity: 0; transform: scale(1.5); }
   50% { opacity: 1; transform: scale(1.1); filter: brightness(1.5); }
   100% { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

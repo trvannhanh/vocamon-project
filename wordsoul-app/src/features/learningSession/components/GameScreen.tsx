@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import type { QuizQuestionDto } from "../../../types/LearningSessionDto";
 import { QuestionPhaseEnum, QuestionTypeEnum, QuestionVariantEnum } from "../../../types/LearningSessionDto";
+import { PixelStarIcon } from "../../../shared/components/pixel-icons/PixelIcons";
 
 interface GameScreenProps {
   question: QuizQuestionDto | null;
@@ -181,9 +182,10 @@ const GameScreen: React.FC<GameScreenProps> = ({ question, loading, error }) => 
           <motion.div
             initial={{ scale: 0.9, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            className="text-xs font-pixel px-3 py-1 bg-[var(--ws-paper-alt)] border-2 border-[var(--ws-brass)] text-[var(--ws-brass)]"
+            className="inline-flex items-center gap-1.5 text-xs font-pixel px-3 py-1 bg-[var(--ws-paper-alt)] border-2 border-[var(--ws-brass)] text-[var(--ws-brass)]"
           >
-            ⭐ {t("game.bonus_challenge_desc")} ⭐
+            <PixelStarIcon size={12} />
+            <span>{t("game.bonus_challenge_desc")}</span>
           </motion.div>
         )}
 

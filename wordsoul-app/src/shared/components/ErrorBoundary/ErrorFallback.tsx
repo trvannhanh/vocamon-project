@@ -9,7 +9,7 @@ export const ErrorFallback = ({ onRetry }: ErrorFallbackProps) => {
   const { t } = useTranslation('common');
   return (
     <main
-      className="flex min-h-screen items-center justify-center px-4"
+      className="flex min-h-[100dvh] items-center justify-center px-4"
       style={{ backgroundColor: 'var(--ws-desk, #12100e)', color: 'var(--ws-ink, #f1ece4)' }}
     >
       <section

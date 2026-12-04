@@ -82,11 +82,9 @@ export default function PronunciationWidget() {
         </p>
       )}
 
-      {cohort && (
-        <p className="font-sans text-xs sm:text-sm" style={{ color: 'var(--ws-ink-muted)' }}>
-          {cohort.targetAccent} · {cohort.policyVersion}
-          {cohort.sampleState === 'Limited' &&
-            ` · ${t('pronunciation_widget.limited_sample', { count: cohort.totalAttempts, min: cohort.minimumReliableSampleSize })}`}
+      {cohort && cohort.sampleState === 'Limited' && (
+        <p className="font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+          {t('pronunciation_widget.limited_sample', { count: cohort.totalAttempts, min: cohort.minimumReliableSampleSize })}
         </p>
       )}
 
@@ -94,7 +92,7 @@ export default function PronunciationWidget() {
         <div className="space-y-2" aria-label={t('pronunciation_widget.trend_aria')}>
           <div className="flex justify-between font-sans text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
             <span>{t('pronunciation_widget.trend_window', { days: trend?.windowDays })}</span>
-            <span className="font-bitmap text-[10px]">{latestTrendSegment.targetAccent} · {latestTrendSegment.policyVersion}</span>
+            <span className="font-pixel text-xs">{latestTrendSegment.targetAccent}</span>
           </div>
           <div
             className="h-12 flex items-end gap-1.5 pt-1 border-b-2"
@@ -115,11 +113,6 @@ export default function PronunciationWidget() {
               />
             ))}
           </div>
-          {trend && trend.boundaries.length > 0 && (
-            <p className="font-sans text-xs" style={{ color: 'var(--ws-brass)' }}>
-              {t('pronunciation_widget.policy_split', { segments: trend.segments.length })}
-            </p>
-          )}
         </div>
       )}
 

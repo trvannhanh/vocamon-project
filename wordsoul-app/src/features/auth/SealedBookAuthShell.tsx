@@ -37,7 +37,7 @@ export const SealedBookAuthShell: React.FC<SealedBookAuthShellProps> = ({ title,
           <button
             type="button"
             onClick={toggleTheme}
-            className="desk-tool inline-flex items-center justify-center w-9 h-8 cursor-pointer"
+            className="desk-tool inline-flex items-center justify-center w-11 h-11 sm:w-9 sm:h-8 cursor-pointer"
             title={
               isDarkMode
                 ? t('common:book.controls.theme_midnight')
@@ -80,8 +80,8 @@ export const SealedBookAuthShell: React.FC<SealedBookAuthShellProps> = ({ title,
               <PixelLockIcon size={11} />
               <span>{t('auth:cover.sealed_label')}</span>
             </div>
-            <div className="font-pixel text-base tracking-widest text-[#f3ead8] uppercase">
-              {appName} · {t('auth:cover.edition')}
+            <div className="font-pixel text-base tracking-wide text-[#f3ead8]">
+              {appName}
             </div>
           </div>
 

@@ -1,54 +1,54 @@
 {
   "music": {
-    "mute": "🔇 Mute Audio",
-    "unmute": "🔊 Enable Audio"
+    "mute": "Mute Audio",
+    "unmute": "Enable Audio"
   },
   "loading": {
-    "alt": "Loading field session",
-    "message": "Opening field journal..."
+    "alt": "Loading study session",
+    "message": "Opening study page..."
   },
   "progress": {
     "label": "Progress: {{current}} / {{max}}",
     "session_label": "Words completed: {{completed}} / {{total}} ({{percent}}%)",
-    "catch_rate": "Catch rate:"
+    "catch_rate": "Bond rate:"
   },
   "buff": {
-    "default_name": "Buff",
-    "default_pet_name": "Companion Buff",
+    "default_name": "Bonus",
+    "default_pet_name": "Soulkin Companion",
     "free_hint": "1 Free Hint",
     "free_hint_used": "1 Free Hint (Used)",
     "reduce_penalty": "Reduced Wrong Penalty",
-    "catch_bonus": "+{{percent}}% Catch"
+    "catch_bonus": "+{{percent}}% Bond"
   },
   "encounter": {
-    "default_creature": "creature",
-    "wild_appeared": "A wild {{name}} just appeared.",
-    "field_zone": "Field Zone",
-    "hint": "Recall accurately to raise your creature capture rate."
+    "default_creature": "Soulkin",
+    "wild_appeared": "A native {{name}} just appeared.",
+    "field_zone": "Field Region",
+    "hint": "Answer accurately to raise your Soulkin bond rate."
   },
   "milestone": {
     "25": {
       "tag": "Stage I",
       "text": "Steady Start",
-      "sub_text": "One quarter of your field notes recorded."
+      "sub_text": "One quarter of your session complete."
     },
     "50": {
       "tag": "Stage II",
       "text": "Halfway Mark",
-      "sub_text": "Steady pace—keep your streak going."
+      "sub_text": "Steady pace, keep your streak going."
     },
     "75": {
       "tag": "Stage III",
       "text": "Almost Finished",
-      "sub_text": "Only a few entries left to complete this page."
+      "sub_text": "Only a few words left to finish this session."
     }
   },
   "game": {
     "loading_question": "Loading prompt...",
     "pre_test_label": "Pre-test Challenge",
-    "bonus_challenge_label": "Pet Bonus Challenge",
-    "bonus_challenge_desc": "Answer correctly for a Pet Catch Rate boost! No penalty on wrong answers.",
-    "bonus_catch_awarded": "🎉 Pet Bonus Success! +5% Catch Rate! 🎉",
+    "bonus_challenge_label": "Soulkin Bonus",
+    "bonus_challenge_desc": "Answer correctly for a Soulkin bond boost. No penalty on wrong answers.",
+    "bonus_catch_awarded": "Bonus cleared. +5% Soulkin bond rate.",
     "recognition_label": "Word Recognition",
     "choose_word_label": "Choose Matching Word",
     "choose_meaning_label": "Choose Matching Meaning",
@@ -62,7 +62,7 @@
     "recall_without_audio_label": "Recall from Meaning",
     "speaking_label": "Speak & Pronounce",
     "speaking_instruction": "Read the word aloud clearly into your microphone",
-    "speaking_play_sample": "🔊 Listen Sample",
+    "speaking_play_sample": "Listen Sample",
     "recall_without_speaking_label": "Type Word (Speaking Paused)",
     "initial_recall_speaking_label": "Memory Check · Speaking",
     "initial_recall_listening_label": "Memory Check · Listening"
@@ -80,35 +80,35 @@
     "play_audio": "▶ Play Audio",
     "hint_listen_fallback": "Listen again at a slower pace and focus on each syllable.",
     "type_heard_placeholder": "Type the word you heard...",
-    "cant_listen_now": "🔇 Can't listen right now",
-    "enable_listening": "🔊 Re-enable audio",
+    "cant_listen_now": "Pause listening",
+    "enable_listening": "Resume listening",
     "listening_muted_notice": "Listening paused (~{{minutes}} min left)",
-    "audio_unavailable": "Audio is unavailable for this word. Click \"Can't listen right now\" to switch to meaning-based recall.",
+    "audio_unavailable": "Audio is unavailable for this word. Click \"Pause listening\" to switch to meaning-based recall.",
     "listening_mute_error": "Could not update listening mode right now.",
-    "cant_speak_now": "🔇 Can't speak right now",
-    "enable_speaking": "🎙️ Re-enable speaking",
+    "cant_speak_now": "Pause speaking",
+    "enable_speaking": "Resume speaking",
     "speaking_muted_notice": "Speaking paused (~{{minutes}} min left)",
     "speaking_mute_error": "Could not update speaking mode right now.",
-    "speaking_tap_to_record": "🎙️ Tap to Pronounce",
+    "speaking_tap_to_record": "Tap to Pronounce",
     "speaking_requesting_mic": "Enabling microphone...",
-    "speaking_recording": "■ Stop & Check",
+    "speaking_recording": "Stop & Check",
     "speaking_grading": "Checking pronunciation...",
     "speaking_record_hint": "Tap once to speak (max 6s), tap again to stop and grade automatically.",
     "speaking_score_badge": "Score: {{score}}/100",
-    "speaking_unavailable": "Speaking check is temporarily unavailable. Retry or click \"Can't speak right now\".",
+    "speaking_unavailable": "Speaking check is temporarily unavailable. Retry or click \"Pause speaking\".",
     "invalid_question_type": "Unsupported question type",
     "hint_btn": "Hint",
-    "shield_free_badge": "✦ Free",
+    "shield_free_badge": "Free",
     "select_option_prompt": "Choose an answer",
     "press_enter_prompt": "Press Enter to submit"
   },
   "quiz": {
-    "remembered": "🎉 Remembered \"{{word}}\"!",
-    "completed_word": "🎉 Completed \"{{word}}\"!",
-    "reviewed_continue": "✅ Reviewed, continuing check",
-    "correct_next": "✅ Correct, moving to next step",
-    "not_remembered": "🔄 Missed \"{{word}}\" — switching to reinforcement",
-    "try_again_word": "🔄 Try \"{{word}}\" again",
+    "remembered": "Remembered \"{{word}}\".",
+    "completed_word": "Completed \"{{word}}\".",
+    "reviewed_continue": "Reviewed, continuing check.",
+    "correct_next": "Correct, moving to next step.",
+    "not_remembered": "Missed \"{{word}}\", switching to reinforcement.",
+    "try_again_word": "Try \"{{word}}\" again.",
     "process_error": "Failed to process answer"
   },
   "review": {
@@ -132,34 +132,34 @@
     "berry": "berry"
   },
   "pet_screen": {
-    "already_owned": "You already own this creature.",
-    "captured": "Successfully befriended {{name}}.",
-    "fled": "{{name}} left the field zone.",
+    "already_owned": "You already bonded with this Soulkin.",
+    "captured": "Sealed a pact with {{name}}.",
+    "fled": "{{name}} left the region.",
     "default_complete": "Study session complete.",
-    "capturing_alt": "Soul Orb",
-    "sealing": "Recording entry for {{name}}...",
-    "creature_fallback": "Creature",
+    "capturing_alt": "Pact Seal",
+    "sealing": "Sealing pact with {{name}}...",
+    "creature_fallback": "Soulkin",
     "left_area": "{{name}} departed.",
-    "full_pet": "{{name}} is happily full.",
-    "full_generic": "Companion is happily full.",
-    "not_captured_fallback": "No new creature befriended yet",
-    "review_done_title": "Companion bonding & energy restored",
-    "type_label": "Type:",
+    "full_pet": "{{name}} is recharged.",
+    "full_generic": "Soulkin is recharged.",
+    "not_captured_fallback": "No new Soulkin bonded yet",
+    "review_done_title": "Review complete with your Soulkin",
+    "type_label": "Affinity:",
     "rarity_label": "Rarity:",
     "xp_earned": "Experience: +{{xp}}",
     "ap_earned": "Arena Points: +{{ap}}",
-    "effort_compensation_title": "Effort Reward Earned!",
+    "effort_compensation_title": "Effort Reward",
     "effort_compensation_material": "+{{amount}} Growth Material (Balance: {{balance}})",
-    "effort_compensation_pity": "Catch luck for this companion is now +{{pityPercent}}% next encounter.",
+    "effort_compensation_pity": "Bond rate for this Soulkin increased by +{{pityPercent}}% next encounter.",
     "finish_btn": "Finish",
-    "duplicate_prompt": "You already own this companion. Choose how to use this encounter:",
+    "duplicate_prompt": "You already have this Soulkin. Choose your reward:",
     "duplicate_resolving": "Applying reward...",
-    "duplicate_resolve_error": "Could not claim this duplicate reward right now. Please try again.",
+    "duplicate_resolve_error": "Could not claim this reward right now. Please try again.",
     "duplicate_resolved": "Claimed {{label}} (+{{amount}})",
     "duplicate_star_up": "Star rank increased: ★{{before}} → ★{{after}}",
     "duplicate_actions": {
       "STAR_PROGRESS": "Boost Star Progress",
-      "KEEP_VARIANT": "Keep Companion Variant",
+      "KEEP_VARIANT": "Keep Soulkin Variant",
       "GROWTH_MATERIAL": "Convert to Growth Material"
     }
   },
@@ -179,16 +179,16 @@
   },
   "pronunciation": {
     "title": "Pronunciation Practice",
-    "select_subtitle": "Choose a companion to earn bonus XP on accurate readings",
-    "loading_pets": "Loading creatures...",
+    "select_subtitle": "Choose a Soulkin companion to earn bonus XP on accurate readings",
+    "loading_pets": "Loading Soulkin...",
     "room_title": "Pronunciation Studio",
-    "room_desc": "Bring a companion along to earn bonus XP on each reading attempt.",
-    "no_pets": "You don't have any creatures yet.",
+    "room_desc": "Bring a Soulkin along to earn bonus XP on each reading attempt.",
+    "no_pets": "You don't have any Soulkin yet.",
     "can_practice_without_pet": "You can still start pronunciation practice right now.",
     "pet_level": "Level {{level}}",
-    "bonus_preview": "Your companion grants bonus XP for every word pronounced accurately.",
-    "start_practice": "🎙️ Start Practice",
-    "skip_practice": "Skip & practice without a creature",
+    "bonus_preview": "Your Soulkin grants bonus XP for every word pronounced accurately.",
+    "start_practice": "Start Practice",
+    "skip_practice": "Skip & practice without a Soulkin",
     "recorder_errors": {
       "permission-denied": "Microphone permission was denied. Please enable it in your browser settings and try again.",
       "permission-blocked": "Microphone is blocked or in use by another application.",
@@ -222,10 +222,10 @@
     "play_slow": "0.75x Slow",
     "preloading_model": "Preloading model audio…",
     "model_error": "Failed to load model audio. Check your connection and click again to retry.",
-    "replay_note": "Unlimited replays—does not affect scores or attempt quota.",
+    "replay_note": "Unlimited replays, does not affect scores or daily limit.",
     "audio_credit": "Audio:",
     "consent_title": "Voice Processing Consent",
-    "consent_desc": "WordSoul sends short clips for pronunciation assessment under policy {{policyVersion}}. Raw audio is not stored. You may withdraw consent at any time.",
+    "consent_desc": "WordSoul sends short clips for pronunciation assessment and does not store raw recordings. You may withdraw consent at any time.",
     "consent_accept": "Agree & Continue",
     "scored_accent": "Scored against {{accent}}",
     "mastered_streak": "MASTERED streak: {{count}}",

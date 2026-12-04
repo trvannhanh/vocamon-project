@@ -151,7 +151,7 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
             <button
               type="button"
               onClick={() => setIsNotifOpen(true)}
-              className="desk-tool relative inline-flex items-center justify-center w-9 h-8 cursor-pointer"
+              className="desk-tool relative inline-flex items-center justify-center w-11 h-11 sm:w-9 sm:h-8 cursor-pointer"
               title={t('common:book.controls.notifications')}
               aria-label={t('common:book.controls.notifications')}
             >
@@ -175,7 +175,7 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
             <button
               type="button"
               onClick={() => setIsAudioOpen((open) => !open)}
-              className="desk-tool relative inline-flex items-center justify-center w-9 h-8 cursor-pointer"
+              className="desk-tool relative inline-flex items-center justify-center w-11 h-11 sm:w-9 sm:h-8 cursor-pointer"
               title={t('common:book.controls.audio')}
               aria-label={t('common:book.controls.audio')}
               aria-expanded={isAudioOpen}
@@ -282,7 +282,7 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
           <button
             type="button"
             onClick={toggleTheme}
-            className="desk-tool inline-flex items-center justify-center w-9 h-8 cursor-pointer"
+            className="desk-tool inline-flex items-center justify-center w-11 h-11 sm:w-9 sm:h-8 cursor-pointer"
             title={
               isDarkMode
                 ? t('common:book.controls.theme_midnight')
@@ -307,7 +307,7 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
             <>
               <Link
                 to="/profile"
-                className="desk-tool inline-flex items-center gap-1.5 px-2.5 h-8 text-xs font-pixel no-underline"
+                className="desk-tool inline-flex items-center gap-1.5 px-2.5 h-11 sm:h-8 text-xs font-pixel no-underline"
                 title={t('common:book.controls.profile')}
               >
                 <PixelUserIcon size={14} style={{ color: 'var(--ws-soul)' }} />
@@ -319,7 +319,7 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
               <button
                 type="button"
                 onClick={handleLogout}
-                className="desk-tool inline-flex items-center gap-1.5 px-2.5 h-8 text-xs font-pixel cursor-pointer"
+                className="desk-tool inline-flex items-center gap-1.5 px-2.5 h-11 sm:h-8 text-xs font-pixel cursor-pointer"
                 title={t('common:book.controls.logout')}
               >
                 <PixelCloseBookIcon size={14} style={{ color: 'var(--ws-crimson)' }} />
@@ -329,7 +329,7 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
           ) : (
             <Link
               to="/login"
-              className="pixel-btn-base pixel-btn-amber !min-h-[34px] !py-1 !px-3 text-xs no-underline"
+              className="pixel-btn-base pixel-btn-amber sm:!min-h-[34px] !py-1 !px-3 text-xs no-underline"
             >
               <PixelArrowIcon direction="right" size={13} />
               <span>{t('header:user.login')}</span>

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { PixelSpeakerIcon } from "../../../shared/components/pixel-icons/PixelIcons";
 
 interface BackgroundMusicProps {
   isPlaying: boolean;
@@ -31,10 +32,12 @@ const BackgroundMusic: React.FC<BackgroundMusicProps> = ({
   return (
     <>
       <button
+        type="button"
         onClick={toggleMusic}
-        className="absolute top-2 sm:top-2 lg:top-10 right-6 bg-gray-800 p-2 rounded-full text-white font-pixel border-2 border-white hover:bg-gray-700 z-10"
+        className="desk-tool absolute top-2 lg:top-10 right-6 inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 font-pixel text-xs font-bold z-10 cursor-pointer"
       >
-        {isPlaying ? t("music.mute") : t("music.unmute")}
+        <PixelSpeakerIcon size={14} style={{ color: isPlaying ? "var(--ws-brass)" : "var(--ws-ink-muted)" }} />
+        <span>{isPlaying ? t("music.mute") : t("music.unmute")}</span>
       </button>
       <audio
         ref={audioRef}

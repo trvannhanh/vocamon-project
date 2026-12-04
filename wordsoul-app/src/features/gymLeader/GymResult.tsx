@@ -6,13 +6,6 @@ import type { BattleResultDto } from '../../types/GymTypes';
 import { AppendixPageFrame } from '../../shared/components/book-shell';
 import { PixelTrophyIcon, PixelSwordIcon, PixelMedalIcon } from '../../shared/components/pixel-icons/PixelIcons';
 
-const THEME_COLORS: Record<number, string> = {
-  1: '#a0c8f0', 2: '#a8b820', 3: '#a8a878', 4: '#705898',
-  5: '#c03028', 6: '#b8b8d0', 7: '#98d8d8', 8: '#7038f8',
-  9: '#b8a038', 10: '#6890f0', 11: '#f8d030', 12: '#78c850',
-  13: '#a040a0', 14: '#f85888', 15: '#f08030', 16: '#f85888',
-};
-
 interface LocationState { result: BattleResultDto; gymLeaderId: number }
 
 function useCooldownTimer(cooldownEndsAt?: string) {
@@ -42,7 +35,7 @@ export default function GymResult() {
 
   const result = state?.result;
   const gymLeaderId = state?.gymLeaderId ?? 1;
-  const color = THEME_COLORS[gymLeaderId] ?? '#f6e05e';
+  const color = 'var(--ws-brass)';
   const cooldown = useCooldownTimer(result?.cooldownEndsAt);
 
   const [showReview, setShowReview] = useState(false);
@@ -70,14 +63,14 @@ export default function GymResult() {
       <div className="max-w-lg mx-auto flex flex-col items-center gap-5 font-noto">
         {/* Victory / Defeat card */}
         <div
-          className={`w-full double-ink p-6 text-center transition-all duration-500 ${animate ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}
+          className={`w-full double-ink p-6 text-center transition-[opacity,transform] duration-500 ${animate ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}
           style={{ background: 'var(--ws-paper-alt)', borderColor: accentColor }}
         >
           <div className="flex justify-center mb-2">
             {isVictory ? (
-              <PixelTrophyIcon size={40} className="text-amber-500" />
+              <PixelTrophyIcon size={40} style={{ color: 'var(--ws-brass)' }} />
             ) : (
-              <PixelSwordIcon size={40} className="text-zinc-400" />
+              <PixelSwordIcon size={40} style={{ color: 'var(--ws-ink-muted)' }} />
             )}
           </div>
           <h2 className="font-pixel text-xl font-bold mb-1" style={{ color: accentColor }}>
@@ -118,8 +111,8 @@ export default function GymResult() {
           {isVictory && (
             <div className="space-y-2 mb-2">
               {xpEarned > 0 && (
-                <div className="flex items-center justify-center gap-2 py-2 px-4 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-amber)' }}>
-                  <span className="font-pixel text-xs font-bold" style={{ color: 'var(--ws-amber)' }}>+{xpEarned} XP</span>
+                <div className="flex items-center justify-center gap-2 py-2 px-4 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-brass)' }}>
+                  <span className="font-pixel text-xs font-bold tabular-nums" style={{ color: 'var(--ws-brass)' }}>+{xpEarned} XP</span>
                 </div>
               )}
               {badgeEarned && (

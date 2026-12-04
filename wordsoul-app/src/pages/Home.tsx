@@ -60,7 +60,7 @@ const Home: React.FC = () => {
           <button
             type="button"
             onClick={toggleTheme}
-            className="desk-tool inline-flex items-center justify-center w-9 h-8 cursor-pointer"
+            className="desk-tool inline-flex items-center justify-center w-11 h-11 sm:w-9 sm:h-8 cursor-pointer"
             title={
               isDarkMode
                 ? t('common:book.controls.theme_midnight')
@@ -84,7 +84,7 @@ const Home: React.FC = () => {
           {user ? (
             <Link
               to="/home"
-              className="pixel-btn-base pixel-btn-amber !min-h-[36px] !py-1 !px-3.5 text-sm no-underline"
+              className="pixel-btn-base pixel-btn-amber sm:!min-h-[36px] !py-1 !px-3.5 text-sm no-underline"
             >
               <PixelBookIcon size={15} />
               <span>{t('common:landing.cta_enter_book')}</span>
@@ -201,10 +201,10 @@ const Home: React.FC = () => {
                 />
               </div>
               <div
-                className="relative z-10 font-bitmap text-[10px] px-2 py-1 border bg-[var(--ws-paper)]/90"
+                className="relative z-10 font-pixel text-xs font-bold px-2.5 py-1 border bg-[var(--ws-paper)]/95"
                 style={{ color: 'var(--ws-ink)', borderColor: 'var(--ws-border)' }}
               >
-                SRS SM-2 · VOCADEX · ARENA
+                {t('common:landing.diorama_caption')}
               </div>
             </div>
           </div>
@@ -246,7 +246,7 @@ const Home: React.FC = () => {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {vocabularySets.slice(0, 9).map((vocabularySet) => (
+              {vocabularySets.slice(0, 8).map((vocabularySet) => (
                 <Card
                   key={vocabularySet.id}
                   title={vocabularySet.title}

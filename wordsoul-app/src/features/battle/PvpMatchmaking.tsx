@@ -173,7 +173,7 @@ export default function PvpMatchmaking() {
                         <p className="font-pixel text-xs uppercase mb-1" style={{ color: 'var(--ws-ink-muted)' }}>
                             {t('matchmaking.elo_range')}
                         </p>
-                        <p className="font-pixel text-base font-bold" style={{ color: 'var(--ws-amber)' }}>
+                        <p className="font-pixel text-base font-bold tabular-nums" style={{ color: 'var(--ws-brass)' }}>
                             ±{200 + Math.floor(elapsedSeconds / 10) * 50}
                         </p>
                         {elapsedSeconds >= 10 && (
@@ -256,9 +256,9 @@ export default function PvpMatchmaking() {
                 <div className="max-w-sm mx-auto py-10 flex flex-col items-center gap-5 text-center font-noto">
                     <div className="double-ink p-6 w-full space-y-3" style={{ background: 'var(--ws-paper-alt)' }}>
                         <div className="flex justify-center mb-1">
-                            <PixelClockIcon size={40} className="text-[var(--ws-amber)]" />
+                            <PixelClockIcon size={40} style={{ color: 'var(--ws-brass)' }} />
                         </div>
-                        <h2 className="font-pixel text-lg font-bold" style={{ color: 'var(--ws-amber)' }}>
+                        <h2 className="font-pixel text-lg font-bold" style={{ color: 'var(--ws-brass)' }}>
                             {t('matchmaking.timeout_title')}
                         </h2>
                         <p className="text-xs leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
@@ -269,8 +269,8 @@ export default function PvpMatchmaking() {
                         <button
                             type="button"
                             onClick={() => navigate('/pvp/pets?mode=matchmaking', { state: { selectedPetIds } })}
-                            className="w-full py-2.5 border font-pixel text-xs font-bold text-white"
-                            style={{ background: 'var(--ws-soul)', borderColor: 'var(--ws-border)' }}
+                            className="w-full py-2.5 border font-pixel text-xs font-bold"
+                            style={{ background: 'var(--ws-soul)', borderColor: 'var(--ws-border)', color: 'var(--ws-text-on-soul)' }}
                         >
                             {t('matchmaking.retry_search')}
                         </button>

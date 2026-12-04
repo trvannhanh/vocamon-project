@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import type { PetDto } from "../../../types/PetDto";
 import { translatePetRarity, translatePetType } from "../../../shared/utils/i18nBridge";
+import { PixelStarIcon } from "../../../shared/components/pixel-icons/PixelIcons";
 
 interface BuffBadgeProps {
   buffPet: PetDto | null;
@@ -25,16 +26,16 @@ const rarityColors: Record<string, { border: string; accent: string }> = {
 };
 
 const typeColors: Record<string, { bg: string; text: string }> = {
-  Hearth: { bg: "bg-amber-700", text: "text-white" },
-  Flora: { bg: "bg-emerald-600", text: "text-white" },
-  Tide: { bg: "bg-cyan-700", text: "text-white" },
-  Ember: { bg: "bg-orange-600", text: "text-white" },
-  Gale: { bg: "bg-sky-600", text: "text-white" },
-  Aether: { bg: "bg-indigo-600", text: "text-white" },
-  Forge: { bg: "bg-stone-600", text: "text-white" },
-  Pulse: { bg: "bg-rose-500", text: "text-white" },
-  Umbra: { bg: "bg-purple-800", text: "text-white" },
-  Chrono: { bg: "bg-yellow-700", text: "text-white" },
+  Hearth: { bg: "var(--ws-brass)", text: "var(--ws-text-on-brass)" },
+  Flora: { bg: "var(--ws-emerald)", text: "var(--ws-text-on-emerald)" },
+  Tide: { bg: "var(--ws-soul)", text: "var(--ws-text-on-soul)" },
+  Ember: { bg: "var(--ws-crimson)", text: "var(--ws-text-on-crimson)" },
+  Gale: { bg: "var(--ws-soul)", text: "var(--ws-text-on-soul)" },
+  Aether: { bg: "var(--ws-legendary)", text: "#fdf8ec" },
+  Forge: { bg: "var(--ws-border)", text: "#fdf8ec" },
+  Pulse: { bg: "var(--ws-crimson)", text: "var(--ws-text-on-crimson)" },
+  Umbra: { bg: "var(--ws-legendary)", text: "#fdf8ec" },
+  Chrono: { bg: "var(--ws-amber)", text: "var(--ws-amber-ink)" },
 };
 
 const BuffBadge: React.FC<BuffBadgeProps> = ({
@@ -121,7 +122,7 @@ const BuffBadge: React.FC<BuffBadgeProps> = ({
                   className="w-12 h-12 border flex items-center justify-center text-xl bg-[var(--ws-paper)]"
                   style={{ borderColor: "var(--ws-border-soft)", color: colors.accent }}
                 >
-                  {buffIcon ?? "✦"}
+                  {buffIcon ?? <PixelStarIcon size={18} />}
                 </div>
               )}
 
@@ -133,7 +134,10 @@ const BuffBadge: React.FC<BuffBadgeProps> = ({
                 {/* Type & Rarity badges */}
                 <div className="flex gap-1.5 mt-1 flex-wrap">
                   {type && (
-                    <span className={`text-xs px-2 py-0.5 font-pixel ${typeColor.bg} ${typeColor.text}`}>
+                    <span
+                      className="text-xs px-2 py-0.5 font-pixel font-bold"
+                      style={{ backgroundColor: typeColor.bg, color: typeColor.text }}
+                    >
                       {translatePetType(type)}
                     </span>
                   )}

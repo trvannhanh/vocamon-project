@@ -110,7 +110,7 @@
   --ws-dot: rgba(120, 96, 68, 0.22);
   --ws-border: #2c231b;
   --ws-border-soft: #cbbba0;
-  --ws-brass: #b45309;
+  --ws-brass: #9a4406;
   --ws-amber: #f59e0b;
   --ws-amber-hover: #fbbf24;
   --ws-amber-ink: #1c1205;
@@ -144,9 +144,12 @@
   /* Text & Readability */
   --ws-text-primary: var(--ws-ink);
   --ws-text-secondary: var(--ws-ink-muted);
-  --ws-text-muted: #706658;
-  --ws-text-on-soul: #06131c;
+  --ws-text-muted: #61584b;
+  --ws-text-on-soul: #fdf8ec;
   --ws-text-on-amber: var(--ws-amber-ink);
+  --ws-text-on-brass: #fffdf6;
+  --ws-text-on-emerald: #fdf8ec;
+  --ws-text-on-crimson: #fff7ed;
 
   /* Status */
   --ws-success: var(--ws-emerald);
@@ -217,9 +220,12 @@
   /* Text & Readability */
   --ws-text-primary: var(--ws-ink);
   --ws-text-secondary: var(--ws-ink-muted);
-  --ws-text-muted: #76849d;
+  --ws-text-muted: #8b99b3;
   --ws-text-on-soul: #060a14;
   --ws-text-on-amber: var(--ws-amber-ink);
+  --ws-text-on-brass: #140d03;
+  --ws-text-on-emerald: #041510;
+  --ws-text-on-crimson: #180404;
 
   /* Status */
   --ws-success: var(--ws-emerald);

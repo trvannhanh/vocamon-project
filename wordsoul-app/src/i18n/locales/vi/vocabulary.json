@@ -43,21 +43,21 @@
     "Master": "Bậc thầy"
   },
   "spread": {
-    "left_title": "Bản đồ thực địa",
-    "left_subtitle": "16 vùng chủ đề từ vựng trên bản đồ",
+    "left_title": "Bản đồ Lục địa",
+    "left_subtitle": "Chọn khu vực chủ đề bạn muốn học trên bản đồ",
     "right_subtitle": "Bộ từ cá nhân, gợi ý và kho chủ đề",
     "mobile_left": "Bản đồ",
-    "mobile_right": "Cổ thư",
+    "mobile_right": "Bộ từ",
     "create_btn_short": "Tạo bộ từ",
     "load_error": "Lỗi tải dữ liệu",
-    "filtering_region": "Đang lọc bộ từ thuộc vùng {{region}}",
+    "filtering_region": "Đang lọc bộ từ thuộc khu vực {{region}}",
     "show_all": "Xem tất cả",
-    "map_hint": "Chọn một vùng chủ đề trên bản đồ để lọc nhanh các bộ từ tương ứng ở trang bên cạnh.",
-    "clear_region_filter": "Bỏ lọc vùng",
+    "map_hint": "Chọn một khu vực trên bản đồ để lọc nhanh các bộ từ tương ứng ở trang bên cạnh.",
+    "clear_region_filter": "Bỏ lọc khu vực",
     "empty_region": "Chưa có bộ từ vựng nào ở khu vực này."
   },
   "world_map": {
-    "title": "Bản đồ Lục địa (19 Khu vực Mở)",
+    "title": "Bản đồ các khu vực",
     "clear": "Bỏ chọn",
     "regions": {
       "DailyLife": "Phố Nhịp Sống",
@@ -82,7 +82,7 @@
     }
   },
   "hero": {
-    "private_badge": "🔒 Riêng tư",
+    "private_badge": "Riêng tư",
     "hide_progress": "Ẩn tiến trình",
     "show_progress": "Hiện tiến trình",
     "unregistering": "Đang hủy...",
@@ -96,7 +96,7 @@
     "register_and_learn": "Đăng ký & Học",
     "login_to_learn": "Đăng nhập để học",
     "loading_short": "Đang tải...",
-    "creatures_in_region": "Sinh vật trong vùng",
+    "creatures_in_region": "Soulkin trong vùng",
     "sessions_count": "{{count}} phiên"
   },
   "set_detail": {
@@ -122,8 +122,8 @@
     "retention": "Điểm ghi nhớ:",
     "activity_30d": "Hoạt động 30 ngày",
     "weak_words": "Từ cần chú ý",
-    "pets_modal_title": "Sinh vật trong vùng",
-    "pets_empty": "Không có sinh vật nào.",
+    "pets_modal_title": "Soulkin trong vùng",
+    "pets_empty": "Chưa có Soulkin nào trong vùng này.",
     "pets_loading": "Đang tải danh sách...",
     "edit_set_modal_title": "Chỉnh sửa bộ từ vựng",
     "field_title": "Tiêu đề",
@@ -175,7 +175,7 @@
     "filter_new": "Chưa học",
     "page_info": "Trang {{page}}/{{totalPages}} ({{total}} từ)",
     "add_new_trigger": "Thêm từ mới vào bộ",
-    "add_new_header": "Thêm từ mới — ảnh & âm thanh sẽ được tạo tự động",
+    "add_new_header": "Thêm từ mới (ảnh và âm thanh sẽ được tạo tự động)",
     "word_label": "Từ vựng",
     "meaning_label": "Nghĩa tiếng Việt",
     "meaning_placeholder": "vd. sự tình cờ may mắn",
@@ -188,11 +188,11 @@
     "loading_list": "Đang tải danh sách từ...",
     "empty_list": "Không có từ nào",
     "remove_from_set": "Gỡ khỏi bộ",
-    "override_header": "Chỉnh sửa trong bộ này — giữ nguyên dữ liệu gốc",
-    "override_placeholder": "Để trống = dùng giá trị gốc",
+    "override_header": "Chỉnh sửa riêng cho bộ này (giữ nguyên từ gốc)",
+    "override_placeholder": "Để trống để dùng giá trị gốc",
     "reset_original": "Khôi phục gốc",
     "edited_badge": "Đã sửa",
-    "edit_override_title": "Chỉnh sửa bản ghi đè",
+    "edit_override_title": "Chỉnh sửa riêng cho bộ này",
     "edit_short": "Sửa",
     "saving_short": "Lưu..."
   },
@@ -233,27 +233,27 @@
       "diff_medium": "Vừa",
       "diff_hard": "Khó",
       "public_checkbox": "Công khai cho mọi người học cùng",
-      "next_btn": "Tiếp tục →"
+      "next_btn": "Tiếp tục"
     },
     "step2": {
       "heading": "Bước 2: Danh sách từ vựng",
-      "intro_ai": "Nhập danh sách từ vựng. Hệ thống AI tự động tạo nghĩa, IPA, mô tả và câu ví dụ cho từ mới.",
+      "intro_ai": "Nhập danh sách từ vựng. Hệ thống sẽ tự động điền nghĩa, phiên âm, định nghĩa và câu ví dụ cho từ mới.",
       "intro_manual": "Nhập danh sách từ vựng. Các từ chưa có sẵn sẽ để trống để bạn tự điền.",
-      "ai_toggle_title": "Sử dụng AI sinh thông tin",
-      "ai_toggle_on": "AI sẽ tự động điền nghĩa, IPA, định nghĩa và câu ví dụ",
+      "ai_toggle_title": "Tự động điền thông tin từ vựng",
+      "ai_toggle_on": "Tự động điền nghĩa, phiên âm, định nghĩa và câu ví dụ",
       "ai_toggle_off": "Bạn tự điền thông tin cho từng từ vựng",
       "words_placeholder": "Nhập danh sách từ vựng (cách nhau bởi dấu phẩy hoặc dòng mới, ví dụ: apple, banana)",
       "word_count": "{{count}} từ",
-      "word_limit_exceeded": "— vượt giới hạn {{max}} từ",
+      "word_limit_exceeded": "(vượt giới hạn {{max}} từ)",
       "word_limit_ok": "/ tối đa {{max}}",
       "or_upload": "hoặc tải lên file",
       "choose_file": "Chọn file .txt / .csv",
       "file_hint": ".txt: mỗi dòng 1 từ · .csv: cột đầu tiên là từ (tối đa {{max}} từ)",
-      "back_btn": "← Quay lại",
+      "back_btn": "Quay lại",
       "skip_btn": "Bỏ qua",
       "skip_title": "Bỏ qua bước nhập từ, thêm từ thủ công ở bước sau",
-      "analyze_ai": "Phân tích bằng AI",
-      "next_btn": "Tiếp tục →"
+      "analyze_ai": "Tự động phân tích từ",
+      "next_btn": "Tiếp tục"
     },
     "step3": {
       "heading": "Bước 3: Lọc & Chỉnh sửa từ vựng",
@@ -270,18 +270,18 @@
       "select_placeholder": "-- Chọn --",
       "delete_row": "Xóa dòng này",
       "add_row": "+ Thêm từ mới",
-      "back_btn": "← Quay lại",
-      "finish_btn": "Hoàn tất & Lưu bộ từ vựng"
+      "back_btn": "Quay lại",
+      "finish_btn": "Hoàn tất & Lưu bộ từ"
     },
     "step4": {
       "saved_title": "Đã lưu bộ từ vựng mới.",
       "ready_desc_prefix": "Bộ từ vựng",
       "ready_desc_suffix": "đã sẵn sàng.",
       "stat_total": "Tổng số từ",
-      "stat_new": "Từ mới (AI)",
-      "stat_reused": "Từ tái sử dụng",
+      "stat_new": "Từ tạo mới",
+      "stat_reused": "Từ có sẵn",
       "failed_words": "Từ chưa xử lý được ({{count}}):",
-      "open_detail_btn": "Mở trang chi tiết bộ từ vựng →"
+      "open_detail_btn": "Mở bộ từ vựng"
     }
   }
 }

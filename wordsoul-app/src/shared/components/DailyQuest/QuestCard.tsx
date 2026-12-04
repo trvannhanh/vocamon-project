@@ -23,7 +23,7 @@ const renderQuestIcon = (questType: string) => {
         case 'ReviewWords':
             return <PixelRefreshIcon size={15} className="text-[var(--ws-soul)]" />;
         case 'CompleteSession':
-            return <PixelStarIcon size={15} className="text-[var(--ws-amber)]" />;
+            return <PixelStarIcon size={15} className="text-[var(--ws-brass)]" />;
         case 'AnswerCorrect':
             return <PixelCheckIcon size={15} className="text-[var(--ws-emerald)]" />;
         default:

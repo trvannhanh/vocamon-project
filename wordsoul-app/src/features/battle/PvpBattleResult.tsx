@@ -20,7 +20,7 @@ export default function PvpBattleResult() {
 
     if (!result) {
         return (
-            <div className="min-h-screen desk-bg flex items-center justify-center p-4 font-pixel">
+            <div className="min-h-[100dvh] desk-bg flex items-center justify-center p-4 font-pixel">
                 <div className="double-ink p-7 text-center max-w-sm w-full space-y-4">
                     <p style={{ color: 'var(--ws-ink)' }}>{t('result.no_result')}</p>
                     <button
@@ -47,7 +47,7 @@ export default function PvpBattleResult() {
     const accentColor = isDraw ? 'var(--ws-soul)' : p1Won ? 'var(--ws-emerald)' : 'var(--ws-crimson)';
 
     return (
-        <div className="min-h-screen desk-bg flex flex-col items-center justify-center py-8 px-4">
+        <div className="min-h-[100dvh] desk-bg flex flex-col items-center justify-center py-8 px-4">
             <div className="double-ink w-full max-w-md p-7 sm:p-8 text-center">
                 {/* Title */}
                 <h1 className="font-pixel text-2xl sm:text-3xl mb-2" style={{ color: accentColor }}>

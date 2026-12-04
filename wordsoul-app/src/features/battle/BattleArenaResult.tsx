@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { BattleEndedDto } from './types';
+import { PixelMedalIcon } from '../../shared/components/pixel-icons/PixelIcons';
 
 export default function BattleArenaResult() {
     const { t } = useTranslation('gym');
@@ -29,7 +30,7 @@ export default function BattleArenaResult() {
 
     if (!result) {
         return (
-            <div className="min-h-screen desk-bg flex items-center justify-center p-4 font-pixel">
+            <div className="min-h-[100dvh] desk-bg flex items-center justify-center p-4 font-pixel">
                 <div className="double-ink p-7 text-center max-w-sm w-full space-y-4">
                     <p style={{ color: 'var(--ws-ink)' }}>{t('result.arena_no_result')}</p>
                     <button
@@ -54,7 +55,6 @@ export default function BattleArenaResult() {
         badgeName,
         badgeImageUrl,
         isFirstClear,
-        firstClearEventId,
         highScore,
         bestStarRating,
         totalClearsCount,
@@ -64,7 +64,7 @@ export default function BattleArenaResult() {
     const accentColor = p1Won ? 'var(--ws-emerald)' : 'var(--ws-crimson)';
 
     return (
-        <div className="min-h-screen desk-bg flex flex-col items-center justify-center py-8 px-4">
+        <div className="min-h-[100dvh] desk-bg flex flex-col items-center justify-center py-8 px-4">
             <div className="double-ink w-full max-w-md p-7 sm:p-8 text-center">
                 {/* Title */}
                 <h1 className="font-pixel text-2xl sm:text-3xl mb-2" style={{ color: accentColor }}>
@@ -116,7 +116,6 @@ export default function BattleArenaResult() {
                         {isFirstClear && (
                             <p className="mt-2 font-noto text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
                                 {t('result.first_clear_note')}
-                                {firstClearEventId && <span className="block mt-1">{t('result.event_label', { id: firstClearEventId })}</span>}
                             </p>
                         )}
                     </div>
@@ -152,10 +151,10 @@ export default function BattleArenaResult() {
                                     <img src={badgeImageUrl} alt={t('result.badge_alt')} className="w-10 h-10 pixel-art" />
                                 ) : (
                                     <div
-                                        className="w-10 h-10 border flex items-center justify-center text-lg"
+                                        className="w-10 h-10 border flex items-center justify-center"
                                         style={{ backgroundColor: 'var(--ws-paper)', borderColor: 'var(--ws-brass)' }}
                                     >
-                                        🏅
+                                        <PixelMedalIcon size={22} style={{ color: 'var(--ws-brass)' }} />
                                     </div>
                                 )}
                                 <div>

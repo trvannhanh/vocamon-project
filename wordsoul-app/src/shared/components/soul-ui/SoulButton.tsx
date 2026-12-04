@@ -21,7 +21,7 @@ const variantClasses: Record<SoulButtonVariant, string> = {
 };
 
 const sizeClasses: Record<SoulButtonSize, string> = {
-  sm: 'px-3.5 py-1.5 text-sm min-h-[38px]',
+  sm: 'px-3.5 py-1.5 text-sm min-h-[44px] sm:min-h-[38px]',
   md: 'px-4 py-2 text-sm md:text-base min-h-[44px]',
   lg: 'px-6 py-3 text-base md:text-lg min-h-[52px]',
 };

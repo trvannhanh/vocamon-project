@@ -30,7 +30,7 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onClose }) => {
     <AnimatePresence mode="wait">
       <motion.div
         key={step}
-        className="fixed inset-0 z-[9999]"
+        className="fixed inset-0 z-[60]"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}

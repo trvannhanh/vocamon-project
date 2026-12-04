@@ -176,7 +176,7 @@ export const useQuizSession = (
         setEncounteredPet({
           id: pet.id,
           name: pet.name,
-          imageUrl: pet.imageUrl || "https://via.placeholder.com/100",
+          imageUrl: pet.imageUrl || "",
         });
       })
       .catch((petError) => {

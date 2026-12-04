@@ -127,7 +127,6 @@ const UserDashboard: React.FC = () => {
             <Link
               to="/journal"
               className="specimen-mount p-3 flex items-center gap-3 no-underline group transition-transform hover:-translate-y-0.5"
-              style={{ borderLeft: '4px solid var(--ws-soul)' }}
             >
               <div
                 className="w-8 h-8 shrink-0 flex items-center justify-center border"
@@ -153,7 +152,6 @@ const UserDashboard: React.FC = () => {
             <Link
               to="/vocabularySet"
               className="specimen-mount p-3 flex items-center gap-3 no-underline group transition-transform hover:-translate-y-0.5"
-              style={{ borderLeft: '4px solid var(--ws-emerald)' }}
             >
               <div
                 className="w-8 h-8 shrink-0 flex items-center justify-center border"

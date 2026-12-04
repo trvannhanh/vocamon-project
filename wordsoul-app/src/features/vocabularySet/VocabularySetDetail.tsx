@@ -326,6 +326,8 @@ const VocabularySetDetail: React.FC = () => {
         <VocabSetHeroSection
           title={meta.title}
           description={meta.description}
+          theme={meta.theme}
+          imageUrl={meta.imageUrl}
           isPublic={meta.isPublic}
           isLoggedIn={!!user}
           userSetInfo={userSetInfo}
@@ -394,7 +396,7 @@ const VocabularySetDetail: React.FC = () => {
               <div className="flex-1 flex flex-col gap-2 w-full">
                 {[
                   { key: 'mastered', label: t('set_detail.states.mastered'), count: progress.masteredCount, color: 'var(--ws-emerald)' },
-                  { key: 'review',   label: t('set_detail.states.review'),   count: progress.reviewCount,   color: 'var(--ws-amber)' },
+                  { key: 'review',   label: t('set_detail.states.review'),   count: progress.reviewCount,   color: 'var(--ws-brass)' },
                   { key: 'learning', label: t('set_detail.states.learning'), count: progress.learningCount, color: 'var(--ws-soul)' },
                   { key: 'new',      label: t('set_detail.states.new'),      count: actualNewCount,         color: 'var(--ws-ink-muted)' },
                 ].map(s => (
@@ -402,7 +404,7 @@ const VocabularySetDetail: React.FC = () => {
                     <span className="w-16 font-semibold" style={{ color: s.color }}>{s.label}</span>
                     <div className="flex-1 h-2 border overflow-hidden" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
                       <div
-                        className="h-full transition-all"
+                        className="h-full transition-[width] duration-300"
                         style={{
                           width: progress.totalVocabularies > 0 ? `${(s.count / progress.totalVocabularies) * 100}%` : '0%',
                           backgroundColor: s.color,
@@ -510,7 +512,7 @@ const VocabularySetDetail: React.FC = () => {
                 <input
                   value={editTitle}
                   onChange={e => { setEditTitle(e.target.value); if (e.target.value.trim()) setEditError(''); }}
-                  className="w-full border px-3 py-2 text-sm focus:outline-none"
+                  className="w-full border px-3 py-2 text-sm"
                   style={{
                     background: 'var(--ws-paper-alt)',
                     borderColor: editError && !editTitle.trim() ? 'var(--ws-crimson)' : 'var(--ws-border-soft)',
@@ -528,7 +530,7 @@ const VocabularySetDetail: React.FC = () => {
                   onChange={e => setEditDescription(e.target.value)}
                   maxLength={300}
                   rows={3}
-                  className="w-full border px-3 py-2 text-sm focus:outline-none"
+                  className="w-full border px-3 py-2 text-sm"
                   style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                 />
               </div>
@@ -547,7 +549,7 @@ const VocabularySetDetail: React.FC = () => {
                 onClick={handleSaveEdit}
                 disabled={editSaving}
                 className="px-4 py-1.5 border font-pixel text-xs font-bold disabled:opacity-50"
-                style={{ background: 'var(--ws-amber)', borderColor: 'var(--ws-border)', color: '#ffffff' }}
+                style={{ background: 'var(--ws-amber)', borderColor: 'var(--ws-border)', color: 'var(--ws-amber-ink)' }}
               >
                 {editSaving ? t('set_detail.saving') : t('set_detail.save')}
               </button>
@@ -593,7 +595,7 @@ const VocabularySetDetail: React.FC = () => {
                         type="button"
                         onClick={() => openDetailEdit(detailVocab)}
                         className="transition-colors"
-                        style={{ color: 'var(--ws-amber)' }}
+                        style={{ color: 'var(--ws-brass)' }}
                         title={t('set_detail.edit_vocab')}
                       >
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -625,7 +627,7 @@ const VocabularySetDetail: React.FC = () => {
                   {detailVocab.isCustomEdited && (
                     <span
                       className="ml-2 text-xs font-pixel px-1.5 py-0.5 border"
-                      style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-amber)', color: 'var(--ws-amber)' }}
+                      style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-brass)', color: 'var(--ws-brass)' }}
                     >
                       {t('set_detail.edited_badge')}
                     </span>
@@ -710,7 +712,7 @@ const VocabularySetDetail: React.FC = () => {
                       <input
                         value={f.value}
                         onChange={e => { f.set(e.target.value); setEditCoreError(''); }}
-                        className="w-full border px-3 py-1.5 text-sm focus:outline-none"
+                        className="w-full border px-3 py-1.5 text-sm"
                         style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                       />
                     </div>
@@ -774,7 +776,7 @@ const VocabularySetDetail: React.FC = () => {
                     onClick={handleSaveCoreEdit}
                     disabled={editCoreSaving}
                     className="px-4 py-1.5 border font-pixel text-xs font-bold disabled:opacity-50"
-                    style={{ background: 'var(--ws-amber)', borderColor: 'var(--ws-border)', color: '#ffffff' }}
+                    style={{ background: 'var(--ws-amber)', borderColor: 'var(--ws-border)', color: 'var(--ws-amber-ink)' }}
                   >
                     {editCoreSaving ? t('set_detail.saving') : t('set_detail.save')}
                   </button>

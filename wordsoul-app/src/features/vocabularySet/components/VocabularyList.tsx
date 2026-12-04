@@ -187,7 +187,7 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
           <select
             value={studyFilter}
             onChange={e => setStudyFilter(e.target.value as 'all' | 'studied' | 'new')}
-            className="text-xs px-2.5 py-1 border focus:outline-none"
+            className="text-xs px-2.5 py-1 border"
             style={{
               background: 'var(--ws-paper)',
               borderColor: 'var(--ws-border-soft)',
@@ -252,7 +252,7 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                     value={addWord}
                     onChange={e => { setAddWord(e.target.value); setAddFormError(''); }}
                     placeholder="e.g. serendipity"
-                    className="w-full border px-2.5 py-1.5 text-sm focus:outline-none"
+                    className="w-full border px-2.5 py-1.5 text-sm"
                     style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                   />
                 </div>
@@ -265,7 +265,7 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                     value={addMeaning}
                     onChange={e => { setAddMeaning(e.target.value); setAddFormError(''); }}
                     placeholder={t('vocab_list.meaning_placeholder')}
-                    className="w-full border px-2.5 py-1.5 text-sm focus:outline-none"
+                    className="w-full border px-2.5 py-1.5 text-sm"
                     style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                   />
                 </div>
@@ -276,7 +276,7 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                     value={addPronunciation}
                     onChange={e => setAddPronunciation(e.target.value)}
                     placeholder="/ˌser.ənˈdɪp.ɪ.ti/"
-                    className="w-full border px-2.5 py-1.5 font-mono text-sm focus:outline-none"
+                    className="w-full border px-2.5 py-1.5 font-mono text-sm"
                     style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-soul)' }}
                   />
                 </div>
@@ -285,7 +285,7 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                   <select
                     value={addPartOfSpeech}
                     onChange={e => setAddPartOfSpeech(e.target.value)}
-                    className="w-full border px-2.5 py-1.5 text-sm focus:outline-none"
+                    className="w-full border px-2.5 py-1.5 text-sm"
                     style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                   >
                     {POS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -299,7 +299,7 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                   value={addExample}
                   onChange={e => setAddExample(e.target.value)}
                   placeholder="It was pure serendipity that we met."
-                  className="w-full border px-2.5 py-1.5 text-sm italic focus:outline-none"
+                  className="w-full border px-2.5 py-1.5 text-sm italic"
                   style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                 />
               </div>
@@ -310,7 +310,7 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                   value={addDesc}
                   onChange={e => setAddDesc(e.target.value)}
                   placeholder="The act of finding something valuable by chance..."
-                  className="w-full border px-2.5 py-1 text-sm focus:outline-none"
+                  className="w-full border px-2.5 py-1 text-sm"
                   style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                 />
               </div>
@@ -330,7 +330,7 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                   onClick={handleAddNewVocab}
                   disabled={addSaving}
                   className="px-3 py-1 border font-pixel text-xs font-semibold disabled:opacity-50"
-                  style={{ background: 'var(--ws-soul)', borderColor: 'var(--ws-border)', color: '#ffffff' }}
+                  style={{ background: 'var(--ws-soul)', borderColor: 'var(--ws-border)', color: 'var(--ws-text-on-soul)' }}
                 >
                   {addSaving ? t('vocab_list.creating') : t('vocab_list.create_vocab')}
                 </button>
@@ -354,9 +354,9 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                   id={vocab.id}
                   word={vocab.word}
                   meaning={vocab.meaning}
-                  pronunciation={vocab.pronunciation || "N/A"}
+                  pronunciation={vocab.pronunciation || ""}
                   partOfSpeech={vocab.partOfSpeech}
-                  image={vocab.imageUrl || "https://via.placeholder.com/150"}
+                  image={vocab.imageUrl || ""}
                   isCustomEdited={vocab.isCustomEdited}
                   originalMeaning={vocab.originalMeaning}
                   memoryState={vocabMemoryStates ? vocabMemoryStates[vocab.id] : undefined}
@@ -385,9 +385,9 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
             {isOwner && editingVocabId === vocab.id && (
               <div
                 className="ml-1 mb-2 border p-3 flex flex-col gap-2"
-                style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-amber)' }}
+                style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-brass)' }}
               >
-                <div className="text-xs font-semibold mb-0.5" style={{ color: 'var(--ws-amber)' }}>
+                <div className="text-xs font-semibold mb-0.5" style={{ color: 'var(--ws-brass)' }}>
                   {t('vocab_list.override_header')}
                 </div>
                 {[
@@ -402,7 +402,7 @@ const VocabularyList: React.FC<VocabularyListProps> = ({ setId, pageSize = 5, is
                       value={f.value}
                       onChange={e => f.set(e.target.value)}
                       placeholder={t('vocab_list.override_placeholder')}
-                      className="flex-1 border px-2 py-1 text-sm focus:outline-none"
+                      className="flex-1 border px-2 py-1 text-sm"
                       style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                     />
                   </div>

@@ -1,10 +1,10 @@
 {
   "nav": {
     "vocabulary_sets": "Vocabulary Sets",
-    "vocadex": "Vocadex",
-    "gym": "Gym Arena",
+    "vocadex": "Soulkin",
+    "gym": "Realm Wardens",
     "pvp": "PvP Battle",
-    "community": "Community"
+    "community": "Rankings"
   },
   "user": {
     "login": "Log in",

@@ -40,25 +40,25 @@
     "Chrono": "Chrono"
   },
   "spread": {
-    "left_title": "Creature Directory",
-    "left_subtitle": "Search, filter traits, and manage your collection",
-    "right_title": "Creature Dossier",
+    "left_title": "Soulkin Directory",
+    "left_subtitle": "Search, filter traits, and organize your collection",
+    "right_title": "Soulkin Dossier",
     "right_subtitle": "Feed berries to level up, evolve, and set companion",
     "mobile_left": "Directory",
     "mobile_right": "Dossier",
-    "select_prompt": "Select a creature on the left page to inspect its details.",
+    "select_prompt": "Select a Soulkin on the left page to inspect its details.",
     "favorite_add": "Favorite",
     "favorite_remove": "Remove favorite",
     "move_up": "Move up",
     "move_down": "Move down"
   },
   "detail": {
-    "upgrade_success": "Companion upgraded successfully.",
-    "active_success": "Companion set as active.",
-    "loading": "Loading creature dossier...",
-    "select_prompt": "Select a creature on the left page to view details.",
+    "upgrade_success": "Soulkin upgraded successfully.",
+    "active_success": "Soulkin set as companion.",
+    "loading": "Loading Soulkin dossier...",
+    "select_prompt": "Select a Soulkin on the left page to view details.",
     "evolving_banner": "{{name}} is evolving",
-    "locked_alt": "Locked creature",
+    "locked_alt": "Locked Soulkin",
     "level_label": "Level",
     "level_value": "Lv.{{level}}",
     "exp_label": "Experience",
@@ -75,7 +75,7 @@
     "activating": "Setting...",
     "currently_active": "Active Companion",
     "set_active": "Bring Along",
-    "not_owned": "You have not acquired this creature in your Field Atlas yet."
+    "not_owned": "You have not bonded with this Soulkin in your Grimoire yet."
   },
   "admin": {
     "create_success": "Pet created successfully.",

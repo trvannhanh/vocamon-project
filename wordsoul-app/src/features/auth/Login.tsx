@@ -86,7 +86,7 @@ const Login: React.FC = () => {
             {t("auth:register.username")}
           </label>
           <input
-            className="pixel-frame-sunken w-full py-2 px-3 text-sm focus:outline-none"
+            className="pixel-frame-sunken w-full py-2 px-3 text-base sm:text-sm"
             id="username"
             type="text"
             placeholder={t("auth:register.username")}
@@ -102,7 +102,7 @@ const Login: React.FC = () => {
             {t("auth:login.password")}
           </label>
           <input
-            className="pixel-frame-sunken w-full py-2 px-3 text-sm focus:outline-none"
+            className="pixel-frame-sunken w-full py-2 px-3 text-base sm:text-sm"
             id="password"
             type="password"
             placeholder={t("auth:login.password")}

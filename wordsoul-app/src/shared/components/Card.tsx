@@ -53,7 +53,7 @@ const Card: React.FC<CardProps> = ({
           type="button"
           onClick={handleDeleteClick}
           title={t("common:buttons.delete")}
-          className="absolute top-2 right-2 z-10 w-7 h-7 flex items-center justify-center border-2 cursor-pointer transition-colors"
+          className="absolute top-2 right-2 z-10 w-10 h-10 sm:w-8 sm:h-8 flex items-center justify-center border-2 cursor-pointer transition-colors"
           style={{
             backgroundColor: "var(--ws-paper)",
             borderColor: "var(--ws-crimson)",
@@ -141,13 +141,6 @@ const Card: React.FC<CardProps> = ({
           </div>
         </div>
       </Link>
-
-      <style>{`
-        @keyframes peelOut {
-          0%   { opacity: 1; transform: scale(1); }
-          100% { opacity: 0; transform: scale(0.88); }
-        }
-      `}</style>
     </div>
   );
 };

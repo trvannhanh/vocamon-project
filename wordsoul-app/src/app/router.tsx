@@ -35,7 +35,7 @@ const DesignSystemShowcase = import.meta.env.DEV
 
 const routeFallback = (
   <div
-    className="min-h-screen flex items-center justify-center font-pixel text-xs"
+    className="min-h-[100dvh] flex items-center justify-center font-pixel text-xs"
     style={{ backgroundColor: 'var(--ws-bg-canvas)', color: 'var(--ws-ink)' }}
   >
     Loading...

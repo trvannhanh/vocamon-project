@@ -246,35 +246,35 @@ export const BookShellLayout: React.FC = () => {
           const isActive = chap.index === activeChapter.index;
           const { roman, accent, Icon } = CHAPTER_STYLE[chap.id];
           return (
-            <button
-              key={chap.id}
-              type="button"
-              onClick={() => navigate(chap.path)}
-              className={`mobile-chapter-tab relative py-1 px-0.5 text-center font-pixel text-[11px] font-bold border cursor-pointer flex flex-col items-center justify-center gap-0.5 ${
-                isActive ? 'mobile-tab-active' : 'opacity-75'
-              }`}
-              style={{
-                backgroundColor: isActive ? 'var(--ws-paper)' : 'var(--ws-paper-alt)',
-                borderColor: isActive ? 'var(--ws-border)' : 'var(--ws-border-soft)',
-                boxShadow: isActive ? `0 2px 0 0 ${accent}, 2px 2px 0 0 var(--ws-shadow)` : 'none',
-                color: isActive ? 'var(--ws-ink)' : 'var(--ws-ink-muted)',
-              }}
-            >
-              {isActive && (
-                <span
-                  aria-hidden="true"
-                  className="w-1.5 h-1 border border-black/40 mb-0.5"
-                  style={{ backgroundColor: accent }}
-                />
-              )}
-              <div className="flex items-center gap-1">
-                <Icon size={12} style={{ color: isActive ? accent : 'currentColor' }} />
-                <span className="font-bitmap text-[9px]" style={{ color: isActive ? accent : 'inherit' }}>
-                  {roman}
-                </span>
-              </div>
-              <span className="truncate max-w-[56px] leading-tight text-[10px]">{t(chap.shortKey)}</span>
-            </button>
+              <button
+                key={chap.id}
+                type="button"
+                onClick={() => navigate(chap.path)}
+                className={`mobile-chapter-tab relative min-h-[44px] py-1.5 px-0.5 text-center font-pixel text-[11px] font-bold border cursor-pointer flex flex-col items-center justify-center gap-0.5 ${
+                  isActive ? 'mobile-tab-active' : 'opacity-80'
+                }`}
+                style={{
+                  backgroundColor: isActive ? 'var(--ws-paper)' : 'var(--ws-paper-alt)',
+                  borderColor: isActive ? 'var(--ws-border)' : 'var(--ws-border-soft)',
+                  boxShadow: isActive ? `0 2px 0 0 ${accent}, 2px 2px 0 0 var(--ws-shadow)` : 'none',
+                  color: isActive ? 'var(--ws-ink)' : 'var(--ws-ink-muted)',
+                }}
+              >
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="w-1.5 h-1 border border-black/40 mb-0.5"
+                    style={{ backgroundColor: accent }}
+                  />
+                )}
+                <div className="flex items-center gap-1">
+                  <Icon size={12} style={{ color: isActive ? accent : 'currentColor' }} />
+                  <span className="font-bitmap text-[10px]" style={{ color: isActive ? accent : 'inherit' }}>
+                    {roman}
+                  </span>
+                </div>
+                <span className="truncate max-w-[64px] leading-tight text-[11px]">{t(chap.shortKey)}</span>
+              </button>
           );
         })}
       </nav>

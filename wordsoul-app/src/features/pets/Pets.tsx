@@ -168,7 +168,7 @@ const Pets: React.FC = () => {
           value={searchName}
           onChange={(e) => setSearchName(e.target.value)}
           placeholder={t('pets:search_placeholder')}
-          className="w-full py-2 px-3 border-2 text-sm font-sans focus:outline-none"
+          className="w-full py-2 px-3 border-2 text-base sm:text-sm font-sans"
           style={{
             backgroundColor: 'var(--ws-paper-alt)',
             borderColor: 'var(--ws-border)',

@@ -1,6 +1,7 @@
 
 
 import { useTranslation } from "react-i18next";
+import { PixelBookIcon, PixelEditIcon } from "../../../shared/components/pixel-icons/PixelIcons";
 
 interface BarDetailProps {
     id: number;
@@ -38,8 +39,8 @@ const Bar: React.FC<BarDetailProps> = ({ id, word, meaning, pronunciation, partO
                     </span>
                     {memoryState && memoryDot[memoryState] && (
                         <span
-                            className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                            style={{ backgroundColor: memoryDot[memoryState] }}
+                            className="w-2.5 h-2.5 border flex-shrink-0"
+                            style={{ backgroundColor: memoryDot[memoryState], borderColor: 'var(--ws-border)' }}
                             title={memoryState}
                         />
                     )}
@@ -48,8 +49,8 @@ const Bar: React.FC<BarDetailProps> = ({ id, word, meaning, pronunciation, partO
                             className="text-xs font-pixel px-2 py-0.5 border whitespace-nowrap"
                             style={{
                                 background: 'var(--ws-paper-alt)',
-                                borderColor: 'var(--ws-amber)',
-                                color: 'var(--ws-amber)',
+                                borderColor: 'var(--ws-brass)',
+                                color: 'var(--ws-brass)',
                             }}
                         >
                             {t('vocab_list.edited_badge')}
@@ -78,24 +79,26 @@ const Bar: React.FC<BarDetailProps> = ({ id, word, meaning, pronunciation, partO
 
             {/* Image + edit */}
             <div className="flex flex-col items-end gap-1 flex-shrink-0 w-[24%]">
-                <div className="w-full max-w-[110px] h-16 border overflow-hidden" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
-                    <img
-                        src={image}
-                        alt={word}
-                        className="w-full h-full object-contain"
-                    />
+                <div className="w-full max-w-[110px] h-16 border overflow-hidden flex items-center justify-center" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
+                    {image ? (
+                        <img
+                            src={image}
+                            alt={word}
+                            className="w-full h-full object-contain"
+                        />
+                    ) : (
+                        <PixelBookIcon size={20} style={{ color: 'var(--ws-ink-muted)' }} />
+                    )}
                 </div>
                 {onEdit && (
                     <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); onEdit(); }}
                         className="text-xs font-pixel flex items-center gap-1 transition-colors"
-                        style={{ color: 'var(--ws-amber)' }}
+                        style={{ color: 'var(--ws-brass)' }}
                         title={t('vocab_list.edit_override_title')}
                     >
-                        <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                        </svg>
+                        <PixelEditIcon size={12} />
                         {t('vocab_list.edit_short')}
                     </button>
                 )}

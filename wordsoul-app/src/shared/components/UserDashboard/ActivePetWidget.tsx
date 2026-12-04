@@ -51,7 +51,7 @@ const ActivePetWidget: React.FC = () => {
   if (!pet) {
     return (
       <motion.div
-        className="ledger-box border-2 border-dashed p-6 flex flex-col items-center justify-center text-center relative overflow-hidden transition-colors"
+        className="ledger-box group border-2 border-dashed p-6 flex flex-col items-center justify-center text-center relative overflow-hidden transition-colors"
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
       >
@@ -85,7 +85,7 @@ const ActivePetWidget: React.FC = () => {
 
   return (
     <motion.div
-      className="specimen-mount p-4 sm:p-5 pt-6 relative group transition-all"
+      className="specimen-mount p-4 sm:p-5 pt-6 relative group transition-colors"
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35 }}
@@ -129,7 +129,7 @@ const ActivePetWidget: React.FC = () => {
               variant="ghost"
               size="sm"
               rightIcon={<PixelArrowIcon size={11} />}
-              className="!min-h-[32px] !py-1 !px-2.5 !text-xs"
+              className="!py-1 !px-2.5 !text-xs"
             >
               {t('pets:profile_btn')}
             </SoulButton>

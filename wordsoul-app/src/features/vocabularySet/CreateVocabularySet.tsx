@@ -347,7 +347,7 @@ const CreateVocabularySet: React.FC = () => {
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder={t('create_set.step1.title_placeholder')}
                 maxLength={MAX_TITLE_LENGTH}
-                className="w-full p-2 border text-sm focus:outline-none"
+                className="w-full p-2 border text-sm"
                 style={{
                   background: 'var(--ws-paper)',
                   borderColor: title.length > 0 && title.trim().length < 3 ? 'var(--ws-amber)' : 'var(--ws-border-soft)',
@@ -355,7 +355,7 @@ const CreateVocabularySet: React.FC = () => {
                 }}
               />
               {title.length > 0 && title.trim().length < 3 && (
-                <p className="text-xs mt-1" style={{ color: 'var(--ws-amber)' }}>{t('create_set.step1.title_min_hint')}</p>
+                <p className="text-xs mt-1" style={{ color: 'var(--ws-brass)' }}>{t('create_set.step1.title_min_hint')}</p>
               )}
             </div>
 
@@ -371,7 +371,7 @@ const CreateVocabularySet: React.FC = () => {
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder={t('create_set.step1.desc_placeholder')}
                 maxLength={MAX_SET_DESC_LENGTH}
-                className="w-full p-2 border text-sm focus:outline-none"
+                className="w-full p-2 border text-sm"
                 style={{
                   background: 'var(--ws-paper)',
                   borderColor: description.length > MAX_SET_DESC_LENGTH ? 'var(--ws-crimson)' : 'var(--ws-border-soft)',
@@ -387,7 +387,7 @@ const CreateVocabularySet: React.FC = () => {
                 type="file"
                 accept="image/*"
                 onChange={handleImageChange}
-                className="w-full p-2 border text-xs focus:outline-none"
+                className="w-full p-2 border text-xs"
                 style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
               />
             </div>
@@ -398,7 +398,7 @@ const CreateVocabularySet: React.FC = () => {
                 <select
                   value={theme}
                   onChange={(e) => setTheme(Number(e.target.value) as VocabularySetThemeEnum)}
-                  className="w-full p-2 border text-sm focus:outline-none"
+                  className="w-full p-2 border text-sm"
                   style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                 >
                   {Object.entries(themeValues).map(([key, value]) => (
@@ -411,7 +411,7 @@ const CreateVocabularySet: React.FC = () => {
                 <select
                   value={difficultyLevel}
                   onChange={(e) => setDifficultyLevel(Number(e.target.value) as VocabularyDifficultyLevelEnum)}
-                  className="w-full p-2 border text-sm focus:outline-none"
+                  className="w-full p-2 border text-sm"
                   style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                 >
                   <option value={difficultyValues.Beginner}>{t('create_set.step1.diff_easy')}</option>
@@ -436,7 +436,7 @@ const CreateVocabularySet: React.FC = () => {
                 type="button"
                 onClick={handleNextToStep2}
                 className="px-5 py-2 border font-pixel text-xs font-bold"
-                style={{ background: 'var(--ws-soul)', borderColor: 'var(--ws-border)', color: '#ffffff' }}
+                style={{ background: 'var(--ws-soul)', borderColor: 'var(--ws-border)', color: 'var(--ws-text-on-soul)' }}
               >
                 {t('create_set.step1.next_btn')}
               </button>
@@ -483,7 +483,7 @@ const CreateVocabularySet: React.FC = () => {
               value={wordsInput}
               onChange={(e) => setWordsInput(e.target.value)}
               placeholder={t('create_set.step2.words_placeholder')}
-              className="w-full p-3 border font-mono text-sm focus:outline-none"
+              className="w-full p-3 border font-mono text-sm"
               style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
               rows={7}
             />
@@ -514,7 +514,7 @@ const CreateVocabularySet: React.FC = () => {
                 <input type="file" accept=".txt,.csv" onChange={handleFileUpload} className="hidden" />
               </label>
               <p className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>{t('create_set.step2.file_hint', { max: MAX_WORDS_PER_REQUEST })}</p>
-              {fileError && <p className="text-xs" style={{ color: 'var(--ws-amber)' }}>{fileError}</p>}
+              {fileError && <p className="text-xs" style={{ color: 'var(--ws-brass)' }}>{fileError}</p>}
             </div>
 
             <div className="flex justify-between mt-3">
@@ -543,7 +543,7 @@ const CreateVocabularySet: React.FC = () => {
                   style={{
                     background: useAi ? 'var(--ws-soul)' : 'var(--ws-amber)',
                     borderColor: 'var(--ws-border)',
-                    color: '#ffffff',
+                    color: useAi ? 'var(--ws-text-on-soul)' : 'var(--ws-amber-ink)',
                   }}
                   disabled={loading}
                 >
@@ -625,7 +625,7 @@ const CreateVocabularySet: React.FC = () => {
                                 onChange={(e) => handleEditPreviewData(index, 'word', e.target.value)}
                                 disabled={!isSelected}
                                 placeholder={t('create_set.step3.word_placeholder')}
-                                className="w-full border px-2 py-1 focus:outline-none disabled:opacity-50 font-bold"
+                                className="w-full border px-2 py-1 disabled:opacity-50 font-bold"
                                 style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                               />
                             ) : (
@@ -647,7 +647,7 @@ const CreateVocabularySet: React.FC = () => {
                             value={item.meaning}
                             onChange={(e) => handleEditPreviewData(index, 'meaning', e.target.value)}
                             disabled={!isSelected}
-                            className="w-full border px-2 py-1 focus:outline-none disabled:opacity-50"
+                            className="w-full border px-2 py-1 disabled:opacity-50"
                             style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                           />
                         </td>
@@ -657,7 +657,7 @@ const CreateVocabularySet: React.FC = () => {
                             value={item.pronunciation}
                             onChange={(e) => handleEditPreviewData(index, 'pronunciation', e.target.value)}
                             disabled={!isSelected}
-                            className="w-full border px-2 py-1 focus:outline-none disabled:opacity-50 font-mono text-xs"
+                            className="w-full border px-2 py-1 disabled:opacity-50 font-mono text-xs"
                             style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-soul)' }}
                           />
                         </td>
@@ -674,7 +674,7 @@ const CreateVocabularySet: React.FC = () => {
                               value={item.partOfSpeech}
                               onChange={(e) => handleEditPreviewData(index, 'partOfSpeech', e.target.value)}
                               disabled={!isSelected}
-                              className="w-full border px-2 py-1 focus:outline-none disabled:opacity-50 text-xs"
+                              className="w-full border px-2 py-1 disabled:opacity-50 text-xs"
                               style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                             >
                               <option value="">{t('create_set.step3.select_placeholder')}</option>
@@ -698,7 +698,7 @@ const CreateVocabularySet: React.FC = () => {
                             onChange={(e) => handleEditPreviewData(index, 'description', e.target.value)}
                             disabled={!isSelected}
                             rows={2}
-                            className="w-full border px-2 py-1 focus:outline-none disabled:opacity-50 text-xs"
+                            className="w-full border px-2 py-1 disabled:opacity-50 text-xs"
                             style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                           />
                         </td>
@@ -708,7 +708,7 @@ const CreateVocabularySet: React.FC = () => {
                             onChange={(e) => handleEditPreviewData(index, 'exampleSentence', e.target.value)}
                             disabled={!isSelected}
                             rows={2}
-                            className="w-full border px-2 py-1 focus:outline-none disabled:opacity-50 text-xs italic"
+                            className="w-full border px-2 py-1 disabled:opacity-50 text-xs italic"
                             style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }}
                           />
                         </td>
@@ -756,7 +756,7 @@ const CreateVocabularySet: React.FC = () => {
                 onClick={handleCreateSet}
                 disabled={loading || selectedWordIndices.length === 0}
                 className="px-5 py-2 border font-pixel text-xs font-bold disabled:opacity-50"
-                style={{ background: 'var(--ws-emerald)', borderColor: 'var(--ws-border)', color: '#ffffff' }}
+                style={{ background: 'var(--ws-emerald)', borderColor: 'var(--ws-border)', color: 'var(--ws-text-on-emerald)' }}
               >
                 {t('create_set.step3.finish_btn')}
               </button>
@@ -792,7 +792,7 @@ const CreateVocabularySet: React.FC = () => {
                 <p className="text-xs mt-1" style={{ color: 'var(--ws-ink-muted)' }}>{t('create_set.step4.stat_new')}</p>
               </div>
               <div className="p-3 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
-                <p className="font-pixel text-2xl font-bold" style={{ color: 'var(--ws-amber)' }}>{result.alreadyExisted}</p>
+                <p className="font-pixel text-2xl font-bold tabular-nums" style={{ color: 'var(--ws-brass)' }}>{result.alreadyExisted}</p>
                 <p className="text-xs mt-1" style={{ color: 'var(--ws-ink-muted)' }}>{t('create_set.step4.stat_reused')}</p>
               </div>
             </div>
@@ -821,7 +821,7 @@ const CreateVocabularySet: React.FC = () => {
                 type="button"
                 onClick={() => navigate(`/vocabularySet/${result.vocabularySet.id}`)}
                 className="px-6 py-2.5 border font-pixel text-xs font-bold"
-                style={{ background: 'var(--ws-amber)', borderColor: 'var(--ws-border)', color: '#ffffff' }}
+                style={{ background: 'var(--ws-amber)', borderColor: 'var(--ws-border)', color: 'var(--ws-amber-ink)' }}
               >
                 {t('create_set.step4.open_detail_btn')}
               </button>

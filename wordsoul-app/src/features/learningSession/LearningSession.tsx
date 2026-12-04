@@ -192,7 +192,7 @@ const LearningSession: React.FC = () => {
           setUserPet({
             id: pet.id,
             name: pet.name,
-            imageUrl: pet.imageUrl || "https://via.placeholder.com/100",
+            imageUrl: pet.imageUrl || "",
           });
         } catch (petError) {
           console.warn("Failed to load pet:", petError);

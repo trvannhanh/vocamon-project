@@ -10,7 +10,7 @@ const difficultyStyle: Record<string, { color: string; borderColor: string }> = 
   Beginner: { color: 'var(--ws-emerald)', borderColor: 'var(--ws-emerald)' },
   Elementary: { color: 'var(--ws-soul)', borderColor: 'var(--ws-soul)' },
   Intermediate: { color: 'var(--ws-brass)', borderColor: 'var(--ws-brass)' },
-  Advanced: { color: 'var(--ws-amber)', borderColor: 'var(--ws-amber)' },
+  Advanced: { color: 'var(--ws-legendary)', borderColor: 'var(--ws-legendary)' },
   Expert: { color: 'var(--ws-crimson)', borderColor: 'var(--ws-crimson)' },
 };
 

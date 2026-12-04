@@ -615,7 +615,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                               ? {
                                   backgroundColor: "var(--ws-crimson)",
                                   borderColor: "var(--ws-border)",
-                                  color: "#ffffff",
+                                  color: "var(--ws-text-on-crimson)",
                                 }
                               : {
                                   backgroundColor: "var(--ws-paper)",
@@ -790,7 +790,7 @@ const AnswerScreen: React.FC<AnswerScreenProps> = ({
                           ? {
                               backgroundColor: "var(--ws-crimson)",
                               borderColor: "var(--ws-border)",
-                              color: "#ffffff",
+                              color: "var(--ws-text-on-crimson)",
                             }
                           : {
                               backgroundColor: "var(--ws-paper)",

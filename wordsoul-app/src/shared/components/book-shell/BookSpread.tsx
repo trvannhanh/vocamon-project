@@ -80,10 +80,10 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
           <button
             type="button"
             onClick={() => setMobilePage('left')}
-            className={`py-1.5 px-2 text-left font-pixel text-xs font-bold border cursor-pointer flex items-center justify-between transition-all ${
+            className={`py-2 px-2.5 min-h-[44px] text-left font-pixel text-xs font-bold border cursor-pointer flex items-center justify-between transition-[background-color,border-color,color,box-shadow] ${
               mobilePage === 'left'
                 ? 'shadow-[2px_2px_0_0_var(--ws-shadow)] font-bold'
-                : 'opacity-70'
+                : 'opacity-80'
             }`}
             style={{
               backgroundColor: mobilePage === 'left' ? 'var(--ws-paper)' : 'transparent',
@@ -93,14 +93,14 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
           >
             <span className="truncate flex items-center gap-1.5">
               <span
-                className="font-bitmap text-[9px] px-1 py-0.2 border shrink-0"
+                className="font-bitmap text-[10px] px-1.5 py-0.5 border shrink-0"
                 style={{
                   backgroundColor: mobilePage === 'left' ? 'var(--ws-brass)' : 'transparent',
-                  color: mobilePage === 'left' ? '#ffffff' : 'var(--ws-ink-muted)',
+                  color: mobilePage === 'left' ? 'var(--ws-text-on-brass)' : 'var(--ws-ink-muted)',
                   borderColor: 'var(--ws-border-soft)',
                 }}
               >
-                A
+                1
               </span>
               <span className="truncate">
                 {mobileLeftTabLabel ?? (typeof leftTitle === 'string' ? leftTitle : t('book.left_page'))}
@@ -114,10 +114,10 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
           <button
             type="button"
             onClick={() => setMobilePage('right')}
-            className={`py-1.5 px-2 text-left font-pixel text-xs font-bold border cursor-pointer flex items-center justify-between transition-all ${
+            className={`py-2 px-2.5 min-h-[44px] text-left font-pixel text-xs font-bold border cursor-pointer flex items-center justify-between transition-[background-color,border-color,color,box-shadow] ${
               mobilePage === 'right'
                 ? 'shadow-[2px_2px_0_0_var(--ws-shadow)] font-bold'
-                : 'opacity-70'
+                : 'opacity-80'
             }`}
             style={{
               backgroundColor: mobilePage === 'right' ? 'var(--ws-paper)' : 'transparent',
@@ -127,14 +127,14 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
           >
             <span className="truncate flex items-center gap-1.5">
               <span
-                className="font-bitmap text-[9px] px-1 py-0.2 border shrink-0"
+                className="font-bitmap text-[10px] px-1.5 py-0.5 border shrink-0"
                 style={{
                   backgroundColor: mobilePage === 'right' ? 'var(--ws-soul)' : 'transparent',
-                  color: mobilePage === 'right' ? '#ffffff' : 'var(--ws-ink-muted)',
+                  color: mobilePage === 'right' ? 'var(--ws-text-on-soul)' : 'var(--ws-ink-muted)',
                   borderColor: 'var(--ws-border-soft)',
                 }}
               >
-                B
+                2
               </span>
               <span className="truncate">
                 {mobileRightTabLabel ?? (typeof rightTitle === 'string' ? rightTitle : t('book.right_page'))}
@@ -161,16 +161,6 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
           {(leftTitle || leftSubtitle || leftHeaderAction) && (
             <header className="shrink-0 px-4 sm:px-6 pt-3.5 pb-2.5 journal-divider flex items-end justify-between gap-2">
               <div className="min-w-0">
-                <div
-                  className="inline-flex items-center gap-1.5 font-bitmap text-[10px] uppercase tracking-widest mb-1 px-1.5 py-0.5 border"
-                  style={{
-                    color: 'var(--ws-brass)',
-                    borderColor: 'var(--ws-border-soft)',
-                    backgroundColor: 'var(--ws-paper-alt)',
-                  }}
-                >
-                  <span>FOLIO {chapter.index} · A</span>
-                </div>
                 {leftTitle && (
                   <h2 className="font-pixel text-lg sm:text-xl font-bold truncate leading-tight">
                     {leftTitle}
@@ -226,16 +216,6 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
           {(rightTitle || rightSubtitle || rightHeaderAction) && (
             <header className="shrink-0 px-4 sm:px-6 pt-3.5 pb-2.5 journal-divider flex items-end justify-between gap-2">
               <div className="min-w-0">
-                <div
-                  className="inline-flex items-center gap-1.5 font-bitmap text-[10px] uppercase tracking-widest mb-1 px-1.5 py-0.5 border"
-                  style={{
-                    color: 'var(--ws-soul)',
-                    borderColor: 'var(--ws-border-soft)',
-                    backgroundColor: 'var(--ws-paper-alt)',
-                  }}
-                >
-                  <span>FOLIO {chapter.index} · B</span>
-                </div>
                 {rightTitle && (
                   <h2 className="font-pixel text-lg sm:text-xl font-bold truncate leading-tight">
                     {rightTitle}

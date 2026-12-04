@@ -43,11 +43,11 @@
     "Master": "Master"
   },
   "spread": {
-    "left_title": "Field Atlas",
-    "left_subtitle": "16 vocabulary topic regions on the map",
-    "right_subtitle": "Personal decks, suggestions, and topic archives",
+    "left_title": "Continent Map",
+    "left_subtitle": "Pick any topic region on the map to start learning",
+    "right_subtitle": "Personal sets, suggestions, and topic archives",
     "mobile_left": "Map",
-    "mobile_right": "Archive",
+    "mobile_right": "Sets",
     "create_btn_short": "New Set",
     "load_error": "Failed to load data",
     "filtering_region": "Filtering vocabulary sets in {{region}}",
@@ -57,7 +57,7 @@
     "empty_region": "No vocabulary sets in this region yet."
   },
   "world_map": {
-    "title": "Continent Atlas (19 Open Biomes)",
+    "title": "Region Map",
     "clear": "Clear",
     "regions": {
       "DailyLife": "Hearthlane",
@@ -82,7 +82,7 @@
     }
   },
   "hero": {
-    "private_badge": "🔒 Private",
+    "private_badge": "Private",
     "hide_progress": "Hide progress",
     "show_progress": "Show progress",
     "unregistering": "Unregistering...",
@@ -96,7 +96,7 @@
     "register_and_learn": "Register & Learn",
     "login_to_learn": "Sign in to learn",
     "loading_short": "Loading...",
-    "creatures_in_region": "Local Creatures",
+    "creatures_in_region": "Regional Soulkin",
     "sessions_count": "{{count}} sessions"
   },
   "set_detail": {
@@ -122,8 +122,8 @@
     "retention": "Retention Score:",
     "activity_30d": "30-Day Activity",
     "weak_words": "Focus Words",
-    "pets_modal_title": "Creatures in This Region",
-    "pets_empty": "No creatures found.",
+    "pets_modal_title": "Soulkin in This Region",
+    "pets_empty": "No Soulkin found in this region yet.",
     "pets_loading": "Loading creatures...",
     "edit_set_modal_title": "Edit Vocabulary Set",
     "field_title": "Title",
@@ -175,7 +175,7 @@
     "filter_new": "New",
     "page_info": "Page {{page}}/{{totalPages}} ({{total}} words)",
     "add_new_trigger": "Add new word to set",
-    "add_new_header": "Add new word — image & audio will be generated automatically",
+    "add_new_header": "Add new word (image and audio generated automatically)",
     "word_label": "Word",
     "meaning_label": "Meaning",
     "meaning_placeholder": "e.g. a fortunate stroke of luck",
@@ -188,11 +188,11 @@
     "loading_list": "Loading vocabulary list...",
     "empty_list": "No words found",
     "remove_from_set": "Remove from set",
-    "override_header": "Edit within this set — preserves original entry",
-    "override_placeholder": "Leave blank = use original value",
+    "override_header": "Edit within this set (preserves original entry)",
+    "override_placeholder": "Leave blank to use original value",
     "reset_original": "Restore original",
     "edited_badge": "Edited",
-    "edit_override_title": "Edit set override",
+    "edit_override_title": "Customize for this set",
     "edit_short": "Edit",
     "saving_short": "Saving..."
   },
@@ -233,27 +233,27 @@
       "diff_medium": "Medium",
       "diff_hard": "Hard",
       "public_checkbox": "Make public so everyone can study",
-      "next_btn": "Continue →"
+      "next_btn": "Continue"
     },
     "step2": {
       "heading": "Step 2: Word List",
-      "intro_ai": "Enter your word list. AI will automatically generate meanings, IPA, definitions, and example sentences for new words.",
+      "intro_ai": "Enter your word list. Meanings, pronunciation, definitions, and example sentences are filled automatically for new words.",
       "intro_manual": "Enter your word list. Unregistered words will be left blank for you to fill in.",
-      "ai_toggle_title": "Use AI enrichment",
-      "ai_toggle_on": "AI will fill meanings, IPA, definitions, and examples",
+      "ai_toggle_title": "Auto-fill word details",
+      "ai_toggle_on": "Automatically fill meanings, pronunciation, definitions, and examples",
       "ai_toggle_off": "Fill in word details manually",
       "words_placeholder": "Enter words (separated by commas or new lines, e.g. apple, banana)",
       "word_count": "{{count}} words",
-      "word_limit_exceeded": "— exceeds {{max}}-word limit",
+      "word_limit_exceeded": "(exceeds {{max}}-word limit)",
       "word_limit_ok": "/ max {{max}}",
       "or_upload": "or upload a file",
       "choose_file": "Choose .txt / .csv file",
       "file_hint": ".txt: 1 word per line · .csv: first column is the word (max {{max}} words)",
-      "back_btn": "← Back",
+      "back_btn": "Back",
       "skip_btn": "Skip",
       "skip_title": "Skip word input and add words manually in the next step",
-      "analyze_ai": "Analyze with AI",
-      "next_btn": "Continue →"
+      "analyze_ai": "Auto-fill Details",
+      "next_btn": "Continue"
     },
     "step3": {
       "heading": "Step 3: Review & Edit Words",
@@ -270,7 +270,7 @@
       "select_placeholder": "-- Select --",
       "delete_row": "Delete row",
       "add_row": "+ Add new word",
-      "back_btn": "← Back",
+      "back_btn": "Back",
       "finish_btn": "Finish & Save Set"
     },
     "step4": {
@@ -278,10 +278,10 @@
       "ready_desc_prefix": "The set",
       "ready_desc_suffix": "is now ready.",
       "stat_total": "Total Words",
-      "stat_new": "New Words (AI)",
-      "stat_reused": "Reused Words",
+      "stat_new": "New Words",
+      "stat_reused": "Existing Words",
       "failed_words": "Unprocessed words ({{count}}):",
-      "open_detail_btn": "Open Vocabulary Set Details →"
+      "open_detail_btn": "Open Vocabulary Set"
     }
   }
 }

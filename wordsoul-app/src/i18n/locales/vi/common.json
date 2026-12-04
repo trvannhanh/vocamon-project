@@ -83,27 +83,27 @@
       "station": {
         "roman": "I",
         "title": "Trạm chính",
-        "short": "I. Trạm"
+        "short": "Trạm"
       },
       "journal": {
         "roman": "II",
         "title": "Nhật ký học",
-        "short": "II. Nhật ký"
+        "short": "Nhật ký"
       },
       "atlas": {
         "roman": "III",
         "title": "Cổ thư & Bản đồ",
-        "short": "III. Cổ thư"
+        "short": "Từ vựng"
       },
       "vocadex": {
         "roman": "IV",
         "title": "Sổ Soulkin",
-        "short": "IV. Soulkin"
+        "short": "Soulkin"
       },
       "arena": {
         "roman": "V",
         "title": "Đấu trường",
-        "short": "V. Đấu trường"
+        "short": "Đấu trường"
       }
     },
     "controls": {
@@ -123,15 +123,16 @@
     }
   },
   "landing": {
-    "eyebrow": "Cẩm nang Ngôn ngữ Thực địa",
-    "headline": "Học từ vựng theo nhịp ôn thông minh, ghi chép sinh vật và thi đấu tri thức.",
-    "subline": "Chọn chủ đề thực địa để bắt đầu làm quen với những sinh vật đầu tiên trước khi mở khóa cuốn sổ cá nhân.",
-    "cta_field": "Ra thực địa ngay",
-    "cta_open_atlas": "Mở sổ đã có",
-    "cta_enter_book": "Vào Sổ Thực Địa",
-    "catalog_title": "Chủ đề từ vựng hiện có",
-    "catalog_subtitle": "Khám phá trước các vùng chủ đề trên bản đồ trước khi đăng ký.",
-    "guest_preview": "Khách thực địa"
+    "eyebrow": "Sổ Thực Địa Ngôn Ngữ",
+    "headline": "Học từ vựng tiếng Anh bền vững, ký khế ước cùng Soulkin và vượt thử thách từng khu vực.",
+    "subline": "Bắt đầu nhanh với 3 từ đầu tiên để làm quen Soulkin đồng hành, sau đó mở cuốn Grimoire của riêng bạn.",
+    "diorama_caption": "Ôn tập thông minh · Soulkin · Khảo hạch",
+    "cta_field": "Học thử ngay",
+    "cta_open_atlas": "Đăng nhập",
+    "cta_enter_book": "Vào Grimoire",
+    "catalog_title": "Bộ từ vựng theo chủ đề",
+    "catalog_subtitle": "Xem trước các chủ đề đang mở trên bản đồ trước khi đăng ký.",
+    "guest_preview": "Khách ghé thăm"
   },
   "onboarding": {
     "speaker": "Quillit",
@@ -143,21 +144,21 @@
     "start_encounter": "Đọc 3 từ đầu tiên",
     "finish_field": "Đã hoàn thành 3 từ mở màn.",
     "intro_lines": [
-      "Chốt đồng đã mở. Cuốn Grimoire này tự đổi hình dạng theo bàn tay của bạn — và nó vừa nối sang phía bên kia.",
-      "Mình là Quillit. Ở thế giới song song này, mỗi từ bạn thật sự hiểu sẽ đánh thức một Soulkin.",
-      "Thử đọc 3 từ quen thuộc của Phố Nhịp Sống để ký khế ước đầu tiên với mình nhé."
+      "Chốt đồng đã mở. Cuốn Grimoire này vừa kết nối sang thế giới song song.",
+      "Mình là Quillit. Ở đây, mỗi từ tiếng Anh bạn thật sự hiểu sẽ đánh thức một Soulkin.",
+      "Thử học 3 từ quen thuộc của Phố Nhịp Sống để ký khế ước đầu tiên với mình nhé."
     ],
     "pact_eyebrow": "Khế ước Triệu hồi Đầu tiên",
     "starter_title": "Ký khế ước cùng Quillit",
-    "starter_subtitle": "Soulkin đầu tiên sẽ đồng hành qua mọi phiên ôn tập và dẫn bạn khám phá lục địa mở.",
-    "pact_seal_btn": "Đóng Ấn Khế ước với Quillit",
-    "pact_sealed_btn": "Đã đóng Ấn Khế ước",
+    "starter_subtitle": "Soulkin đầu tiên sẽ đồng hành qua mọi phiên ôn tập và dẫn bạn khám phá bản đồ mở.",
+    "pact_seal_btn": "Ký khế ước với Quillit",
+    "pact_sealed_btn": "Đã ký khế ước",
     "atlas_gift_lines": [
-      "Khế ước đã đóng dấu. Toàn bộ lục địa đang mở sẵn trước mắt — bạn có thể ghé Phố Nhịp Sống hoặc chọn thẳng chủ đề mình cần.",
-      "Cuốn Grimoire này sẽ lưu bản đồ các vùng đất, hồ sơ Soulkin và nhịp ôn tập SRS của riêng bạn.",
-      "Ghi tên lên bìa sổ ở bước tiếp theo để mở khóa trang đầu tiên."
+      "Khế ước đã đóng dấu. Toàn bộ lục địa đang mở sẵn, bạn có thể ghé Phố Nhịp Sống hoặc chọn thẳng chủ đề mình cần.",
+      "Cuốn Grimoire này lưu bản đồ các khu vực, hồ sơ Soulkin và lịch ôn tập thông minh của riêng bạn.",
+      "Tạo tài khoản ở bước tiếp theo để mở khóa trang đầu tiên."
     ],
-    "cta_sign_cover": "Ghi tên lên bìa Grimoire"
+    "cta_sign_cover": "Tạo tài khoản & Mở sổ"
   },
   "admin": {
     "user_updated": "Cập nhật người dùng thành công.",
@@ -214,7 +215,7 @@
   },
   "fallbacks": {
     "no_companion": "Chưa có bạn đồng hành",
-    "trainer": "Nhà thám hiểm",
+    "trainer": "Chủ sổ",
     "avatar": "Ảnh đại diện"
   }
 }

@@ -1,30 +1,30 @@
 {
   "music": {
-    "mute": "🔇 Tắt nhạc",
-    "unmute": "🔊 Bật nhạc"
+    "mute": "Tắt nhạc",
+    "unmute": "Bật nhạc"
   },
   "loading": {
-    "alt": "Đang tải phiên thực địa",
-    "message": "Đang mở trang thực địa..."
+    "alt": "Đang tải phiên học",
+    "message": "Đang mở trang học..."
   },
   "progress": {
     "label": "Tiến độ: {{current}} / {{max}}",
     "session_label": "Từ hoàn thành: {{completed}} / {{total}} ({{percent}}%)",
-    "catch_rate": "Tỷ lệ bắt:"
+    "catch_rate": "Tỷ lệ ký khế ước:"
   },
   "buff": {
-    "default_name": "Phụ trợ",
-    "default_pet_name": "Phụ trợ đồng hành",
+    "default_name": "Hỗ trợ",
+    "default_pet_name": "Soulkin đồng hành",
     "free_hint": "1 Gợi ý miễn phí",
     "free_hint_used": "1 Gợi ý miễn phí (Đã dùng)",
     "reduce_penalty": "Giảm phạt khi sai",
-    "catch_bonus": "+{{percent}}% Bắt"
+    "catch_bonus": "+{{percent}}% Khế ước"
   },
   "encounter": {
-    "default_creature": "sinh vật",
-    "wild_appeared": "Một {{name}} hoang dã vừa xuất hiện.",
+    "default_creature": "Soulkin",
+    "wild_appeared": "Một {{name}} bản địa vừa xuất hiện.",
     "field_zone": "Khu vực thực địa",
-    "hint": "Ghi nhớ chuẩn xác để tăng tỷ lệ thu phục sinh vật."
+    "hint": "Trả lời chính xác để tăng tỷ lệ ký khế ước cùng Soulkin."
   },
   "milestone": {
     "25": {
@@ -46,9 +46,9 @@
   "game": {
     "loading_question": "Đang tải câu hỏi...",
     "pre_test_label": "Thử thách đầu vào",
-    "bonus_challenge_label": "Thử thách Pet Thưởng",
-    "bonus_challenge_desc": "Trả lời đúng để nhận thêm tỷ lệ bắt Pet! Trả lời sai không bị phạt.",
-    "bonus_catch_awarded": "🎉 Thử thách Pet thành công! +5% Tỷ lệ bắt Pet! 🎉",
+    "bonus_challenge_label": "Thử thách Soulkin",
+    "bonus_challenge_desc": "Trả lời đúng để tăng tỷ lệ ký khế ước. Trả lời sai không bị phạt.",
+    "bonus_catch_awarded": "Vượt thử thách thành công. +5% tỷ lệ ký khế ước.",
     "recognition_label": "Nhận diện từ",
     "choose_word_label": "Chọn từ đúng",
     "choose_meaning_label": "Chọn nghĩa đúng",
@@ -62,7 +62,7 @@
     "recall_without_audio_label": "Nhớ từ qua nghĩa",
     "speaking_label": "Luyện phát âm",
     "speaking_instruction": "Đọc to và rõ ràng từ bên trên vào micro",
-    "speaking_play_sample": "🔊 Nghe mẫu",
+    "speaking_play_sample": "Nghe mẫu",
     "recall_without_speaking_label": "Gõ từ thay câu phát âm",
     "initial_recall_speaking_label": "Kiểm tra trí nhớ · Phát âm",
     "initial_recall_listening_label": "Kiểm tra trí nhớ · Nghe & Gõ"
@@ -80,35 +80,35 @@
     "play_audio": "▶ Nghe phát âm",
     "hint_listen_fallback": "Nghe lại chậm và chú ý từng âm tiết.",
     "type_heard_placeholder": "Gõ từ bạn nghe được...",
-    "cant_listen_now": "🔇 Không thể nghe lúc này",
-    "enable_listening": "🔊 Bật lại nghe",
+    "cant_listen_now": "Tạm tắt câu nghe",
+    "enable_listening": "Bật lại câu nghe",
     "listening_muted_notice": "Đang tạm tắt câu hỏi nghe (còn ~{{minutes}} phút)",
-    "audio_unavailable": "Từ này chưa có âm thanh. Bấm \"Không thể nghe lúc này\" để chuyển sang nhớ từ qua nghĩa.",
+    "audio_unavailable": "Từ này chưa có âm thanh. Bấm \"Tạm tắt câu nghe\" để chuyển sang nhớ từ qua nghĩa.",
     "listening_mute_error": "Không thể cập nhật chế độ nghe lúc này.",
-    "cant_speak_now": "🔇 Không thể phát âm lúc này",
-    "enable_speaking": "🎙️ Bật lại phát âm",
+    "cant_speak_now": "Tạm tắt câu nói",
+    "enable_speaking": "Bật lại câu nói",
     "speaking_muted_notice": "Đang tạm tắt câu hỏi phát âm (còn ~{{minutes}} phút)",
     "speaking_mute_error": "Không thể cập nhật chế độ phát âm lúc này.",
-    "speaking_tap_to_record": "🎙️ Nhấn để phát âm",
+    "speaking_tap_to_record": "Nhấn để phát âm",
     "speaking_requesting_mic": "Đang bật micro...",
-    "speaking_recording": "■ Dừng & Chấm điểm",
+    "speaking_recording": "Dừng & Chấm điểm",
     "speaking_grading": "Đang chấm phát âm...",
     "speaking_record_hint": "Nhấn để đọc từ (tối đa 6 giây), nhấn dừng để chấm tự động.",
     "speaking_score_badge": "Điểm: {{score}}/100",
-    "speaking_unavailable": "Chấm phát âm tạm thời chưa khả dụng. Hãy thử lại hoặc chọn \"Không thể phát âm lúc này\".",
+    "speaking_unavailable": "Chấm phát âm tạm thời chưa khả dụng. Hãy thử lại hoặc chọn \"Tạm tắt câu nói\".",
     "invalid_question_type": "Lỗi loại câu hỏi",
     "hint_btn": "Gợi ý",
-    "shield_free_badge": "✦ Miễn phí",
+    "shield_free_badge": "Miễn phí",
     "select_option_prompt": "Chọn một đáp án",
     "press_enter_prompt": "Nhấn Enter để xác nhận"
   },
   "quiz": {
-    "remembered": "🎉 Đã nhớ \"{{word}}\"!",
-    "completed_word": "🎉 Hoàn thành \"{{word}}\"!",
-    "reviewed_continue": "✅ Đã xem lại, tiếp tục kiểm tra",
-    "correct_next": "✅ Chính xác, tiếp tục bước kế tiếp",
-    "not_remembered": "🔄 Chưa nhớ \"{{word}}\" — chuyển sang củng cố",
-    "try_again_word": "🔄 Thử lại \"{{word}}\"",
+    "remembered": "Đã nhớ \"{{word}}\".",
+    "completed_word": "Hoàn thành \"{{word}}\".",
+    "reviewed_continue": "Đã xem lại, tiếp tục kiểm tra.",
+    "correct_next": "Chính xác, chuyển sang bước tiếp theo.",
+    "not_remembered": "Chưa nhớ \"{{word}}\", chuyển sang ôn củng cố.",
+    "try_again_word": "Thử lại \"{{word}}\".",
     "process_error": "Không thể xử lý câu trả lời"
   },
   "review": {
@@ -132,35 +132,35 @@
     "berry": "trái mọng"
   },
   "pet_screen": {
-    "already_owned": "Bạn đã sở hữu sinh vật này.",
-    "captured": "Đã thu phục thành công {{name}}.",
-    "fled": "{{name}} đã rời khỏi vùng thực địa.",
+    "already_owned": "Bạn đã ký khế ước với Soulkin này.",
+    "captured": "Đã ký khế ước thành công với {{name}}.",
+    "fled": "{{name}} đã rời khỏi khu vực.",
     "default_complete": "Hoàn thành phiên học.",
-    "capturing_alt": "Linh cầu thu phục",
-    "sealing": "Đang ghi ấn {{name}}...",
-    "creature_fallback": "Sinh vật",
+    "capturing_alt": "Ấn Khế Ước",
+    "sealing": "Đang ký khế ước với {{name}}...",
+    "creature_fallback": "Soulkin",
     "left_area": "{{name}} đã rời đi.",
-    "full_pet": "{{name}} đã no nê.",
-    "full_generic": "Sinh vật đã no nê.",
-    "not_captured_fallback": "Chưa thu phục thêm sinh vật mới",
-    "review_done_title": "Hoàn tất đồng hành và bổ sung năng lượng",
+    "full_pet": "{{name}} đã đủ năng lượng.",
+    "full_generic": "Soulkin đã đủ năng lượng.",
+    "not_captured_fallback": "Chưa ký khế ước với Soulkin mới",
+    "review_done_title": "Hoàn tất phiên ôn tập cùng Soulkin",
     "type_label": "Hệ:",
     "rarity_label": "Độ hiếm:",
     "xp_earned": "Kinh nghiệm: +{{xp}}",
     "ap_earned": "Điểm nâng cấp: +{{ap}}",
-    "effort_compensation_title": "Phần thưởng nỗ lực!",
+    "effort_compensation_title": "Phần thưởng nỗ lực",
     "effort_compensation_material": "+{{amount}} Mảnh Nuôi Dưỡng (Hiện có: {{balance}})",
-    "effort_compensation_pity": "Tỷ lệ bắt cho sinh vật này tăng thêm +{{pityPercent}}% ở lần gặp tới.",
+    "effort_compensation_pity": "Tỷ lệ ký khế ước với Soulkin này tăng thêm +{{pityPercent}}% ở lần gặp tới.",
     "finish_btn": "Kết thúc",
-    "duplicate_prompt": "Bạn đã sở hữu sinh vật này. Hãy chọn cách sử dụng lượt thu phục trùng:",
+    "duplicate_prompt": "Bạn đã có Soulkin này trong sổ. Chọn cách nhận thưởng:",
     "duplicate_resolving": "Đang xử lý phần thưởng...",
     "duplicate_resolve_error": "Không thể xử lý phần thưởng lúc này. Vui lòng thử lại.",
     "duplicate_resolved": "Đã nhận {{label}} (+{{amount}})",
     "duplicate_star_up": "Tăng sao đồng hành: ★{{before}} → ★{{after}}",
     "duplicate_actions": {
       "STAR_PROGRESS": "Cộng điểm nâng sao",
-      "KEEP_VARIANT": "Giữ biến thể đồng hành",
-      "GROWTH_MATERIAL": "Đổi nguyên liệu tăng trưởng"
+      "KEEP_VARIANT": "Giữ biến thể Soulkin",
+      "GROWTH_MATERIAL": "Đổi Mảnh Nuôi Dưỡng"
     }
   },
   "session": {
@@ -179,16 +179,16 @@
   },
   "pronunciation": {
     "title": "Luyện phát âm",
-    "select_subtitle": "Chọn sinh vật đồng hành để nhận thêm XP khi đọc chuẩn",
-    "loading_pets": "Đang tải danh sách sinh vật...",
-    "room_title": "Phòng thực hành phát âm",
-    "room_desc": "Mang theo một sinh vật đồng hành để cộng thưởng XP cho mỗi lượt luyện đọc.",
-    "no_pets": "Bạn chưa có sinh vật nào.",
-    "can_practice_without_pet": "Bạn vẫn có thể bắt đầu phiên luyện phát âm ngay.",
+    "select_subtitle": "Chọn Soulkin đồng hành để nhận thêm XP khi đọc chuẩn",
+    "loading_pets": "Đang tải danh sách Soulkin...",
+    "room_title": "Phòng luyện phát âm",
+    "room_desc": "Mang theo một Soulkin đồng hành để nhận thêm XP cho mỗi lượt luyện đọc.",
+    "no_pets": "Bạn chưa có Soulkin nào.",
+    "can_practice_without_pet": "Bạn vẫn có thể bắt đầu luyện phát âm ngay.",
     "pet_level": "Cấp {{level}}",
-    "bonus_preview": "Sinh vật đồng hành sẽ cộng thêm XP cho mỗi từ phát âm đạt chuẩn.",
-    "start_practice": "🎙️ Bắt đầu luyện tập",
-    "skip_practice": "Bỏ qua, luyện tập không mang sinh vật",
+    "bonus_preview": "Soulkin đồng hành sẽ cộng thêm XP cho mỗi từ phát âm đạt chuẩn.",
+    "start_practice": "Bắt đầu luyện tập",
+    "skip_practice": "Bỏ qua, luyện tập không mang Soulkin",
     "recorder_errors": {
       "permission-denied": "Bạn đã từ chối quyền microphone. Hãy cấp quyền trong trình duyệt rồi thử lại.",
       "permission-blocked": "Microphone đang bị chặn hoặc đang được ứng dụng khác sử dụng.",
@@ -225,7 +225,7 @@
     "replay_note": "Nghe lại không giới hạn và không ảnh hưởng điểm hoặc lượt chấm.",
     "audio_credit": "Audio:",
     "consent_title": "Cho phép xử lý giọng nói",
-    "consent_desc": "WordSoul sẽ gửi bản ghi ngắn để chấm phát âm theo chính sách {{policyVersion}}. Bản ghi thô không được lưu. Bạn có thể rút lại đồng ý bất cứ lúc nào.",
+    "consent_desc": "WordSoul gửi đoạn ghi âm ngắn để chấm phát âm và không lưu lại bản ghi gốc. Bạn có thể rút lại đồng ý bất cứ lúc nào.",
     "consent_accept": "Đồng ý và tiếp tục",
     "scored_accent": "Đã chấm theo {{accent}}",
     "mastered_streak": "Chuỗi ĐẠT CHUẨN liên tiếp: {{count}}",

@@ -63,7 +63,7 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
       {/* Header status bar */}
       <div className="flex items-center justify-between gap-3 mb-4 pb-2.5 journal-divider">
         <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 bg-[var(--ws-emerald)] animate-pulse" />
+          <span className="w-2 h-2 bg-[var(--ws-emerald)] border border-[var(--ws-border)]" aria-hidden="true" />
           <span className="font-pixel text-xs font-bold text-[var(--ws-brass)] uppercase tracking-wider">
             {t('dashboard:title')}
           </span>
@@ -196,7 +196,7 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
                                 retrievabilityPct >= 80
                                   ? 'var(--ws-emerald)'
                                   : retrievabilityPct >= 55
-                                    ? 'var(--ws-amber)'
+                                    ? 'var(--ws-brass)'
                                     : 'var(--ws-crimson)',
                             }}
                           >

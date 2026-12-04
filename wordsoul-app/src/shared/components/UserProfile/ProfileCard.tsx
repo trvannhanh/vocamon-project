@@ -41,8 +41,8 @@ const ProfileCard: React.FC = () => {
       key: 'streak',
       label: t('dashboard:profile.streak'),
       value: user?.streakDays ?? 0,
-      color: 'var(--ws-amber)',
-      icon: <PixelFlameIcon size={13} className="shrink-0 text-[var(--ws-amber)]" />,
+      color: 'var(--ws-brass)',
+      icon: <PixelFlameIcon size={13} className="shrink-0 text-[var(--ws-brass)]" />,
     },
   ];
 
@@ -84,9 +84,6 @@ const ProfileCard: React.FC = () => {
           <h4 className="font-pixel text-sm sm:text-base font-bold text-[var(--ws-brass)] truncate">
             {user?.username ?? t('common:fallbacks.trainer')}
           </h4>
-          <span className="font-bitmap text-[10px] tracking-widest text-[var(--ws-text-secondary)]">
-            WORDSOUL
-          </span>
         </div>
       </div>
 
@@ -102,7 +99,7 @@ const ProfileCard: React.FC = () => {
               <span className="truncate">{stat.label}</span>
             </div>
             <span
-              className="font-bitmap text-sm font-bold shrink-0"
+              className="font-bitmap text-sm font-bold shrink-0 tabular-nums"
               style={{ color: stat.color }}
             >
               {stat.value}

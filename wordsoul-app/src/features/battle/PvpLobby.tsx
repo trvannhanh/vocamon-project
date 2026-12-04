@@ -16,6 +16,7 @@ import type {
     BattleHistoryDetailDto,
 } from '../../services/pvp';
 import {
+    PixelCreatureIcon,
     PixelTrophyIcon,
     PixelSwordIcon,
     PixelUserIcon,
@@ -33,13 +34,13 @@ const TIER_COLORS: Record<string, { color: string }> = {
 
 const renderTierIcon = (tier: string) => {
     switch (tier) {
-        case 'Diamond': return <PixelCrownIcon size={24} className="text-emerald-400" />;
-        case 'Platinum': return <PixelMedalIcon size={24} className="text-cyan-400" />;
-        case 'Gold': return <PixelTrophyIcon size={24} className="text-amber-400" />;
-        case 'Silver': return <PixelMedalIcon size={24} className="text-zinc-300" />;
+        case 'Diamond': return <PixelCrownIcon size={24} style={{ color: 'var(--ws-emerald)' }} />;
+        case 'Platinum': return <PixelMedalIcon size={24} style={{ color: 'var(--ws-soul)' }} />;
+        case 'Gold': return <PixelTrophyIcon size={24} style={{ color: 'var(--ws-brass)' }} />;
+        case 'Silver': return <PixelMedalIcon size={24} style={{ color: 'var(--ws-ink-muted)' }} />;
         case 'Bronze':
         default:
-            return <PixelMedalIcon size={24} className="text-amber-700" />;
+            return <PixelMedalIcon size={24} style={{ color: '#9a4406' }} />;
     }
 };
 
@@ -338,7 +339,7 @@ export default function PvpLobby() {
                         style={{
                             background: 'var(--ws-crimson)',
                             borderColor: 'var(--ws-border)',
-                            color: '#ffffff',
+                            color: 'var(--ws-text-on-crimson)',
                         }}
                     >
                         {t('lobby.start_battle')}
@@ -389,7 +390,7 @@ export default function PvpLobby() {
                             onChange={e => setJoinCode(e.target.value.toUpperCase())}
                             placeholder={t('lobby.room_code_placeholder')}
                             maxLength={6}
-                            className="flex-1 min-w-0 px-2.5 py-1.5 border font-pixel text-center text-xs uppercase tracking-widest focus:outline-none"
+                            className="flex-1 min-w-0 px-2.5 py-1.5 border font-pixel text-center text-base sm:text-xs uppercase tracking-widest"
                             style={{
                                 background: 'var(--ws-paper)',
                                 borderColor: 'var(--ws-border-soft)',
@@ -410,7 +411,7 @@ export default function PvpLobby() {
                                     ? {
                                         background: 'var(--ws-soul)',
                                         borderColor: 'var(--ws-border)',
-                                        color: '#ffffff',
+                                        color: 'var(--ws-text-on-soul)',
                                         cursor: 'var(--ws-cursor-pointer)',
                                     }
                                     : {
@@ -470,7 +471,7 @@ export default function PvpLobby() {
                             >
                                 <div className="min-w-0">
                                     <div className="flex items-center gap-2">
-                                        <span className="font-pixel text-sm font-bold tracking-wider" style={{ color: 'var(--ws-amber)' }}>
+                                        <span className="font-pixel text-sm font-bold tracking-wider" style={{ color: 'var(--ws-brass)' }}>
                                             {room.roomCode}
                                         </span>
                                         <span className="font-noto text-sm font-semibold truncate" style={{ color: 'var(--ws-ink)' }}>
@@ -488,7 +489,7 @@ export default function PvpLobby() {
                                     style={{
                                         background: 'var(--ws-soul)',
                                         borderColor: 'var(--ws-border)',
-                                        color: '#ffffff',
+                                        color: 'var(--ws-text-on-soul)',
                                     }}
                                 >
                                     {t('lobby.room_join')}
@@ -652,7 +653,7 @@ export default function PvpLobby() {
                         <div className="divide-y max-h-[220px] overflow-y-auto" style={{ borderColor: 'var(--ws-border-soft)' }}>
                             {leaderboard.slice(0, 20).map((player) => (
                                 <div key={player.userId} className="grid grid-cols-12 gap-1 items-center px-3 py-2 text-sm">
-                                    <div className="col-span-2 font-pixel font-bold" style={{ color: 'var(--ws-amber)' }}>
+                                    <div className="col-span-2 font-pixel font-bold tabular-nums" style={{ color: 'var(--ws-brass)' }}>
                                         #{player.rank}
                                     </div>
                                     <div className="col-span-7 flex items-center gap-1.5 min-w-0">
@@ -708,7 +709,7 @@ export default function PvpLobby() {
                         {detailLoading && (
                             <div className="py-16 text-center flex flex-col items-center justify-center gap-3">
                                 <div
-                                    className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin"
+                                    className="w-8 h-8 border-2 border-t-transparent animate-spin"
                                     style={{ borderColor: 'var(--ws-soul)', borderTopColor: 'transparent' }}
                                 />
                                 <p className="font-pixel text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
@@ -790,7 +791,7 @@ export default function PvpLobby() {
                                                 </div>
                                                 <div className="p-1.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
                                                     <div className="text-xs font-pixel" style={{ color: 'var(--ws-ink-muted)' }}>{t('lobby.box_total_score')}</div>
-                                                    <div className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-amber)' }}>
+                                                    <div className="font-pixel text-sm font-bold tabular-nums" style={{ color: 'var(--ws-brass)' }}>
                                                         {side.data.totalScore}
                                                     </div>
                                                 </div>
@@ -810,14 +811,16 @@ export default function PvpLobby() {
                                                             {pet.imageUrl ? (
                                                                 <img src={pet.imageUrl} alt={pet.displayName} className="w-8 h-8 mx-auto object-contain pixel-art" />
                                                             ) : (
-                                                                <div className="w-8 h-8 mx-auto flex items-center justify-center text-base">🐾</div>
+                                                                <div className="w-8 h-8 mx-auto flex items-center justify-center">
+                                                                    <PixelCreatureIcon size={18} style={{ color: 'var(--ws-ink-muted)' }} />
+                                                                </div>
                                                             )}
                                                             <div className="text-xs font-bold truncate mt-0.5" style={{ color: 'var(--ws-ink)' }}>
                                                                 {pet.displayName}
                                                             </div>
                                                             <div className="w-full h-1 mt-0.5 overflow-hidden" style={{ background: 'var(--ws-paper-deep)' }}>
                                                                 <div
-                                                                    className="h-full transition-all"
+                                                                    className="h-full transition-[width] duration-200"
                                                                     style={{ width: `${(pet.currentHp / pet.maxHp) * 100}%`, background: 'var(--ws-emerald)' }}
                                                                 />
                                                             </div>

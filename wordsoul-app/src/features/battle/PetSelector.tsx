@@ -159,8 +159,8 @@ export default function PetSelector() {
                                 className="min-w-24 h-9 border-2 px-3 flex items-center justify-center font-pixel text-xs font-bold"
                                 style={{
                                     background: filled ? 'var(--ws-paper)' : 'var(--ws-paper-alt)',
-                                    borderColor: filled ? 'var(--ws-amber)' : 'var(--ws-border-soft)',
-                                    color: filled ? 'var(--ws-amber)' : 'var(--ws-ink-muted)',
+                                    borderColor: filled ? 'var(--ws-brass)' : 'var(--ws-border-soft)',
+                                    color: filled ? 'var(--ws-brass)' : 'var(--ws-ink-muted)',
                                 }}
                             >
                                 {i === 0 ? t('pet_selector.slot_main') : t('pet_selector.slot_support', { num: i })}
@@ -176,7 +176,7 @@ export default function PetSelector() {
                     className="w-full max-w-xs py-3 border font-pixel text-xs font-bold transition-opacity"
                     style={
                         selected.length === 3 && !starting
-                            ? { background: 'var(--ws-amber)', borderColor: 'var(--ws-border)', color: '#ffffff' }
+                            ? { background: 'var(--ws-amber)', borderColor: 'var(--ws-border)', color: 'var(--ws-amber-ink)' }
                             : { background: 'var(--ws-paper-deep)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink-muted)', cursor: 'not-allowed' }
                     }
                 >

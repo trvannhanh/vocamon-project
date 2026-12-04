@@ -87,8 +87,8 @@ export default function GymMap() {
             className="font-pixel text-xs px-2.5 py-1 border"
             style={{
               background: 'var(--ws-paper)',
-              borderColor: 'var(--ws-amber)',
-              color: 'var(--ws-amber)',
+              borderColor: 'var(--ws-brass)',
+              color: 'var(--ws-brass)',
             }}
           >
             {t('map.badge_progress', { count: defeatedCount })}
@@ -107,7 +107,7 @@ export default function GymMap() {
             <span
               key={gym.id}
               title={gym.badgeName}
-              className={`w-7 h-7 flex items-center justify-center p-0.5 border transition-all duration-300 ${
+              className={`w-7 h-7 flex items-center justify-center p-0.5 border transition-transform duration-300 ${
                 gym.status === GymStatus.Defeated ? 'scale-105' : 'opacity-40 grayscale'
               }`}
               style={{
@@ -153,7 +153,7 @@ export default function GymMap() {
                 soundEngine.playSfx('sfx_ui_tap');
                 navigate(`/gym/${gym.id}`);
               }}
-              className={`relative ledger-box p-3 cursor-pointer transition-all duration-200 hover:-translate-y-0.5 ${
+              className={`relative ledger-box p-3 cursor-pointer transition-transform duration-200 hover:-translate-y-0.5 ${
                 isLocked ? 'opacity-65' : ''
               }`}
               style={{
@@ -191,12 +191,12 @@ export default function GymMap() {
                     borderColor: isDefeated
                       ? 'var(--ws-emerald)'
                       : isUnlocked
-                        ? 'var(--ws-amber)'
+                        ? 'var(--ws-brass)'
                         : 'var(--ws-border-soft)',
                     color: isDefeated
                       ? 'var(--ws-emerald)'
                       : isUnlocked
-                        ? 'var(--ws-amber)'
+                        ? 'var(--ws-brass)'
                         : 'var(--ws-ink-muted)',
                   }}
                 >
@@ -273,12 +273,12 @@ export default function GymMap() {
                       ? {
                           background: 'var(--ws-emerald)',
                           borderColor: 'var(--ws-emerald)',
-                          color: '#ffffff',
+                          color: 'var(--ws-text-on-emerald)',
                         }
                       : {
                           background: 'var(--ws-amber)',
                           borderColor: 'var(--ws-border)',
-                          color: '#ffffff',
+                          color: 'var(--ws-amber-ink)',
                         }
                 }
               >
@@ -301,7 +301,7 @@ function ProgressBar({ label, value, color, tooltip }: { label: string; value: n
       </div>
       <div className="h-1.5 overflow-hidden border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
         <div
-          className="h-full transition-all duration-500"
+          className="h-full transition-[width] duration-500"
           style={{ width: `${value}%`, background: color }}
         />
       </div>

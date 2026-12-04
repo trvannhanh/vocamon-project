@@ -9,21 +9,13 @@ import { getBattleHistory, getBattleHistoryDetail } from '../../services/pvp';
 import type { BattleHistoryEntryDto, BattleHistoryDetailDto } from '../../services/pvp';
 import { AppendixPageFrame } from '../../shared/components/book-shell';
 import { translateTheme } from '../../shared/utils/i18nBridge';
+import { BIOME_BACKDROPS } from '../../shared/utils/biomeBackdrop';
 import {
   PixelCreatureIcon,
   PixelCrossedSwordsIcon,
   PixelMedalIcon,
   PixelUserIcon,
 } from '../../shared/components/pixel-icons/PixelIcons';
-
-
-const THEME_COLORS: Record<string, string> = {
-  DailyLife: '#a8a878', Nature: '#78c850', Food: '#f08030', Weather: '#a0c8f0',
-  Technology: '#f8d030', Travel: '#e0c068', Health: '#ee99ac', Sports: '#c03028',
-  Business: '#b8b8d0', Science: '#f85888', Art: '#a8b820', Communication: '#6890f0',
-  Mystery: '#705898', Dark: '#705848', Academic: '#98d8d8',
-  Challenge: '#b8a038', TrapWords: '#a040a0', System: '#7038f8', Custom: '#a8a8a8',
-};
 
 function useCooldownTimer(cooldownEndsAt?: string) {
   const [remaining, setRemaining] = useState('');
@@ -66,7 +58,7 @@ export default function GymDetail() {
   const [detailLoading, setDetailLoading] = useState(false);
 
   const cooldownRemaining = useCooldownTimer(gym?.cooldownEndsAt);
-  const color = gym ? (THEME_COLORS[gym.theme] ?? '#a8a8a8') : '#a8a8a8';
+  const color = gym ? (BIOME_BACKDROPS[gym.theme]?.accentColor ?? 'var(--ws-brass)') : 'var(--ws-brass)';
 
   const load = useCallback(async () => {
     if (!gymId) return;
@@ -262,7 +254,7 @@ export default function GymDetail() {
             {gym.avatarUrl ? (
               <img src={gym.avatarUrl} alt={gym.name} className="w-full h-full object-cover pixel-art" />
             ) : (
-              <PixelMedalIcon size={36} className="text-amber-500" />
+              <PixelMedalIcon size={36} style={{ color: 'var(--ws-brass)' }} />
             )}
           </div>
           <div className="text-center sm:text-left min-w-0 flex-1">
@@ -274,14 +266,14 @@ export default function GymDetail() {
                 className="px-2.5 py-0.5 border font-pixel text-xs"
                 style={{
                   background: 'var(--ws-paper)',
-                  borderColor: gym.status === GymStatus.Defeated ? 'var(--ws-emerald)' : gym.status === GymStatus.Unlocked ? 'var(--ws-amber)' : 'var(--ws-border-soft)',
-                  color: gym.status === GymStatus.Defeated ? 'var(--ws-emerald)' : gym.status === GymStatus.Unlocked ? 'var(--ws-amber)' : 'var(--ws-ink-muted)',
+                  borderColor: gym.status === GymStatus.Defeated ? 'var(--ws-emerald)' : gym.status === GymStatus.Unlocked ? 'var(--ws-brass)' : 'var(--ws-border-soft)',
+                  color: gym.status === GymStatus.Defeated ? 'var(--ws-emerald)' : gym.status === GymStatus.Unlocked ? 'var(--ws-brass)' : 'var(--ws-ink-muted)',
                 }}
               >
                 {!gym.isActive ? t('detail.status_inactive') : gym.status === GymStatus.Defeated ? t('detail.status_defeated') : gym.status === GymStatus.Unlocked ? t('detail.status_unlocked') : t('detail.status_locked')}
               </span>
             </div>
-            <p className="text-sm font-pixel" style={{ color: 'var(--ws-amber)' }}>{gym.title}</p>
+            <p className="text-sm font-pixel" style={{ color: 'var(--ws-brass)' }}>{gym.title}</p>
             <p className="text-sm mt-1.5 leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
               {gym.description}
             </p>
@@ -329,9 +321,6 @@ export default function GymDetail() {
               {requirement.message}
             </p>
           ))}
-          <p className="text-xs font-mono" style={{ color: 'var(--ws-ink-muted)' }}>
-            {t('detail.checked_at', { version: gym.unlockCriteriaVersion, time: new Date(gym.unlockEvaluatedAtUtc).toLocaleString(dateLocale) })}
-          </p>
         </div>
 
         {/* Battle record */}
@@ -350,20 +339,16 @@ export default function GymDetail() {
 
         {/* Reward preview */}
         <div className="ledger-box p-4" style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-brass)' }}>
-          <p className="font-pixel text-xs font-bold mb-1.5" style={{ color: 'var(--ws-amber)' }}>
+          <p className="font-pixel text-xs font-bold mb-1.5" style={{ color: 'var(--ws-brass)' }}>
             {t('detail.reward_preview')}
           </p>
           <div className="flex items-center gap-4 text-sm" style={{ color: 'var(--ws-ink)' }}>
-            <span className="font-semibold">+{gym.xpReward} XP</span>
+            <span className="font-semibold tabular-nums">+{gym.xpReward} XP</span>
             <span className="flex items-center gap-2">
-              ·
               {gym.badgeImageUrl && <img src={gym.badgeImageUrl} alt={gym.badgeName} className="w-6 h-6 object-contain pixel-art" />}
               {gym.badgeName}
             </span>
           </div>
-          <p className="mt-1.5 text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
-            {t('detail.reward_note')}
-          </p>
         </div>
 
         {/* Cooldown warning */}
@@ -415,7 +400,7 @@ export default function GymDetail() {
                           <span className="font-pixel text-xs px-2 py-0.5 border font-bold" style={{ color: resultColor, borderColor: resultColor }}>
                             {resultText}
                           </span>
-                          <span className="font-pixel text-sm font-semibold" style={{ color: 'var(--ws-amber)' }}>
+                          <span className="font-pixel text-sm font-semibold" style={{ color: 'var(--ws-brass)' }}>
                             #{gym.gymOrder} {gym.name}
                           </span>
                         </div>
@@ -491,12 +476,12 @@ export default function GymDetail() {
           </button>
         )}
         {gym.isActive && gym.status === GymStatus.Defeated && (
-          <button type="button" onClick={handleStart} className="w-full py-3.5 border font-pixel text-sm font-bold text-white" style={{ background: 'var(--ws-emerald)', borderColor: 'var(--ws-border)' }}>
+          <button type="button" onClick={handleStart} className="w-full py-3.5 border font-pixel text-sm font-bold" style={{ background: 'var(--ws-emerald)', borderColor: 'var(--ws-border)', color: 'var(--ws-text-on-emerald)' }}>
             {t('detail.btn_rematch')}
           </button>
         )}
         {canBattle && (
-          <button type="button" onClick={handleStart} className="w-full py-3.5 border font-pixel text-sm font-bold text-white transition-opacity hover:opacity-90" style={{ background: 'var(--ws-amber)', borderColor: 'var(--ws-border)' }}>
+          <button type="button" onClick={handleStart} className="w-full py-3.5 border font-pixel text-sm font-bold transition-opacity hover:opacity-90" style={{ background: 'var(--ws-amber)', borderColor: 'var(--ws-border)', color: 'var(--ws-amber-ink)' }}>
             {t('detail.btn_challenge', { name: gym.name })}
           </button>
         )}
@@ -522,7 +507,7 @@ export default function GymDetail() {
 
             {detailLoading && (
               <div className="py-16 text-center flex flex-col items-center justify-center gap-3">
-                <div className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin" style={{ borderColor: 'var(--ws-soul)', borderTopColor: 'transparent' }} />
+                <div className="w-8 h-8 border-2 border-t-transparent animate-spin" style={{ borderColor: 'var(--ws-soul)', borderTopColor: 'transparent' }} />
                 <p className="font-pixel text-xs" style={{ color: 'var(--ws-ink-muted)' }}>{t('detail.modal_loading')}</p>
               </div>
             )}
@@ -576,7 +561,7 @@ export default function GymDetail() {
                         </div>
                         <div className="p-1.5 border" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
                           <div className="text-xs font-pixel" style={{ color: 'var(--ws-ink-muted)' }}>{t('detail.box_total_score')}</div>
-                          <div className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-amber)' }}>{side.data.totalScore}</div>
+                          <div className="font-pixel text-sm font-bold tabular-nums" style={{ color: 'var(--ws-brass)' }}>{side.data.totalScore}</div>
                         </div>
                       </div>
 
@@ -598,7 +583,7 @@ export default function GymDetail() {
                               )}
                               <div className="text-xs font-bold truncate mt-0.5" style={{ color: 'var(--ws-ink)' }}>{pet.displayName}</div>
                               <div className="w-full h-1 mt-0.5 overflow-hidden" style={{ background: 'var(--ws-paper-deep)' }}>
-                                <div className="h-full transition-all" style={{ width: `${(pet.currentHp / pet.maxHp) * 100}%`, background: 'var(--ws-emerald)' }} />
+                                <div className="h-full transition-[width] duration-200" style={{ width: `${(pet.currentHp / pet.maxHp) * 100}%`, background: 'var(--ws-emerald)' }} />
                               </div>
                               <div className="text-xs mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>{pet.currentHp}/{pet.maxHp}</div>
                               {pet.isFainted && (
@@ -641,7 +626,7 @@ function Condition({ label, pct, color, met }: { label: string; pct: number; col
       </div>
       <div className="h-2 border overflow-hidden" style={{ background: 'var(--ws-paper)', borderColor: 'var(--ws-border-soft)' }}>
         <div
-          className="h-full transition-all duration-700"
+          className="h-full transition-[width] duration-700"
           style={{ width: `${pct}%`, background: met ? 'var(--ws-emerald)' : color }}
         />
       </div>

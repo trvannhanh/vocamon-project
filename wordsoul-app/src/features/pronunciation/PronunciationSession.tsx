@@ -199,7 +199,7 @@ export default function PronunciationSession() {
 
   if (loading) {
     return (
-      <main className="min-h-screen desk-bg grid place-items-center p-4">
+      <main className="min-h-[100dvh] desk-bg grid place-items-center p-4">
         <div className="double-ink px-8 py-6 font-pixel text-base" style={{ color: 'var(--ws-ink)' }}>
           {t('pronunciation.loading')}
         </div>
@@ -208,7 +208,7 @@ export default function PronunciationSession() {
   }
   if (sessionComplete) {
     return (
-      <main className="min-h-screen desk-bg grid place-items-center p-4">
+      <main className="min-h-[100dvh] desk-bg grid place-items-center p-4">
         <section className="double-ink p-7 sm:p-8 max-w-md w-full text-center space-y-4">
           <h1 className="font-pixel text-2xl font-bold" style={{ color: 'var(--ws-emerald)' }}>
             {t('pronunciation.session_complete')}
@@ -228,7 +228,7 @@ export default function PronunciationSession() {
   }
   if (!word) {
     return (
-      <main className="min-h-screen desk-bg grid place-items-center p-4">
+      <main className="min-h-[100dvh] desk-bg grid place-items-center p-4">
         <div className="double-ink p-7 max-w-md w-full text-center space-y-4">
           <p className="font-noto text-sm" style={{ color: 'var(--ws-ink)' }}>
             {emptyMessage ?? t('pronunciation.empty_desc')}
@@ -245,7 +245,7 @@ export default function PronunciationSession() {
   }
 
   return (
-    <main className="min-h-screen desk-bg p-3 sm:p-5 flex items-center justify-center">
+    <main className="min-h-[100dvh] desk-bg p-3 sm:p-5 flex items-center justify-center">
       <div className="double-ink max-w-4xl w-full p-5 sm:p-8 space-y-5">
         <header
           className="flex justify-between items-center pb-3 border-b-2"

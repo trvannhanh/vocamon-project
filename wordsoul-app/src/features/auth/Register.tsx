@@ -94,7 +94,7 @@ const Register: React.FC = () => {
             {t("auth:register.username")}
           </label>
           <input
-            className="pixel-frame-sunken w-full py-2 px-3 text-sm focus:outline-none"
+            className="pixel-frame-sunken w-full py-2 px-3 text-base sm:text-sm"
             id="username"
             type="text"
             placeholder={t("auth:register.username")}
@@ -115,7 +115,7 @@ const Register: React.FC = () => {
             {t("auth:register.email")}
           </label>
           <input
-            className="pixel-frame-sunken w-full py-2 px-3 text-sm focus:outline-none"
+            className="pixel-frame-sunken w-full py-2 px-3 text-base sm:text-sm"
             id="email"
             type="email"
             placeholder={t("auth:register.email")}
@@ -136,7 +136,7 @@ const Register: React.FC = () => {
             {t("auth:register.password")}
           </label>
           <input
-            className="pixel-frame-sunken w-full py-2 px-3 text-sm focus:outline-none"
+            className="pixel-frame-sunken w-full py-2 px-3 text-base sm:text-sm"
             id="password"
             type="password"
             placeholder={t("auth:register.password")}

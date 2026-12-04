@@ -38,7 +38,7 @@ export const SoulTabs: React.FC<SoulTabsProps> = ({
             aria-selected={isActive}
             type="button"
             onClick={() => onChange(tab.id)}
-            className={`flex items-center justify-center gap-2 px-3 sm:px-4 py-1.5 font-pixel text-xs sm:text-sm font-bold transition-colors select-none outline-none ${
+            className={`flex items-center justify-center gap-2 px-3 sm:px-4 py-1.5 min-h-[40px] font-pixel text-xs sm:text-sm font-bold transition-colors select-none ${
               fullWidth ? 'flex-1' : ''
             } ${
               isActive

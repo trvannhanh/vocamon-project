@@ -227,19 +227,18 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
             </span>
             <div className="flex items-baseline gap-2 mt-1">
               <span
-                className="font-mono text-lg font-bold"
+                className="font-mono text-lg font-bold tabular-nums"
                 style={{
                   color:
                     averageEstimatedRetrievability >= 85
                       ? 'var(--ws-emerald)'
                       : averageEstimatedRetrievability >= 65
-                        ? 'var(--ws-amber)'
+                        ? 'var(--ws-brass)'
                         : 'var(--ws-crimson)',
                 }}
               >
                 {averageEstimatedRetrievability}%
               </span>
-              <span className="font-mono text-xs" style={{ color: 'var(--ws-ink-muted)' }}>FSRS R(t)</span>
             </div>
             <p className="font-sans text-xs sm:text-sm mt-1 leading-snug" style={{ color: 'var(--ws-ink-muted)' }}>
               {averageEstimatedRetrievability >= 80
@@ -260,10 +259,9 @@ const SrsStatsDashboard: React.FC<SrsStatsDashboardProps> = ({ progress }) => {
               {t('srs.retention_label')}
             </span>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="font-mono text-lg font-bold" style={{ color: 'var(--ws-emerald)' }}>
+              <span className="font-mono text-lg font-bold tabular-nums" style={{ color: 'var(--ws-emerald)' }}>
                 {retentionRate}%
               </span>
-              <span className="font-mono text-xs" style={{ color: 'var(--ws-ink-muted)' }}>SM-2</span>
             </div>
             <p className="font-sans text-xs sm:text-sm mt-1 leading-snug" style={{ color: 'var(--ws-ink-muted)' }}>
               {retentionRate > 85

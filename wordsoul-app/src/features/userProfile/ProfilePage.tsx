@@ -9,6 +9,7 @@ import SrsStatsDashboard from '../../shared/components/UserDashboard/SrsStatsDas
 import ThemeRadarChart from '../../shared/components/UserDashboard/ThemeRadarChart';
 import AchievementGrid from '../../shared/components/Achievement/AchievementGrid';
 import { AppendixPageFrame } from '../../shared/components/book-shell';
+import { PixelCreatureIcon } from '../../shared/components/pixel-icons/PixelIcons';
 import { useAuth } from '../../hooks/Auth/useAuth';
 import { getUserProgress, purchaseStreakFreeze, updateUserProfile, uploadUserAvatar } from '../../services/user';
 import type { UserProgressDto, UserDto } from '../../types/UserDto';
@@ -181,7 +182,7 @@ const ProfilePage: React.FC = () => {
           style={{
             background: 'var(--ws-amber)',
             borderColor: 'var(--ws-border)',
-            color: '#ffffff',
+            color: 'var(--ws-amber-ink)',
           }}
         >
           {t('profile_page.edit_btn')}
@@ -205,7 +206,7 @@ const ProfilePage: React.FC = () => {
             <h2 className="font-pixel text-xl font-bold truncate" style={{ color: 'var(--ws-ink)' }}>
               {user.username}
             </h2>
-            <p className="font-pixel text-xs mt-0.5" style={{ color: 'var(--ws-amber)' }}>
+            <p className="font-pixel text-xs mt-0.5" style={{ color: 'var(--ws-brass)' }}>
               {t('profile_page.researcher_level', { level: user.level })}
             </p>
             <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--ws-ink-muted)' }}>
@@ -230,7 +231,7 @@ const ProfilePage: React.FC = () => {
                 className="px-4 py-1.5 font-pixel text-xs font-bold border transition-colors"
                 style={
                   active
-                    ? { background: 'var(--ws-soul)', borderColor: 'var(--ws-border)', color: '#ffffff' }
+                    ? { background: 'var(--ws-soul)', borderColor: 'var(--ws-border)', color: 'var(--ws-text-on-soul)' }
                     : { background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)', color: 'var(--ws-ink)' }
                 }
               >
@@ -258,18 +259,8 @@ const ProfilePage: React.FC = () => {
                   </h3>
                   <div className="text-xs space-y-2 leading-relaxed" style={{ color: 'var(--ws-ink)' }}>
                     <p>
-                      <span className="font-semibold" style={{ color: 'var(--ws-ink-muted)' }}>{t('profile_page.role')}:</span>{' '}
-                      {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
-                    </p>
-                    <p>
                       <span className="font-semibold" style={{ color: 'var(--ws-ink-muted)' }}>{t('profile_page.joined_at')}:</span>{' '}
                       {new Date(user.createdAt).toLocaleDateString(i18n.language?.startsWith('en') ? 'en-US' : 'vi-VN')}
-                    </p>
-                    <p>
-                      <span className="font-semibold" style={{ color: 'var(--ws-ink-muted)' }}>{t('profile_page.status')}:</span>{' '}
-                      <span className="font-semibold" style={{ color: user.isActive ? 'var(--ws-emerald)' : 'var(--ws-crimson)' }}>
-                        {user.isActive ? t('profile_page.active') : t('profile_page.inactive')}
-                      </span>
                     </p>
                   </div>
                 </div>
@@ -289,7 +280,7 @@ const ProfilePage: React.FC = () => {
                   </div>
                   {user.isStreakAtRiskToday && user.streakDays > 0 && (
                     <p
-                      className="mt-2.5 text-xs font-noto px-2.5 py-1.5 rounded border"
+                      className="mt-2.5 text-xs font-noto px-2.5 py-1.5 border"
                       style={{
                         borderColor: 'var(--ws-brass)',
                         backgroundColor: 'var(--ws-paper)',
@@ -301,7 +292,7 @@ const ProfilePage: React.FC = () => {
                   )}
                   {user.wasStreakProtectedYesterday && (
                     <p
-                      className="mt-2 text-xs font-noto px-2.5 py-1.5 rounded border"
+                      className="mt-2 text-xs font-noto px-2.5 py-1.5 border"
                       style={{
                         borderColor: 'var(--ws-soul)',
                         backgroundColor: 'var(--ws-paper)',
@@ -390,7 +381,7 @@ const ProfilePage: React.FC = () => {
                   style={{
                     background: 'var(--ws-soul)',
                     borderColor: 'var(--ws-border)',
-                    color: '#ffffff',
+                    color: 'var(--ws-text-on-soul)',
                   }}
                 >
                   {t('profile_page.leaderboard_link')}
@@ -401,7 +392,7 @@ const ProfilePage: React.FC = () => {
                   style={{
                     background: 'var(--ws-emerald)',
                     borderColor: 'var(--ws-border)',
-                    color: '#ffffff',
+                    color: 'var(--ws-text-on-emerald)',
                   }}
                 >
                   {t('profile_page.vocadex_link')}
@@ -495,7 +486,7 @@ const ProfilePage: React.FC = () => {
                     value={newUsername}
                     onChange={(e) => setNewUsername(e.target.value)}
                     maxLength={50}
-                    className="w-full px-3 py-2 border text-sm focus:outline-none"
+                    className="w-full px-3 py-2 border text-base sm:text-sm"
                     style={{
                       background: 'var(--ws-paper-alt)',
                       borderColor: 'var(--ws-border-soft)',
@@ -527,7 +518,7 @@ const ProfilePage: React.FC = () => {
                         className="flex-1 py-1.5 text-center font-pixel text-xs transition-colors"
                         style={
                           selectedAvatarType === opt.id
-                            ? { background: 'var(--ws-amber)', color: '#ffffff', fontWeight: 'bold' }
+                            ? { background: 'var(--ws-amber)', color: 'var(--ws-amber-ink)', fontWeight: 'bold' }
                             : { background: 'transparent', color: 'var(--ws-ink-muted)' }
                         }
                         disabled={isSaving}
@@ -550,7 +541,7 @@ const ProfilePage: React.FC = () => {
                             onClick={() => {
                               if (!isSaving) setSelectedDefaultAvatarUrl(av.url);
                             }}
-                            className="cursor-pointer p-2 border-2 flex flex-col items-center justify-center transition-all"
+                            className="cursor-pointer p-2 border-2 flex flex-col items-center justify-center transition-colors"
                             style={{
                               background: 'var(--ws-paper)',
                               borderColor: selected ? 'var(--ws-amber)' : 'var(--ws-border-soft)',
@@ -585,7 +576,7 @@ const ProfilePage: React.FC = () => {
                         style={{
                           background: 'var(--ws-soul)',
                           borderColor: 'var(--ws-border)',
-                          color: '#ffffff',
+                          color: 'var(--ws-text-on-soul)',
                         }}
                       >
                         {t('profile_page.choose_image')}
@@ -606,7 +597,7 @@ const ProfilePage: React.FC = () => {
                       className="flex flex-col items-center justify-center border p-4 text-center space-y-1.5"
                       style={{ background: 'var(--ws-paper-alt)', borderColor: 'var(--ws-border-soft)' }}
                     >
-                      <span className="text-xl">🐾</span>
+                      <PixelCreatureIcon size={24} style={{ color: 'var(--ws-brass)' }} />
                       <p className="text-xs leading-normal max-w-xs mx-auto" style={{ color: 'var(--ws-ink-muted)' }}>
                         {t('profile_page.pet_avatar_desc')}
                       </p>
@@ -636,7 +627,7 @@ const ProfilePage: React.FC = () => {
                     style={{
                       background: 'var(--ws-amber)',
                       borderColor: 'var(--ws-border)',
-                      color: '#ffffff',
+                      color: 'var(--ws-amber-ink)',
                     }}
                     disabled={isSaving}
                   >

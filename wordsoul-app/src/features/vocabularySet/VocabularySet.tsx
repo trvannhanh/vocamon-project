@@ -180,7 +180,7 @@ const VocabularySetsPage = () => {
                     value={searchTitle}
                     onChange={e => setSearchTitle(e.target.value)}
                     placeholder={t('vocabulary:search_placeholder')}
-                    className="w-full py-2 pl-9 pr-8 border-2 text-xs sm:text-sm font-sans focus:outline-none pixel-frame-sunken"
+                    className="w-full py-2 pl-9 pr-8 border-2 text-xs sm:text-sm font-sans pixel-frame-sunken"
                     style={{
                         backgroundColor: 'var(--ws-paper-alt)',
                         borderColor: 'var(--ws-border)',

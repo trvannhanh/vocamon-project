@@ -139,7 +139,13 @@ const TrialQuiz: React.FC<TrialQuizProps> = ({ onComplete, onExit }) => {
 
       {/* Framed Field Encounter Slate */}
       <div className="w-full max-w-[1600px] flex-1 min-h-0 book-cover p-1.5 sm:p-2.5 flex flex-col overflow-hidden">
-        <div className="flex-1 min-h-0 bg-slate-900 border-2 border-[var(--ws-border)] flex flex-col overflow-hidden">
+        <div
+          className="flex-1 min-h-0 border-2 flex flex-col overflow-hidden"
+          style={{
+            backgroundColor: 'var(--ws-paper-back)',
+            borderColor: 'var(--ws-border)',
+          }}
+        >
           <PokemonProgressBar
             currentCorrectAnswered={correctAnswered}
             maxQuestions={trialQuestions.length}
@@ -147,10 +153,22 @@ const TrialQuiz: React.FC<TrialQuizProps> = ({ onComplete, onExit }) => {
             encounteredPet={null}
           />
 
-          <div className="flex-1 bg-slate-800/90 border-y-2 border-slate-950 p-3 sm:p-4 min-h-0">
-            <div className="h-full bg-slate-950 border-2 border-slate-500 flex items-center justify-center">
+          <div
+            className="flex-1 border-y-2 p-3 sm:p-4 min-h-0"
+            style={{
+              backgroundColor: 'var(--ws-paper-alt)',
+              borderColor: 'var(--ws-border)',
+            }}
+          >
+            <div
+              className="h-full border-2 flex items-center justify-center"
+              style={{
+                backgroundColor: 'var(--ws-paper)',
+                borderColor: 'var(--ws-border-soft)',
+              }}
+            >
               {isFinished ? (
-                <div className="text-amber-300 font-pixel text-center text-lg">
+                <div className="font-pixel text-center text-lg font-bold" style={{ color: 'var(--ws-brass)' }}>
                   {t('onboarding.finish_field')}
                 </div>
               ) : (
@@ -159,8 +177,17 @@ const TrialQuiz: React.FC<TrialQuizProps> = ({ onComplete, onExit }) => {
             </div>
           </div>
 
-          <div className="flex-1 bg-slate-800/90 p-3 sm:p-4 min-h-0">
-            <div className="h-full bg-slate-950 border-2 border-slate-500 flex items-center justify-center">
+          <div
+            className="flex-1 p-3 sm:p-4 min-h-0"
+            style={{ backgroundColor: 'var(--ws-paper-alt)' }}
+          >
+            <div
+              className="h-full border-2 flex items-center justify-center"
+              style={{
+                backgroundColor: 'var(--ws-paper)',
+                borderColor: 'var(--ws-border-soft)',
+              }}
+            >
               {!isFinished && (
                 <AnswerScreen
                   question={currentQuestion}
