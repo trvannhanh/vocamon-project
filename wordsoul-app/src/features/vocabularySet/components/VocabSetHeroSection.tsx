@@ -197,7 +197,7 @@ const VocabSetHeroSection: React.FC<VocabSetHeroSectionProps> = ({
                 );
               })}
             </div>
-            <span className="text-xs font-bitmap text-[#ede2cb] shrink-0 tabular-nums">50</span>
+            <span className="text-xs font-mono font-bold text-[#ede2cb] shrink-0 tabular-nums">50</span>
           </div>
         </div>
       )}

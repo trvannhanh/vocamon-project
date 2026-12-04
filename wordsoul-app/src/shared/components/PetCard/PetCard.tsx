@@ -48,7 +48,7 @@ const PetCard: React.FC<PetCardProps> = ({ pet, onSelect, isSelected = false }) 
 
       {/* Specimen Index */}
       <div className="flex items-center justify-between gap-1 text-xs">
-        <span className="font-bitmap text-[10px] font-bold" style={{ color: 'var(--ws-ink-muted)' }}>
+        <span className="font-mono text-xs font-bold tabular-nums" style={{ color: 'var(--ws-ink-muted)' }}>
           NO.{String(pet.order).padStart(3, '0')}
         </span>
         {pet.isOwned ? (

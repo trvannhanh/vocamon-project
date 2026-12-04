@@ -93,7 +93,7 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
           >
             <span className="truncate flex items-center gap-1.5">
               <span
-                className="font-bitmap text-[10px] px-1.5 py-0.5 border shrink-0"
+                className="font-mono text-xs font-bold px-1.5 py-0.5 border shrink-0 tabular-nums"
                 style={{
                   backgroundColor: mobilePage === 'left' ? 'var(--ws-brass)' : 'transparent',
                   color: mobilePage === 'left' ? 'var(--ws-text-on-brass)' : 'var(--ws-ink-muted)',
@@ -127,7 +127,7 @@ export const BookSpread: React.FC<BookSpreadProps> = ({
           >
             <span className="truncate flex items-center gap-1.5">
               <span
-                className="font-bitmap text-[10px] px-1.5 py-0.5 border shrink-0"
+                className="font-mono text-xs font-bold px-1.5 py-0.5 border shrink-0 tabular-nums"
                 style={{
                   backgroundColor: mobilePage === 'right' ? 'var(--ws-soul)' : 'transparent',
                   color: mobilePage === 'right' ? 'var(--ws-text-on-soul)' : 'var(--ws-ink-muted)',

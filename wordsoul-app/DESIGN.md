@@ -30,8 +30,8 @@ Never hardcode `#ffffff`, `#000000`, `bg-slate-950`, or `text-zinc-300` on theme
 ## 3. Typography
 - **Display / UI headings**: `Chakra Petch` (`--font-pixel`, Vietnamese-complete)
 - **Body prose**: `Noto Sans` (`--font-sans`)
-- **Bitmap badges / compact numerals**: `Silkscreen` (`--font-bitmap`)
-- **Code / IPA / tabular counters**: `JetBrains Mono` (`--font-mono`) with `tabular-nums`
+- **Bitmap wordmarks / Roman numerals**: `Silkscreen` (`--font-bitmap`, weight 400 only — **never** use for numeric metrics, percentages, decimals, or units like `s`/`%` because bold Silkscreen collapses counters and uppercases `s` into `5`)
+- **Numbers, metrics, counters, timers & IPA**: `JetBrains Mono` (`--font-mono`) with `tabular-nums`
 - **Mobile inputs**: All text inputs must be `≥ 16px` (`text-base sm:text-sm`) to prevent iOS Safari auto-zoom.
 
 ## 4. Iconography, Motion & Accessibility

@@ -99,7 +99,7 @@ const ProfileCard: React.FC = () => {
               <span className="truncate">{stat.label}</span>
             </div>
             <span
-              className="font-bitmap text-sm font-bold shrink-0 tabular-nums"
+              className="font-mono text-sm font-bold shrink-0 tabular-nums"
               style={{ color: stat.color }}
             >
               {stat.value}

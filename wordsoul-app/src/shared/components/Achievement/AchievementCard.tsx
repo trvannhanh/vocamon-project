@@ -98,7 +98,7 @@ const AchievementCard: React.FC<AchievementCardProps> = ({
           <span className="text-xs font-sans" style={{ color: 'var(--ws-ink-muted)' }}>
             {t('achievements.progress')}
           </span>
-          <span className="text-[11px] font-bitmap font-bold" style={{ color: 'var(--ws-ink)' }}>
+          <span className="text-xs font-mono font-bold tabular-nums" style={{ color: 'var(--ws-ink)' }}>
             {achievement.progressValue}/{achievement.targetValue}
           </span>
         </div>

@@ -161,7 +161,7 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
               />
               {unreadCount > 0 && (
                 <span
-                  className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-[10px] font-bitmap font-bold text-white"
+                  className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-[11px] font-mono font-bold tabular-nums text-white"
                   style={{ backgroundColor: 'var(--ws-crimson)', border: '2px solid var(--ws-border)' }}
                 >
                   {unreadCount}

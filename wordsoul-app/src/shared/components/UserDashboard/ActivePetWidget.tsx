@@ -120,7 +120,7 @@ const ActivePetWidget: React.FC = () => {
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <span className="ink-stamp hidden sm:inline-block font-bitmap text-[10px]">
+          <span className="ink-stamp hidden sm:inline-block font-mono text-xs font-bold tabular-nums">
             LV.{petLevel}
           </span>
           <Link to={`/pets/${pet.id}`} className="shrink-0 no-underline">
@@ -193,13 +193,13 @@ const ActivePetWidget: React.FC = () => {
             <span className="font-pixel text-sm font-bold" style={{ color: 'var(--ws-ink-muted)' }}>
               {t('pets:level_short')}
             </span>
-            <span className="font-bitmap text-sm font-bold" style={{ color: 'var(--ws-brass)' }}>
+            <span className="font-mono text-sm font-bold tabular-nums" style={{ color: 'var(--ws-brass)' }}>
               LV.{petLevel}
             </span>
           </div>
 
           <div className="space-y-1.5">
-            <div className="flex justify-between text-xs font-bitmap" style={{ color: 'var(--ws-ink-muted)' }}>
+            <div className="flex justify-between text-xs font-mono tabular-nums" style={{ color: 'var(--ws-ink-muted)' }}>
               <span>EXP</span>
               <span>{petExperience} / 100</span>
             </div>

@@ -89,7 +89,7 @@ const QuestCard: React.FC<QuestCardProps> = ({ quest, onClaimed }) => {
                         exit={{ opacity: 0 }}
                     >
                         <motion.span
-                            className="font-bitmap text-[var(--ws-ink)] text-xs font-bold"
+                            className="font-mono text-[var(--ws-ink)] text-xs font-bold tabular-nums"
                             initial={{ y: 10, scale: 0.8 }}
                             animate={{ y: -5, scale: 1.1 }}
                             exit={{ y: -20, opacity: 0 }}
@@ -111,7 +111,7 @@ const QuestCard: React.FC<QuestCardProps> = ({ quest, onClaimed }) => {
                         <h4 className="font-pixel text-sm font-bold text-[var(--ws-ink)] truncate" title={quest.title}>
                             {quest.title}
                         </h4>
-                        <span className="font-bitmap text-[11px] text-[var(--ws-ink-muted)] flex-shrink-0">
+                        <span className="font-mono text-xs font-semibold tabular-nums text-[var(--ws-ink-muted)] flex-shrink-0">
                             {quest.progress}/{quest.targetValue}
                         </span>
                     </div>
@@ -126,7 +126,7 @@ const QuestCard: React.FC<QuestCardProps> = ({ quest, onClaimed }) => {
             {/* Right Section: Reward plaque and Claim stamp */}
             <div className="flex items-center gap-2 flex-shrink-0">
                 <span
-                    className="border text-[10px] font-bitmap px-2 py-1"
+                    className="border text-xs font-mono font-bold tabular-nums px-2 py-1"
                     style={{
                         backgroundColor: 'var(--ws-paper-alt)',
                         borderColor: 'var(--ws-border-soft)',

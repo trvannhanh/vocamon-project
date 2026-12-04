@@ -81,17 +81,17 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
 
       {/* Compact SRS Snapshot (replaces duplicate Pet card already shown in ActivePetWidget) */}
       <div className="grid grid-cols-3 gap-2 mb-4">
-        <div className="ledger-box px-2.5 py-2 text-center">
-          <div className="font-bitmap text-sm sm:text-base font-bold" style={{ color: 'var(--ws-ink)' }}>
+        <div className="ledger-box px-2.5 py-2.5 text-center">
+          <div className="font-mono text-lg sm:text-xl font-bold tabular-nums leading-tight" style={{ color: 'var(--ws-ink)' }}>
             {loading ? '—' : totalLearnedWords}
           </div>
-          <div className="font-pixel text-[11px] truncate mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+          <div className="font-pixel text-[11px] truncate mt-1" style={{ color: 'var(--ws-ink-muted)' }}>
             {t('dashboard:srs.total_words_label')}
           </div>
         </div>
-        <div className="ledger-box px-2.5 py-2 text-center">
+        <div className="ledger-box px-2.5 py-2.5 text-center">
           <div
-            className="font-bitmap text-sm sm:text-base font-bold"
+            className="font-mono text-lg sm:text-xl font-bold tabular-nums leading-tight"
             style={{
               color:
                 retentionPct === null
@@ -103,15 +103,15 @@ const ReviewBox: React.FC<ReviewBoxProps> = ({ progress, loading, onCreateReview
           >
             {loading || retentionPct === null ? '—' : `${retentionPct}%`}
           </div>
-          <div className="font-pixel text-[11px] truncate mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+          <div className="font-pixel text-[11px] truncate mt-1" style={{ color: 'var(--ws-ink-muted)' }}>
             {t('dashboard:srs.retention_label')}
           </div>
         </div>
-        <div className="ledger-box px-2.5 py-2 text-center">
-          <div className="font-bitmap text-sm sm:text-base font-bold" style={{ color: 'var(--ws-soul)' }}>
+        <div className="ledger-box px-2.5 py-2.5 text-center">
+          <div className="font-mono text-lg sm:text-xl font-bold tabular-nums leading-tight" style={{ color: 'var(--ws-soul)' }}>
             {loading || recallSpeed === null ? '—' : `${recallSpeed}s`}
           </div>
-          <div className="font-pixel text-[11px] truncate mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
+          <div className="font-pixel text-[11px] truncate mt-1" style={{ color: 'var(--ws-ink-muted)' }}>
             {t('dashboard:srs.speed_label')}
           </div>
         </div>

@@ -72,7 +72,7 @@ export default function PronunciationWidget() {
               }}
             >
               <p className="font-sans text-xs mb-0.5 truncate" style={{ color: 'var(--ws-ink-muted)' }}>{label}</p>
-              <p className="font-bitmap text-sm font-bold" style={{ color: ACCENT }}>{val}</p>
+              <p className="font-mono text-base sm:text-lg font-bold tabular-nums" style={{ color: ACCENT }}>{val}</p>
             </div>
           ))}
         </div>
@@ -121,7 +121,7 @@ export default function PronunciationWidget() {
         <div>
           <div className="flex justify-between font-pixel text-xs mb-1.5" style={{ color: 'var(--ws-ink-muted)' }}>
             <span>{t('pronunciation_widget.perfect_rate')}</span>
-            <span className="font-bitmap font-bold" style={{ color: ACCENT }}>{cohort.perfectRate.toFixed(1)}%</span>
+            <span className="font-mono font-bold tabular-nums" style={{ color: ACCENT }}>{cohort.perfectRate.toFixed(1)}%</span>
           </div>
           <div className="pixel-bar-track h-3">
             <div

@@ -81,7 +81,7 @@ const QuestList: React.FC = () => {
                     </h2>
                 </div>
                 {!loading && totalCount > 0 && (
-                    <span className="font-bitmap text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+                    <span className="font-mono text-xs font-semibold tabular-nums" style={{ color: 'var(--ws-ink-muted)' }}>
                         {completedCount}/{totalCount}
                     </span>
                 )}
@@ -99,7 +99,7 @@ const QuestList: React.FC = () => {
                     <PixelClockIcon size={12} />
                     <span>{t('quests.reset_in')}</span>
                 </span>
-                <span className="font-bitmap text-xs font-bold tracking-wider" style={{ color: 'var(--ws-brass)' }}>
+                <span className="font-mono text-xs font-bold tracking-wider tabular-nums" style={{ color: 'var(--ws-brass)' }}>
                     {formatCountdown(countdown)}
                 </span>
             </div>
