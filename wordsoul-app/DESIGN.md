@@ -48,3 +48,9 @@ Never hardcode `#ffffff`, `#000000`, `bg-slate-950`, or `text-zinc-300` on theme
   - Always **`ký khế ước`** / **`bond`** (not `bắt Pet` / `thu phục`).
   - Always **`Thủ Hộ Vùng`** / **`Realm Warden`** and **`Ấn Ký Vùng`** / **`Region Seals`** (never `Hội Quán`, which is reserved for future social groups).
 - **Zero Internal Jargon**: Never expose `SM-2`, `FSRS`, `SRS`, `Biome`, `UTC`/`UTC+7`, `policyVersion`, unlock criteria schema versions, `Event #id`, or developer WIP disclaimers to end users.
+
+## 6. Mobile Pocket Grimoire (< 768px)
+- **Folded Single-Page Craft**: On `< 768px`, `BookSpread` and `AppendixPageFrame` flank the single open parchment sheet with `MobileSpineGutter` (12px stitched leather binding, raised bands, compact crimson silk ribbon) and `MobileForeEdge` (6px stepped stacked-paper edge), dynamically mirroring between Page 1 (fore-edge left, spine right) and Page 2 (spine left, fore-edge right).
+- **Physical Page-Divider Tabs & Hanging Bookmarks**: Top folio switches (`.mobile-folio-tab`) fuse seamlessly into the active parchment leaf (`01`/`02`); the 5 bottom chapter tabs (`.mobile-bookmark-ribbon`) hang directly from beneath the bottom leather rim of `.book-cover` with top cast shadow.
+- **Gestures & Motion**: Horizontal swipe ignores a `30px` left/right Safe-Zone (`UI_GRIMOIRE_SYSTEM.md` §8.1) to prevent iOS/Android back-swipe conflicts; folio and chapter turns run non-blocking 3D leaf overlays (`.mobile-flip-next`/`.mobile-flip-prev`) + page-flip SFX and automatically disable under `prefers-reduced-motion: reduce`.
+- **Dog-Ear Corners & Desk Header**: `.curl-corner-left`/`.curl-corner-right` expand to `44×44px` touch targets on mobile; `DeskCornerBar` keeps all controls `44×44px` with zero horizontal overflow down to `375px` width.

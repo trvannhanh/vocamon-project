@@ -451,36 +451,231 @@
   -webkit-overflow-scrolling: touch;
 }
 
-/* Mobile Dynamic Spine Shadows depending on active single folio */
+/* Mobile Pocket Grimoire (< 768px): Folded Hardcover Notebook Materials */
 @media (max-width: 767px) {
+  .book-cover {
+    border-width: 3px;
+    box-shadow:
+      inset 0 2px 0 0 rgba(255, 255, 255, 0.14),
+      inset 0 -2px 0 0 rgba(0, 0, 0, 0.45),
+      inset 0 0 0 2px var(--ws-cover-edge),
+      0 3px 0 0 rgba(18, 11, 5, 0.55),
+      0 7px 14px -2px var(--ws-shadow);
+  }
+
+  .book-cover::before {
+    inset: 2px;
+    border-color: rgba(245, 194, 107, 0.32);
+  }
+
   .page-left {
     box-shadow:
-      inset 0 0 20px -6px rgba(120, 96, 68, 0.1),
-      inset -16px 0 24px -10px var(--ws-spine) !important;
+      inset 2px 2px 0 0 rgba(255, 255, 255, 0.3),
+      inset 0 0 20px -6px rgba(120, 96, 68, 0.12),
+      inset -20px 0 26px -10px var(--ws-spine) !important;
     border-right: 2px solid var(--ws-border) !important;
   }
 
   .page-right {
     box-shadow:
-      inset 0 0 20px -6px rgba(120, 96, 68, 0.1),
-      inset 16px 0 24px -10px var(--ws-spine) !important;
+      inset -2px 2px 0 0 rgba(255, 255, 255, 0.28),
+      inset 0 0 20px -6px rgba(120, 96, 68, 0.12),
+      inset 20px 0 26px -10px var(--ws-spine) !important;
     border-left: 2px solid var(--ws-border) !important;
+  }
+
+  .curl-corner-right,
+  .curl-corner-left {
+    width: 44px;
+    height: 44px;
+  }
+
+  .curl-corner-right {
+    box-shadow: -2px -2px 4px rgba(0, 0, 0, 0.16);
+  }
+
+  .curl-corner-left {
+    box-shadow: 2px -2px 4px rgba(0, 0, 0, 0.16);
   }
 }
 
-/* Mobile Pocket Grimoire Bottom Bookmark Ribbons */
-.mobile-chapter-tab {
-  clip-path: polygon(0 3px, 3px 0, calc(100% - 3px) 0, 100% 3px, 100% 100%, 0 100%);
-  transition: transform 0.14s steps(3, end), background-color 0.12s ease;
+/* Mobile Stitched Bound Spine Edge (mirrors right on Page 1, left on Page 2) */
+.mobile-spine-gutter {
+  width: 12px;
+  position: relative;
+  border-top: 2px solid var(--ws-border);
+  border-bottom: 2px solid var(--ws-border);
 }
 
-.mobile-chapter-tab:active {
-  transform: translateY(1px);
+.mobile-spine-gutter-right {
+  background: linear-gradient(
+    to right,
+    var(--ws-spine) 0%,
+    var(--ws-cover) 58%,
+    var(--ws-cover-edge) 100%
+  );
+  border-right: 2px solid var(--ws-border);
 }
 
-.mobile-tab-active {
-  transform: translateY(-4px);
-  z-index: 10;
+.mobile-spine-gutter-left {
+  background: linear-gradient(
+    to left,
+    var(--ws-spine) 0%,
+    var(--ws-cover) 58%,
+    var(--ws-cover-edge) 100%
+  );
+  border-left: 2px solid var(--ws-border);
+}
+
+.mobile-spine-band {
+  width: 10px;
+  height: 4px;
+  background-color: var(--ws-cover-edge);
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.6);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* Mobile Compact Stepped Paper Fore-Edge Stack */
+.mobile-fore-edge-left {
+  width: 6px;
+  background: repeating-linear-gradient(
+    to right,
+    var(--ws-paper-stack) 0px,
+    var(--ws-paper-stack) 2px,
+    var(--ws-border-soft) 2px,
+    var(--ws-border-soft) 3px
+  );
+  border-top: 2px solid var(--ws-border);
+  border-bottom: 2px solid var(--ws-border);
+  border-left: 2px solid var(--ws-border);
+  box-shadow: inset -1px 0 0 0 rgba(0, 0, 0, 0.12);
+}
+
+.mobile-fore-edge-right {
+  width: 6px;
+  background: repeating-linear-gradient(
+    to left,
+    var(--ws-paper-stack) 0px,
+    var(--ws-paper-stack) 2px,
+    var(--ws-border-soft) 2px,
+    var(--ws-border-soft) 3px
+  );
+  border-top: 2px solid var(--ws-border);
+  border-bottom: 2px solid var(--ws-border);
+  border-right: 2px solid var(--ws-border);
+  box-shadow: inset 1px 0 0 0 rgba(0, 0, 0, 0.12);
+}
+
+/* Mobile Physical Top Parchment Page-Divider Tabs */
+.mobile-folio-strip {
+  background-color: var(--ws-cover-edge);
+  padding-top: 2px;
+}
+
+.mobile-folio-tab {
+  position: relative;
+  min-height: 44px;
+  margin-top: 3px;
+  background-color: var(--ws-paper-back);
+  color: var(--ws-ink-muted);
+  border: 2px solid var(--ws-border-soft);
+  border-bottom: 2px solid var(--ws-border);
+  clip-path: polygon(0 4px, 4px 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 0 100%);
+  box-shadow: inset 0 -3px 4px -2px rgba(0, 0, 0, 0.22);
+  transition: background-color 0.12s ease, color 0.12s ease, margin-top 0.12s ease;
+}
+
+.mobile-folio-tab-active {
+  margin-top: 0;
+  margin-bottom: -2px;
+  z-index: 25;
+  background-color: var(--ws-paper);
+  color: var(--ws-ink);
+  border-color: var(--ws-border);
+  border-bottom-color: var(--ws-paper);
+  box-shadow:
+    inset 0 3px 0 0 var(--folio-accent, var(--ws-brass)),
+    0 -1px 0 0 rgba(0, 0, 0, 0.25);
+}
+
+/* Mobile Non-Blocking 3D Single-Page Flip Overlay */
+.mobile-flip-leaf {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 35;
+  transform-style: preserve-3d;
+}
+
+@keyframes mobileLeafNext {
+  0% {
+    transform: rotateY(0deg);
+    opacity: 0.96;
+  }
+  55% {
+    transform: rotateY(-78deg);
+    opacity: 0.92;
+  }
+  100% {
+    transform: rotateY(-135deg);
+    opacity: 0;
+  }
+}
+
+@keyframes mobileLeafPrev {
+  0% {
+    transform: rotateY(0deg);
+    opacity: 0.96;
+  }
+  55% {
+    transform: rotateY(78deg);
+    opacity: 0.92;
+  }
+  100% {
+    transform: rotateY(135deg);
+    opacity: 0;
+  }
+}
+
+.mobile-flip-next {
+  transform-origin: left center;
+  animation: mobileLeafNext 270ms cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+}
+
+.mobile-flip-prev {
+  transform-origin: right center;
+  animation: mobileLeafPrev 270ms cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+}
+
+/* Mobile Pocket Grimoire Bottom Hanging Bookmark Ribbons (tucked under leather cover) */
+.mobile-bookmark-ribbon {
+  position: relative;
+  min-height: 45px;
+  background-color: var(--ws-paper-back);
+  color: var(--ws-ink-muted);
+  border: 2px solid var(--ws-border);
+  border-top: none;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px));
+  box-shadow:
+    inset 0 5px 5px -3px rgba(0, 0, 0, 0.34),
+    inset 0 -3px 0 0 var(--tab-accent, var(--ws-border-soft));
+  transition: transform 0.14s steps(3, end), background-color 0.12s ease, min-height 0.12s ease;
+}
+
+.mobile-bookmark-ribbon:active {
+  transform: translateY(2px);
+}
+
+.mobile-bookmark-ribbon.active {
+  min-height: 50px;
+  background-color: var(--ws-paper);
+  color: var(--ws-ink);
+  z-index: 15;
+  box-shadow:
+    inset 0 4px 4px -3px rgba(0, 0, 0, 0.24),
+    inset 0 -4px 0 0 var(--tab-accent, var(--ws-amber)),
+    2px 3px 0 0 var(--ws-shadow);
 }
 
 .book-scroll::-webkit-scrollbar {
@@ -499,6 +694,8 @@
 @media (prefers-reduced-motion: reduce) {
   .anim-turn-forward,
   .anim-turn-backward,
+  .mobile-flip-next,
+  .mobile-flip-prev,
   .spread-settle,
   .sprite-bob {
     animation: none !important;

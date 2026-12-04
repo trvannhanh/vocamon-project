@@ -110,17 +110,18 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
 
   return (
     <>
-      <div className="shrink-0 w-full px-2 sm:px-4 pt-[max(0.375rem,env(safe-area-inset-top))] pb-1 flex items-center justify-between gap-1.5 sm:gap-2 z-40">
+      <div className="shrink-0 w-full px-2 sm:px-4 pt-[max(0.375rem,env(safe-area-inset-top))] pb-1 flex items-center justify-between gap-1 sm:gap-2 z-40">
         {/* Top-Left Desk Plate: Pixel Crest + Folio Tag */}
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
           <Link
             to={user ? '/home' : '/'}
-            className="inline-flex items-center gap-2 px-1.5 py-0.5 no-underline shrink-0 group"
+            className="inline-flex items-center justify-center sm:justify-start gap-2 min-w-[44px] h-11 sm:min-w-0 sm:h-auto px-1 sm:px-1.5 py-0.5 no-underline shrink-0 group"
             title={appName}
+            aria-label={appName}
           >
-            <img src={appLogo} alt={appName} className="w-6 h-6 object-contain pixel-art group-hover:scale-105 transition-transform" />
+            <img src={appLogo} alt={appName} className="w-7 h-7 sm:w-6 sm:h-6 object-contain pixel-art group-hover:scale-105 transition-transform" />
             <span
-              className="font-bitmap text-sm sm:text-base font-bold tracking-wider"
+              className="hidden min-[430px]:inline font-bitmap text-sm sm:text-base font-bold tracking-wider"
               style={{ color: 'var(--ws-ink)', textShadow: '1px 1px 0 var(--ws-paper-back)' }}
             >
               {appName}
@@ -146,7 +147,7 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
         </div>
 
         {/* Top-Right Desk Corner: Pixel Brass Desk Tools */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           {user && (
             <button
               type="button"
@@ -200,7 +201,7 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
                   onClick={() => setIsAudioOpen(false)}
                 />
                 <div
-                  className="double-ink absolute right-0 mt-1.5 w-64 p-3.5 z-50 space-y-3"
+                  className="double-ink fixed right-2 left-2 top-14 sm:left-auto sm:top-auto sm:absolute sm:right-0 sm:mt-1.5 sm:w-64 p-3.5 z-50 space-y-3"
                   style={{ color: 'var(--ws-ink)' }}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -307,8 +308,9 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
             <>
               <Link
                 to="/profile"
-                className="desk-tool inline-flex items-center gap-1.5 px-2.5 h-11 sm:h-8 text-xs font-pixel no-underline"
+                className="desk-tool inline-flex items-center justify-center gap-1.5 w-11 h-11 sm:w-auto sm:h-8 sm:px-2.5 text-xs font-pixel no-underline"
                 title={t('common:book.controls.profile')}
+                aria-label={t('common:book.controls.profile')}
               >
                 <PixelUserIcon size={14} style={{ color: 'var(--ws-soul)' }} />
                 <span className="hidden sm:inline max-w-[140px] truncate font-bold">
@@ -319,8 +321,9 @@ export const DeskCornerBar: React.FC<DeskCornerBarProps> = ({
               <button
                 type="button"
                 onClick={handleLogout}
-                className="desk-tool inline-flex items-center gap-1.5 px-2.5 h-11 sm:h-8 text-xs font-pixel cursor-pointer"
+                className="desk-tool inline-flex items-center justify-center gap-1.5 w-11 h-11 sm:w-auto sm:h-8 sm:px-2.5 text-xs font-pixel cursor-pointer"
                 title={t('common:book.controls.logout')}
+                aria-label={t('common:book.controls.logout')}
               >
                 <PixelCloseBookIcon size={14} style={{ color: 'var(--ws-crimson)' }} />
                 <span className="hidden md:inline font-bold">{t('header:user.logout')}</span>
