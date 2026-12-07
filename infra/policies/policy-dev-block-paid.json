@@ -1,0 +1,53 @@
+{
+  "if": {
+    "anyOf": [
+      {
+        "field": "type",
+        "in": [
+          "Microsoft.Cache/Redis",
+          "Microsoft.Insights/components",
+          "Microsoft.OperationalInsights/workspaces",
+          "Microsoft.KeyVault/vaults",
+          "Microsoft.ContainerRegistry/registries",
+          "Microsoft.Sql/servers/elasticPools",
+          "Microsoft.Network/publicIPAddresses",
+          "Microsoft.Network/natGateways",
+          "Microsoft.Network/privateEndpoints"
+        ]
+      },
+      {
+        "allOf": [
+          { "field": "type", "equals": "Microsoft.Sql/servers/databases" },
+          { "field": "name", "notEquals": "master" },
+          {
+            "anyOf": [
+              {
+                "field": "Microsoft.Sql/servers/databases/sku.name",
+                "notIn": [
+                  "GP_S_Gen5",
+                  "GP_S_Gen5_1",
+                  "GP_S_Gen5_2"
+                ]
+              },
+              {
+                "field": "Microsoft.Sql/servers/databases/sku.capacity",
+                "greater": 2
+              },
+              {
+                "field": "Microsoft.Sql/servers/databases/useFreeLimit",
+                "notEquals": true
+              },
+              {
+                "field": "Microsoft.Sql/servers/databases/freeLimitExhaustionBehavior",
+                "notEquals": "AutoPause"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "then": {
+    "effect": "deny"
+  }
+}

@@ -30,8 +30,9 @@ Toàn bộ tài liệu vận hành và phát triển của dự án được t�
 7. 🧭 **[LEARNING_QUESTION_FLOW.md](./LEARNING_QUESTION_FLOW.md)**: Tài liệu tổng hợp luồng câu hỏi phiên học và ôn tập qua các phiên bản `FlowVersion` 1 ➔ 5 (stage, biến thể, adaptive fast-track, sửa sai tại chỗ, speaking, dynamic interleaving, contrastive bonus challenge, cooldown fallback và SRS).
 8. 🧠 **[SRS_MEMORY_LIFECYCLE.md](./SRS_MEMORY_LIFECYCLE.md)**: Đặc tả kỹ thuật thuật toán ghi nhớ SRS SM-2, vòng đời `MemoryState`, cô lập `InitialRecall`, ưu tiên hàng đợi ôn tập, các điểm mù hiện tại, đối chiếu benchmark và lộ trình nâng cấp 3 giai đoạn (SM-2 ➔ FSRS ➔ Đa phương thức) chuẩn Pre-launch / Post-launch.
 9. 🎮 **[LEARNING_GAMIFICATION.md](./LEARNING_GAMIFICATION.md)**: Đặc tả hệ thống gamification trong phiên học và ôn tập (chọn & bắt Pet, `CatchRate`, Pet Buff & Boundary Policy, XP/Level/Tiến hóa, Outbox Daily Quest/Gym, Streak & Hint, phân tích tâm lý học động lực và lộ trình nâng cấp 2 giai đoạn).
-10. 📖 **[specs/](./specs/README.md)**: Đặc tả chi tiết các module nghiệp vụ (Học từ vựng, SRS SM-2, Pet & Tiến hóa, Đấu trường, Daily Quest, Thành tựu).
-11. 📦 **[archive/](./archive/)**: Kho lưu trữ các tài liệu, biên bản và báo cáo của các giai đoạn trước đây.
+10. ☁️ **[DEPLOY_FREE.md](./DEPLOY_FREE.md)**: Chiến lược và hướng dẫn triển khai WordSoul trên Microsoft Azure theo luồng `Local ➔ Dev ($0 Always Free) ➔ Prod (tương lai)`, kèm chốt chặn Policy/Kill-Switch và bản đồ thực hành AZ-104.
+11. 📖 **[specs/](./specs/README.md)**: Đặc tả chi tiết các module nghiệp vụ (Học từ vựng, SRS SM-2, Pet & Tiến hóa, Đấu trường, Daily Quest, Thành tựu).
+12. 📦 **[archive/](./archive/)**: Kho lưu trữ các tài liệu, biên bản và báo cáo của các giai đoạn trước đây.
 
 ---
 

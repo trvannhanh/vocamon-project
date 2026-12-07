@@ -1,0 +1,27 @@
+{
+  "if": {
+    "anyOf": [
+      {
+        "allOf": [
+          { "field": "type", "equals": "Microsoft.Web/serverfarms" },
+          { "field": "Microsoft.Web/serverfarms/sku.name", "notEquals": "F1" }
+        ]
+      },
+      {
+        "allOf": [
+          { "field": "type", "equals": "Microsoft.Web/staticSites" },
+          { "field": "Microsoft.Web/staticSites/sku.name", "notEquals": "Free" }
+        ]
+      },
+      {
+        "allOf": [
+          { "field": "type", "equals": "Microsoft.CognitiveServices/accounts" },
+          { "field": "Microsoft.CognitiveServices/accounts/sku.name", "notEquals": "F0" }
+        ]
+      }
+    ]
+  },
+  "then": {
+    "effect": "deny"
+  }
+}

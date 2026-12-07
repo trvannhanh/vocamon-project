@@ -1,0 +1,53 @@
+name: Deploy Learner Web App (Azure Dev)
+
+on:
+  push:
+    branches: [ develop ]
+    paths:
+      - 'wordsoul-app/**'
+      - '.github/workflows/deploy-web-app.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-web-app-dev
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment: dev
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: wordsoul-app/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ./wordsoul-app
+        run: npm ci
+
+      - name: Build Vite SPA
+        working-directory: ./wordsoul-app
+        run: npm run build
+        env:
+          VITE_API_URL: ${{ vars.API_BASE_URL }}
+
+      - name: Deploy to Azure Static Web Apps
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_SWA_TOKEN_APP }}
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          action: "upload"
+          app_location: "./wordsoul-app/dist"
+          api_location: ""
+          output_location: ""
+          skip_app_build: true
