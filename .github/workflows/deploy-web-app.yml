@@ -28,12 +28,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: wordsoul-app/package-lock.json
 
       - name: Install dependencies
         working-directory: ./wordsoul-app
-        run: npm ci
+        run: |
+          # package-lock.json generated on Windows omits Linux optional binaries (npm/cli#4828)
+          rm -f package-lock.json
+          npm install
 
       - name: Build Vite SPA
         working-directory: ./wordsoul-app
