@@ -32,17 +32,19 @@ jobs:
       - name: Install dependencies
         working-directory: ./wordsoul-app
         run: |
-          npm ci --legacy-peer-deps
-          # package-lock.json generated on Windows omits Linux optional native binaries (npm/cli#4828)
+          npm ci
+          # package-lock.json generated on Windows omits Linux optional native binaries (npm/cli#4828).
+          # Install the 4 standalone Linux binaries into an isolated prefix so npm never mutates/prunes node_modules.
           ROLLUP_VER=$(node -p "require('./node_modules/rollup/package.json').version")
           SWC_VER=$(node -p "require('./node_modules/@swc/core/package.json').version")
           OXIDE_VER=$(node -p "require('./node_modules/@tailwindcss/oxide/package.json').version")
           LCSS_VER=$(node -p "require('./node_modules/lightningcss/package.json').version")
-          npm install --no-save --legacy-peer-deps \
+          npm install --prefix /tmp/linux-native --no-save \
             "@rollup/rollup-linux-x64-gnu@${ROLLUP_VER}" \
             "@swc/core-linux-x64-gnu@${SWC_VER}" \
             "@tailwindcss/oxide-linux-x64-gnu@${OXIDE_VER}" \
             "lightningcss-linux-x64-gnu@${LCSS_VER}"
+          cp -r /tmp/linux-native/node_modules/* ./node_modules/
 
       - name: Build Vite SPA
         working-directory: ./wordsoul-app
