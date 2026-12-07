@@ -49,7 +49,7 @@ export const SoulkinVisual: React.FC<SoulkinVisualProps> = ({
             backgroundSize: `${resolved.frameCount * 100}% 100%`,
             backgroundPositionY: '50%',
             imageRendering: 'pixelated',
-            animation: `ws-soulkin-sprite-strip ${durationSec.toFixed(2)}s steps(${resolved.frameCount - 1}) infinite`,
+            animation: `ws-soulkin-sprite-strip ${durationSec.toFixed(2)}s steps(${resolved.frameCount}, jump-none) infinite`,
             ...style,
           }}
         />

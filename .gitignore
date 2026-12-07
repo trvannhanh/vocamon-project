@@ -98,6 +98,13 @@ Properties/
 *.swp
 *.swo
 *.bak
+
+# Python & Creature Factory local secrets/outputs
+__pycache__/
+*.py[cod]
+WordSoulApi/tools/creature-factory/.env
+WordSoulApi/tools/creature-factory/.venv/
+WordSoulApi/tools/creature-factory/outputs/
 *.tmp
 *.DS_Store
 Thumbs.db

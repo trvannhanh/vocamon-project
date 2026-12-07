@@ -186,4 +186,141 @@ public class PetVisualSlotsTests
             It.Is<ManagedImageUploadOptions>(o => o.RemoveBackground),
             It.IsAny<CancellationToken>()), Times.Once);
     }
+
+    [Fact]
+    public async Task CreatePetsCatalogBulk_WithThreeVisualSlots_PersistsBaseAvatarAndIdleSprite()
+    {
+        var createdPets = new List<Pet>();
+        var createdAssets = new List<PetImageAsset>();
+        var nextId = 100;
+
+        var petRepo = new Mock<IPetRepository>();
+        petRepo.Setup(r => r.GetPetCatalogAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        petRepo.Setup(r => r.CreatePetAsync(It.IsAny<Pet>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Pet p, CancellationToken _) =>
+            {
+                p.Id = nextId++;
+                createdPets.Add(p);
+                return p;
+            });
+        petRepo.Setup(r => r.AddPetImageAsync(It.IsAny<PetImageAsset>(), It.IsAny<CancellationToken>()))
+            .Callback<PetImageAsset, CancellationToken>((a, _) => createdAssets.Add(a))
+            .Returns(Task.CompletedTask);
+
+        var uow = new Mock<IUnitOfWork>();
+        uow.SetupGet(x => x.Pet).Returns(petRepo.Object);
+        uow.SetupGet(x => x.HasActiveTransaction).Returns(true);
+        uow.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
+
+        var service = new PetService(
+            uow.Object,
+            Mock.Of<ILogger<PetService>>(),
+            Mock.Of<IUploadAssetsService>(),
+            Mock.Of<IActivityLogService>());
+
+        var result = await service.CreatePetsCatalogBulkAsync(new BulkCreatePetsRequestDto
+        {
+            DryRun = false,
+            Pets =
+            [
+                new BulkPetCatalogItemDto
+                {
+                    TempKey = "rillpup-s1",
+                    Name = "Rillpup",
+                    Description = "Sinh vật suối núi dễ thương.",
+                    Rarity = PetRarity.Common,
+                    Type = PetType.Tide,
+                    RequiredLevel = 1,
+                    NextEvolutionKey = "cascadeer-s2",
+                    ImageUrl = "https://cdn.example/rillpup_base.png",
+                    AvatarUrl = "https://cdn.example/rillpup_avatar.png",
+                    IdleSpriteUrl = "https://cdn.example/rillpup_idle.png",
+                    IdleSpriteFrameCount = 6,
+                    IdleSpriteFrameWidth = 128,
+                    IdleSpriteFrameHeight = 128,
+                    IdleSpriteFps = 6,
+                    ImageSource = "CREATURE_FACTORY_AI",
+                    ImageLicense = "WORDSOUL_AI_GEMINI",
+                    ImageAttribution = "WordSoul Creature Factory",
+                    ImageRightsCleared = true
+                },
+                new BulkPetCatalogItemDto
+                {
+                    TempKey = "cascadeer-s2",
+                    Name = "Cascadeer",
+                    Description = "Dạng tiến hóa cấp 2 của Rillpup.",
+                    Rarity = PetRarity.Rare,
+                    Type = PetType.Tide,
+                    SecondaryType = PetType.Pulse,
+                    RequiredLevel = 12,
+                    BaseFormKey = "rillpup-s1",
+                    ImageUrl = "https://cdn.example/cascadeer_base.png",
+                    ImageLicense = "WORDSOUL_AI_GEMINI",
+                    ImageAttribution = "WordSoul Creature Factory",
+                    ImageRightsCleared = true
+                }
+            ]
+        });
+
+        result.FailedCount.Should().Be(0);
+        result.SucceededCount.Should().Be(2);
+        createdPets[0].NextEvolutionId.Should().Be(createdPets[1].Id);
+        createdPets[1].BaseFormId.Should().Be(createdPets[0].Id);
+
+        // Rillpup has Base + Avatar + IdleSprite; Cascadeer has Base only
+        createdAssets.Count(a => a.Pet == createdPets[0]).Should().Be(3);
+        createdAssets.Should().Contain(a =>
+            a.Pet == createdPets[0] &&
+            a.Slot == PetImageSlot.Avatar &&
+            a.Url == "https://cdn.example/rillpup_avatar.png");
+        createdAssets.Should().Contain(a =>
+            a.Pet == createdPets[0] &&
+            a.Slot == PetImageSlot.IdleSprite &&
+            a.FrameCount == 6 &&
+            a.FrameWidth == 128 &&
+            a.Fps == 6);
+        createdAssets.Count(a => a.Pet == createdPets[1]).Should().Be(1);
+
+        result.CreatedItems.Should().HaveCount(2);
+        result.CreatedItems[0].VisualAssets.Keys.Should().Contain(["Base", "Avatar", "IdleSprite"]);
+        result.CreatedItems[0].AvatarUrl.Should().Be("https://cdn.example/rillpup_avatar.png");
+    }
+
+    [Fact]
+    public async Task CreatePetsCatalogBulk_WithDescriptionTooLongOrInvalidFrames_ReturnsRowErrors()
+    {
+        var petRepo = new Mock<IPetRepository>();
+        petRepo.Setup(r => r.GetPetCatalogAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        var uow = new Mock<IUnitOfWork>();
+        uow.SetupGet(x => x.Pet).Returns(petRepo.Object);
+
+        var service = new PetService(
+            uow.Object,
+            Mock.Of<ILogger<PetService>>(),
+            Mock.Of<IUploadAssetsService>(),
+            Mock.Of<IActivityLogService>());
+
+        var result = await service.CreatePetsCatalogBulkAsync(new BulkCreatePetsRequestDto
+        {
+            DryRun = true,
+            Pets =
+            [
+                new BulkPetCatalogItemDto
+                {
+                    Name = "TooLongPet",
+                    Description = new string('x', 301),
+                    Rarity = PetRarity.Common,
+                    Type = PetType.Hearth,
+                    IdleSpriteUrl = "https://cdn.example/idle.png",
+                    IdleSpriteFrameCount = 40,
+                    ImageLicense = "WORDSOUL_INTERNAL",
+                    ImageAttribution = "WordSoul",
+                    ImageRightsCleared = true
+                }
+            ]
+        });
+
+        result.FailedCount.Should().Be(1);
+        result.Errors.Select(e => e.ErrorCode).Should().Contain(["CATALOG_DESCRIPTION_TOO_LONG", "CATALOG_IDLE_FRAME_COUNT_INVALID"]);
+    }
 }

@@ -31,6 +31,24 @@ public sealed class BulkPetCatalogItemDto
     public string? ImageLicense { get; set; }
     public string? ImageAttribution { get; set; }
     public bool ImageRightsCleared { get; set; }
+
+    [MaxLength(500)]
+    public string? AvatarUrl { get; set; }
+
+    [MaxLength(500)]
+    public string? IdleSpriteUrl { get; set; }
+
+    [Range(1, 32)]
+    public int? IdleSpriteFrameCount { get; set; }
+
+    [Range(8, 1024)]
+    public int? IdleSpriteFrameWidth { get; set; }
+
+    [Range(8, 1024)]
+    public int? IdleSpriteFrameHeight { get; set; }
+
+    [Range(0.5, 60)]
+    public double? IdleSpriteFps { get; set; }
 }
 
 public sealed class BulkCreatePetsRequestDto

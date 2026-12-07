@@ -129,7 +129,7 @@ function SpriteSheetPreview({
           backgroundRepeat: 'no-repeat',
           backgroundSize: `${frames * 100}% 100%`,
           imageRendering: 'pixelated',
-          animation: `ws-admin-sprite-play ${durationSec.toFixed(2)}s steps(${frames - 1}) infinite`,
+          animation: `ws-admin-sprite-play ${durationSec.toFixed(2)}s steps(${frames}, jump-none) infinite`,
           borderRadius: 6,
         }}
       />

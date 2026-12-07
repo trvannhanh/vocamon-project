@@ -207,10 +207,92 @@ namespace WordSoul.Application.Services
                         Message = "Pet name is required."
                     });
                 }
+                else if (item.Name.Trim().Length > 100)
+                {
+                    result.Errors.Add(new BulkOperationRowErrorDto
+                    {
+                        RowIndex = i,
+                        Key = item.Name,
+                        ErrorCode = "CATALOG_NAME_TOO_LONG",
+                        Message = $"Pet name length ({item.Name.Trim().Length}) exceeds max 100 characters."
+                    });
+                }
+
+                if (!string.IsNullOrWhiteSpace(item.Description) && item.Description.Trim().Length > 300)
+                {
+                    result.Errors.Add(new BulkOperationRowErrorDto
+                    {
+                        RowIndex = i,
+                        Key = item.Name,
+                        ErrorCode = "CATALOG_DESCRIPTION_TOO_LONG",
+                        Message = $"Pet description length ({item.Description.Trim().Length}) exceeds max 300 characters."
+                    });
+                }
+
+                if (!string.IsNullOrWhiteSpace(item.ImageUrl) && item.ImageUrl.Trim().Length > 200)
+                {
+                    result.Errors.Add(new BulkOperationRowErrorDto
+                    {
+                        RowIndex = i,
+                        Key = item.Name,
+                        ErrorCode = "CATALOG_IMAGE_URL_TOO_LONG",
+                        Message = $"ImageUrl length ({item.ImageUrl.Trim().Length}) exceeds max 200 characters."
+                    });
+                }
+
+                if (!string.IsNullOrWhiteSpace(item.AvatarUrl) && item.AvatarUrl.Trim().Length > 500)
+                {
+                    result.Errors.Add(new BulkOperationRowErrorDto
+                    {
+                        RowIndex = i,
+                        Key = item.Name,
+                        ErrorCode = "CATALOG_AVATAR_URL_TOO_LONG",
+                        Message = $"AvatarUrl length ({item.AvatarUrl.Trim().Length}) exceeds max 500 characters."
+                    });
+                }
+
+                if (!string.IsNullOrWhiteSpace(item.IdleSpriteUrl))
+                {
+                    if (item.IdleSpriteUrl.Trim().Length > 500)
+                    {
+                        result.Errors.Add(new BulkOperationRowErrorDto
+                        {
+                            RowIndex = i,
+                            Key = item.Name,
+                            ErrorCode = "CATALOG_IDLE_URL_TOO_LONG",
+                            Message = $"IdleSpriteUrl length ({item.IdleSpriteUrl.Trim().Length}) exceeds max 500 characters."
+                        });
+                    }
+                    if (item.IdleSpriteFrameCount is < 1 or > 32)
+                    {
+                        result.Errors.Add(new BulkOperationRowErrorDto
+                        {
+                            RowIndex = i,
+                            Key = item.Name,
+                            ErrorCode = "CATALOG_IDLE_FRAME_COUNT_INVALID",
+                            Message = "IdleSpriteFrameCount must be between 1 and 32."
+                        });
+                    }
+                    if (item.IdleSpriteFps is < 0.5 or > 60)
+                    {
+                        result.Errors.Add(new BulkOperationRowErrorDto
+                        {
+                            RowIndex = i,
+                            Key = item.Name,
+                            ErrorCode = "CATALOG_IDLE_FPS_INVALID",
+                            Message = "IdleSpriteFps must be between 0.5 and 60."
+                        });
+                    }
+                }
 
                 try
                 {
-                    ValidateImageRights(null, item.ImageUrl, item.ImageLicense, item.ImageAttribution, item.ImageRightsCleared);
+                    var anyCustomUrl = !string.IsNullOrWhiteSpace(item.ImageUrl)
+                        ? item.ImageUrl
+                        : !string.IsNullOrWhiteSpace(item.AvatarUrl)
+                            ? item.AvatarUrl
+                            : item.IdleSpriteUrl;
+                    ValidateImageRights(null, anyCustomUrl, item.ImageLicense, item.ImageAttribution, item.ImageRightsCleared);
                 }
                 catch (PetImageException ex)
                 {
@@ -317,14 +399,16 @@ namespace WordSoul.Application.Services
             {
                 if (request.DryRun && result.Errors.Count == 0)
                 {
-                    result.CreatedItems = candidates.Select(c =>
+                    result.CreatedItems = candidates.Select((c, idx) =>
                     {
+                        var item = request.Pets[idx];
                         ApplyInitialImage(c, null,
-                            request.Pets[Array.IndexOf(rowTempIds, c.Id)].ImageUrl,
-                            request.Pets[Array.IndexOf(rowTempIds, c.Id)].ImageSource,
-                            request.Pets[Array.IndexOf(rowTempIds, c.Id)].ImageLicense,
-                            request.Pets[Array.IndexOf(rowTempIds, c.Id)].ImageAttribution);
-                        return ToAdminDto(c);
+                            item.ImageUrl,
+                            item.ImageSource,
+                            item.ImageLicense,
+                            item.ImageAttribution);
+                        var previewAssets = BuildBulkSlotAssets(c, item);
+                        return ToAdminDto(c, activeAssets: previewAssets);
                     }).ToList();
                     result.SucceededCount = result.CreatedItems.Count;
                 }
@@ -337,6 +421,7 @@ namespace WordSoul.Application.Services
 
             // Pass 1: Insert toàn bộ Pet mới (chưa gắn FK tiến hóa trỏ tới tempId âm)
             var persistedEntities = new List<Pet>(candidates.Count);
+            var persistedAssets = new List<List<PetImageAsset>>(candidates.Count);
             for (var i = 0; i < candidates.Count; i++)
             {
                 var candidate = candidates[i];
@@ -356,8 +441,11 @@ namespace WordSoul.Application.Services
                 };
                 ApplyInitialImage(entity, null, item.ImageUrl, item.ImageSource, item.ImageLicense, item.ImageAttribution);
                 await _uow.Pet.CreatePetAsync(entity, cancellationToken);
-                await _uow.Pet.AddPetImageAsync(CreateImageRecord(entity, null), cancellationToken);
+                var slotAssets = BuildBulkSlotAssets(entity, item);
+                foreach (var asset in slotAssets)
+                    await _uow.Pet.AddPetImageAsync(asset, cancellationToken);
                 persistedEntities.Add(entity);
+                persistedAssets.Add(slotAssets);
             }
 
             await _uow.SaveChangesAsync(cancellationToken);
@@ -391,9 +479,64 @@ namespace WordSoul.Application.Services
             if (transaction is not null)
                 await transaction.CommitAsync(cancellationToken);
 
-            result.CreatedItems = persistedEntities.Select(p => ToAdminDto(p)).ToList();
+            result.CreatedItems = persistedEntities
+                .Select((p, idx) => ToAdminDto(p, activeAssets: persistedAssets[idx]))
+                .ToList();
             result.SucceededCount = result.CreatedItems.Count;
             return result;
+        }
+
+        private static List<PetImageAsset> BuildBulkSlotAssets(Pet entity, BulkPetCatalogItemDto item)
+        {
+            var assets = new List<PetImageAsset> { CreateImageRecord(entity, null) };
+            var now = entity.ImageUpdatedAtUtc ?? DateTime.UtcNow;
+            var source = string.IsNullOrWhiteSpace(item.ImageSource) ? "ADMIN_URL" : item.ImageSource.Trim();
+            var license = string.IsNullOrWhiteSpace(item.ImageLicense) ? "WORDSOUL_INTERNAL" : item.ImageLicense.Trim();
+            var attribution = string.IsNullOrWhiteSpace(item.ImageAttribution) ? "WordSoul" : item.ImageAttribution.Trim();
+
+            if (!string.IsNullOrWhiteSpace(item.AvatarUrl))
+            {
+                assets.Add(new PetImageAsset
+                {
+                    PetId = entity.Id,
+                    Pet = entity,
+                    Slot = PetImageSlot.Avatar,
+                    Version = 1,
+                    Url = item.AvatarUrl.Trim(),
+                    Source = source,
+                    License = license,
+                    Attribution = attribution,
+                    RightsCleared = item.ImageRightsCleared,
+                    ContentType = "image/png",
+                    Status = "ACTIVE",
+                    CreatedAtUtc = now
+                });
+            }
+
+            if (!string.IsNullOrWhiteSpace(item.IdleSpriteUrl))
+            {
+                assets.Add(new PetImageAsset
+                {
+                    PetId = entity.Id,
+                    Pet = entity,
+                    Slot = PetImageSlot.IdleSprite,
+                    Version = 1,
+                    Url = item.IdleSpriteUrl.Trim(),
+                    Source = source,
+                    License = license,
+                    Attribution = attribution,
+                    RightsCleared = item.ImageRightsCleared,
+                    ContentType = "image/png",
+                    FrameCount = item.IdleSpriteFrameCount ?? 1,
+                    FrameWidth = item.IdleSpriteFrameWidth,
+                    FrameHeight = item.IdleSpriteFrameHeight,
+                    Fps = item.IdleSpriteFps ?? 6,
+                    Status = "ACTIVE",
+                    CreatedAtUtc = now
+                });
+            }
+
+            return assets;
         }
 
         private static int? ResolvePetReferenceId(
