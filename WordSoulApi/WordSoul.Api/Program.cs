@@ -236,18 +236,27 @@ builder.Services.AddWordSoulProblemDetails();
 builder.Services.AddMemoryCache();
 builder.Services.AddLogging();
 
-// Add Redis cache (IDistributedCache)
-var redisConn = builder.Configuration["Redis:ConnectionString"] ?? "localhost:6379";
+// Add Redis cache (IDistributedCache) — fallback to In-Memory when Redis:ConnectionString is empty
+var rawRedisConn = builder.Configuration["Redis:ConnectionString"];
+var hasRedisConnection = !string.IsNullOrWhiteSpace(rawRedisConn);
+var redisConn = hasRedisConnection ? rawRedisConn! : "localhost:6379";
 var redisConfig = ConfigurationOptions.Parse(redisConn);
 redisConfig.AbortOnConnectFail = false;
 redisConfig.ConnectTimeout = 5000;
 redisConfig.DefaultDatabase = builder.Configuration.GetValue<int?>("Redis:AiSemanticCacheDatabase") ?? 3;
 
-builder.Services.AddStackExchangeRedisCache(options =>
+if (hasRedisConnection)
 {
-    options.ConfigurationOptions = redisConfig;
-    options.InstanceName = "wordsoul:";
-});
+    builder.Services.AddStackExchangeRedisCache(options =>
+    {
+        options.ConfigurationOptions = redisConfig;
+        options.InstanceName = "wordsoul:";
+    });
+}
+else
+{
+    builder.Services.AddDistributedMemoryCache();
+}
 
 // Register IConnectionMultiplexer (shared Redis connection) for RedisRateLimiter.
 // Reuses the same connection configuration — no duplicate connection options.
