@@ -10,12 +10,17 @@ namespace WordSoul.Application.Services
     public class UploadAssetsService : IUploadAssetsService
     {
         private readonly Cloudinary _cloudinary;
-        private readonly ILogger<UploadAssetsService> _logger;  
+        private readonly ILogger<UploadAssetsService> _logger;
+        private readonly IImageBackgroundRemovalService? _backgroundRemovalService;
 
-        public UploadAssetsService(Cloudinary cloudinary, ILogger<UploadAssetsService> logger)
+        public UploadAssetsService(
+            Cloudinary cloudinary,
+            ILogger<UploadAssetsService> logger,
+            IImageBackgroundRemovalService? backgroundRemovalService = null)
         {
             _cloudinary = cloudinary;
             _logger = logger;
+            _backgroundRemovalService = backgroundRemovalService;
         }
 
         // Phương thức tải lên tệp và trả về URL của tệp đã tải lên
@@ -56,34 +61,82 @@ namespace WordSoul.Application.Services
             }
         }
 
+        public Task<ManagedImageUploadResult> UploadManagedImageAsync(
+            IFormFile file,
+            string folder,
+            CancellationToken cancellationToken = default) =>
+            UploadManagedImageAsync(file, folder, new ManagedImageUploadOptions(), cancellationToken);
+
         public async Task<ManagedImageUploadResult> UploadManagedImageAsync(
             IFormFile file,
             string folder,
+            ManagedImageUploadOptions options,
             CancellationToken cancellationToken = default)
         {
             var validated = await ImageUploadValidationPolicy.ValidateAsync(file, cancellationToken);
+            var effectiveOptions = options ?? new ManagedImageUploadOptions();
             try
             {
-                await using var stream = file.OpenReadStream();
-                var uploadParams = new ImageUploadParams
+                Stream uploadStream;
+                string extension;
+                string contentType;
+                long sizeBytes;
+                string sha256;
+
+                if (effectiveOptions.RemoveBackground)
                 {
-                    File = new FileDescription($"{Guid.NewGuid():N}{Path.GetExtension(file.FileName).ToLowerInvariant()}", stream),
-                    Folder = folder,
-                    UseFilename = false,
-                    UniqueFilename = true,
-                    Overwrite = false
-                };
-                var result = await _cloudinary.UploadAsync(uploadParams);
-                if (result.StatusCode != System.Net.HttpStatusCode.OK || result.SecureUrl is null ||
-                    string.IsNullOrWhiteSpace(result.PublicId))
+                    if (_backgroundRemovalService is null)
+                        throw new PetImageException(
+                            ErrorCodes.PetImageUploadFailed,
+                            "Image background removal service is not configured.");
+
+                    await using var sourceStream = file.OpenReadStream();
+                    var processed = await _backgroundRemovalService.RemoveBackgroundAsync(
+                        sourceStream,
+                        file.FileName,
+                        validated.ContentType,
+                        effectiveOptions.BackgroundTolerance,
+                        cancellationToken);
+
+                    uploadStream = new MemoryStream(processed.Bytes, writable: false);
+                    extension = Path.GetExtension(processed.FileName).ToLowerInvariant();
+                    if (string.IsNullOrWhiteSpace(extension))
+                        extension = ".png";
+                    contentType = processed.ContentType;
+                    sizeBytes = processed.Bytes.Length;
+                    sha256 = processed.Sha256;
+                }
+                else
                 {
-                    _logger.LogError("Managed image upload failed with status {StatusCode}.", result.StatusCode);
-                    throw new PetImageException(ErrorCodes.PetImageUploadFailed, "The image provider rejected the upload.");
+                    uploadStream = file.OpenReadStream();
+                    extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+                    contentType = validated.ContentType;
+                    sizeBytes = validated.SizeBytes;
+                    sha256 = validated.Sha256;
                 }
 
-                return new ManagedImageUploadResult(
-                    result.SecureUrl.ToString(), result.PublicId, validated.ContentType,
-                    validated.SizeBytes, validated.Sha256);
+                await using (uploadStream)
+                {
+                    var uploadParams = new ImageUploadParams
+                    {
+                        File = new FileDescription($"{Guid.NewGuid():N}{extension}", uploadStream),
+                        Folder = folder,
+                        UseFilename = false,
+                        UniqueFilename = true,
+                        Overwrite = false
+                    };
+                    var result = await _cloudinary.UploadAsync(uploadParams);
+                    if (result.StatusCode != System.Net.HttpStatusCode.OK || result.SecureUrl is null ||
+                        string.IsNullOrWhiteSpace(result.PublicId))
+                    {
+                        _logger.LogError("Managed image upload failed with status {StatusCode}.", result.StatusCode);
+                        throw new PetImageException(ErrorCodes.PetImageUploadFailed, "The image provider rejected the upload.");
+                    }
+
+                    return new ManagedImageUploadResult(
+                        result.SecureUrl.ToString(), result.PublicId, contentType,
+                        sizeBytes, sha256);
+                }
             }
             catch (PetImageException)
             {

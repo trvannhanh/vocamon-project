@@ -56,6 +56,7 @@ interface BulkImportModalProps<TItem = unknown> {
   csvSchema?: CsvCoercionSchema;
   previewColumns?: ColumnsType<Record<string, unknown>>;
   extraControls?: React.ReactNode;
+  validateRows?: (rows: Record<string, unknown>[]) => BulkOperationRowError[];
   onSubmitBulk: (
     rows: Record<string, unknown>[],
     dryRun: boolean
@@ -218,6 +219,7 @@ export default function BulkImportModal<TItem = unknown>({
   csvSchema,
   previewColumns,
   extraControls,
+  validateRows,
   onSubmitBulk,
   onSuccess,
   width = 860,
@@ -242,8 +244,18 @@ export default function BulkImportModal<TItem = unknown>({
     }
   }, [rawText, csvSchema]);
 
+  const clientErrors = useMemo(
+    () => (validateRows && parsedRows.length > 0 ? validateRows(parsedRows) : []),
+    [parsedRows, validateRows]
+  );
+
   const errorMap = useMemo(() => {
     const map = new Map<number, BulkOperationRowError[]>();
+    for (const err of clientErrors) {
+      const list = map.get(err.rowIndex) ?? [];
+      list.push(err);
+      map.set(err.rowIndex, list);
+    }
     if (!result?.errors) return map;
     for (const err of result.errors) {
       const list = map.get(err.rowIndex) ?? [];
@@ -251,7 +263,7 @@ export default function BulkImportModal<TItem = unknown>({
       map.set(err.rowIndex, list);
     }
     return map;
-  }, [result]);
+  }, [clientErrors, result]);
 
   function eWithFallback(err: BulkOperationRowError): BulkOperationRowError {
     return err;
@@ -293,6 +305,11 @@ export default function BulkImportModal<TItem = unknown>({
   const handleRun = async (dryRun: boolean) => {
     if (parseError || parsedRows.length === 0) {
       message.warning('Provide valid JSON or CSV rows first.');
+      return;
+    }
+
+    if (clientErrors.length > 0) {
+      message.error(`Có ${clientErrors.length} lỗi giới hạn dữ liệu cần chỉnh sửa trước khi gửi.`);
       return;
     }
 
@@ -429,7 +446,7 @@ export default function BulkImportModal<TItem = unknown>({
             <Button
               icon={<ExperimentOutlined />}
               loading={submitting}
-              disabled={!!parseError || parsedRows.length === 0}
+              disabled={!!parseError || parsedRows.length === 0 || clientErrors.length > 0}
               onClick={() => handleRun(true)}
             >
               Dry-Run Validate
@@ -438,7 +455,7 @@ export default function BulkImportModal<TItem = unknown>({
               type="primary"
               icon={<CheckCircleOutlined />}
               loading={submitting}
-              disabled={!!parseError || parsedRows.length === 0}
+              disabled={!!parseError || parsedRows.length === 0 || clientErrors.length > 0}
               onClick={() => handleRun(false)}
             >
               Import Commit
@@ -525,6 +542,26 @@ export default function BulkImportModal<TItem = unknown>({
 
         {parseError && (
           <Alert type="error" showIcon title="Parse Error" description={parseError} />
+        )}
+
+        {clientErrors.length > 0 && (
+          <Alert
+            type="warning"
+            showIcon
+            title={`Phát hiện ${clientErrors.length} lỗi vượt giới hạn ký tự — vui lòng rút ngắn trước khi import`}
+            description={
+              <div style={{ maxHeight: 110, overflowY: 'auto', fontSize: 12 }}>
+                {clientErrors.slice(0, 10).map((err, i) => (
+                  <div key={i}>
+                    <strong>Row #{err.rowIndex}{err.key ? ` (${err.key})` : ''}:</strong> {err.message}
+                  </div>
+                ))}
+                {clientErrors.length > 10 && (
+                  <div>…và {clientErrors.length - 10} lỗi khác (xem cột Validation trong bảng bên dưới).</div>
+                )}
+              </div>
+            }
+          />
         )}
 
         {submitError && (

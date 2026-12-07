@@ -32,6 +32,7 @@ public sealed class UpsertPetImageSlotDto
     [MaxLength(300)]
     public string? ImageAttribution { get; set; }
     public bool ImageRightsCleared { get; set; }
+    public bool RemoveBackground { get; set; }
     [Range(1, 32)]
     public int? FrameCount { get; set; }
     [Range(8, 1024)]

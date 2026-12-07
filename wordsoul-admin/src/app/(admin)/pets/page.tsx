@@ -13,7 +13,7 @@ import {
 import type { UploadFile } from 'antd';
 import axios from 'axios';
 import { authApi, endpoints } from '@/services/api';
-import BulkImportModal from '@/components/BulkImportModal';
+import BulkImportModal, { type BulkOperationRowError } from '@/components/BulkImportModal';
 import AiImageGeneratorModal from '@/components/AiImageGeneratorModal';
 import PetVisualSlotsModal, { type PetVisualSlotAsset } from '@/components/PetVisualSlotsModal';
 import {
@@ -71,6 +71,52 @@ const TYPE_COLORS: Record<string, string> = {
   Umbra:  'purple',
   Chrono: 'gold',
 };
+
+const PET_FIELD_LIMITS = {
+  name: 100,
+  description: 300,
+  imageUrl: 200,
+  imageLicense: 100,
+  imageAttribution: 300,
+} as const;
+
+function validatePetBulkRows(rows: Record<string, unknown>[]): BulkOperationRowError[] {
+  const errors: BulkOperationRowError[] = [];
+  const checkMax = (
+    rowIndex: number,
+    rowKey: string | null,
+    field: keyof typeof PET_FIELD_LIMITS,
+    label: string,
+    raw: unknown,
+  ) => {
+    if (typeof raw !== 'string') return;
+    const len = raw.trim().length;
+    const max = PET_FIELD_LIMITS[field];
+    if (len > max) {
+      errors.push({
+        rowIndex,
+        key: rowKey,
+        errorCode: 'MAX_LENGTH',
+        message: `${label} dài ${len}/${max} ký tự (vượt ${len - max} ký tự).`,
+      });
+    }
+  };
+
+  rows.forEach((row, idx) => {
+    const key =
+      (typeof row.name === 'string' && row.name.trim()) ||
+      (typeof row.Name === 'string' && row.Name.trim()) ||
+      (typeof row.tempKey === 'string' && row.tempKey.trim()) ||
+      null;
+    checkMax(idx, key, 'name', 'Name', row.name ?? row.Name);
+    checkMax(idx, key, 'description', 'Description', row.description ?? row.Description);
+    checkMax(idx, key, 'imageUrl', 'ImageUrl', row.imageUrl ?? row.ImageUrl);
+    checkMax(idx, key, 'imageLicense', 'ImageLicense', row.imageLicense ?? row.ImageLicense);
+    checkMax(idx, key, 'imageAttribution', 'ImageAttribution', row.imageAttribution ?? row.ImageAttribution);
+  });
+
+  return errors;
+}
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export default function PetsPage() {
@@ -274,6 +320,7 @@ export default function PetsPage() {
     // Attach new image file if selected
     if (newFile?.originFileObj) {
       formData.append('ImageFile', newFile.originFileObj);
+      formData.append('RemoveBackground', String(Boolean(values.removeBackground)));
     }
 
     setSaving(true);
@@ -549,14 +596,28 @@ export default function PetsPage() {
                   imageAttribution: editingPet.imageAttribution,
                   imageRightsCleared: editingPet.imageRightsCleared ?? false,
                   imageUrl: editingPet.imageUrl,
+                  removeBackground: false,
                 }
-              : { isActive: true, imageRightsCleared: false }
+              : { isActive: true, imageRightsCleared: false, removeBackground: false }
           }
         >
           <Row gutter={12}>
             <Col span={12}>
-              <Form.Item name="name" label="Name" rules={[{ required: true, message: 'Required' }]}>
-                <Input placeholder="e.g. Flamequill" />
+              <Form.Item
+                name="name"
+                label="Name"
+                rules={[
+                  { required: true, message: 'Required' },
+                  {
+                    max: PET_FIELD_LIMITS.name,
+                    message: `Tên Pet không được vượt quá ${PET_FIELD_LIMITS.name} ký tự`,
+                  },
+                ]}
+              >
+                <Input
+                  placeholder="e.g. Flamequill"
+                  count={{ show: true, max: PET_FIELD_LIMITS.name }}
+                />
               </Form.Item>
             </Col>
             <Col span={4}>
@@ -576,8 +637,22 @@ export default function PetsPage() {
             </Col>
           </Row>
 
-          <Form.Item name="description" label="Description" rules={[{ required: true, message: 'Description is required' }]}>
-            <Input.TextArea rows={2} placeholder="Short description…" />
+          <Form.Item
+            name="description"
+            label="Description"
+            rules={[
+              { required: true, message: 'Description is required' },
+              {
+                max: PET_FIELD_LIMITS.description,
+                message: `Mô tả (Description) tối đa ${PET_FIELD_LIMITS.description} ký tự — vui lòng rút ngắn trước khi lưu`,
+              },
+            ]}
+          >
+            <Input.TextArea
+              rows={3}
+              placeholder="Short description…"
+              count={{ show: true, max: PET_FIELD_LIMITS.description }}
+            />
           </Form.Item>
 
           <Row gutter={12}>
@@ -711,24 +786,84 @@ export default function PetsPage() {
                   </Button>
                 )}
               </Space>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  padding: '8px 12px',
+                  borderRadius: 6,
+                  background: 'var(--bg-muted)',
+                  border: '1px solid var(--border)',
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 500 }}>
+                    Remove Background (Auto)
+                  </div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    Tách nền phẳng đơn sắc (#FF00FF, trắng, parchment) cho ảnh upload trước khi lưu lên kho ảnh.
+                  </div>
+                </div>
+                <Form.Item name="removeBackground" valuePropName="checked" noStyle>
+                  <Switch />
+                </Form.Item>
+              </div>
             </Space>
           </Form.Item>
 
           {!editingPet && (
-            <Form.Item name="imageUrl" label="Or Custom Image URL (optional)">
-              <Input placeholder="/assets/pet-default.svg or https://..." />
+            <Form.Item
+              name="imageUrl"
+              label="Or Custom Image URL (optional)"
+              rules={[
+                {
+                  max: PET_FIELD_LIMITS.imageUrl,
+                  message: `Image URL không được vượt quá ${PET_FIELD_LIMITS.imageUrl} ký tự`,
+                },
+              ]}
+            >
+              <Input
+                placeholder="/assets/pet-default.svg or https://..."
+                count={{ show: true, max: PET_FIELD_LIMITS.imageUrl }}
+              />
             </Form.Item>
           )}
 
           <Row gutter={12}>
             <Col span={10}>
-              <Form.Item name="imageLicense" label="Image License">
-                <Input placeholder="e.g. CC-BY-4.0 or WORDSOUL_INTERNAL" maxLength={100} />
+              <Form.Item
+                name="imageLicense"
+                label="Image License"
+                rules={[
+                  {
+                    max: PET_FIELD_LIMITS.imageLicense,
+                    message: `Image License tối đa ${PET_FIELD_LIMITS.imageLicense} ký tự`,
+                  },
+                ]}
+              >
+                <Input
+                  placeholder="e.g. CC-BY-4.0 or WORDSOUL_INTERNAL"
+                  count={{ show: true, max: PET_FIELD_LIMITS.imageLicense }}
+                />
               </Form.Item>
             </Col>
             <Col span={10}>
-              <Form.Item name="imageAttribution" label="Image Attribution">
-                <Input placeholder="e.g. Artist / Studio" maxLength={300} />
+              <Form.Item
+                name="imageAttribution"
+                label="Image Attribution"
+                rules={[
+                  {
+                    max: PET_FIELD_LIMITS.imageAttribution,
+                    message: `Image Attribution tối đa ${PET_FIELD_LIMITS.imageAttribution} ký tự`,
+                  },
+                ]}
+              >
+                <Input
+                  placeholder="e.g. Artist / Studio"
+                  count={{ show: true, max: PET_FIELD_LIMITS.imageAttribution }}
+                />
               </Form.Item>
             </Col>
             <Col span={4}>
@@ -786,6 +921,7 @@ export default function PetsPage() {
           numericFields: ['requiredLevel', 'order', 'baseFormId', 'nextEvolutionId'],
           booleanFields: ['isActive', 'imageRightsCleared'],
         }}
+        validateRows={validatePetBulkRows}
         sampleRows={[
           {
             tempKey: 'mote-1',

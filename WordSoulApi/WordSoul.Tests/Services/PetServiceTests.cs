@@ -222,6 +222,92 @@ public class PetServiceTests
         uow.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Fact]
+    public async Task CreatePet_WithRemoveBackgroundEnabled_InvokesBackgroundRemovalUploadOption()
+    {
+        var (service, uow, repo, upload) = CreateService([]);
+        repo.Setup(r => r.CreatePetAsync(It.IsAny<Pet>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Pet p, CancellationToken _) => p);
+        PetImageAsset? recorded = null;
+        repo.Setup(r => r.AddPetImageAsync(It.IsAny<PetImageAsset>(), It.IsAny<CancellationToken>()))
+            .Callback<PetImageAsset, CancellationToken>((asset, _) => recorded = asset)
+            .Returns(Task.CompletedTask);
+        upload.Setup(x => x.UploadManagedImageAsync(
+                It.IsAny<Microsoft.AspNetCore.Http.IFormFile>(),
+                "pets",
+                It.Is<ManagedImageUploadOptions>(o => o.RemoveBackground),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ManagedImageUploadResult(
+                "https://cdn.example/pet-nobg.png",
+                "pets/pet-nobg",
+                "image/png",
+                1234,
+                "abc123"));
+
+        var dto = new CreatePetDto
+        {
+            Name = "NoBgOwl",
+            Description = "Transparent sprite",
+            ImageFile = PngFile(),
+            ImageLicense = "WORDSOUL_INTERNAL",
+            ImageAttribution = "WordSoul",
+            ImageRightsCleared = true,
+            RemoveBackground = true
+        };
+
+        var result = await service.CreatePetAsync(dto);
+
+        result.ImageUrl.Should().Be("https://cdn.example/pet-nobg.png");
+        recorded.Should().NotBeNull();
+        recorded!.ContentType.Should().Be("image/png");
+        recorded.Sha256.Should().Be("abc123");
+        upload.Verify(x => x.UploadManagedImageAsync(
+            It.IsAny<Microsoft.AspNetCore.Http.IFormFile>(),
+            "pets",
+            It.Is<ManagedImageUploadOptions>(o => o.RemoveBackground),
+            It.IsAny<CancellationToken>()), Times.Once);
+        uow.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task UpdatePet_WithRemoveBackgroundEnabled_InvokesBackgroundRemovalUploadOption()
+    {
+        var pet = Pet(1, "Root");
+        pet.ImageUrl = "https://cdn.example/old.png";
+        var (service, uow, repo, upload) = CreateService([pet]);
+        repo.Setup(r => r.GetPetByIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(pet);
+        repo.Setup(r => r.AddPetImageAsync(It.IsAny<PetImageAsset>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        upload.Setup(x => x.UploadManagedImageAsync(
+                It.IsAny<Microsoft.AspNetCore.Http.IFormFile>(),
+                "pets",
+                It.Is<ManagedImageUploadOptions>(o => o.RemoveBackground),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ManagedImageUploadResult(
+                "https://cdn.example/root-nobg.png",
+                "pets/root-nobg",
+                "image/png",
+                2048,
+                "def456"));
+
+        var dto = Update(pet);
+        dto.ImageFile = PngFile();
+        dto.ImageLicense = "WORDSOUL_INTERNAL";
+        dto.ImageAttribution = "WordSoul";
+        dto.ImageRightsCleared = true;
+        dto.RemoveBackground = true;
+
+        var result = await service.UpdatePetAsync(1, dto);
+
+        result.ImageUrl.Should().Be("https://cdn.example/root-nobg.png");
+        upload.Verify(x => x.UploadManagedImageAsync(
+            It.IsAny<Microsoft.AspNetCore.Http.IFormFile>(),
+            "pets",
+            It.Is<ManagedImageUploadOptions>(o => o.RemoveBackground),
+            It.IsAny<CancellationToken>()), Times.Once);
+        uow.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     private static (PetService Service, Mock<IUnitOfWork> Uow, Mock<IPetRepository> Repo, Mock<IUploadAssetsService> Upload) CreateService(
         IReadOnlyList<Pet> catalog)
     {

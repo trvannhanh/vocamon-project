@@ -231,6 +231,7 @@ export default function PetVisualSlotsModal({
       frameWidth: currentSlotAsset?.frameWidth ?? undefined,
       frameHeight: currentSlotAsset?.frameHeight ?? undefined,
       fps: currentSlotAsset?.fps ?? 3,
+      removeBackground: false,
     });
   }, [activeSlot, currentSlotAsset, open, form]);
 
@@ -286,6 +287,7 @@ export default function PetVisualSlotsModal({
     const fd = new FormData();
     if (rawFile) {
       fd.append('ImageFile', rawFile);
+      fd.append('RemoveBackground', String(Boolean(values.removeBackground)));
     } else {
       fd.append('ImageUrl', customUrl);
     }
@@ -507,6 +509,31 @@ export default function PetVisualSlotsModal({
                     </Button>
                   )}
                 </Space>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                    marginTop: 8,
+                    padding: '6px 10px',
+                    borderRadius: 6,
+                    background: 'var(--bg-muted)',
+                    border: '1px solid var(--border)',
+                  }}
+                >
+                  <div>
+                    <div style={{ fontSize: 12, fontWeight: 500 }}>
+                      Remove Background (Auto)
+                    </div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                      Tách nền phẳng đơn sắc cho ảnh upload trước khi lưu (giữ nguyên frame nếu là GIF/WebP động).
+                    </div>
+                  </div>
+                  <Form.Item name="removeBackground" valuePropName="checked" noStyle>
+                    <Switch size="small" />
+                  </Form.Item>
+                </div>
               </Form.Item>
 
               <Form.Item name="imageUrl" label="Or Asset URL">

@@ -65,7 +65,7 @@ namespace WordSoul.Application.Services
             try
             {
                 if (petDto.ImageFile is { Length: > 0 })
-                    uploaded = await _uploadAssetsService.UploadManagedImageAsync(petDto.ImageFile, "pets");
+                    uploaded = await UploadPetImageAsync(petDto.ImageFile, "pets", petDto.RemoveBackground);
                 ApplyInitialImage(pet, uploaded, petDto.ImageUrl, petDto.ImageSource, petDto.ImageLicense, petDto.ImageAttribution);
                 await _uow.Pet.CreatePetAsync(pet);
                 await _uow.Pet.AddPetImageAsync(CreateImageRecord(pet, uploaded));
@@ -113,7 +113,7 @@ namespace WordSoul.Application.Services
                     var dto = bulkDto.Pets[index];
                     ManagedImageUploadResult? uploaded = null;
                     if (dto.ImageFile is { Length: > 0 })
-                        uploaded = await _uploadAssetsService.UploadManagedImageAsync(dto.ImageFile, "pets");
+                        uploaded = await UploadPetImageAsync(dto.ImageFile, "pets", dto.RemoveBackground);
                     uploads.Add(uploaded);
 
                     var pet = new Pet
@@ -579,7 +579,7 @@ namespace WordSoul.Application.Services
             try
             {
                 if (dto.ImageFile is { Length: > 0 })
-                    uploaded = await _uploadAssetsService.UploadManagedImageAsync(dto.ImageFile, "pets");
+                    uploaded = await UploadPetImageAsync(dto.ImageFile, "pets", dto.RemoveBackground);
                 Apply(pet, dto);
                 if (uploaded is not null)
                     await RotateImageAsync(pet, uploaded, dto.ImageLicense!, dto.ImageAttribution!);
@@ -621,7 +621,7 @@ namespace WordSoul.Application.Services
             try
             {
                 foreach (var dto in pets.Where(x => x.ImageFile is { Length: > 0 }))
-                    uploads[dto.Id] = await _uploadAssetsService.UploadManagedImageAsync(dto.ImageFile!, "pets");
+                    uploads[dto.Id] = await UploadPetImageAsync(dto.ImageFile!, "pets", dto.RemoveBackground);
 
                 foreach (var dto in pets)
                 {
@@ -703,7 +703,7 @@ namespace WordSoul.Application.Services
             try
             {
                 if (hasFile)
-                    uploaded = await _uploadAssetsService.UploadManagedImageAsync(dto.ImageFile!, folder, cancellationToken);
+                    uploaded = await UploadPetImageAsync(dto.ImageFile!, folder, dto.RemoveBackground, cancellationToken);
 
                 var now = DateTime.UtcNow;
                 var current = await _uow.Pet.GetCurrentPetImageBySlotAsync(petId, slot, cancellationToken);
@@ -1091,6 +1091,22 @@ namespace WordSoul.Application.Services
             Status = "ACTIVE",
             CreatedAtUtc = pet.ImageUpdatedAtUtc ?? DateTime.UtcNow
         };
+
+        private Task<ManagedImageUploadResult> UploadPetImageAsync(
+            Microsoft.AspNetCore.Http.IFormFile file,
+            string folder,
+            bool removeBackground,
+            CancellationToken cancellationToken = default)
+        {
+            if (!removeBackground)
+                return _uploadAssetsService.UploadManagedImageAsync(file, folder, cancellationToken);
+
+            return _uploadAssetsService.UploadManagedImageAsync(
+                file,
+                folder,
+                new ManagedImageUploadOptions(RemoveBackground: true),
+                cancellationToken);
+        }
 
         private async Task CleanupUploadAsync(ManagedImageUploadResult? uploaded)
         {

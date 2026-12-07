@@ -10,6 +10,11 @@ namespace WordSoul.Application.Interfaces.Services
             IFormFile file,
             string folder,
             CancellationToken cancellationToken = default);
+        Task<ManagedImageUploadResult> UploadManagedImageAsync(
+            IFormFile file,
+            string folder,
+            ManagedImageUploadOptions options,
+            CancellationToken cancellationToken = default);
         Task<(string Url, string PublicId)> UploadGeneratedMediaAsync(
             byte[] bytes,
             string fileName,
@@ -18,6 +23,10 @@ namespace WordSoul.Application.Interfaces.Services
             CancellationToken cancellationToken = default);
         Task DeleteImageAsync(string publicId, CancellationToken cancellationToken = default);
     }
+
+    public sealed record ManagedImageUploadOptions(
+        bool RemoveBackground = false,
+        int BackgroundTolerance = 28);
 
     public sealed record ManagedImageUploadResult(
         string Url,

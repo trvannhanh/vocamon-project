@@ -115,4 +115,75 @@ public class PetVisualSlotsTests
         removedAvatar.Should().BeTrue();
         (await service.GetPetVisualAssetsAsync(7)).Should().NotContainKey("Avatar");
     }
+
+    [Fact]
+    public async Task UpsertPetImageSlot_WithRemoveBackgroundEnabled_PassesOptionToUploadService()
+    {
+        var pet = new Pet
+        {
+            Id = 9,
+            Name = "Loomis",
+            Description = "Lantern weaver",
+            ImageUrl = "https://cdn.example/loomis-base.png",
+            ImageAssetVersion = 1,
+            ImageRightsCleared = true,
+            Rarity = PetRarity.Rare,
+            Type = PetType.Hearth,
+            IsActive = true
+        };
+
+        var petRepo = new Mock<IPetRepository>();
+        petRepo.Setup(r => r.GetPetByIdAsync(9, It.IsAny<CancellationToken>())).ReturnsAsync(pet);
+        petRepo.Setup(r => r.GetMaxPetImageVersionAsync(9, PetImageSlot.Avatar, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0);
+        petRepo.Setup(r => r.AddPetImageAsync(It.IsAny<PetImageAsset>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        var uow = new Mock<IUnitOfWork>();
+        uow.SetupGet(x => x.Pet).Returns(petRepo.Object);
+        uow.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
+
+        var upload = new Mock<IUploadAssetsService>();
+        upload.Setup(x => x.UploadManagedImageAsync(
+                It.IsAny<IFormFile>(),
+                "pets/avatars",
+                It.Is<ManagedImageUploadOptions>(o => o.RemoveBackground),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ManagedImageUploadResult(
+                "https://cdn.example/loomis-avatar-nobg.png",
+                "pets/avatars/loomis-nobg",
+                "image/png",
+                512,
+                "sha-avatar"));
+
+        var service = new PetService(
+            uow.Object,
+            Mock.Of<ILogger<PetService>>(),
+            upload.Object,
+            Mock.Of<IActivityLogService>());
+
+        var pngBytes = new byte[] { 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0 };
+        var file = new FormFile(new MemoryStream(pngBytes), 0, pngBytes.Length, "file", "avatar.png")
+        {
+            Headers = new HeaderDictionary(),
+            ContentType = "image/png"
+        };
+
+        var slot = await service.UpsertPetImageSlotAsync(9, PetImageSlot.Avatar, new UpsertPetImageSlotDto
+        {
+            ImageFile = file,
+            ImageLicense = "WORDSOUL_INTERNAL",
+            ImageAttribution = "WordSoul",
+            ImageRightsCleared = true,
+            RemoveBackground = true
+        });
+
+        slot.Url.Should().Be("https://cdn.example/loomis-avatar-nobg.png");
+        slot.ContentType.Should().Be("image/png");
+        upload.Verify(x => x.UploadManagedImageAsync(
+            It.IsAny<IFormFile>(),
+            "pets/avatars",
+            It.Is<ManagedImageUploadOptions>(o => o.RemoveBackground),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
 }

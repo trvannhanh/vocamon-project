@@ -23,5 +23,6 @@ namespace WordSoul.Application.DTOs.Pet
         public string? ImageLicense { get; set; }
         public string? ImageAttribution { get; set; }
         public bool ImageRightsCleared { get; set; }
+        public bool RemoveBackground { get; set; }
     }
 }

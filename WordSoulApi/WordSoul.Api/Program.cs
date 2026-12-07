@@ -334,6 +334,7 @@ builder.Services.AddScoped<IEmailService, SendGridEmailService>();
 builder.Services.AddScoped<IFcmService, FcmService>();
 
 // Upload Assests
+builder.Services.AddSingleton<IImageBackgroundRemovalService, ImageSharpBackgroundRemovalService>();
 builder.Services.AddScoped<IUploadAssetsService, UploadAssetsService>();
 
 // SRS

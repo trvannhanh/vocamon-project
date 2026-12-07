@@ -6,7 +6,7 @@ namespace WordSoul.Application.Services;
 
 public static class ImageUploadValidationPolicy
 {
-    public const long MaxBytes = 2 * 1024 * 1024;
+    public const long MaxBytes = 3 * 1024 * 1024;
 
     private static readonly IReadOnlyDictionary<string, string> MimeByExtension =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -23,7 +23,7 @@ public static class ImageUploadValidationPolicy
         CancellationToken cancellationToken = default)
     {
         if (file.Length <= 0 || file.Length > MaxBytes)
-            throw Invalid("Image must be between 1 byte and 2 MB.");
+            throw Invalid("Image must be between 1 byte and 3 MB.");
 
         var fileName = Path.GetFileName(file.FileName);
         var extension = Path.GetExtension(fileName);
