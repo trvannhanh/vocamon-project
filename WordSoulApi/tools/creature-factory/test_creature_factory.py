@@ -15,12 +15,21 @@ if str(FACTORY_DIR) not in sys.path:
     sys.path.insert(0, str(FACTORY_DIR))
 
 from bulk_exporter import build_bulk_import_payload  # noqa: E402
-from gemini_client import normalize_creature_line, strip_json_fences  # noqa: E402
+from gemini_client import (  # noqa: E402
+    DEFAULT_IMAGE_MODEL,
+    DEFAULT_TEXT_MODEL,
+    normalize_creature_line,
+    strip_json_fences,
+)
 from image_processing import (  # noqa: E402
+    crop_upper_head_reference,
+    despeckle_frame,
+    normalize_sprite_grid_2x2_to_pingpong_6x1,
     normalize_sprite_sheet_6x1,
     normalize_square_asset,
     remove_background_image,
 )
+from pipeline import check_environment  # noqa: E402
 from prompts import (  # noqa: E402
     build_data_prompt,
     build_full_image_prompt,
@@ -57,7 +66,8 @@ class CreatureFactoryTests(unittest.TestCase):
         self.assertIn("river otter pup", full_p)
         self.assertIn("Subtle integrated element detail: floating dew drops.", full_p)
         self.assertNotIn("{VFX_CLAUSE}", full_p)
-        self.assertIn("UI bust icon", portrait_p)
+        self.assertIn("UI headshot icon (HEAD ONLY)", portrait_p)
+        self.assertNotIn("pearl whiskers, teardrop tail", portrait_p)
         self.assertIn("gentle breathing bounce and tail wag", sprite_p)
         self.assertIn("Tide otter line", data_p)
 
@@ -156,8 +166,19 @@ class CreatureFactoryTests(unittest.TestCase):
                     "PetType": "Tide",
                     "SecondaryType": "Pulse",
                     "BaseForm": "Rillpup",
-                    "NextEvolution": None,
+                    "NextEvolution": "Torrentis",
                     "RequiredLevel": 12,
+                },
+                {
+                    "Name": "Torrentis",
+                    "Description": "Dạng tiến hóa cấp 3.",
+                    "Rarity": "Epic",
+                    "PetType": "Tide",
+                    "SecondaryType": "Pulse",
+                    # Simulate Gemini mistake: pointing BaseForm to Stage 2 instead of Stage 1 root
+                    "BaseForm": "Cascadeer",
+                    "NextEvolution": None,
+                    "RequiredLevel": 24,
                 },
             ],
             "assets": {
@@ -175,18 +196,109 @@ class CreatureFactoryTests(unittest.TestCase):
                 "1": {
                     "full": {"cloudinaryUrl": "https://res.cloudinary.com/demo/image/upload/cascadeer_base.png"},
                 },
+                "2": {
+                    "full": {"cloudinaryUrl": "https://res.cloudinary.com/demo/image/upload/torrentis_base.png"},
+                },
             },
         }
 
         payload = build_bulk_import_payload(manifest)
-        self.assertEqual(len(payload), 2)
+        self.assertEqual(len(payload), 3)
         self.assertEqual(payload[0]["tempKey"], "rillpup-s1")
         self.assertEqual(payload[0]["nextEvolutionKey"], "cascadeer-s2")
         self.assertEqual(payload[0]["avatarUrl"], "https://res.cloudinary.com/demo/image/upload/rillpup_avatar.png")
         self.assertEqual(payload[0]["idleSpriteUrl"], "https://res.cloudinary.com/demo/image/upload/rillpup_idle.png")
         self.assertEqual(payload[0]["idleSpriteFrameCount"], 6)
         self.assertEqual(payload[1]["baseFormKey"], "rillpup-s1")
+        self.assertEqual(payload[1]["nextEvolutionKey"], "torrentis-s3")
+        self.assertEqual(payload[2]["baseFormKey"], "rillpup-s1")
+        self.assertIsNone(payload[2]["nextEvolutionKey"])
         self.assertNotIn("avatarUrl", payload[1])
+
+    def test_auto_ideate_empty_request_and_default_models(self) -> None:
+        self.assertEqual(DEFAULT_TEXT_MODEL, "gemini-4-hydrogen")
+        self.assertEqual(DEFAULT_IMAGE_MODEL, "gemini-nano-banana-2.1")
+
+        prompt = build_data_prompt(
+            "",
+            preferred_type="Aether",
+            stage_count=2,
+            existing_names=["Rillpup", "Inkling"],
+        )
+        self.assertIn("2-stage stylized monster-taming evolution line", prompt)
+        self.assertIn("primary PetType 'Aether'", prompt)
+        self.assertIn("Rillpup, Inkling", prompt)
+
+    def test_style_and_evolution_reference_clauses(self) -> None:
+        creature = {"Name": "Cascadeer", "VisualInputs": {"CONCEPT": "water guardian"}}
+        prompt = build_full_image_prompt(
+            creature,
+            has_style_ref=True,
+            has_evolution_ref=True,
+            prev_stage_name="Rillpup",
+        )
+        self.assertIn("IMAGE 1 is an ART-STYLE-ONLY", prompt)
+        self.assertIn("IMAGE 2 is the PREVIOUS EVOLUTION STAGE (Rillpup)", prompt)
+
+        env = check_environment()
+        self.assertTrue(env["styleRefsReady"])
+
+    def test_despeckle_and_2x2_pingpong_6x1_assembly(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            grid_path = tmp_dir / "grid_2x2.png"
+            out_path = tmp_dir / "pingpong_6x1.png"
+
+            # 400x400 transparent 2x2 grid with 4 distinct vertical heights + stray 2x2 noise specks
+            img = Image.new("RGBA", (400, 400), (0, 0, 0, 0))
+            draw = ImageDraw.Draw(img)
+            quads = [(0, 0, 0), (200, 0, 6), (0, 200, 14), (200, 200, 22)]
+            for ox, oy, lift in quads:
+                draw.ellipse((ox + 50, oy + 60 - lift, ox + 150, oy + 170 - lift), fill=(60, 190, 90, 255))
+                # Stray 2x2 speck far from body — despeckle must remove it!
+                draw.rectangle((ox + 10, oy + 10, ox + 11, oy + 11), fill=(255, 0, 0, 255))
+            img.save(grid_path, format="PNG")
+
+            cleaned_q0 = despeckle_frame(img.crop((0, 0, 200, 200)))
+            self.assertEqual(cleaned_q0.getpixel((10, 10))[3], 0)
+            self.assertEqual(cleaned_q0.getpixel((100, 110))[3], 255)
+
+            w, h, frames = normalize_sprite_grid_2x2_to_pingpong_6x1(
+                grid_path,
+                out_path,
+                frame_size=128,
+            )
+            self.assertEqual((w, h, frames), (768, 128, 6))
+            with Image.open(out_path) as strip:
+                # Ping-pong [1,2,3,4,3,2]: frame 5 (idx 4) must match frame 3 (idx 2), frame 6 (idx 5) matches frame 2 (idx 1)
+                f2 = strip.crop((128, 0, 256, 128)).tobytes()
+                f3 = strip.crop((256, 0, 384, 128)).tobytes()
+                f5 = strip.crop((512, 0, 640, 128)).tobytes()
+                f6 = strip.crop((640, 0, 768, 128)).tobytes()
+                self.assertEqual(f5, f3)
+                self.assertEqual(f6, f2)
+
+    def test_crop_upper_head_reference_removes_lower_body(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            full_path = tmp_dir / "full.png"
+            head_path = tmp_dir / "head_ref.png"
+
+            # Red head at top (y=20..80), blue legs at bottom (y=120..200)
+            img = Image.new("RGBA", (220, 220), (0, 0, 0, 0))
+            draw = ImageDraw.Draw(img)
+            draw.ellipse((70, 20, 150, 80), fill=(220, 40, 40, 255))
+            draw.rectangle((80, 130, 140, 200), fill=(30, 80, 230, 255))
+            img.save(full_path, format="PNG")
+
+            crop_upper_head_reference(full_path, head_path, top_fraction=0.50, canvas_size=256)
+            with Image.open(head_path) as out:
+                self.assertEqual(out.size, (256, 256))
+                pixels = list(out.getdata())
+                has_red = any(r > 180 and b < 80 for r, g, b in pixels)
+                has_blue = any(b > 180 and r < 80 for r, g, b in pixels)
+                self.assertTrue(has_red)
+                self.assertFalse(has_blue)
 
 
 if __name__ == "__main__":

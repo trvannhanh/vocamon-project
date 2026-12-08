@@ -61,10 +61,14 @@ interface EnvStatus {
   geminiReady: boolean;
   cloudinaryReady: boolean;
   rembgReady: boolean;
+  styleRefsReady?: boolean;
   defaults: {
     textModel: string;
     imageModel: string;
     cloudinaryFolder: string;
+    useStyleRefs?: boolean;
+    useEvolutionChainRef?: boolean;
+    spriteMode?: 'pingpong_2x2' | 'horizontal_6';
     spriteAspectRatio: string;
     spriteFrameSize: number;
     spriteFrameCount: number;
@@ -257,8 +261,15 @@ export default function CreatureFactoryPage() {
   // Active workflow state
   const [activeStep, setActiveStep] = useState(0);
   const [requestText, setRequestText] = useState('');
-  const [textModel, setTextModel] = useState('gemini-2.5-flash');
-  const [imageModel, setImageModel] = useState('gemini-2.5-flash-image');
+  const [preferredType, setPreferredType] = useState<string | undefined>();
+  const [evolutionArc, setEvolutionArc] = useState<string | undefined>();
+  const [stageCount, setStageCount] = useState<number>(3);
+  const [existingPetNames, setExistingPetNames] = useState<string[]>([]);
+  const [textModel, setTextModel] = useState('gemini-4-hydrogen');
+  const [imageModel, setImageModel] = useState('gemini-nano-banana-2.1');
+  const [useStyleRefs, setUseStyleRefs] = useState(true);
+  const [useEvolutionChainRef, setUseEvolutionChainRef] = useState(true);
+  const [spriteMode, setSpriteMode] = useState<'pingpong_2x2' | 'horizontal_6'>('pingpong_2x2');
   const [spriteAspectRatio, setSpriteAspectRatio] = useState('21:9');
   const [spriteFrameSize, setSpriteFrameSize] = useState(128);
   const [spriteFps, setSpriteFps] = useState(6);
@@ -359,6 +370,20 @@ export default function CreatureFactoryPage() {
           const runsJson = (await runsRes.json()) as { runs: RunSummary[] };
           if (!cancelled) setRuns(runsJson.runs ?? []);
         }
+        try {
+          const petsRes = await authApi.get<Array<{ name?: string }>>(endpoints.adminPets, {
+            params: { pageSize: 500 },
+          });
+          if (!cancelled && Array.isArray(petsRes.data)) {
+            setExistingPetNames(
+              petsRes.data
+                .map(p => (typeof p.name === 'string' ? p.name.trim() : ''))
+                .filter(Boolean)
+            );
+          }
+        } catch {
+          // Optional: API may be offline while browsing local runs
+        }
       } catch (err) {
         if (!cancelled) {
           setEnvError(err instanceof Error ? err.message : 'Unable to reach Creature Factory API.');
@@ -448,8 +473,15 @@ export default function CreatureFactoryPage() {
   };
 
   const buildSettingsPayload = () => ({
-    textModel: textModel.trim() || 'gemini-2.5-flash',
-    imageModel: imageModel.trim() || 'gemini-2.5-flash-image',
+    textModel: textModel.trim() || 'gemini-4-hydrogen',
+    imageModel: imageModel.trim() || 'gemini-nano-banana-2.1',
+    preferredType: preferredType ?? null,
+    evolutionArc: evolutionArc ?? null,
+    stageCount,
+    existingNames: existingPetNames,
+    useStyleRefs,
+    useEvolutionChainRef,
+    spriteMode,
     spriteAspectRatio,
     spriteFrameCount: 6,
     spriteFrameSize,
@@ -459,11 +491,7 @@ export default function CreatureFactoryPage() {
   });
 
   const handleStartNewRun = async (mode: 'data-only' | 'full-auto') => {
-    if (!requestText.trim()) {
-      message.warning('Vui lòng nhập mô tả dòng sinh vật cần tạo.');
-      return;
-    }
-
+    const isAutoIdeate = !requestText.trim();
     setBulkResult(null);
     try {
       const res = await fetch('/api/creature-factory/runs', {
@@ -489,7 +517,15 @@ export default function CreatureFactoryPage() {
       setEditableCreatures([]);
       setJob(data.job ?? null);
       setActiveStep(mode === 'full-auto' ? 2 : 1);
-      message.info(mode === 'full-auto' ? 'Đang chạy pipeline Full Auto...' : 'Đang sinh JSON dòng sinh vật...');
+      message.info(
+        isAutoIdeate
+          ? mode === 'full-auto'
+            ? 'AI đang tự sáng tạo dòng sinh vật mới & chạy Full Auto...'
+            : 'AI đang tự sáng tạo ý tưởng & sinh JSON dòng sinh vật mới...'
+          : mode === 'full-auto'
+            ? 'Đang chạy pipeline Full Auto...'
+            : 'Đang sinh JSON dòng sinh vật...'
+      );
     } catch (err) {
       message.error(err instanceof Error ? err.message : 'Request failed.');
     }
@@ -767,6 +803,12 @@ export default function CreatureFactoryPage() {
                 rembg + onnxruntime
               </Tag>
               <Tag
+                icon={envStatus.styleRefsReady ? <CheckCircleOutlined /> : <WarningOutlined />}
+                color={envStatus.styleRefsReady ? 'cyan' : 'default'}
+              >
+                Style Boards: {envStatus.styleRefsReady ? 'Ready' : 'None'}
+              </Tag>
+              <Tag
                 icon={envStatus.packages.cloudinary ? <CheckCircleOutlined /> : <WarningOutlined />}
                 color={envStatus.packages.cloudinary ? 'success' : 'warning'}
               >
@@ -899,21 +941,77 @@ Copy-Item .env.example .env`}
       {activeStep === 0 && (
         <Row gutter={16}>
           <Col xs={24} lg={15}>
-            <Card title="Mô tả Dòng Sinh Vật (Evolution Line Request)" size="small">
+            <Card title="Mô tả Dòng Sinh Vật (Tùy chọn — Để trống để AI tự sáng tạo)" size="small">
               <Space orientation="vertical" size={12} style={{ width: '100%' }}>
                 <Input.TextArea
                   rows={5}
                   value={requestText}
                   onChange={e => setRequestText(e.target.value)}
-                  placeholder="Ví dụ: Thiết kế dòng tiến hóa 3 cấp hệ Tide lấy cảm hứng từ rái cá suối và giọt nước cộng hưởng âm thanh..."
+                  placeholder="Để trống để AI tự sáng tạo ngẫu nhiên 1 dòng sinh vật mới chưa trùng tên — hoặc nhập mô tả cụ thể (VD: dòng tiến hóa 3 cấp hệ Tide lấy cảm hứng từ rái cá suối...)"
                 />
-                <Space wrap size={6}>
-                  <Text type="secondary" style={{ fontSize: 12 }}>Gợi ý nhanh:</Text>
-                  {QUICK_PRESETS.map(p => (
-                    <Button key={p.label} size="small" onClick={() => setRequestText(p.prompt)}>
-                      {p.label}
-                    </Button>
-                  ))}
+                <Row gutter={8} align="middle">
+                  <Col xs={24} sm={8}>
+                    <Text style={{ fontSize: 12, display: 'block', marginBottom: 4 }}>Hệ chính ưu tiên</Text>
+                    <Select
+                      allowClear
+                      placeholder="Auto (AI tự chọn)"
+                      value={preferredType}
+                      onChange={setPreferredType}
+                      style={{ width: '100%' }}
+                      options={PET_TYPES.map(t => ({ value: t, label: t }))}
+                    />
+                  </Col>
+                  <Col xs={24} sm={10}>
+                    <Text style={{ fontSize: 12, display: 'block', marginBottom: 4 }}>Dáng tiến hóa (Silhouette Arc)</Text>
+                    <Select
+                      allowClear
+                      placeholder="Auto (Ngẫu nhiên sáng tạo)"
+                      value={evolutionArc}
+                      onChange={setEvolutionArc}
+                      style={{ width: '100%' }}
+                      options={[
+                        { value: 'orb_feral_phantom', label: 'Orb → Feral Gremlin → Winged Phantom' },
+                        { value: 'quirky_brawler_titan', label: 'Quirky Critter → Brawler → Hulking Titan' },
+                        { value: 'wisp_trickster_sovereign', label: 'Wisp → Trickster → Mystic Sovereign' },
+                        { value: 'shell_armored_colossus', label: 'Shell/Bud → Armored → Colossus' },
+                        { value: 'lanky_swift_serpent', label: 'Sprout/Larva → Hunter → Serpent/Leviathan' },
+                        { value: 'chibi_exaggerated_apex', label: 'Mascot → Exaggerated → Fierce Apex' },
+                      ]}
+                    />
+                  </Col>
+                  <Col xs={24} sm={6}>
+                    <Text style={{ fontSize: 12, display: 'block', marginBottom: 4 }}>Số cấp</Text>
+                    <Segmented
+                      block
+                      value={stageCount}
+                      onChange={v => setStageCount(Number(v))}
+                      options={[
+                        { value: 1, label: '1' },
+                        { value: 2, label: '2' },
+                        { value: 3, label: '3' },
+                      ]}
+                    />
+                  </Col>
+                </Row>
+                <Space wrap size={6} style={{ justifyContent: 'space-between', width: '100%' }}>
+                  <Space wrap size={6}>
+                    <Text type="secondary" style={{ fontSize: 12 }}>Gợi ý nhanh:</Text>
+                    {QUICK_PRESETS.map(p => (
+                      <Button key={p.label} size="small" onClick={() => setRequestText(p.prompt)}>
+                        {p.label}
+                      </Button>
+                    ))}
+                    {requestText.trim() && (
+                      <Button size="small" type="text" onClick={() => setRequestText('')}>
+                        Xóa (Chế độ Auto-Ideate)
+                      </Button>
+                    )}
+                  </Space>
+                  {existingPetNames.length > 0 && (
+                    <Tag color="cyan" style={{ marginInlineEnd: 0, fontSize: 11 }}>
+                      Tự tránh trùng {existingPetNames.length} Pet hiện có
+                    </Tag>
+                  )}
                 </Space>
 
                 <Divider style={{ margin: '8px 0' }} />
@@ -926,7 +1024,9 @@ Copy-Item .env.example .env`}
                     loading={isRunning}
                     onClick={() => void handleStartNewRun('data-only')}
                   >
-                    Bước 1: Sinh Data JSON (Duyệt trước khi tạo ảnh)
+                    {requestText.trim()
+                      ? 'Bước 1: Sinh Data JSON (Duyệt trước khi tạo ảnh)'
+                      : 'Bước 1: AI Tự Sáng Tạo & Sinh Data JSON'}
                   </Button>
                   <Button
                     size="large"
@@ -934,7 +1034,7 @@ Copy-Item .env.example .env`}
                     loading={isRunning}
                     onClick={() => void handleStartNewRun('full-auto')}
                   >
-                    Chạy Full Auto (A → Z)
+                    {requestText.trim() ? 'Chạy Full Auto (A → Z)' : 'AI Tự Sáng Tạo & Full Auto (A → Z)'}
                   </Button>
                 </Space>
               </Space>
@@ -949,18 +1049,30 @@ Copy-Item .env.example .env`}
                   <Input
                     value={textModel}
                     onChange={e => setTextModel(e.target.value)}
-                    placeholder="gemini-2.5-flash"
+                    placeholder="gemini-4-hydrogen"
                   />
+                  <Space size={4} style={{ marginTop: 4 }} wrap>
+                    {['gemini-4-hydrogen', 'gemini-2.5-flash'].map(m => (
+                      <Tag
+                        key={m}
+                        style={{ cursor: 'pointer', fontSize: 10 }}
+                        color={textModel === m ? 'blue' : 'default'}
+                        onClick={() => setTextModel(m)}
+                      >
+                        {m}
+                      </Tag>
+                    ))}
+                  </Space>
                 </div>
                 <div>
                   <Text style={{ fontSize: 12, display: 'block', marginBottom: 4 }}>Gemini Image Model</Text>
                   <Input
                     value={imageModel}
                     onChange={e => setImageModel(e.target.value)}
-                    placeholder="gemini-2.5-flash-image"
+                    placeholder="gemini-nano-banana-2.1"
                   />
                   <Space size={4} style={{ marginTop: 4 }} wrap>
-                    {['gemini-2.5-flash-image', 'gemini-3-pro-image-preview'].map(m => (
+                    {['gemini-nano-banana-2.1', 'gemini-2.5-flash-image', 'gemini-3-pro-image-preview'].map(m => (
                       <Tag
                         key={m}
                         style={{ cursor: 'pointer', fontSize: 10 }}
@@ -972,21 +1084,36 @@ Copy-Item .env.example .env`}
                     ))}
                   </Space>
                 </div>
+                <div>
+                  <Text style={{ fontSize: 12, display: 'block', marginBottom: 4 }}>Chế độ sinh Idle Sprite</Text>
+                  <Segmented
+                    block
+                    size="small"
+                    value={spriteMode}
+                    onChange={v => setSpriteMode(v as 'pingpong_2x2' | 'horizontal_6')}
+                    options={[
+                      { value: 'pingpong_2x2', label: '2×2 → 6-Frame Ping-Pong' },
+                      { value: 'horizontal_6', label: '6-Frame Ngang (1×6)' },
+                    ]}
+                  />
+                </div>
                 <Row gutter={8}>
-                  <Col span={8}>
-                    <Text style={{ fontSize: 12, display: 'block', marginBottom: 4 }}>Sprite Ratio</Text>
-                    <Select
-                      value={spriteAspectRatio}
-                      onChange={setSpriteAspectRatio}
-                      style={{ width: '100%' }}
-                      options={[
-                        { value: '21:9', label: '21:9' },
-                        { value: '3:1', label: '3:1' },
-                        { value: '16:9', label: '16:9' },
-                      ]}
-                    />
-                  </Col>
-                  <Col span={8}>
+                  {spriteMode === 'horizontal_6' && (
+                    <Col span={8}>
+                      <Text style={{ fontSize: 12, display: 'block', marginBottom: 4 }}>Sprite Ratio</Text>
+                      <Select
+                        value={spriteAspectRatio}
+                        onChange={setSpriteAspectRatio}
+                        style={{ width: '100%' }}
+                        options={[
+                          { value: '21:9', label: '21:9' },
+                          { value: '3:1', label: '3:1' },
+                          { value: '16:9', label: '16:9' },
+                        ]}
+                      />
+                    </Col>
+                  )}
+                  <Col span={spriteMode === 'horizontal_6' ? 8 : 12}>
                     <Text style={{ fontSize: 12, display: 'block', marginBottom: 4 }}>Frame Size</Text>
                     <Select
                       value={spriteFrameSize}
@@ -999,7 +1126,7 @@ Copy-Item .env.example .env`}
                       ]}
                     />
                   </Col>
-                  <Col span={8}>
+                  <Col span={spriteMode === 'horizontal_6' ? 8 : 12}>
                     <Text style={{ fontSize: 12, display: 'block', marginBottom: 4 }}>Default FPS</Text>
                     <InputNumber
                       min={1}
@@ -1010,6 +1137,20 @@ Copy-Item .env.example .env`}
                     />
                   </Col>
                 </Row>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <div style={{ fontSize: 12, fontWeight: 500 }}>Style Reference Board (1 ảnh ghép gọn)</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Khóa phong cách anime monster-taming &amp; icon nâu đậm (+~258 input tokens)</div>
+                  </div>
+                  <Switch checked={useStyleRefs} onChange={setUseStyleRefs} />
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <div style={{ fontSize: 12, fontWeight: 500 }}>Chuỗi Reference Tiến hóa (Stage 1 → 2 → 3)</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Giữ đồng nhất DNA gương mặt &amp; bảng màu giữa các cấp</div>
+                  </div>
+                  <Switch checked={useEvolutionChainRef} onChange={setUseEvolutionChainRef} />
+                </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
                     <div style={{ fontSize: 12, fontWeight: 500 }}>Tách nền trong suốt bằng rembg</div>
@@ -1109,7 +1250,7 @@ Copy-Item .env.example .env`}
 
                         <div>
                           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                            <Text style={{ fontSize: 11 }}>Description (Vietnamese lore)</Text>
+                            <Text style={{ fontSize: 11 }}>Description (English lore)</Text>
                             <Text style={{ fontSize: 11, color: descLen > 300 ? '#DC2626' : 'var(--text-muted)' }}>
                               {descLen}/300
                             </Text>

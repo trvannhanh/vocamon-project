@@ -48,20 +48,10 @@ def build_bulk_import_payload(
         if secondary_type is not None:
             secondary_type = str(secondary_type).strip() or None
 
-        base_form_name = creature.get("BaseForm")
-        next_evo_name = creature.get("NextEvolution")
-
-        base_form_key: Optional[str] = None
-        if base_form_name:
-            base_form_key = name_to_temp_key.get(str(base_form_name).strip().lower())
-            if base_form_key == temp_keys[idx]:
-                base_form_key = None
-
-        next_evo_key: Optional[str] = None
-        if next_evo_name:
-            next_evo_key = name_to_temp_key.get(str(next_evo_name).strip().lower())
-            if next_evo_key == temp_keys[idx]:
-                next_evo_key = None
+        # WordSoul PetCatalogIntegrityPolicy requires every evolved stage in the line
+        # to point BaseFormKey to the Stage 1 root (temp_keys[0]), never to Stage 2.
+        base_form_key: Optional[str] = None if idx == 0 else temp_keys[0]
+        next_evo_key: Optional[str] = temp_keys[idx + 1] if idx < len(creatures) - 1 else None
 
         req_level = creature.get("RequiredLevel")
         if not isinstance(req_level, int) or req_level < 1:

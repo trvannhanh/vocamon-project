@@ -25,11 +25,13 @@ export async function POST(req: Request) {
     };
 
     const requestText = (body.requestText ?? '').trim();
-    if (!requestText) {
-      return NextResponse.json({ error: 'requestText is required.' }, { status: 400 });
-    }
+    const preferredType =
+      typeof body.settings?.preferredType === 'string' && body.settings.preferredType.trim()
+        ? body.settings.preferredType.trim()
+        : '';
+    const runSeed = requestText || `auto-${preferredType || 'random'}`;
 
-    const runId = makeRunId(requestText);
+    const runId = makeRunId(runSeed);
     const command = body.mode === 'full-auto' ? 'run-all' : 'generate-data';
     const args = ['--request', requestText, '--run-id', runId];
     if (command === 'run-all' && body.skipCloudinary) {

@@ -38,7 +38,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     # generate-data
     p_data = sub.add_parser("generate-data", help="Step 1: Generate creature evolution line JSON via Gemini.")
-    p_data.add_argument("--request", required=True, help="Creature line design request.")
+    p_data.add_argument("--request", default="", help="Creature line design request (optional; empty triggers Auto-Ideate).")
     p_data.add_argument("--run-id", default=None, help="Optional run ID.")
     p_data.add_argument("--config-json", default=None, help="Optional JSON file containing settings/templates.")
 
@@ -57,7 +57,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     # run-all
     p_all = sub.add_parser("run-all", help="Full Auto: Generate Data -> Images -> Remove BG -> Cloudinary -> Bulk Import JSON.")
-    p_all.add_argument("--request", required=True, help="Creature line design request.")
+    p_all.add_argument("--request", default="", help="Creature line design request (optional; empty triggers Auto-Ideate).")
     p_all.add_argument("--run-id", default=None, help="Optional run ID.")
     p_all.add_argument("--skip-cloudinary", action="store_true", help="Skip Cloudinary upload (local transparent preview only).")
     p_all.add_argument("--config-json", default=None, help="Optional JSON file containing settings/templates.")

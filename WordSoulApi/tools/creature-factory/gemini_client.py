@@ -12,8 +12,8 @@ from PIL import Image
 
 from prompts import VALID_PET_TYPES, VALID_RARITIES, build_data_prompt
 
-DEFAULT_TEXT_MODEL = "gemini-2.5-flash"
-DEFAULT_IMAGE_MODEL = "gemini-2.5-flash-image"
+DEFAULT_TEXT_MODEL = "gemini-4-hydrogen"
+DEFAULT_IMAGE_MODEL = "gemini-nano-banana-2.1"
 
 ASPECT_RATIO_FALLBACKS: Dict[str, List[str]] = {
     "3:1": ["3:1", "21:9", "16:9"],
@@ -72,7 +72,7 @@ def normalize_creature_line(raw_items: Any) -> List[Dict[str, Any]]:
 
         name = _truncate_cleanly(str(entry.get("Name") or entry.get("name") or f"Creature{idx + 1}"), 100)
         description = _truncate_cleanly(
-            str(entry.get("Description") or entry.get("description") or f"Sinh vật nguyên bản {name}."),
+            str(entry.get("Description") or entry.get("description") or f"An original {name} creature."),
             300,
         )
         rarity = _normalize_enum(entry.get("Rarity") or entry.get("rarity"), VALID_RARITIES, "Common") or "Common"
@@ -132,17 +132,18 @@ def normalize_creature_line(raw_items: Any) -> List[Dict[str, Any]]:
             }
         )
 
-    # Guarantee consistent chain links when Gemini omits or slightly drifts BaseForm / NextEvolution
+    # Guarantee WordSoul PetCatalogIntegrityPolicy:
+    # Stage 1 is always root (BaseForm = None); every subsequent stage MUST point BaseForm to Stage 1 root!
     stage1_name = normalized[0]["Name"]
     for idx, item in enumerate(normalized):
         if idx == 0:
             item["BaseForm"] = None
-        elif not item["BaseForm"]:
+        else:
             item["BaseForm"] = stage1_name
 
-        if idx < len(normalized) - 1 and not item["NextEvolution"]:
+        if idx < len(normalized) - 1:
             item["NextEvolution"] = normalized[idx + 1]["Name"]
-        elif idx == len(normalized) - 1:
+        else:
             item["NextEvolution"] = None
 
     return normalized
@@ -177,8 +178,20 @@ class GeminiCreatureClient:
         self,
         request_text: str,
         data_prompt_override: Optional[str] = None,
+        *,
+        preferred_type: Optional[str] = None,
+        stage_count: int = 3,
+        existing_names: Optional[List[str]] = None,
+        evolution_arc: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
-        prompt = build_data_prompt(request_text, data_prompt_override)
+        prompt = build_data_prompt(
+            request_text,
+            data_prompt_override,
+            preferred_type=preferred_type,
+            stage_count=stage_count,
+            existing_names=existing_names,
+            evolution_arc=evolution_arc,
+        )
         self._log(f"Calling Gemini text model '{self.text_model}' to design creature line...")
         response = self._client.models.generate_content(
             model=self.text_model,
@@ -200,8 +213,16 @@ class GeminiCreatureClient:
         prompt: str,
         aspect_ratio: str = "1:1",
         reference_image_path: Optional[Path] = None,
+        reference_image_paths: Optional[List[Path]] = None,
         output_path: Optional[Path] = None,
+        max_ref_dim: int = 512,
     ) -> Tuple[bytes, str]:
+        ref_list: List[Path] = []
+        if reference_image_paths:
+            ref_list.extend(p for p in reference_image_paths if p is not None and p.exists())
+        elif reference_image_path is not None and reference_image_path.exists():
+            ref_list.append(reference_image_path)
+
         candidates = ASPECT_RATIO_FALLBACKS.get(aspect_ratio, [aspect_ratio, "16:9", "1:1"])
         last_error: Optional[Exception] = None
 
@@ -212,7 +233,8 @@ class GeminiCreatureClient:
                 image_bytes = self._generate_image_once(
                     prompt=prompt,
                     aspect_ratio=ratio,
-                    reference_image_path=reference_image_path,
+                    reference_image_paths=ref_list,
+                    max_ref_dim=max_ref_dim,
                 )
                 if output_path is not None:
                     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -228,18 +250,32 @@ class GeminiCreatureClient:
 
         raise RuntimeError(f"Failed to generate image after fallbacks: {last_error}")
 
+    @staticmethod
+    def _load_compact_reference(path: Path, max_dim: int = 512) -> Image.Image:
+        with Image.open(path) as src:
+            rgba = src.convert("RGBA")
+            # Flatten onto pure white so transparent PNGs never turn black in model preprocessing
+            bg = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+            bg.paste(rgba, (0, 0), rgba)
+            rgb = bg.convert("RGB")
+            if max(rgb.width, rgb.height) > max_dim:
+                rgb.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
+            return rgb
+
     def _generate_image_once(
         self,
         prompt: str,
         aspect_ratio: str,
-        reference_image_path: Optional[Path],
+        reference_image_paths: List[Path],
+        max_ref_dim: int = 512,
     ) -> bytes:
         contents: List[Any] = []
-        ref_img: Optional[Image.Image] = None
+        opened_refs: List[Image.Image] = []
         try:
-            if reference_image_path is not None and reference_image_path.exists():
-                ref_img = Image.open(reference_image_path).convert("RGBA")
-                contents.append(ref_img)
+            for ref_path in reference_image_paths:
+                compact = self._load_compact_reference(ref_path, max_dim=max_ref_dim)
+                opened_refs.append(compact)
+                contents.append(compact)
             contents.append(prompt)
 
             image_config = None
@@ -258,7 +294,7 @@ class GeminiCreatureClient:
                 config=self._types.GenerateContentConfig(**config_kwargs),
             )
         finally:
-            if ref_img is not None:
+            for ref_img in opened_refs:
                 ref_img.close()
 
         image_bytes = self._extract_image_bytes(response)
