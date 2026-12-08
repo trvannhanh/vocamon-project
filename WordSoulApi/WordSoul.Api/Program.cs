@@ -433,15 +433,24 @@ builder.Services.AddSingleton<IMatchmakingQueueService, MatchmakingQueueService>
 builder.Services.AddSingleton<IMatchmakingNotifier, MatchmakingNotifier>();
 builder.Services.AddHostedService<MatchmakingWorker>();
 
-// Configure Cloudinary
+// Configure Cloudinary (fallback placeholder avoids breaking read/bulk-import endpoints on clean deploys without Cloudinary keys)
 builder.Services.AddSingleton<Cloudinary>(sp =>
 {
     var configuration = sp.GetRequiredService<IConfiguration>();
     var cloudinarySettings = configuration.GetSection("Cloudinary");
-    var account = new Account(
-        cloudinarySettings["CloudName"],
-        cloudinarySettings["ApiKey"],
-                cloudinarySettings["ApiSecret"]);
+    var cloudName = cloudinarySettings["CloudName"];
+    var apiKey = cloudinarySettings["ApiKey"];
+    var apiSecret = cloudinarySettings["ApiSecret"];
+
+    if (string.IsNullOrWhiteSpace(cloudName) ||
+        string.IsNullOrWhiteSpace(apiKey) ||
+        string.IsNullOrWhiteSpace(apiSecret))
+    {
+        Log.Warning("Cloudinary settings are not configured. Image uploads will fail until Cloudinary__CloudName, Cloudinary__ApiKey, and Cloudinary__ApiSecret are set.");
+        return new Cloudinary(new Account("unconfigured", "unconfigured", "unconfigured"));
+    }
+
+    var account = new Account(cloudName, apiKey, apiSecret);
     return new Cloudinary(account);
 });
 
