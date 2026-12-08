@@ -1,14 +1,15 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Table, Input, Select, Button, Modal, Form,
   App, Popconfirm, Space, Avatar, Tag, Upload,
-  InputNumber, Row, Col, Switch, Alert,
+  InputNumber, Row, Col, Switch, Alert, Dropdown,
 } from 'antd';
 import {
   SearchOutlined, EditOutlined, DeleteOutlined,
   PlusOutlined, UploadOutlined, HeartOutlined, ExperimentOutlined, PictureOutlined,
+  OrderedListOutlined,
 } from '@ant-design/icons';
 import type { UploadFile } from 'antd';
 import axios from 'axios';
@@ -125,11 +126,16 @@ export default function PetsPage() {
   const [pets, setPets] = useState<Pet[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [orderDrafts, setOrderDrafts] = useState<Record<number, number | null>>({});
+  const [savingOrderIds, setSavingOrderIds] = useState<Record<number, boolean>>({});
+  const [bulkOrdering, setBulkOrdering] = useState(false);
 
-  // Filters
+  // Filters & Sorting
   const [search, setSearch] = useState('');
   const [filterRarity, setFilterRarity] = useState<string | undefined>();
   const [filterType, setFilterType] = useState<string | undefined>();
+  const [filterOrderStatus, setFilterOrderStatus] = useState<'assigned' | 'missing' | undefined>();
+  const [sortBy, setSortBy] = useState<'order_asc' | 'order_desc' | 'name_asc' | 'id_desc'>('order_asc');
 
   // Modal
   const [modalOpen, setModalOpen] = useState(false);
@@ -201,7 +207,7 @@ export default function PetsPage() {
     const load = async () => {
       setLoading(true);
       try {
-        const params: Record<string, unknown> = { pageSize: 500 };
+        const params: Record<string, unknown> = { pageSize: 500, sortBy };
         if (search) params.name = search;
         if (filterRarity !== undefined) params.rarity = RARITIES.indexOf(filterRarity);
         if (filterType !== undefined) params.type = PET_TYPES.indexOf(filterType);
@@ -237,12 +243,12 @@ export default function PetsPage() {
 
     load();
     return () => { cancelled = true; };
-  }, [search, filterRarity, filterType, message]);
+  }, [search, filterRarity, filterType, sortBy, message]);
 
   const refresh = async () => {
     setLoading(true);
     try {
-      const params: Record<string, unknown> = { pageSize: 500 };
+      const params: Record<string, unknown> = { pageSize: 500, sortBy };
       if (search) params.name = search;
       if (filterRarity !== undefined) params.rarity = RARITIES.indexOf(filterRarity);
       if (filterType !== undefined) params.type = PET_TYPES.indexOf(filterType);
@@ -254,6 +260,37 @@ export default function PetsPage() {
       setLoading(false);
     }
   };
+
+  const displayedPets = useMemo(() => {
+    let list = pets;
+    if (filterOrderStatus === 'assigned') {
+      list = list.filter(p => p.order != null);
+    } else if (filterOrderStatus === 'missing') {
+      list = list.filter(p => p.order == null);
+    }
+
+    return [...list].sort((a, b) => {
+      if (sortBy === 'order_desc') {
+        const aMissing = a.order == null ? 1 : 0;
+        const bMissing = b.order == null ? 1 : 0;
+        if (aMissing !== bMissing) return aMissing - bMissing;
+        if ((b.order ?? 0) !== (a.order ?? 0)) return (b.order ?? 0) - (a.order ?? 0);
+        return b.id - a.id;
+      }
+      if (sortBy === 'name_asc') {
+        const cmp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+        if (cmp !== 0) return cmp;
+        return (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER);
+      }
+      if (sortBy === 'id_desc') {
+        return b.id - a.id;
+      }
+      // order_asc (default): 1 -> N, NULL last, tie-break by id
+      const orderDiff =
+        (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER);
+      return orderDiff !== 0 ? orderDiff : a.id - b.id;
+    });
+  }, [pets, filterOrderStatus, sortBy]);
 
   // ── Open modal ─────────────────────────────────────────────────────────────
   const openCreate = () => {
@@ -365,6 +402,126 @@ export default function PetsPage() {
     }
   };
 
+  // ── Catalog Order (Inline & Auto-Number) ───────────────────────────────────
+  const comparePetsByFamily = (a: Pet, b: Pet) => {
+    const famA = a.baseFormId ?? a.id;
+    const famB = b.baseFormId ?? b.id;
+    if (famA !== famB) return famA - famB;
+    const isRootA = a.baseFormId == null ? 0 : 1;
+    const isRootB = b.baseFormId == null ? 0 : 1;
+    if (isRootA !== isRootB) return isRootA - isRootB;
+    const lvlA = a.requiredLevel ?? 0;
+    const lvlB = b.requiredLevel ?? 0;
+    if (lvlA !== lvlB) return lvlA - lvlB;
+    return a.id - b.id;
+  };
+
+  const handleSaveSingleOrder = async (pet: Pet, rawOrder: number | null) => {
+    const nextOrder = rawOrder == null ? null : Math.trunc(rawOrder);
+    const currentOrder = pet.order ?? null;
+
+    const clearDraft = () => {
+      setOrderDrafts(prev => {
+        if (!Object.prototype.hasOwnProperty.call(prev, pet.id)) return prev;
+        const copy = { ...prev };
+        delete copy[pet.id];
+        return copy;
+      });
+    };
+
+    if (nextOrder === currentOrder) {
+      clearDraft();
+      return;
+    }
+
+    if (nextOrder !== null && (!Number.isInteger(nextOrder) || nextOrder < 1)) {
+      message.error('Order must be a positive integer (>= 1).');
+      clearDraft();
+      return;
+    }
+
+    setSavingOrderIds(prev => ({ ...prev, [pet.id]: true }));
+    try {
+      await authApi.patch(endpoints.petsCatalogOrder, {
+        items: [{ petId: pet.id, order: nextOrder }],
+      });
+      setPets(prev =>
+        prev.map(p => (p.id === pet.id ? { ...p, order: nextOrder ?? undefined } : p)),
+      );
+      clearDraft();
+      message.success(`Updated Order for ${pet.name} → ${nextOrder ?? '—'}`);
+    } catch (err: unknown) {
+      clearDraft();
+      let errMsg = `Failed to update Order for ${pet.name}`;
+      if (axios.isAxiosError(err)) {
+        const data = err.response?.data as { detail?: string; message?: string; Message?: string } | string | undefined;
+        if (typeof data === 'string') errMsg = data;
+        else if (data?.detail) errMsg = data.detail;
+        else if (data?.message || data?.Message) errMsg = data.message ?? data.Message!;
+      }
+      message.error(errMsg);
+    } finally {
+      setSavingOrderIds(prev => {
+        const copy = { ...prev };
+        delete copy[pet.id];
+        return copy;
+      });
+    }
+  };
+
+  const handleAutoNumberOrders = async (renumberAll: boolean) => {
+    setBulkOrdering(true);
+    try {
+      const res = await authApi.get<Pet[]>(endpoints.adminPets, { params: { pageSize: 1000 } });
+      const allPets = res.data;
+      if (allPets.length === 0) {
+        message.info('No pets found in catalog.');
+        return;
+      }
+
+      let items: Array<{ petId: number; order: number }>;
+      if (renumberAll) {
+        const sorted = [...allPets].sort((a, b) => {
+          const orderA = a.order ?? Number.MAX_SAFE_INTEGER;
+          const orderB = b.order ?? Number.MAX_SAFE_INTEGER;
+          if (orderA !== orderB) return orderA - orderB;
+          return comparePetsByFamily(a, b);
+        });
+        items = sorted.map((p, idx) => ({ petId: p.id, order: idx + 1 }));
+      } else {
+        const maxOrder = allPets.reduce((max, p) => Math.max(max, p.order ?? 0), 0);
+        const missing = allPets.filter(p => p.order == null).sort(comparePetsByFamily);
+        if (missing.length === 0) {
+          message.info('All pets already have an Order assigned.');
+          return;
+        }
+        items = missing.map((p, idx) => ({ petId: p.id, order: maxOrder + idx + 1 }));
+      }
+
+      const patchRes = await authApi.patch<{ updatedCount: number }>(endpoints.petsCatalogOrder, {
+        items,
+      });
+      setOrderDrafts({});
+      message.success(
+        renumberAll
+          ? `Renumbered ${patchRes.data.updatedCount} pets (1 → ${items.length}).`
+          : `Assigned sequential Order to ${patchRes.data.updatedCount} missing pets.`,
+      );
+      await refresh();
+    } catch (err: unknown) {
+      let errMsg = 'Failed to auto-number pet orders';
+      if (axios.isAxiosError(err)) {
+        const data = err.response?.data as { detail?: string; message?: string; Message?: string } | string | undefined;
+        if (typeof data === 'string') errMsg = data;
+        else if (data?.detail) errMsg = data.detail;
+        else if (data?.message || data?.Message) errMsg = data.message ?? data.Message!;
+      }
+      message.error(errMsg);
+    } finally {
+      setBulkOrdering(false);
+    }
+  };
+
   // ── Columns ────────────────────────────────────────────────────────────────
   const columns = [
     {
@@ -413,8 +570,39 @@ export default function PetsPage() {
     {
       title: 'Order',
       dataIndex: 'order',
-      width: 70,
-      render: (v: number | undefined) => v ?? <span style={{ color: 'var(--text-muted)' }}>—</span>,
+      key: 'order',
+      width: 100,
+      sorter: true,
+      sortOrder: sortBy === 'order_asc' ? ('ascend' as const) : sortBy === 'order_desc' ? ('descend' as const) : null,
+      render: (_: number | undefined, pet: Pet) => {
+        const hasDraft = Object.prototype.hasOwnProperty.call(orderDrafts, pet.id);
+        const value = hasDraft ? orderDrafts[pet.id] : (pet.order ?? null);
+        return (
+          <InputNumber
+            size="small"
+            min={1}
+            precision={0}
+            placeholder="—"
+            value={value}
+            disabled={Boolean(savingOrderIds[pet.id]) || bulkOrdering}
+            style={{ width: 76 }}
+            onChange={val =>
+              setOrderDrafts(prev => ({
+                ...prev,
+                [pet.id]: typeof val === 'number' ? val : null,
+              }))
+            }
+            onBlur={() => {
+              if (Object.prototype.hasOwnProperty.call(orderDrafts, pet.id)) {
+                void handleSaveSingleOrder(pet, orderDrafts[pet.id]);
+              }
+            }}
+            onPressEnter={e => {
+              (e.currentTarget as HTMLInputElement).blur();
+            }}
+          />
+        );
+      },
     },
     {
       title: 'Status',
@@ -509,6 +697,27 @@ export default function PetsPage() {
           <p className="page-subtitle">Create, edit and remove pets from the platform.</p>
         </div>
         <Space>
+          <Dropdown
+            disabled={bulkOrdering}
+            menu={{
+              items: [
+                {
+                  key: 'fill-missing',
+                  label: 'Fill Missing Orders (NULL)',
+                  onClick: () => void handleAutoNumberOrders(false),
+                },
+                {
+                  key: 'renumber-all',
+                  label: 'Renumber All (1 → N)',
+                  onClick: () => void handleAutoNumberOrders(true),
+                },
+              ],
+            }}
+          >
+            <Button icon={<OrderedListOutlined />} loading={bulkOrdering}>
+              Auto-Number Orders
+            </Button>
+          </Dropdown>
           <Button icon={<UploadOutlined />} onClick={() => setBulkOpen(true)}>
             Bulk Import (JSON/CSV)
           </Button>
@@ -547,15 +756,43 @@ export default function PetsPage() {
           style={{ width: 140 }}
           options={PET_TYPES.map(t => ({ value: t, label: t }))}
         />
+        <Select
+          placeholder="Order status"
+          value={filterOrderStatus}
+          onChange={v => setFilterOrderStatus(v)}
+          allowClear
+          style={{ width: 170 }}
+          options={[
+            { value: 'assigned', label: 'Has Order' },
+            { value: 'missing', label: 'Missing Order (NULL)' },
+          ]}
+        />
+        <Select
+          value={sortBy}
+          onChange={v => setSortBy(v)}
+          style={{ width: 185 }}
+          options={[
+            { value: 'order_asc', label: 'Sort: Order ↑ (1 → N)' },
+            { value: 'order_desc', label: 'Sort: Order ↓ (N → 1)' },
+            { value: 'name_asc', label: 'Sort: Name (A → Z)' },
+            { value: 'id_desc', label: 'Sort: ID (Newest)' },
+          ]}
+        />
       </div>
 
       {/* Table */}
       <Table
-        dataSource={pets}
+        dataSource={displayedPets}
         columns={columns}
         rowKey="id"
         loading={loading}
         size="small"
+        onChange={(_pagination, _filters, sorter) => {
+          const single = Array.isArray(sorter) ? sorter[0] : sorter;
+          if (single?.columnKey === 'order') {
+            setSortBy(single.order === 'descend' ? 'order_desc' : 'order_asc');
+          }
+        }}
         pagination={{
           pageSize: 20,
           showSizeChanger: false,

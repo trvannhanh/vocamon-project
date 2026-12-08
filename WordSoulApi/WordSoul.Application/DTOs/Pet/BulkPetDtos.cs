@@ -58,3 +58,24 @@ public sealed class BulkCreatePetsRequestDto
 
     public bool DryRun { get; set; }
 }
+
+public sealed class PetCatalogOrderItemDto
+{
+    [Range(1, int.MaxValue)]
+    public int PetId { get; set; }
+
+    [Range(1, int.MaxValue)]
+    public int? Order { get; set; }
+}
+
+public sealed class UpdatePetCatalogOrdersRequestDto
+{
+    [Required]
+    public List<PetCatalogOrderItemDto> Items { get; set; } = [];
+}
+
+public sealed class UpdatePetCatalogOrdersResultDto
+{
+    public int UpdatedCount { get; set; }
+    public List<PetCatalogOrderItemDto> UpdatedItems { get; set; } = [];
+}

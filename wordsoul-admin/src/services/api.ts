@@ -112,6 +112,7 @@ export const endpoints = {
   pets: '/pets',
   adminPets: '/pets/admin',
   petsBulkImport: '/pets/bulk-import',
+  petsCatalogOrder: '/pets/catalog/order',
   petDetail: (id: number) => `/pets/${id}`,
   petAssets: (id: number) => `/pets/${id}/assets`,
   petAssetSlot: (id: number, slot: 'Base' | 'Avatar' | 'IdleSprite') => `/pets/${id}/assets/${slot}`,

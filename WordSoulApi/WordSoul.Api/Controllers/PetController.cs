@@ -162,10 +162,11 @@ namespace WordSoul.Api.Controllers
             bool? isActive = null,
             int pageNumber = 1,
             int pageSize = 200,
+            string? sortBy = null,
             CancellationToken cancellationToken = default)
         {
             var pets = await _petService.AdminGetAllPetsAsync(
-                name, rarity, type, isActive, pageNumber, pageSize, cancellationToken);
+                name, rarity, type, isActive, pageNumber, pageSize, sortBy, cancellationToken);
             return Ok(pets);
         }
 
@@ -245,6 +246,25 @@ namespace WordSoul.Api.Controllers
             if (pets == null || !pets.Any()) return BadRequest("Danh sách pet rỗng.");
             var updatedPets = await _petService.UpdatePetsBulkAsync(pets);
             return Ok(updatedPets);
+        }
+
+        // PATCH: api/pets/catalog/order : Cập nhật nhanh Order hiển thị cho 1 hoặc nhiều Pet
+        [Authorize(Roles = "Admin,SuperAdmin")]
+        [HttpPatch("catalog/order")]
+        public async Task<IActionResult> UpdatePetCatalogOrders(
+            [FromBody] UpdatePetCatalogOrdersRequestDto request,
+            CancellationToken cancellationToken = default)
+        {
+            if (request == null || request.Items.Count == 0)
+                return BadRequest(new { Message = "Order items are required." });
+
+            try
+            {
+                var updated = await _petService.UpdatePetCatalogOrdersAsync(request, cancellationToken);
+                return Ok(updated);
+            }
+            catch (KeyNotFoundException ex) { return NotFound(new { Message = ex.Message }); }
+            catch (ArgumentException ex) { return BadRequest(new { Message = ex.Message }); }
         }
 
         // PATCH: api/pets/owned/{id}/active: select an owned pet with retry-safe operation identity

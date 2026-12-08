@@ -308,6 +308,132 @@ public class PetServiceTests
         uow.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Fact]
+    public async Task CreatePet_WithoutOrder_AutoAssignsNextCatalogOrder()
+    {
+        var existing1 = Pet(1, "First");
+        existing1.Order = 5;
+        var existing2 = Pet(2, "Second");
+        existing2.Order = null;
+        var (service, uow, repo, _) = CreateService([existing1, existing2]);
+        Pet? created = null;
+        repo.Setup(r => r.CreatePetAsync(It.IsAny<Pet>(), It.IsAny<CancellationToken>()))
+            .Callback<Pet, CancellationToken>((p, _) => created = p)
+            .ReturnsAsync((Pet p, CancellationToken _) => p);
+        repo.Setup(r => r.AddPetImageAsync(It.IsAny<PetImageAsset>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        var result = await service.CreatePetAsync(new CreatePetDto
+        {
+            Name = "ThirdPet",
+            Description = "Auto ordered",
+            Order = null
+        });
+
+        result.Order.Should().Be(6);
+        created.Should().NotBeNull();
+        created!.Order.Should().Be(6);
+        uow.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task CreatePetsCatalogBulk_WithoutOrder_AutoAssignsSequentialOrders()
+    {
+        var existing = Pet(1, "Alpha");
+        existing.Order = 10;
+        var (service, _, _, _) = CreateService([existing]);
+
+        var request = new BulkCreatePetsRequestDto
+        {
+            DryRun = true,
+            Pets =
+            [
+                new BulkPetCatalogItemDto { TempKey = "s1", Name = "Plinket", Description = "Stage 1", Order = null, NextEvolutionKey = "s2" },
+                new BulkPetCatalogItemDto { TempKey = "s2", Name = "Bulwyr", Description = "Stage 2", Order = null, BaseFormKey = "s1" }
+            ]
+        };
+
+        var result = await service.CreatePetsCatalogBulkAsync(request);
+
+        result.FailedCount.Should().Be(0);
+        result.SucceededCount.Should().Be(2);
+        result.CreatedItems.Select(x => x.Order).Should().Equal(11, 12);
+    }
+
+    [Fact]
+    public async Task UpdatePetCatalogOrders_UpdatesOnlyOrderEvenWhenLegacyPetHasCatalogIssues()
+    {
+        var legacyA = Pet(1, "SameName", baseForm: 999);
+        legacyA.Order = null;
+        var legacyB = Pet(2, "samename", baseForm: 888);
+        legacyB.Order = null;
+        var (service, uow, repo, _) = CreateService([legacyA, legacyB]);
+        repo.Setup(r => r.GetPetByIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(legacyA);
+        repo.Setup(r => r.GetPetByIdAsync(2, It.IsAny<CancellationToken>())).ReturnsAsync(legacyB);
+
+        var result = await service.UpdatePetCatalogOrdersAsync(new UpdatePetCatalogOrdersRequestDto
+        {
+            Items =
+            [
+                new PetCatalogOrderItemDto { PetId = 1, Order = 1 },
+                new PetCatalogOrderItemDto { PetId = 2, Order = 2 }
+            ]
+        });
+
+        result.UpdatedCount.Should().Be(2);
+        legacyA.Order.Should().Be(1);
+        legacyB.Order.Should().Be(2);
+        legacyA.BaseFormId.Should().Be(999);
+        uow.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task UpdatePetCatalogOrders_InvalidInput_ThrowsArgumentException()
+    {
+        var pet = Pet(1, "Solo");
+        var (service, uow, _, _) = CreateService([pet]);
+
+        var dupAct = () => service.UpdatePetCatalogOrdersAsync(new UpdatePetCatalogOrdersRequestDto
+        {
+            Items =
+            [
+                new PetCatalogOrderItemDto { PetId = 1, Order = 1 },
+                new PetCatalogOrderItemDto { PetId = 1, Order = 2 }
+            ]
+        });
+        await dupAct.Should().ThrowAsync<ArgumentException>();
+
+        var zeroOrderAct = () => service.UpdatePetCatalogOrdersAsync(new UpdatePetCatalogOrdersRequestDto
+        {
+            Items =
+            [
+                new PetCatalogOrderItemDto { PetId = 1, Order = 0 }
+            ]
+        });
+        await zeroOrderAct.Should().ThrowAsync<ArgumentException>();
+        uow.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task AdminGetAllPets_SortsByOrderAscAndDesc_WithNullsLast()
+    {
+        var petUnordered = Pet(1, "NullPet");
+        petUnordered.Order = null;
+        var petThree = Pet(2, "Three");
+        petThree.Order = 3;
+        var petOne = Pet(3, "One");
+        petOne.Order = 1;
+        var (service, _, repo, _) = CreateService([petUnordered, petThree, petOne]);
+        repo.Setup(r => r.GetActivePetImagesByPetIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        var asc = await service.AdminGetAllPetsAsync(sortBy: "order_asc");
+        var desc = await service.AdminGetAllPetsAsync(sortBy: "order_desc");
+
+        asc.Select(x => x.Name).Should().Equal("One", "Three", "NullPet");
+        desc.Select(x => x.Name).Should().Equal("Three", "One", "NullPet");
+    }
+
     private static (PetService Service, Mock<IUnitOfWork> Uow, Mock<IPetRepository> Repo, Mock<IUploadAssetsService> Upload) CreateService(
         IReadOnlyList<Pet> catalog)
     {

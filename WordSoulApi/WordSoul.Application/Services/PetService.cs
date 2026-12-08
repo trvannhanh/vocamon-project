@@ -56,6 +56,7 @@ namespace WordSoul.Application.Services
             };
 
             var currentCatalog = await _uow.Pet.GetPetCatalogAsync();
+            pet.Order ??= NextCatalogOrder(currentCatalog);
             var candidate = Clone(pet);
             candidate.Id = NextTemporaryId(currentCatalog);
             var integrity = EnsureCatalogIntegrity(currentCatalog, [.. currentCatalog.Select(Clone), candidate], [candidate.Id]);
@@ -106,6 +107,7 @@ namespace WordSoul.Application.Services
 
             var createdPets = new List<(Pet Pet, int TemporaryId)>();
             var uploads = new List<ManagedImageUploadResult?>();
+            var nextOrder = NextCatalogOrder(currentCatalog);
             try
             {
                 for (var index = 0; index < bulkDto.Pets.Count; index++)
@@ -116,6 +118,10 @@ namespace WordSoul.Application.Services
                         uploaded = await UploadPetImageAsync(dto.ImageFile, "pets", dto.RemoveBackground);
                     uploads.Add(uploaded);
 
+                    var assignedOrder = dto.Order ?? nextOrder++;
+                    if (assignedOrder >= nextOrder)
+                        nextOrder = assignedOrder + 1;
+
                     var pet = new Pet
                     {
                         Name = dto.Name,
@@ -123,6 +129,7 @@ namespace WordSoul.Application.Services
                         Rarity = dto.Rarity,
                         Type = dto.Type,
                         SecondaryType = dto.SecondaryType,
+                        Order = assignedOrder,
                         BaseFormId = dto.BaseFormId,
                         NextEvolutionId = dto.NextEvolutionId,
                         RequiredLevel = dto.RequiredLevel,
@@ -192,6 +199,7 @@ namespace WordSoul.Application.Services
 
             // Build synthetic candidates để chạy PetCatalogIntegrityPolicy và ImageRights validation
             var candidates = new List<Pet>(request.Pets.Count);
+            var nextCatalogOrder = NextCatalogOrder(currentCatalog);
             for (var i = 0; i < request.Pets.Count; i++)
             {
                 var item = request.Pets[i];
@@ -337,6 +345,10 @@ namespace WordSoul.Application.Services
                     }
                 }
 
+                var assignedOrder = item.Order ?? nextCatalogOrder++;
+                if (assignedOrder >= nextCatalogOrder)
+                    nextCatalogOrder = assignedOrder + 1;
+
                 candidates.Add(new Pet
                 {
                     Id = tempId,
@@ -346,7 +358,7 @@ namespace WordSoul.Application.Services
                     Type = item.Type,
                     SecondaryType = item.SecondaryType,
                     RequiredLevel = item.RequiredLevel,
-                    Order = item.Order,
+                    Order = assignedOrder,
                     IsActive = item.IsActive,
                     BaseFormId = resolvedBaseId,
                     NextEvolutionId = resolvedNextId
@@ -655,6 +667,7 @@ namespace WordSoul.Application.Services
             bool? isActive = null,
             int pageNumber = 1,
             int pageSize = 200,
+            string? sortBy = null,
             CancellationToken cancellationToken = default)
         {
             var catalog = await _uow.Pet.GetPetCatalogAsync(cancellationToken);
@@ -675,9 +688,24 @@ namespace WordSoul.Application.Services
             if (isActive.HasValue)
                 query = query.Where(p => p.IsActive == isActive.Value);
 
-            var pageItems = query
-                .OrderBy(p => p.Order ?? int.MaxValue)
-                .ThenBy(p => p.Id)
+            IOrderedEnumerable<Pet> ordered = (sortBy ?? string.Empty).Trim().ToLowerInvariant() switch
+            {
+                "order_desc" => query
+                    .OrderBy(p => p.Order == null)
+                    .ThenByDescending(p => p.Order ?? int.MinValue)
+                    .ThenByDescending(p => p.Id),
+                "name_asc" => query
+                    .OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(p => p.Order ?? int.MaxValue)
+                    .ThenBy(p => p.Id),
+                "id_desc" => query
+                    .OrderByDescending(p => p.Id),
+                _ => query
+                    .OrderBy(p => p.Order ?? int.MaxValue)
+                    .ThenBy(p => p.Id)
+            };
+
+            var pageItems = ordered
                 .Skip((Math.Max(1, pageNumber) - 1) * Math.Max(1, pageSize))
                 .Take(Math.Max(1, pageSize))
                 .ToList();
@@ -792,6 +820,53 @@ namespace WordSoul.Application.Services
                 throw;
             }
             return updatedList;
+        }
+
+        public async Task<UpdatePetCatalogOrdersResultDto> UpdatePetCatalogOrdersAsync(
+            UpdatePetCatalogOrdersRequestDto request,
+            CancellationToken cancellationToken = default)
+        {
+            if (request is null || request.Items.Count == 0)
+                throw new ArgumentException("At least one pet order item is required.", nameof(request));
+
+            var duplicatePetIds = request.Items
+                .GroupBy(i => i.PetId)
+                .Where(g => g.Count() > 1)
+                .Select(g => g.Key)
+                .ToList();
+            if (duplicatePetIds.Count > 0)
+                throw new ArgumentException($"Duplicate PetId(s) in order update: {string.Join(", ", duplicatePetIds)}.", nameof(request));
+
+            foreach (var item in request.Items)
+            {
+                if (item.PetId <= 0)
+                    throw new ArgumentException("PetId must be positive.", nameof(request));
+                if (item.Order is <= 0)
+                    throw new ArgumentException($"Order for Pet #{item.PetId} must be greater than 0 or null.", nameof(request));
+            }
+
+            var updatedItems = new List<PetCatalogOrderItemDto>(request.Items.Count);
+            foreach (var item in request.Items)
+            {
+                var pet = await _uow.Pet.GetPetByIdAsync(item.PetId, cancellationToken);
+                if (pet is null)
+                    throw new KeyNotFoundException($"Pet with ID {item.PetId} not found.");
+
+                pet.Order = item.Order;
+                await _uow.Pet.UpdatePetAsync(pet, cancellationToken);
+                updatedItems.Add(new PetCatalogOrderItemDto
+                {
+                    PetId = pet.Id,
+                    Order = pet.Order
+                });
+            }
+
+            await _uow.SaveChangesAsync(cancellationToken);
+            return new UpdatePetCatalogOrdersResultDto
+            {
+                UpdatedCount = updatedItems.Count,
+                UpdatedItems = updatedItems
+            };
         }
 
         // ============================================================================
@@ -1060,6 +1135,9 @@ namespace WordSoul.Application.Services
 
         private static int NextTemporaryId(IReadOnlyCollection<Pet> catalog) =>
             Math.Min(-1, catalog.Select(p => p.Id).DefaultIfEmpty(0).Min() - 1);
+
+        private static int NextCatalogOrder(IReadOnlyCollection<Pet> catalog) =>
+            catalog.Where(p => p.Order.HasValue).Select(p => p.Order!.Value).DefaultIfEmpty(0).Max() + 1;
 
         private static Pet Clone(Pet pet) => new()
         {

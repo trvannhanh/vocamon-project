@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using WordSoul.Application.DTOs.Common;
@@ -58,6 +58,7 @@ namespace WordSoul.Application.Interfaces.Services
             bool? isActive = null,
             int pageNumber = 1,
             int pageSize = 200,
+            string? sortBy = null,
             CancellationToken cancellationToken = default);
 
         /// <summary>
@@ -74,6 +75,13 @@ namespace WordSoul.Application.Interfaces.Services
         /// Cập nhật nhiều Pet cùng lúc.
         /// </summary>
         Task<List<PetDto>> UpdatePetsBulkAsync(List<UpdatePetDto> pets);
+
+        /// <summary>
+        /// Cập nhật nhanh thứ tự hiển thị (Order) cho 1 hoặc nhiều Pet trong catalog.
+        /// </summary>
+        Task<UpdatePetCatalogOrdersResultDto> UpdatePetCatalogOrdersAsync(
+            UpdatePetCatalogOrdersRequestDto request,
+            CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Xoá một Pet theo ID.

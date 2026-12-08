@@ -76,15 +76,22 @@ namespace WordSoul.Infrastructure.Persistence.Repositories
                 query = query.Where(x => x.IsOwned == isOwned.Value);
             }
 
-            // Filter theo vocabularySetId và sắp xếp
+            // Filter theo vocabularySetId và sắp xếp (NULL Order luôn nằm cuối để nhất quán giữa SQL Server và PostgreSQL)
             if (vocabularySetId.HasValue)
             {
                 query = query.Where(x => x.Pet.SetRewardPets.Any(sp => sp.VocabularySetId == vocabularySetId.Value));
-                query = query.OrderBy(x => x.Pet.Rarity).ThenBy(x => x.Pet.Order);
+                query = query
+                    .OrderBy(x => x.Pet.Rarity)
+                    .ThenBy(x => x.Pet.Order == null)
+                    .ThenBy(x => x.Pet.Order)
+                    .ThenBy(x => x.Pet.Id);
             }
             else
             {
-                query = query.OrderBy(x => x.Pet.Order);
+                query = query
+                    .OrderBy(x => x.Pet.Order == null)
+                    .ThenBy(x => x.Pet.Order)
+                    .ThenBy(x => x.Pet.Id);
             }
 
             // Pagination
